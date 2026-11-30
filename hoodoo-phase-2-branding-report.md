@@ -19,7 +19,7 @@ The manufacturing foundation was already deployed at Alembic `d8a4c1e09f32`. Thi
 | Branch | `cursor/staff-only-shop-and-configurator` |
 | Remote | `https://github.com/extremeshannon/hoodoo.git` |
 | Foundation | `93a86dd`, already pushed |
-| Closeout and branding | The commit that adds this report. The hash is filled in after that commit is created. |
+| Closeout and branding | `c46289aa5e1b4a97344cac6fdf49c507f62d7a6b` (`c46289a`). Pushed to `origin/cursor/staff-only-shop-and-configurator`. Remote matches that hash. |
 | Left uncommitted | Embroidery and screen-print page edits, and the 3D sizing archives |
 | Secrets in the commit | None. `ops/manufacturing-configuration.md` names the secret files and does not contain their values. |
 
@@ -181,4 +181,4 @@ Manufacturing product management and variants.
 
 ## Clean checkout
 
-Pending the push recorded in the git section.
+A detached worktree of `c46289a` contains the API, the Alembic chain from the initial schema through `d8a4c1e09f32` and `e4b7a2c19d50`, the branding tests, `docker/Dockerfile.api`, `docker-compose.yml`, and the ops scripts. `python -m compileall` of `app` and `alembic` succeeded. The checkout does not contain `manufacturing.env`, `backup.key`, `mfg-token.key`, or the refresh-token files. Rebuilding the image uses `docker/Dockerfile.api` and the secret files in `ops/manufacturing-configuration.md`, which stay on the server.

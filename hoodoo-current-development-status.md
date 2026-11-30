@@ -18,7 +18,7 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 |---|---|
 | Git branch | `cursor/staff-only-shop-and-configurator` |
 | Foundation commit | `93a86dd` — manufacturing, Dropbox, backups, migrations through `d8a4c1e09f32`, and tests. Pushed. |
-| Closeout | Named backup folders, incoming-file uploads, branding customers, migration `e4b7a2c19d50`, and this roadmap. |
+| Closeout | `c46289a` — named backup folders, incoming-file uploads, branding customers, and migration `e4b7a2c19d50`. Pushed. |
 | Left uncommitted | Embroidery and screen-print page edits, and 3D sizing archives. Those are not part of this phase. |
 | How production runs | `hoodoo_api` bind-mounts `backend/app`. The running Python process was started before the branding routes existed. HTML and JavaScript are read from disk on each request. |
 | Alembic revision | `d8a4c1e09f32` on production. Head in the repository is `e4b7a2c19d50`, which revises `d8a4c1e09f32` and is not applied. |
