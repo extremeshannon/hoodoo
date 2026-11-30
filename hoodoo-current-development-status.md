@@ -8,7 +8,9 @@ This file is the master development roadmap. `manufacturing-architecture.md` and
 
 Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is `HAK-20261129T233729`, taken after the branding migration. A disposable Dropbox exercise under `/Apps/Hoodoo` passed. The manufacturing foundation is in git at `93a86dd`, and the branding closeout is `c46289a`.
 
-Phase 2, branding customer management, is deployed. On 29 November 2026 the owner approved a restart of `hoodoo_api` only. Startup applied migration `e4b7a2c19d50`. Production Alembic is now `e4b7a2c19d50`. The database container was not recreated. There are 0 branding customers.
+Phase 2, branding customer management, is deployed. There are 0 branding customers.
+
+Phase 3, manufacturing products and variants, is deployed. On 29 November 2026 the owner approved a restart of `hoodoo_api` only. Startup applied migration `f6a1c8e34b20`. Production Alembic is now `f6a1c8e34b20`. The database container was not recreated. Six product categories exist and there are 0 manufacturing products. The 17 shop products were not imported.
 
 The public shop remains a work-in-progress page. Ordering, the cart, and the 3D configurator stay behind staff login. Quote tools for embroidery, screen printing, and dye sublimation exist and have saved jobs. There is no payment gateway and no invoicing.
 
@@ -21,7 +23,7 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 | Closeout | `c46289a` — named backup folders, incoming-file uploads, branding customers, and migration `e4b7a2c19d50`. Pushed. |
 | Left uncommitted | Embroidery and screen-print page edits, and 3D sizing archives. Those are not part of this phase. |
 | How production runs | `hoodoo_api` bind-mounts `backend/app`. The process was recreated after the branding commit and is serving those routes. |
-| Alembic revision | `e4b7a2c19d50` on production. `hoodoo_db` itself was not recreated. |
+| Alembic revision | `f6a1c8e34b20` on production. `hoodoo_db` itself was not recreated. |
 | API process | `hoodoo_api` was recreated and is up. Postgres `hoodoo_db` has been up since 4 September 2026. |
 | Public home | `https://www.hoodooak.com/` returns 200. |
 | Health | `GET /api/health` without a session returns 401. An admin session receives the HTML status page. |
@@ -97,9 +99,9 @@ Timers remain enabled, America/Anchorage: database 02:00, website and configurat
 |---|---|---|---|---|---|
 | Dashboard | Counts only | Yes | Yes | Indirect | Operational, empty |
 | Branding customers | `e4b7a2c19d50` applied, 0 customers | Live | Live | Mocked Dropbox, plus a live template check | Deployed |
-| Products | Migration `f6a1c8e34b20` written, not applied | Written, not loaded | Written, not loaded | Disposable database and mocked Dropbox | Ready for deployment review |
+| Products | `f6a1c8e34b20` applied, 0 products, 6 categories | Live | Live | Disposable database, plus a live empty list and template preview | Deployed |
 | File library | Tables exist, 0 files | Upload, version, search, download, relations | Yes | Yes | Implemented |
-| Folder templates | 3 published templates, 105 directories | Branding apply is live. Product apply is written and not loaded. | Branding preview is live. Product preview is written. | Branding live, product mocked | Product folders wait for the approved restart |
+| Folder templates | 3 published templates, 105 directories | Branding and product apply routes are live | Previews are live | Branding live. Product preview returned 53 directories. | No product folder has been created |
 | Suppliers | Table, 0 rows | Create, edit, delete, CSV, where-used | Yes | No dedicated test | Implemented, unused |
 | Storage locations | Table, 0 rows | Create, delete, where-used | Yes | No dedicated test | Implemented, unused |
 | Materials, thread, equipment, instructions, inventory, BOM, production | No | No | Disabled | No | Not implemented |
@@ -118,7 +120,7 @@ Permission `mfg.branding` is granted to `mfg_admin` and `mfg_librarian` by the m
 
 ## 6. Manufacturing product management
 
-Implemented in the repository and covered by tests. Not on production until the owner approves a restart of `hoodoo_api`. That restart applies `f6a1c8e34b20`. The 17 shop products stay a separate catalog. None have been imported.
+Deployed. The administrator can open Manufacturing and use Products. No manufacturing product has been created, and none of the 17 shop products were imported.
 
 | Action | Can we do it? |
 |---|---|
@@ -155,7 +157,7 @@ Implemented in the repository and covered by tests. Not on production until the 
 |---|---|
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
-| 3. Manufacturing product management and variants | Implemented in development. Migration `f6a1c8e34b20` is not applied. |
+| 3. Manufacturing product management and variants | Deployed. Migration `f6a1c8e34b20` is applied. No manufacturing products exist yet. |
 | 4. Pattern and digital file management | Partially implemented. Products can hold pattern and CLO3D files. A pattern library is the recommended next phase. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
@@ -175,7 +177,7 @@ Still open:
 - The hourly sync timer is not installed.
 - Embroidery and screen-print page edits remain uncommitted on purpose.
 - No branding customer has been created. The first real customer should be created from the Branding screen after the folder preview is read.
-- Manufacturing products are not deployed. Approving a restart of `hoodoo_api` applies `f6a1c8e34b20` and enables Products.
+- No manufacturing product has been created. Read the folder preview before creating the first product folder.
 
 ## 9. Tests and the next phase
 

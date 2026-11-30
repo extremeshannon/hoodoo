@@ -1,6 +1,6 @@
 # Hoodoo Phase 3 product report
 
-29 November 2026, America/Anchorage. Production was not migrated and `hoodoo_api` was not restarted.
+29 November 2026, America/Anchorage. The owner then approved deployment. `hoodoo_api` was recreated and migration `f6a1c8e34b20` was applied. `hoodoo_db` was not recreated. Production has six categories and zero manufacturing products.
 
 ## Implementation summary
 
@@ -19,14 +19,14 @@ Approved revisions are immutable. Approving one pins the current shared file ver
 | Deployed production commit | `8625af0` |
 | Phase 3 | `ff47be9`, pushed to `origin/cursor/staff-only-shop-and-configurator` |
 | Left uncommitted | Embroidery and screen-print page edits, and the 3D sizing archives |
-| Production revision | Still `e4b7a2c19d50`. `mfg_products` does not exist yet. |
+| Production revision | `f6a1c8e34b20` after the approved restart. Six categories, zero manufacturing products. |
 
 ## Database migrations
 
 | Revision | Where it is |
 |---|---|
 | `e4b7a2c19d50` | Applied on production. |
-| `f6a1c8e34b20` | In the repository only. Revises `e4b7a2c19d50`. |
+| `f6a1c8e34b20` | Applied to production when `hoodoo_api` was recreated. Revises `e4b7a2c19d50`. |
 
 `f6a1c8e34b20` creates categories, products, audit, options, option values, variants, variant option assignments, revisions, product files, variant files, revision file pins, retail product links, retail variant links, branding-customer links, and reserved component slots. It seeds Dog Products, Skydiving Products, Apparel, Bags & Accessories, Custom Manufactured Products, and Research & Development. It adds permission `mfg.products` for `mfg_admin` and `mfg_librarian`. `mfg.admin` implies it. Approval of a revision uses the existing `mfg.approve` permission. Downgrade drops only these tables and that permission. Shop `products` and `product_variants` stay.
 
@@ -43,7 +43,7 @@ Approved revisions are immutable. Approving one pins the current shared file ver
 
 ## API endpoints
 
-All of these are under `/api/mfg/products` and require `mfg.products`, except revision approval, which requires `mfg.approve`. They are not loaded by the running API. Anonymous and customer accounts receive 401 or 404. Responses do not include shop prices, inventory counts, Dropbox tokens, or shared links.
+All of these are under `/api/mfg/products` and require `mfg.products`, except revision approval, which requires `mfg.approve`. The recreated API serves them. An anonymous request returns 401. An administrator request returns the six categories, an empty product list, and a 53-directory template preview. Responses do not include shop prices, inventory counts, Dropbox tokens, or shared links.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -78,7 +78,7 @@ All of these are under `/api/mfg/products` and require `mfg.products`, except re
 
 ## Product administration
 
-Products is enabled in the manufacturing navigation once the API is restarted. Until then the running process still reports Products as disabled. The screen has a count summary, search, status filter, category management, a new-product form, and a profile. The new-product form does not create a Dropbox folder.
+Products is enabled in the manufacturing navigation. Signed-out visitors are sent to the login page. A staff session receives the product screen. The screen has a count summary, search, status filter, category management, a new-product form, and a profile. The new-product form does not create a Dropbox folder.
 
 Profile sections are Overview, Variants, Patterns, CLO3D, Artwork, Embroidery, Screen Printing, Dye Sublimation, Laser & Embossing, Materials, Instructions, Equipment, Bill of Materials, Costing, Inventory, Online Store, Quality Control, Packaging, Revisions, and Files.
 
@@ -117,7 +117,7 @@ A manufacturing product can be linked to one or more branding customers. That li
 
 ## Remaining limitations
 
-- The product migration is not applied. Products stays disabled on the live site until `hoodoo_api` is recreated.
+- Products is live. There are 0 manufacturing products. Create the first one from the Products screen after reading the folder preview.
 - Bills of materials, costing, inventory, purchasing, invoicing, and production orders are not implemented. The component-slot table is only a reservation.
 - Pattern grading, a thread library, and machine presets are not implemented. Files can be stored and related.
 - The hourly sync timer is still not installed.
@@ -126,7 +126,7 @@ A manufacturing product can be linked to one or more branding customers. That li
 
 ## Deployment procedure
 
-Do not run this until the owner approves.
+Completed on 29 November 2026 after owner approval. The steps below are what was done.
 
 1. Confirm production Alembic is `e4b7a2c19d50` and the shop still has 17 products.
 2. Recreate `hoodoo_api` only. Do not recreate `hoodoo_db`. Startup applies `f6a1c8e34b20` and seeds the six categories.
