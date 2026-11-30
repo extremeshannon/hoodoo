@@ -1104,9 +1104,20 @@ def dashboard(db: Session) -> dict:
             low.append(item.id)
     open_orders = int(db.scalar(select(func.count()).select_from(MfgPurchaseOrder).where(MfgPurchaseOrder.status.in_(["approved", "ordered", "partially_received"]))) or 0)
     overdue = int(db.scalar(select(func.count()).select_from(MfgPurchaseOrder).where(MfgPurchaseOrder.status.in_(["ordered", "partially_received"]), MfgPurchaseOrder.expected_on.is_not(None), MfgPurchaseOrder.expected_on < date.today())) or 0)
-    value_state = "unknown" if unknown and known == 0 else "partial" if unknown else "value"
+    if not items:
+        value_state = "not_configured"
+        known_value = None
+    elif unknown and known == 0:
+        value_state = "unknown"
+        known_value = None
+    elif unknown:
+        value_state = "partial"
+        known_value = str(known.quantize(MONEY))
+    else:
+        value_state = "value"
+        known_value = str(known.quantize(MONEY))
     return {
-        "inventory_value": {"state": value_state, "known_value": str(known.quantize(MONEY)), "unknown_items": unknown, "customer_owned_items": excluded},
+        "inventory_value": {"state": value_state, "known_value": known_value, "unknown_items": unknown, "customer_owned_items": excluded},
         "low_stock": low,
         "out_of_stock": out,
         "open_purchase_orders": open_orders,
