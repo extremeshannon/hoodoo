@@ -17,7 +17,7 @@ Approved revisions are immutable. Approving one pins the current shared file ver
 | Branch | `cursor/staff-only-shop-and-configurator` |
 | Remote | `https://github.com/extremeshannon/hoodoo.git` |
 | Deployed production commit | `8625af0` |
-| Phase 3 | The commit that adds this report. The hash is recorded after the push. |
+| Phase 3 | `ff47be9`, pushed to `origin/cursor/staff-only-shop-and-configurator` |
 | Left uncommitted | Embroidery and screen-print page edits, and the 3D sizing archives |
 | Production revision | Still `e4b7a2c19d50`. `mfg_products` does not exist yet. |
 
