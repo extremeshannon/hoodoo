@@ -1,6 +1,6 @@
 # Hoodoo master development roadmap
 
-Updated 30 November 2026. The deployed application revision is `61db9e8` and Alembic is `c0a7e4f16b91`. Portal, live payments, and configurator publishing remain off.
+Updated 30 November 2026. Production checkout is `b702a10` and Alembic is `c0a7e4f16b91`. Phases 11–15 are on `cursor/phases-11-15` and are not deployed. Portal, live payments, and configurator publishing remain off.
 
 | Phase | Subject | Status |
 | --- | --- | --- |

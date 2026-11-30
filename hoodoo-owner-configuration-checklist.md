@@ -7,11 +7,16 @@ Prepared 30 November 2026. None of these items were guessed or filled in.
 - Put an offline copy of the backup recovery key on an encrypted USB and in a password manager. The export script is `ops/export-backup-recovery-key.sh`. It prints the key. Run it yourself, store the line, then clear the terminal. Fingerprint `1b2154d6bc1182a6`. The key file stays outside git.
 - Do not mark checklist rows complete or approve a product for production only because a shop listing exists. The approved waiver set from 30 November 2026 remains the only waiver.
 
-## Before any production deploy of Phases 6–10
+## Phases 6–10
 
-- Authorize the deploy separately. The software is on `cursor/phases-6-10` and is not loaded in `hoodoo_api`.
+These are deployed. Shop prices and shop inventory were not copied into the manufacturing ledger.
+
+## Before any production deploy of Phases 11–15
+
+- Authorize that deploy separately. The code is on `cursor/phases-11-15` and is not loaded in `hoodoo_api`.
 - Decide whether unrelated embroidery, screen-print, and 3D working-tree files stay uncommitted.
 - Approve a fresh verified backup immediately before the API recreate.
+- Leave the public storefront, live card payments, carrier billing, and outbound email off until each one is authorized on its own.
 
 ## Inventory and purchasing
 
