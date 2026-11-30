@@ -341,7 +341,7 @@ def _evidence(db: Session, product: MfgProduct) -> set[str]:
     if db.scalar(select(func.count()).select_from(MfgProductOption).where(MfgProductOption.product_id == product.id)):
         found.add("options")
     roles = set(db.scalars(select(MfgProductFile.role).where(MfgProductFile.product_id == product.id)).all())
-    found.update(roles)
+    found.update(role for role in roles if role not in {"pattern", "cutting"})
     if db.scalar(select(func.count()).select_from(MfgProductRetailLink).where(MfgProductRetailLink.product_id == product.id)):
         found.add("retail_link")
     return found
@@ -371,6 +371,34 @@ def evaluate_auto(db: Session, product: MfgProduct) -> None:
                 row.status = "complete"
                 row.completed_at = datetime.now(timezone.utc)
             row.updated_at = datetime.now(timezone.utc)
+    _apply_pattern_checklist(db, product, rows)
+
+
+def _apply_pattern_checklist(db: Session, product: MfgProduct, rows) -> None:
+    from app.mfg.patterns import checklist_evidence
+
+    evidence = checklist_evidence(db, product.id)
+    for row in rows:
+        target = evidence.get(row.item_code)
+        if not target or row.status not in {"not_started", "in_progress"}:
+            continue
+        if target == "in_progress":
+            row.status = "in_progress"
+        elif target == "awaiting_review" and row.needs_approval:
+            row.status = "awaiting_review"
+        elif target == "complete" and not row.needs_approval:
+            row.status = "complete"
+            row.completed_at = datetime.now(timezone.utc)
+        row.updated_at = datetime.now(timezone.utc)
+
+
+def _pattern_piece_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.patterns import product_pattern_summary
+
+    summary = product_pattern_summary(db, product.id)
+    metric = dict(summary["pattern_pieces"])
+    metric["label"] = "Pattern pieces"
+    return metric
 
 
 def _guard_dependency(rows, row, target: str) -> None:
@@ -695,7 +723,7 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
     else:
         inventory = {"label": "Available inventory", "state": "value", "value": shop_inventory, "source": "linked shop variants"}
     return {
-        "pattern_pieces": _metric_unimplemented("Pattern pieces"),
+        "pattern_pieces": _pattern_piece_metric(db, product),
         "assembly_steps": _metric_unimplemented("Assembly steps"),
         "materials": _metric_unimplemented("Materials"),
         "thread_colors": _metric_unimplemented("Thread colors"),
@@ -833,6 +861,7 @@ def development_view(db: Session, product_id) -> dict:
         "store_ready": readiness["milestones"]["store"]["ready"],
         "milestones": readiness["milestones"],
         "metrics": _metrics(db, product),
+        "pattern_summary": __import__("app.mfg.patterns", fromlist=["product_pattern_summary"]).product_pattern_summary(db, product.id),
         "photograph": _photograph(db, product.id),
         "dropbox_id": product.dropbox_id,
         "dropbox_path": product.dropbox_path,

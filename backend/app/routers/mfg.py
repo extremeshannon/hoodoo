@@ -542,6 +542,10 @@ async def upload_version(
             uploaded_by=user.id,
         )
         db.add(version)
+        db.flush()
+        from app.mfg.patterns import flag_source_dependents
+
+        flag_source_dependents(db, row.id, version.id)
         row.updated_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(version)
@@ -1048,6 +1052,15 @@ def manufacturing_products_script(request: Request):
     if role not in ("staff", "admin"):
         raise HTTPException(status_code=401, detail="Staff access required")
     path = TPL / "products.js"
+    return FileResponse(path, media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@page_router.get("/manufacturing/patterns.js")
+def manufacturing_patterns_script(request: Request):
+    role = request.session.get("role") if hasattr(request, "session") else None
+    if role not in ("staff", "admin"):
+        raise HTTPException(status_code=401, detail="Staff access required")
+    path = TPL / "patterns.js"
     return FileResponse(path, media_type="text/javascript", headers={"Cache-Control": "no-store"})
 
 

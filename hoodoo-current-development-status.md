@@ -10,7 +10,7 @@ Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is
 
 Phase 2, branding customer management, is deployed. There are 0 branding customers.
 
-Phase 3 and Phase 3B, manufacturing products and the development dashboard, are deployed. Production Alembic is `a1c9e5d83f40`. The database container was not recreated. There are 17 manufacturing products, each linked to one of the 17 shop products, with 15 manufacturing variants. Six categories exist. Checklist process assignments and the 17 product Dropbox folders are previewed and have not been created. The hourly sync timer is installed and has not fired yet. Details are in `hoodoo-phase-3b-deployment-report.md`.
+Phase 3 and Phase 3B are deployed. Phase 4, the pattern library, is deployed on Alembic `c4e8b2a71d09`. The database container was not recreated. There are 17 manufacturing products, each linked to one of the 17 shop products, with 15 manufacturing variants. The 17 approved product Dropbox folders now exist and store stable Dropbox ids. Checklist process assignments are still waiting for the owner. Details are in `hoodoo-phase-4-patterns-report.md`.
 
 The public shop remains a work-in-progress page. Ordering, the cart, and the 3D configurator stay behind staff login. Quote tools for embroidery, screen printing, and dye sublimation exist and have saved jobs. There is no payment gateway and no invoicing.
 
@@ -23,7 +23,7 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 | Closeout | `c46289a` — named backup folders, incoming-file uploads, branding customers, and migration `e4b7a2c19d50`. Pushed. |
 | Left uncommitted | Embroidery and screen-print page edits, and 3D sizing archives. Those are not part of this phase. |
 | How production runs | `hoodoo_api` bind-mounts `backend/app`. The process was recreated after the branding commit and is serving those routes. |
-| Alembic revision | `a1c9e5d83f40` on production. `hoodoo_db` itself was not recreated. |
+| Alembic revision | `c4e8b2a71d09` on production. `hoodoo_db` itself was not recreated. |
 | API process | `hoodoo_api` was recreated and is up. Postgres `hoodoo_db` has been up since 4 September 2026. |
 | Public home | `https://www.hoodooak.com/` returns 200. |
 | Health | `GET /api/health` without a session returns 401. An admin session receives the HTML status page. |
@@ -158,7 +158,7 @@ Deployed. The administrator can open Manufacturing and use Products. The 17 shop
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
 | 3. Manufacturing product management and variants | Deployed. Migration `a1c9e5d83f40` is applied. 17 products are linked to the shop catalog. Process checklists and product folders are waiting for owner approval. |
-| 4. Pattern and digital file management | Not started. The recommended record plan is in `hoodoo-phase-3b-deployment-report.md`. |
+| 4. Pattern and digital file management | Deployed. Migration `c4e8b2a71d09` is applied. No pattern records were invented for the 17 products. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
 | 7. Customer management, quotes, and invoicing | Partially implemented. Accounts and quote jobs exist. Invoicing does not. |
@@ -174,10 +174,10 @@ Deployed. The administrator can open Manufacturing and use Products. The 17 shop
 Still open:
 
 - The owner has not confirmed that the recovery key is on the encrypted USB drive and in the password manager.
-- The hourly sync timer is installed. Its first scheduled run has not happened yet.
+- The hourly sync timer ran successfully at 20:00 UTC on 30 November 2026. The next run is hourly.
 - Embroidery and screen-print page edits remain uncommitted on purpose.
-- No branding customer has been created. The first real customer should be created from the Branding screen after the folder preview is read.
-- The 17 product Dropbox folders are previewed and not created. Approve the checklist assignments before treating unused processes as not applicable.
+- No branding customer has been created.
+- The 17 product Dropbox folders are created. Checklist process assignments are still a preview until the owner approves them.
 
 ## 9. Tests and the next phase
 

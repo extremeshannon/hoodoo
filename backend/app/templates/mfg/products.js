@@ -309,6 +309,27 @@
       return "<div class='mfg-metric'><strong>" + esc(value) + "</strong><span>" + esc(label) + "</span></div>";
     }
 
+    function patternSummary(row, dev) {
+      var summary = dev && dev.pattern_summary;
+      if (!summary) return "";
+      var items = [
+        ["pattern_pieces", "Pattern pieces"],
+        ["master_patterns", "Master patterns"],
+        ["graded_sizes", "Graded sizes"],
+        ["approved_pieces", "Approved pieces"],
+        ["draft_pieces", "Draft pieces"],
+        ["awaiting_review", "Awaiting review"],
+        ["cutting_layouts", "Cutting layouts"],
+        ["missing_files", "Missing pattern files"],
+        ["outdated_files", "Outdated dependent files"]
+      ];
+      return "<h3>Patterns</h3><div class='mfg-metrics'>" + items.map(function (item) {
+        var metric = summary[item[0]] || {};
+        var value = metric.value == null ? "Not configured" : metric.value;
+        return "<button type='button' class='mfg-metric' data-pattern-filter='" + item[0] + "'><strong>" + esc(value) + "</strong><span>" + esc(item[1]) + "</span></button>";
+      }).join("") + "</div>";
+    }
+
     function paintHero(row, dev) {
       var host = document.getElementById("prod-hero");
       if (!host) return;
@@ -350,7 +371,12 @@
       host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(shown("pattern_pieces", unimplemented), "Pattern pieces") + metricCell(shown("assembly_steps", unimplemented), "Assembly steps") + metricCell(shown("materials", unimplemented), "Materials") + metricCell(shown("thread_colors", unimplemented), "Thread colors") + metricCell(shown("embroidery_designs", unimplemented), "Embroidery designs") + metricCell(shown("estimated_labor", unimplemented), "Estimated labor") + metricCell(shown("variants", variants), "Variants") + metricCell(shown("linked_files", String(linked)), "Linked files") + metricCell(shown("manufacturing_cost", unimplemented), "Unit cost") + metricCell(shown("retail_price", "Not configured"), "Retail price") + metricCell(shown("inventory", "Not configured"), "Available inventory") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
-      }).join("") + "</ul><p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
+      }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
+      host.querySelectorAll("[data-pattern-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          location.hash = "#patterns/product/" + row.id;
+        });
+      });
       var versionId = dev && dev.photograph && dev.photograph.version_id;
       if (versionId && api.getToken) {
         fetch(api.apiUrl("/mfg/file-versions/" + versionId + "/content"), { headers: { Authorization: "Bearer " + api.getToken() } }).then(function (response) {
@@ -495,9 +521,14 @@
       }).join("");
       var variants = (row.variants || []).map(function (variant) {
         var label = (variant.options || []).map(function (item) { return item.option + " " + item.value; }).join(" · ");
-        return "<li>" + esc(variant.sku) + (label ? " · " + esc(label) : "") + "</li>";
+        return "<li>" + esc(variant.sku) + (label ? " · " + esc(label) : "") + " <button type='button' data-variant-patterns='" + variant.id + "'>Patterns</button></li>";
       }).join("");
       pane.innerHTML = "<p class='mfg-muted'>A product can exist with no variants. Options are defined per product and are not limited to clothing sizes. Variant files inherit the product files until a role is overridden.</p>" + (options || "<p>No options yet.</p>") + "<ul>" + (variants || "<li>No variants yet.</li>") + "</ul><form id='opt-form' class='mfg-row'><label>Option code<input name='code' required /></label><label>Option name<input name='name' required /></label><button type='submit'>Add option</button></form><form id='var-form' class='mfg-row'><label>SKU<input name='sku' required /></label><label>Description<input name='description' /></label>" + picks + "<button type='submit'>Add variant</button></form>";
+      pane.querySelectorAll("[data-variant-patterns]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          location.hash = "#patterns/variant/" + btn.getAttribute("data-variant-patterns");
+        });
+      });
       document.getElementById("opt-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var data = Object.fromEntries(new FormData(event.target).entries());

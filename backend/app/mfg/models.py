@@ -202,6 +202,7 @@ class MfgFileRelation(Base):
     derived_version_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, default="derived_from")
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
@@ -934,6 +935,257 @@ class MfgTaskFile(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_tasks.id", ondelete="CASCADE"), nullable=False, index=True)
     file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+
+
+PATTERN_TYPES = ("master", "graded", "variant", "reusable", "template", "fixture")
+PATTERN_STATUSES = ("draft", "in_review", "approved", "superseded", "archived")
+
+
+class MfgPatternCategory(Base):
+    __tablename__ = "mfg_pattern_categories"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+
+
+class MfgPattern(Base):
+    __tablename__ = "mfg_patterns"
+    __table_args__ = (
+        CheckConstraint(
+            "pattern_type IN ('master', 'graded', 'variant', 'reusable', 'template', 'fixture')",
+            name="ck_mfg_pattern_type",
+        ),
+        CheckConstraint(
+            "status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_pattern_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_pattern_categories.id", ondelete="SET NULL"))
+    pattern_type: Mapped[str] = mapped_column(String(20), nullable=False, default="master")
+    master_pattern_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    notes: Mapped[str | None] = mapped_column(Text)
+    photograph_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="SET NULL"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgPatternProduct(Base):
+    __tablename__ = "mfg_pattern_products"
+    __table_args__ = (UniqueConstraint("pattern_id", "product_id", name="uq_mfg_pattern_product"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+
+
+class MfgPatternVariant(Base):
+    __tablename__ = "mfg_pattern_variants"
+    __table_args__ = (UniqueConstraint("pattern_id", "variant_id", name="uq_mfg_pattern_variant"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="RESTRICT"), nullable=False)
+
+
+class MfgPatternSize(Base):
+    __tablename__ = "mfg_pattern_sizes"
+    __table_args__ = (UniqueConstraint("pattern_id", "name", name="uq_mfg_pattern_size_name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(40), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_base: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class MfgPatternRevision(Base):
+    __tablename__ = "mfg_pattern_revisions"
+    __table_args__ = (
+        UniqueConstraint("pattern_id", "revision_number", name="uq_mfg_pattern_revision_number"),
+        CheckConstraint(
+            "status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_pattern_revision_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    change_note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    effective_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgPatternRevisionFile(Base):
+    __tablename__ = "mfg_pattern_revision_files"
+    __table_args__ = (UniqueConstraint("revision_id", "file_version_id", "role", name="uq_mfg_pattern_revision_file"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_pattern_revisions.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    role: Mapped[str] = mapped_column(String(40), nullable=False, default="reference")
+
+
+class MfgPatternPiece(Base):
+    __tablename__ = "mfg_pattern_pieces"
+    __table_args__ = (
+        UniqueConstraint("revision_id", "piece_code", name="uq_mfg_pattern_piece_code"),
+        CheckConstraint(
+            "approval_status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_pattern_piece_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_pattern_revisions.id", ondelete="CASCADE"), nullable=False, index=True)
+    piece_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    size_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_pattern_sizes.id", ondelete="SET NULL"))
+    cut_quantity: Mapped[int | None] = mapped_column(Integer)
+    material_ref: Mapped[str | None] = mapped_column(String(120))
+    material_layer: Mapped[str | None] = mapped_column(String(80))
+    seam_allowance: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    units: Mapped[str | None] = mapped_column(String(20))
+    grain_direction: Mapped[str | None] = mapped_column(String(40))
+    stretch_direction: Mapped[str | None] = mapped_column(String(40))
+    nap_direction: Mapped[str | None] = mapped_column(String(40))
+    cut_on_fold: Mapped[bool | None] = mapped_column(Boolean)
+    mirrored: Mapped[bool | None] = mapped_column(Boolean)
+    orientation: Mapped[str | None] = mapped_column(String(20))
+    notches: Mapped[str | None] = mapped_column(Text)
+    alignment_marks: Mapped[str | None] = mapped_column(Text)
+    finished_dimensions: Mapped[str | None] = mapped_column(Text)
+    cutting_method: Mapped[str | None] = mapped_column(String(80))
+    preview_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="SET NULL"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    approval_status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgPatternPieceVariant(Base):
+    __tablename__ = "mfg_pattern_piece_variants"
+    __table_args__ = (UniqueConstraint("piece_id", "variant_id", name="uq_mfg_pattern_piece_variant"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    piece_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_pattern_pieces.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="RESTRICT"), nullable=False)
+
+
+class MfgPatternGrading(Base):
+    __tablename__ = "mfg_pattern_gradings"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_pattern_grading_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    base_size_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_pattern_sizes.id", ondelete="SET NULL"))
+    size_range: Mapped[str | None] = mapped_column(String(120))
+    size_chart_note: Mapped[str | None] = mapped_column(Text)
+    revision_label: Mapped[str | None] = mapped_column(String(40))
+    notes: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgPatternGradingFile(Base):
+    __tablename__ = "mfg_pattern_grading_files"
+    __table_args__ = (UniqueConstraint("grading_id", "file_version_id", name="uq_mfg_pattern_grading_file"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    grading_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_pattern_gradings.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    size_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_pattern_sizes.id", ondelete="SET NULL"))
+
+
+class MfgCuttingLayout(Base):
+    __tablename__ = "mfg_cutting_layouts"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_cutting_layout_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    material_ref: Mapped[str | None] = mapped_column(String(120))
+    material_width: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    layout_width: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    layout_height: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    units: Mapped[str | None] = mapped_column(String(20))
+    cut_quantity: Mapped[int | None] = mapped_column(Integer)
+    cutting_method: Mapped[str | None] = mapped_column(String(80))
+    machine_ref: Mapped[str | None] = mapped_column(String(120))
+    estimated_usage: Mapped[str | None] = mapped_column(Text)
+    preview_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="SET NULL"))
+    lightburn_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="SET NULL"))
+    nesting_version_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="SET NULL"))
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgCuttingLayoutPattern(Base):
+    __tablename__ = "mfg_cutting_layout_patterns"
+    __table_args__ = (UniqueConstraint("layout_id", "revision_id", name="uq_mfg_cutting_layout_pattern"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    layout_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_cutting_layouts.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_pattern_revisions.id", ondelete="RESTRICT"), nullable=False)
+
+
+class MfgCuttingLayoutVariant(Base):
+    __tablename__ = "mfg_cutting_layout_variants"
+    __table_args__ = (UniqueConstraint("layout_id", "variant_id", name="uq_mfg_cutting_layout_variant"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    layout_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_cutting_layouts.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="RESTRICT"), nullable=False)
+
+
+class MfgFileReviewFlag(Base):
+    __tablename__ = "mfg_file_review_flags"
+
+    relation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_relations.id", ondelete="CASCADE"), primary_key=True)
+    needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    flagged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgPatternAudit(Base):
+    __tablename__ = "mfg_pattern_audit"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    pattern_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_patterns.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 # Keep a server default available for raw SQL tests.

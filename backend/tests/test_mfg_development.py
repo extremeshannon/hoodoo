@@ -59,7 +59,8 @@ def test_product_development_dashboard(client: TestClient):
     assert body["manufacturing_ready"] is False
     assert body["metrics"]["variants"]["value"] == 0
     assert body["metrics"]["linked_files"]["value"] == 0
-    assert body["metrics"]["pattern_pieces"]["state"] == "module_not_implemented"
+    assert body["metrics"]["pattern_pieces"]["state"] == "value"
+    assert body["metrics"]["pattern_pieces"]["value"] == 0
     assert body["metrics"]["estimated_labor"]["state"] == "module_not_implemented"
     assert body["metrics"]["manufacturing_cost"]["state"] == "module_not_implemented"
     assert body["metrics"]["inventory"]["state"] == "not_configured"

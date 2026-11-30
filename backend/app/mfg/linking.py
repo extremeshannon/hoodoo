@@ -84,6 +84,9 @@ def _new_version(
     )
     db.add(version)
     db.flush()
+    from app.mfg.patterns import flag_source_dependents
+
+    flag_source_dependents(db, file_row.id, version.id)
     db.add(
         MfgRemoteFile(
             file_version_id=version.id,
