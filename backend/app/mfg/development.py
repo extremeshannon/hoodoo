@@ -341,7 +341,7 @@ def _evidence(db: Session, product: MfgProduct) -> set[str]:
     if db.scalar(select(func.count()).select_from(MfgProductOption).where(MfgProductOption.product_id == product.id)):
         found.add("options")
     roles = set(db.scalars(select(MfgProductFile.role).where(MfgProductFile.product_id == product.id)).all())
-    found.update(role for role in roles if role not in {"pattern", "cutting"})
+    found.update(role for role in roles if role not in {"pattern", "cutting", "material"})
     if db.scalar(select(func.count()).select_from(MfgProductRetailLink).where(MfgProductRetailLink.product_id == product.id)):
         found.add("retail_link")
     return found
@@ -372,6 +372,7 @@ def evaluate_auto(db: Session, product: MfgProduct) -> None:
                 row.completed_at = datetime.now(timezone.utc)
             row.updated_at = datetime.now(timezone.utc)
     _apply_pattern_checklist(db, product, rows)
+    _apply_library_checklist(db, product, rows)
 
 
 def _apply_pattern_checklist(db: Session, product: MfgProduct, rows) -> None:
@@ -390,6 +391,24 @@ def _apply_pattern_checklist(db: Session, product: MfgProduct, rows) -> None:
             row.status = "complete"
             row.completed_at = datetime.now(timezone.utc)
         row.updated_at = datetime.now(timezone.utc)
+
+
+def _apply_library_checklist(db: Session, product: MfgProduct, rows) -> None:
+    from app.mfg.library import checklist_library
+
+    evidence = checklist_library(db, product.id)
+    for row in rows:
+        target = evidence.get(row.item_code)
+        if target == "in_progress" and row.status == "not_started":
+            row.status = "in_progress"
+            row.updated_at = datetime.now(timezone.utc)
+
+
+def _library_metric(db: Session, product: MfgProduct, key: str, label: str) -> dict:
+    from app.mfg.library import product_library_counts
+
+    counts = product_library_counts(db, product.id)
+    return {"label": label, "state": "value", "value": counts[key]}
 
 
 def _pattern_piece_metric(db: Session, product: MfgProduct) -> dict:
@@ -725,8 +744,8 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
     return {
         "pattern_pieces": _pattern_piece_metric(db, product),
         "assembly_steps": _metric_unimplemented("Assembly steps"),
-        "materials": _metric_unimplemented("Materials"),
-        "thread_colors": _metric_unimplemented("Thread colors"),
+        "materials": _library_metric(db, product, "materials", "Materials"),
+        "thread_colors": _library_metric(db, product, "thread_colors", "Thread colors"),
         "embroidery_designs": _metric_unimplemented("Embroidery designs"),
         "estimated_labor": _metric_unimplemented("Estimated manufacturing labor"),
         "variants": {"label": "Product variants", "state": "value", "value": variants},

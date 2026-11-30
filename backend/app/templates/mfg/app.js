@@ -72,6 +72,14 @@
       window.HoodooPatterns.show(view, api, setStatus, bits[1] || null, bits[2] || null);
       return;
     }
+    if (section === "materials" && window.HoodooLibrary) {
+      window.HoodooLibrary.materials(view, api, setStatus);
+      return;
+    }
+    if (section === "thread" && window.HoodooLibrary) {
+      window.HoodooLibrary.threads(view, api, setStatus);
+      return;
+    }
     showSection();
   }
 
@@ -80,6 +88,8 @@
     if (state.section === "branding" && window.HoodooBranding) return window.HoodooBranding.show(view, api, setStatus);
     if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null);
     if (state.section === "patterns" && window.HoodooPatterns) return window.HoodooPatterns.show(view, api, setStatus, null, null);
+    if (state.section === "materials" && window.HoodooLibrary) return window.HoodooLibrary.materials(view, api, setStatus);
+    if (state.section === "thread" && window.HoodooLibrary) return window.HoodooLibrary.threads(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

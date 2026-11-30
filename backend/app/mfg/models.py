@@ -1060,6 +1060,7 @@ class MfgPatternPiece(Base):
     size_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_pattern_sizes.id", ondelete="SET NULL"))
     cut_quantity: Mapped[int | None] = mapped_column(Integer)
     material_ref: Mapped[str | None] = mapped_column(String(120))
+    material_variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_material_variants.id", ondelete="SET NULL"))
     material_layer: Mapped[str | None] = mapped_column(String(80))
     seam_allowance: Mapped[float | None] = mapped_column(Numeric(10, 3))
     units: Mapped[str | None] = mapped_column(String(20))
@@ -1186,6 +1187,138 @@ class MfgPatternAudit(Base):
     action: Mapped[str] = mapped_column(String(40), nullable=False)
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgMaterialCategory(Base):
+    __tablename__ = "mfg_material_categories"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class MfgMaterial(Base):
+    __tablename__ = "mfg_materials"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_material_categories.id", ondelete="RESTRICT"), nullable=False)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    default_unit_id: Mapped[int | None] = mapped_column(ForeignKey("mfg_units.id", ondelete="RESTRICT"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgMaterialVariant(Base):
+    __tablename__ = "mfg_material_variants"
+    __table_args__ = (UniqueConstraint("material_id", "code", name="uq_mfg_material_variant_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    material_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_materials.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    color: Mapped[str | None] = mapped_column(String(80))
+    width: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    width_unit: Mapped[str | None] = mapped_column(String(20))
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_suppliers.id", ondelete="SET NULL"))
+    supplier_part_number: Mapped[str | None] = mapped_column(String(80))
+    notes: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class MfgFabricSpec(Base):
+    __tablename__ = "mfg_fabric_specs"
+
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_material_variants.id", ondelete="CASCADE"), primary_key=True)
+    construction: Mapped[str | None] = mapped_column(String(120))
+    weight: Mapped[float | None] = mapped_column(Numeric(10, 3))
+    weight_unit: Mapped[str | None] = mapped_column(String(20))
+    content: Mapped[str | None] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class MfgThreadManufacturer(Base):
+    __tablename__ = "mfg_thread_manufacturers"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class MfgThreadLine(Base):
+    __tablename__ = "mfg_thread_lines"
+    __table_args__ = (
+        UniqueConstraint("manufacturer_id", "name", name="uq_mfg_thread_line_name"),
+        CheckConstraint("thread_use IN ('sewing', 'embroidery', 'both')", name="ck_mfg_thread_use"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    manufacturer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_thread_manufacturers.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    thread_use: Mapped[str] = mapped_column(String(20), nullable=False, default="both")
+
+
+class MfgThreadColor(Base):
+    __tablename__ = "mfg_thread_colors"
+    __table_args__ = (UniqueConstraint("line_id", "manufacturer_color_number", name="uq_mfg_thread_color_number"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    line_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_thread_lines.id", ondelete="CASCADE"), nullable=False, index=True)
+    manufacturer_color_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    color_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    swatch_hex: Mapped[str | None] = mapped_column(String(7))
+
+
+class MfgThreadVariant(Base):
+    __tablename__ = "mfg_thread_variants"
+    __table_args__ = (
+        UniqueConstraint("color_id", "construction", "size_system", "size_label", name="uq_mfg_thread_variant_size"),
+        CheckConstraint("size_system IN ('tex', 'wt', 'denier', 'commercial', 'ticket', 'other')", name="ck_mfg_thread_size_system"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    color_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_thread_colors.id", ondelete="CASCADE"), nullable=False, index=True)
+    composition: Mapped[str | None] = mapped_column(String(120))
+    construction: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    size_label: Mapped[str] = mapped_column(String(40), nullable=False)
+    size_system: Mapped[str] = mapped_column(String(20), nullable=False)
+    spool_quantity: Mapped[float | None] = mapped_column(Numeric(14, 4))
+    spool_unit_id: Mapped[int | None] = mapped_column(ForeignKey("mfg_units.id", ondelete="RESTRICT"))
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_suppliers.id", ondelete="SET NULL"))
+    supplier_part_number: Mapped[str | None] = mapped_column(String(80))
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class MfgThreadSubstitution(Base):
+    __tablename__ = "mfg_thread_substitutions"
+    __table_args__ = (
+        UniqueConstraint("variant_id", "substitute_variant_id", name="uq_mfg_thread_substitution"),
+        CheckConstraint("variant_id <> substitute_variant_id", name="ck_mfg_thread_substitution_distinct"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_thread_variants.id", ondelete="CASCADE"), nullable=False, index=True)
+    substitute_variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_thread_variants.id", ondelete="CASCADE"), nullable=False)
+    approved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgDesignThreadStep(Base):
+    __tablename__ = "mfg_design_thread_steps"
+    __table_args__ = (UniqueConstraint("design_id", "sequence", name="uq_mfg_design_thread_sequence"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    design_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_designs.id", ondelete="CASCADE"), nullable=False, index=True)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    thread_variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_thread_variants.id", ondelete="SET NULL"))
+    color_name: Mapped[str | None] = mapped_column(String(120))
+    notes: Mapped[str | None] = mapped_column(Text)
 
 
 # Keep a server default available for raw SQL tests.

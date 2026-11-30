@@ -393,6 +393,7 @@ def open_draft(db: Session, pattern: MfgPattern, actor_id, note: str) -> MfgPatt
                     size_id=piece.size_id,
                     cut_quantity=piece.cut_quantity,
                     material_ref=piece.material_ref,
+                    material_variant_id=piece.material_variant_id,
                     material_layer=piece.material_layer,
                     seam_allowance=piece.seam_allowance,
                     units=piece.units,

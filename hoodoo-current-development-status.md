@@ -23,7 +23,7 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 | Closeout | `c46289a` — named backup folders, incoming-file uploads, branding customers, and migration `e4b7a2c19d50`. Pushed. |
 | Left uncommitted | Embroidery and screen-print page edits, and 3D sizing archives. Those are not part of this phase. |
 | How production runs | `hoodoo_api` bind-mounts `backend/app`. The process was recreated after the branding commit and is serving those routes. |
-| Alembic revision | `c4e8b2a71d09` on production. `hoodoo_db` itself was not recreated. |
+| Alembic revision | `d5a1e8c04b27` on production. `hoodoo_db` itself was not recreated. |
 | API process | `hoodoo_api` was recreated and is up. Postgres `hoodoo_db` has been up since 4 September 2026. |
 | Public home | `https://www.hoodooak.com/` returns 200. |
 | Health | `GET /api/health` without a session returns 401. An admin session receives the HTML status page. |
@@ -159,7 +159,7 @@ Deployed. The administrator can open Manufacturing and use Products. The 17 shop
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
 | 3. Manufacturing product management and variants | Deployed. Migration `a1c9e5d83f40` is applied. 17 products are linked to the shop catalog. Process checklists and product folders are waiting for owner approval. |
 | 4. Pattern and digital file management | Deployed. Migration `c4e8b2a71d09` is applied. No pattern records were invented for the 17 products. |
-| 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
+| 5. Material and thread libraries | Deployed. Migration `d5a1e8c04b27` is applied. No materials or thread colors have been entered yet. Inventory and costing are not included. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
 | 7. Customer management, quotes, and invoicing | Partially implemented. Accounts and quote jobs exist. Invoicing does not. |
 | 8. Equipment and manufacturing instructions | Not implemented. |
