@@ -493,5 +493,258 @@ class MfgBrandingAssociation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class MfgProductCategory(Base):
+    __tablename__ = "mfg_product_categories"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_mfg_product_category_code"),
+        CheckConstraint("status IN ('active', 'archived')", name="ck_mfg_product_category_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_categories.id", ondelete="RESTRICT"))
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    template_code: Mapped[str] = mapped_column(String(40), nullable=False, default="product")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    children: Mapped[list["MfgProductCategory"]] = relationship(back_populates="parent")
+    parent: Mapped["MfgProductCategory | None"] = relationship(back_populates="children", remote_side="MfgProductCategory.id")
+
+
+class MfgProduct(Base):
+    """Manufacturing product. It is not a storefront listing and is never published from here."""
+
+    __tablename__ = "mfg_products"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_mfg_product_code"),
+        CheckConstraint(
+            "product_type IN ('manufactured', 'purchased', 'blank', 'subassembly', 'custom', 'prototype')",
+            name="ck_mfg_product_type",
+        ),
+        CheckConstraint(
+            "fulfillment_type IN ('stocked', 'made_to_order', 'configured', 'quote_required')",
+            name="ck_mfg_product_fulfillment",
+        ),
+        CheckConstraint("status IN ('active', 'inactive', 'archived')", name="ck_mfg_product_status"),
+        CheckConstraint(
+            "manufacturing_status IN ('development', 'ready', 'on_hold', 'discontinued')",
+            name="ck_mfg_product_mfg_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    category_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_categories.id", ondelete="RESTRICT"), nullable=False)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    specifications: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    product_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    fulfillment_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    unit_id: Mapped[int | None] = mapped_column(ForeignKey("mfg_units.id", ondelete="RESTRICT"))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    manufacturing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="development")
+    notes: Mapped[str | None] = mapped_column(Text)
+    dropbox_id: Mapped[str | None] = mapped_column(String(120))
+    dropbox_path: Mapped[str | None] = mapped_column(Text)
+    template_version: Mapped[int | None] = mapped_column(Integer)
+    sync_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+    sync_error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    category: Mapped[MfgProductCategory] = relationship()
+    options: Mapped[list["MfgProductOption"]] = relationship(back_populates="product", cascade="all, delete-orphan")
+    variants: Mapped[list["MfgProductVariant"]] = relationship(back_populates="product")
+
+
+class MfgProductAudit(Base):
+    __tablename__ = "mfg_product_audit"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgProductOption(Base):
+    __tablename__ = "mfg_product_options"
+    __table_args__ = (UniqueConstraint("product_id", "code", name="uq_mfg_product_option_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    product: Mapped[MfgProduct] = relationship(back_populates="options")
+    values: Mapped[list["MfgProductOptionValue"]] = relationship(back_populates="option", cascade="all, delete-orphan")
+
+
+class MfgProductOptionValue(Base):
+    __tablename__ = "mfg_product_option_values"
+    __table_args__ = (UniqueConstraint("option_id", "code", name="uq_mfg_product_option_value_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    option_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_options.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    label: Mapped[str] = mapped_column(String(80), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    option: Mapped[MfgProductOption] = relationship(back_populates="values")
+
+
+class MfgProductVariant(Base):
+    __tablename__ = "mfg_product_variants"
+    __table_args__ = (
+        UniqueConstraint("sku", name="uq_mfg_product_variant_sku"),
+        UniqueConstraint("product_id", "combination_key", name="uq_mfg_product_variant_combination"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    sku: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    combination_key: Mapped[str | None] = mapped_column(String(400))
+    dropbox_id: Mapped[str | None] = mapped_column(String(120))
+    dropbox_path: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    product: Mapped[MfgProduct] = relationship(back_populates="variants")
+    selections: Mapped[list["MfgVariantOptionValue"]] = relationship(back_populates="variant", cascade="all, delete-orphan")
+
+
+class MfgVariantOptionValue(Base):
+    __tablename__ = "mfg_variant_option_values"
+    __table_args__ = (UniqueConstraint("variant_id", "option_id", name="uq_mfg_variant_one_value_per_option"),)
+
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"), primary_key=True)
+    option_value_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_option_values.id", ondelete="RESTRICT"), primary_key=True)
+    option_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_options.id", ondelete="RESTRICT"), nullable=False)
+
+    variant: Mapped[MfgProductVariant] = relationship(back_populates="selections")
+    value: Mapped[MfgProductOptionValue] = relationship()
+
+
+class MfgProductRevision(Base):
+    __tablename__ = "mfg_product_revisions"
+    __table_args__ = (
+        UniqueConstraint("product_id", "revision_number", name="uq_mfg_product_revision_number"),
+        CheckConstraint(
+            "status IN ('draft', 'in_review', 'approved', 'superseded', 'archived')",
+            name="ck_mfg_product_revision_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    change_notes: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    effective_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgProductFile(Base):
+    """Shared product file. The same manufacturing file can also be linked elsewhere."""
+
+    __tablename__ = "mfg_product_files"
+    __table_args__ = (UniqueConstraint("product_id", "file_id", "role", name="uq_mfg_product_file_role"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+    role: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class MfgVariantFile(Base):
+    """Variant override. Absence of a role means the variant uses the product files for that role."""
+
+    __tablename__ = "mfg_variant_files"
+    __table_args__ = (UniqueConstraint("variant_id", "file_id", "role", name="uq_mfg_variant_file_role"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+    role: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class MfgRevisionFile(Base):
+    """Exact file version pinned by an approved revision. Later uploads do not move this pin."""
+
+    __tablename__ = "mfg_revision_files"
+    __table_args__ = (UniqueConstraint("revision_id", "file_version_id", "role", name="uq_mfg_revision_file_pin"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_revisions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    file_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    role: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class MfgProductRetailLink(Base):
+    __tablename__ = "mfg_product_retail_links"
+    __table_args__ = (
+        UniqueConstraint("product_id", "retail_product_id", name="uq_mfg_product_retail"),
+        UniqueConstraint("retail_product_id", name="uq_mfg_retail_product_once"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    retail_product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgVariantRetailLink(Base):
+    __tablename__ = "mfg_variant_retail_links"
+    __table_args__ = (
+        UniqueConstraint("variant_id", "retail_variant_id", name="uq_mfg_variant_retail"),
+        UniqueConstraint("retail_variant_id", name="uq_mfg_retail_variant_once"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"), nullable=False, index=True)
+    retail_variant_id: Mapped[int] = mapped_column(ForeignKey("product_variants.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgProductCustomer(Base):
+    """A manufactured product may be decorated for more than one branding customer."""
+
+    __tablename__ = "mfg_product_customers"
+    __table_args__ = (UniqueConstraint("product_id", "customer_id", name="uq_mfg_product_customer"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="RESTRICT"), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgProductComponentSlot(Base):
+    """Reserved for a later bill of materials. Quantity and cost are not calculated here."""
+
+    __tablename__ = "mfg_product_component_slots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"))
+    component_product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 # Keep a server default available for raw SQL tests.
 MFG_UUID_DEFAULT = text("gen_random_uuid()")

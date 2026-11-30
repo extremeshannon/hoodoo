@@ -10,13 +10,21 @@ def preview(nodes) -> list[dict]:
     return [{"path": path, "required": required} for path, required in flattened(nodes)]
 
 
-def create_missing(client, root: str, nodes) -> dict:
-    """Create only directories that are not already present under root."""
+def create_missing(client, root: str, nodes, *, required_only: bool = False) -> dict:
+    """Create only directories that are not already present under root.
+
+    required_only leaves optional template directories for a later request.
+    Existing directories are never renamed or deleted.
+    """
     created: list[str] = []
     present: list[str] = []
+    skipped: list[str] = []
     base = root.rstrip("/")
-    for path, _required in flattened(nodes):
+    for path, required in flattened(nodes):
         remote = f"{base}/{path}"
+        if required_only and not required:
+            skipped.append(remote)
+            continue
         try:
             client.metadata(remote)
         except DropboxApiError as exc:
@@ -33,4 +41,4 @@ def create_missing(client, root: str, nodes) -> dict:
             present.append(remote)
             continue
         created.append(remote)
-    return {"created": created, "present": present}
+    return {"created": created, "present": present, "skipped": skipped}

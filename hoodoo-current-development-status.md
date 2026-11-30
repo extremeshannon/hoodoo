@@ -97,9 +97,9 @@ Timers remain enabled, America/Anchorage: database 02:00, website and configurat
 |---|---|---|---|---|---|
 | Dashboard | Counts only | Yes | Yes | Indirect | Operational, empty |
 | Branding customers | `e4b7a2c19d50` applied, 0 customers | Live | Live | Mocked Dropbox, plus a live template check | Deployed |
-| Products | No manufacturing product table | No | Disabled | No | Not implemented |
+| Products | Migration `f6a1c8e34b20` written, not applied | Written, not loaded | Written, not loaded | Disposable database and mocked Dropbox | Ready for deployment review |
 | File library | Tables exist, 0 files | Upload, version, search, download, relations | Yes | Yes | Implemented |
-| Folder templates | 3 published templates, 105 directories | Branding apply route live | Preview on the branding screen | Mocked, plus a live 41-directory preview | Branding apply is live |
+| Folder templates | 3 published templates, 105 directories | Branding apply is live. Product apply is written and not loaded. | Branding preview is live. Product preview is written. | Branding live, product mocked | Product folders wait for the approved restart |
 | Suppliers | Table, 0 rows | Create, edit, delete, CSV, where-used | Yes | No dedicated test | Implemented, unused |
 | Storage locations | Table, 0 rows | Create, delete, where-used | Yes | No dedicated test | Implemented, unused |
 | Materials, thread, equipment, instructions, inventory, BOM, production | No | No | Disabled | No | Not implemented |
@@ -118,19 +118,19 @@ Permission `mfg.branding` is granted to `mfg_admin` and `mfg_librarian` by the m
 
 ## 6. Manufacturing product management
 
-None of the following can be done for a manufacturing product. The 17 shop products are a separate catalog. This is the recommended next phase.
+Implemented in the repository and covered by tests. Not on production until the owner approves a restart of `hoodoo_api`. That restart applies `f6a1c8e34b20`. The 17 shop products stay a separate catalog. None have been imported.
 
 | Action | Can we do it? |
 |---|---|
-| Create a manufacturing product or product code | No |
-| Assign a manufacturing category, size, colorway, or variant | No |
-| Create the standard product folder tree | No. The 53-directory template is stored and not applied. |
-| Link an existing Dropbox product folder | No |
-| Associate patterns, cutting files, CLO3D, embroidery, or artwork | File associations exist between files, not between a product and files. |
-| Record manufacturing instructions | No |
-| Manage product revisions | No. File versions are the only revision system. |
-| Associate materials and components | No |
-| Link a manufacturing product to a shop product | No |
+| Create a manufacturing product or product code | Yes, after deployment. A product is not published to the shop. |
+| Assign a manufacturing category, size, colorway, or variant | Yes. Six categories are seeded. Options are defined per product. |
+| Create the standard product folder tree | Yes. Required directories are created. Optional directories are created on request. |
+| Link an existing Dropbox product folder | Yes. The folder is not moved. |
+| Associate patterns, cutting files, CLO3D, embroidery, or artwork | Yes, through the existing file library. A variant inherits them until that role is overridden. |
+| Record manufacturing instructions | Files can be stored in the instructions folder. A structured instruction system is still planned. |
+| Manage product revisions | Yes. Approved revisions are immutable and pin exact file versions. |
+| Associate materials and components | Files can be stored. Bills of materials, quantities, and cost are planned. A component-slot table is reserved and unused. |
+| Link a manufacturing product to a shop product | Yes. Price, inventory, and publishing are not changed. |
 
 ## 7. Existing business systems to reuse
 
@@ -138,7 +138,7 @@ None of the following can be done for a manufacturing product. The 17 shop produ
 |---|---|---|
 | Customer accounts | Register, login, password reset. Zero customer users. `/register` is staff-gated. | Branding can optionally point at one `users` row. |
 | Online store | Public page is the work-in-progress site. Catalog API returns 401 anonymously. | Keep the staff gate. |
-| Product catalog | 17 products, 3 categories, 15 variants, options, and add-ons. | Link manufacturing products to these rows in Phase 3. |
+| Product catalog | 17 products, 3 categories, 15 variants, options, and add-ons. | Manufacturing products can link to these rows after deployment. Nothing is imported automatically. |
 | Shopping cart | Implemented and staff-gated. Two carts exist. | Leave it. |
 | Checkout | An order can be submitted. The cart page says a payment gateway is next. | Branding can associate an existing order. |
 | Payments | Not implemented. | Do not build this inside manufacturing. |
@@ -155,8 +155,8 @@ None of the following can be done for a manufacturing product. The 17 shop produ
 |---|---|
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
-| 3. Manufacturing product management and variants | Not implemented. Recommended next. |
-| 4. Pattern and digital file management | Partially implemented. File library and categories exist. |
+| 3. Manufacturing product management and variants | Implemented in development. Migration `f6a1c8e34b20` is not applied. |
+| 4. Pattern and digital file management | Partially implemented. Products can hold pattern and CLO3D files. A pattern library is the recommended next phase. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
 | 7. Customer management, quotes, and invoicing | Partially implemented. Accounts and quote jobs exist. Invoicing does not. |
@@ -175,16 +175,15 @@ Still open:
 - The hourly sync timer is not installed.
 - Embroidery and screen-print page edits remain uncommitted on purpose.
 - No branding customer has been created. The first real customer should be created from the Branding screen after the folder preview is read.
+- Manufacturing products are not deployed. Approving a restart of `hoodoo_api` applies `f6a1c8e34b20` and enables Products.
 
 ## 9. Tests and the next phase
 
-Automated tests were run against a disposable Postgres on port 5437. Production was not migrated or restarted. Result: 14 passed, 2 warnings, about 16 seconds.
-
-The disposable Dropbox exercise and the isolated restore are recorded in `hoodoo-phase-2-branding-report.md`.
+Automated tests were run against a disposable Postgres on port 5437. Production was not migrated or restarted. Result: 15 passed, 2 warnings, about 19 seconds. Product coverage is in `hoodoo-phase-3-products-report.md`.
 
 ### Recommended next phase
 
-Phase 3, manufacturing product management and variants, after the owner approves deploying the branding migration. Apply the stored product template under `/Apps/Hoodoo/02 - Products` with create-if-missing. Link a manufacturing product to an existing shop product when one exists. Do not build invoicing or a second inventory system in that phase.
+Phase 4, pattern and digital file management. Products can already store pattern, CLO3D, and cutting files. The next phase should add pattern records, graded sizes, and the relationship from a CLO3D project to its DXF and machine files as first-class records. Do not build inventory, costing, or invoicing in that phase.
 
 ### Owner decisions already made
 
