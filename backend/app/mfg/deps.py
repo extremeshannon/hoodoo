@@ -30,7 +30,7 @@ IMPLEMENTED_SECTIONS = {
     "designs": False,
     "equipment": True,
     "instructions": False,
-    "bom": False,
+    "bom": True,
     "production": False,
     "settings": True,
 }

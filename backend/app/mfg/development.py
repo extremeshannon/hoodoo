@@ -404,6 +404,17 @@ def _apply_library_checklist(db: Session, product: MfgProduct, rows) -> None:
             row.updated_at = datetime.now(timezone.utc)
 
 
+def _cost_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.costing_models import MfgCostSnapshot
+
+    snapshot = db.scalar(select(MfgCostSnapshot).where(MfgCostSnapshot.product_id == product.id).order_by(MfgCostSnapshot.calculated_at.desc()))
+    if snapshot is None:
+        return {"label": "Unit manufacturing cost", "state": "not_configured", "value": None}
+    if snapshot.cost_state != "known" or snapshot.unit_cost is None:
+        return {"label": "Unit manufacturing cost", "state": "unknown", "value": None, "missing": snapshot.missing}
+    return {"label": "Unit manufacturing cost", "state": "value", "value": str(snapshot.unit_cost)}
+
+
 def _instruction_metric(db: Session, product: MfgProduct) -> dict:
     from app.mfg.equipment import product_instruction_summary
 
@@ -760,7 +771,7 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         "estimated_labor": _metric_unimplemented("Estimated manufacturing labor"),
         "variants": {"label": "Product variants", "state": "value", "value": variants},
         "linked_files": {"label": "Linked files", "state": "value", "value": product_files + variant_files},
-        "manufacturing_cost": _metric_unimplemented("Unit manufacturing cost"),
+        "manufacturing_cost": _cost_metric(db, product),
         "retail_price": retail_price,
         "inventory": inventory,
         "manufacturing_inventory": manufacturing_inventory,
