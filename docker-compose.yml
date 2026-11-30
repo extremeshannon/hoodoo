@@ -38,10 +38,14 @@ services:
     env_file:
       - path: .env
         required: false
+      - path: /home/ubuntu/hoodoo-secrets/manufacturing.env
+        required: true
     environment:
       DATABASE_URL: postgresql+psycopg://hoodoo:hoodoo@db:5432/hoodoo
       REPO_ROOT: /app
       PUBLIC_BASE_URL: http://localhost:8004
+      MFG_STORAGE_ROOT: /var/lib/hoodoo/mfg
+      MFG_OWNER_EMAIL: admin@hoodooak.com
     volumes:
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
@@ -74,6 +78,8 @@ services:
       - ./cart.js:/app/cart.js
       - ./styles.css:/app/styles.css
       - ./main.js:/app/main.js
+      - /home/ubuntu/hoodoo-mfg-store:/var/lib/hoodoo/mfg
+      - /home/ubuntu/hoodoo-secrets:/home/ubuntu/hoodoo-secrets:ro
     depends_on:
       db:
         condition: service_healthy

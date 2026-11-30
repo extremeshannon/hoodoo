@@ -135,6 +135,9 @@ class Cart(Base):
         onupdate=func.now(),
     )
 
+    # Added by d9e5b3c4a1f6. Mapped here so cart reads match the live columns.
+    fulfillment: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+
     items: Mapped[list[CartItem]] = relationship(
         back_populates="cart",
         cascade="all, delete-orphan",
@@ -190,6 +193,14 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="submitted")
     # submitted | acknowledged | in_production | fulfilled | cancelled
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Added by d9e5b3c4a1f6. Shipping quote stored with the order. Shop totals are unchanged.
+    shipping_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0"), server_default="0"
+    )
+    total: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0"), server_default="0"
+    )
+    fulfillment: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     customer_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

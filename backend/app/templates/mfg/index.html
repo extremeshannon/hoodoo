@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Manufacturing · Hoodoo Alaska</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .mfg-shell { display: grid; grid-template-columns: 220px 1fr; gap: 1.25rem; max-width: 1180px; margin: 0 auto; padding: 6.5rem 1.25rem 3rem; }
+    .mfg-nav { display: flex; flex-direction: column; gap: 0.35rem; }
+    .mfg-nav button { text-align: left; background: var(--slate); color: var(--paper); border: 1px solid transparent; border-radius: 8px; padding: 0.55rem 0.75rem; font: inherit; cursor: pointer; }
+    .mfg-nav button[aria-current="page"] { border-color: var(--brand); color: var(--white); }
+    .mfg-nav button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mfg-panel { background: var(--ink-soft); border: 1px solid var(--slate); border-radius: 12px; padding: 1.25rem; }
+    .mfg-drop { border: 1px dashed var(--brand); border-radius: 12px; padding: 1.25rem; text-align: center; background: rgba(54, 180, 229, 0.06); }
+    .mfg-drop.drag { background: rgba(54, 180, 229, 0.16); }
+    .mfg-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0.75rem 0; }
+    .mfg-row label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
+    .mfg-row input, .mfg-row select, .mfg-row textarea { background: var(--ink); color: var(--paper); border: 1px solid var(--slate); border-radius: 6px; padding: 0.45rem 0.6rem; font: inherit; }
+    .mfg-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    .mfg-table th, .mfg-table td { text-align: left; padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--slate); vertical-align: top; }
+    .mfg-detail { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--slate); }
+    .mfg-status { color: var(--brand); min-height: 1.4rem; }
+    .mfg-muted { color: var(--muted); }
+    .mfg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
+    .mfg-card { background: var(--slate); border-radius: 10px; padding: 0.8rem 1rem; }
+    .mfg-card strong { display: block; font-family: var(--font-display); font-size: 1.6rem; }
+    @media (max-width: 800px) { .mfg-shell { grid-template-columns: 1fr; padding-top: 6.75rem; } }
+  </style>
+</head>
+<body class="page-app">
+  <a class="skip-link" href="#mfg-main">Skip to manufacturing</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/index.html" aria-label="Hoodoo Alaska home">
+        <img src="/assets/logo.png" alt="Hoodoo Alaska" width="741" height="628" class="brand-logo" />
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/admin.html">Admin</a></li>
+          <li><a href="/manufacturing" aria-current="page">Manufacturing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <div class="mfg-shell">
+    <nav class="mfg-nav" id="mfg-nav" aria-label="Manufacturing"></nav>
+    <main id="mfg-main" class="mfg-panel">
+      <h1 class="app-title">Manufacturing</h1>
+      <p id="mfg-denied" class="mfg-muted" hidden>Your account does not have manufacturing access.</p>
+      <p id="mfg-status" class="mfg-status" role="status"></p>
+      <div id="mfg-view"></div>
+    </main>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/manufacturing/app.js"></script>
+</body>
+</html>

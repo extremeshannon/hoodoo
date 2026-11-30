@@ -12,3 +12,8 @@ __pycache__/
 __pycache__/
 *.pyc
 .venv/
+
+# Manufacturing bytes stay outside the repository.
+/mfg-storage/
+/hoodoo-secrets/
+*.hbak

@@ -1,0 +1,10 @@
+[Unit]
+Description=Verify Hoodoo backups after the 03:00 archive
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 America/Anchorage
+Persistent=true
+Unit=hoodoo-backup-verify.service
+
+[Install]
+WantedBy=timers.target

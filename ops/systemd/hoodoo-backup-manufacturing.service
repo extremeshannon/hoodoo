@@ -1,0 +1,11 @@
+[Unit]
+Description=Hoodoo manufacturing archive backup
+After=hoodoo-backup-website.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/hoodoo/backend
+EnvironmentFile=/home/ubuntu/hoodoo-secrets/manufacturing.env
+ExecStart=/home/ubuntu/projects/hoodoo/ops/run-hoodoo-backup.sh manufacturing
+Nice=10

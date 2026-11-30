@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly Dropbox manufacturing synchronization
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=hoodoo-mfg-sync.service
+
+[Install]
+WantedBy=timers.target

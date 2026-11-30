@@ -1,0 +1,411 @@
+(function () {
+  var api = window.HoodooApi;
+  var state = { me: null, section: "dashboard", categories: [], files: [], selected: null };
+  var nav = document.getElementById("mfg-nav");
+  var view = document.getElementById("mfg-view");
+  var statusEl = document.getElementById("mfg-status");
+  var denied = document.getElementById("mfg-denied");
+  var labels = {
+    dashboard: "Dashboard",
+    products: "Products",
+    patterns: "Patterns",
+    files: "Files",
+    materials: "Materials",
+    thread: "Thread",
+    designs: "Designs",
+    equipment: "Equipment",
+    instructions: "Instructions",
+    suppliers: "Suppliers",
+    locations: "Storage locations",
+    bom: "BOM",
+    production: "Production",
+    settings: "Settings"
+  };
+
+  function setStatus(text) { statusEl.textContent = text || ""; }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+
+  function renderNav() {
+    var sections = (state.me && state.me.sections) || {};
+    nav.innerHTML = "";
+    Object.keys(labels).forEach(function (key) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = labels[key];
+      var enabled = !!sections[key];
+      if (key === "settings") enabled = !!(state.me && (state.me.can_admin || state.me.can_backup));
+      btn.disabled = !enabled;
+      if (!enabled) btn.title = key === "settings" ? "Manufacturing administrator required" : "Not in this phase";
+      if (key === state.section) btn.setAttribute("aria-current", "page");
+      btn.addEventListener("click", function () {
+        state.section = key;
+        state.selected = null;
+        renderNav();
+        showSection();
+      });
+      nav.appendChild(btn);
+    });
+  }
+
+  function showSection() {
+    if (state.section === "dashboard") return showDashboard();
+    if (state.section === "files") return showFiles();
+    if (state.section === "suppliers") return showSuppliers();
+    if (state.section === "locations") return showLocations();
+    if (state.section === "settings") return showSettings();
+    view.innerHTML = "<p class='mfg-muted'>This section is not in the current phase.</p>";
+  }
+
+  function showDashboard() {
+    view.innerHTML = "<p class='mfg-muted'>Library foundation. Pattern geometry is stored in millimetres when pattern records are added. No sample products are loaded.</p><div class='mfg-cards' id='mfg-cards'></div>";
+    api.fetchJson("/mfg/summary").then(function (data) {
+      var cards = document.getElementById("mfg-cards");
+      if (!cards) return;
+      [["Files", data.files], ["Unassigned", data.unassigned], ["Suppliers", data.suppliers], ["Locations", data.locations]].forEach(function (pair) {
+        var card = document.createElement("div");
+        card.className = "mfg-card";
+        card.innerHTML = "<strong>" + esc(pair[1]) + "</strong>" + esc(pair[0]);
+        cards.appendChild(card);
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function loadCategories() {
+    return api.fetchJson("/mfg/file-categories").then(function (rows) {
+      state.categories = rows || [];
+      return state.categories;
+    });
+  }
+
+  function categoryOptions(selected) {
+    return state.categories.map(function (cat) {
+      return "<option value='" + cat.id + "'" + (String(cat.id) === String(selected) ? " selected" : "") + ">" + esc(cat.name) + "</option>";
+    }).join("");
+  }
+
+  function showFiles() {
+    view.innerHTML = ""
+      + "<div class='mfg-drop' id='mfg-drop'><p>Drop files here, or choose files. Pick a category before upload.</p>"
+      + "<div class='mfg-row'><label>Category<select id='mfg-category'></select></label>"
+      + "<label>Description<input id='mfg-description' type='text' maxlength='2000' /></label>"
+      + "<label>Tags<input id='mfg-tags' type='text' placeholder='comma separated' /></label>"
+      + "<label>Files<input id='mfg-file' type='file' multiple /></label>"
+      + "<button type='button' class='btn btn-primary' id='mfg-upload'>Upload</button></div></div>"
+      + "<div class='mfg-row'><label>Search<input id='mfg-q' type='search' /></label>"
+      + "<label>Tag<input id='mfg-tag' type='text' /></label>"
+      + "<label><span>Unassigned</span><input id='mfg-unassigned' type='checkbox' /></label>"
+      + "<button type='button' id='mfg-search'>Search</button></div>"
+      + "<div class='mfg-row'><label>Move selected to<select id='mfg-bulk-category'></select></label>"
+      + "<button type='button' id='mfg-bulk'>Categorize</button></div>"
+      + "<table class='mfg-table'><thead><tr><th></th><th>File</th><th>Category</th><th>Version</th><th>Status</th><th>Tags</th></tr></thead><tbody id='mfg-files'></tbody></table>"
+      + "<div id='mfg-detail'></div>";
+    loadCategories().then(function () {
+      document.getElementById("mfg-category").innerHTML = categoryOptions();
+      document.getElementById("mfg-bulk-category").innerHTML = categoryOptions();
+      bindFiles();
+      refreshFiles();
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function bindFiles() {
+    var drop = document.getElementById("mfg-drop");
+    ["dragenter", "dragover"].forEach(function (name) {
+      drop.addEventListener(name, function (event) { event.preventDefault(); drop.classList.add("drag"); });
+    });
+    ["dragleave", "drop"].forEach(function (name) {
+      drop.addEventListener(name, function (event) { event.preventDefault(); drop.classList.remove("drag"); });
+    });
+    drop.addEventListener("drop", function (event) {
+      var input = document.getElementById("mfg-file");
+      input.files = event.dataTransfer.files;
+    });
+    document.getElementById("mfg-upload").addEventListener("click", uploadSelected);
+    document.getElementById("mfg-search").addEventListener("click", refreshFiles);
+    document.getElementById("mfg-bulk").addEventListener("click", categorizeSelected);
+  }
+
+  function refreshFiles() {
+    var params = [];
+    var q = document.getElementById("mfg-q").value.trim();
+    var tag = document.getElementById("mfg-tag").value.trim();
+    if (q) params.push("q=" + encodeURIComponent(q));
+    if (tag) params.push("tag=" + encodeURIComponent(tag));
+    if (document.getElementById("mfg-unassigned").checked) params.push("unassigned=true");
+    var path = "/mfg/files" + (params.length ? "?" + params.join("&") : "");
+    api.fetchJson(path).then(function (rows) {
+      state.files = rows || [];
+      var body = document.getElementById("mfg-files");
+      body.innerHTML = "";
+      if (!state.files.length) {
+        body.innerHTML = "<tr><td colspan='6' class='mfg-muted'>No files yet.</td></tr>";
+        return;
+      }
+      state.files.forEach(function (file) {
+        var tr = document.createElement("tr");
+        var latest = file.latest || {};
+        tr.innerHTML = "<td><input type='checkbox' data-id='" + file.id + "' /></td><td><button type='button' data-open='" + file.id + "'>" + esc(file.title) + "</button></td><td>" + esc(file.category_name) + "</td><td>" + esc(latest.version_number || "") + "</td><td>" + esc(latest.status || "") + "</td><td>" + esc((file.tags || []).join(", ")) + "</td>";
+        body.appendChild(tr);
+      });
+      body.querySelectorAll("[data-open]").forEach(function (btn) {
+        btn.addEventListener("click", function () { openFile(btn.getAttribute("data-open")); });
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function uploadSelected() {
+    var input = document.getElementById("mfg-file");
+    if (!input.files || !input.files.length) { setStatus("Choose one or more files."); return; }
+    var data = new FormData();
+    data.append("category_id", document.getElementById("mfg-category").value);
+    data.append("description", document.getElementById("mfg-description").value);
+    data.append("tags", document.getElementById("mfg-tags").value);
+    Array.prototype.forEach.call(input.files, function (file) { data.append("files", file); });
+    setStatus("Uploading…");
+    fetch(api.apiUrl("/mfg/files"), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + api.getToken() },
+      body: data,
+      credentials: "same-origin"
+    }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+      .then(function (result) {
+        if (!result.ok) throw new Error((result.body && result.body.detail) || "Upload failed");
+        var dupes = (result.body.items || []).filter(function (item) { return item.duplicate; }).length;
+        setStatus("Uploaded " + (result.body.items || []).length + " file(s)." + (dupes ? " " + dupes + " matched an existing checksum." : ""));
+        input.value = "";
+        refreshFiles();
+      }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function categorizeSelected() {
+    var ids = [];
+    document.querySelectorAll("#mfg-files input[type=checkbox]:checked").forEach(function (box) { ids.push(box.getAttribute("data-id")); });
+    if (!ids.length) { setStatus("Select files to categorize."); return; }
+    api.fetchJson("/mfg/files/categorize", {
+      method: "POST",
+      body: JSON.stringify({ file_ids: ids, category_id: Number(document.getElementById("mfg-bulk-category").value) })
+    }).then(function () { setStatus("Categories updated."); refreshFiles(); })
+      .catch(function (err) { setStatus(err.message); });
+  }
+
+  function openFile(id) {
+    api.fetchJson("/mfg/files/" + id).then(function (file) {
+      state.selected = file;
+      var detail = document.getElementById("mfg-detail");
+      var versions = (file.versions || []).map(function (version) {
+        return "<li>v" + esc(version.version_number) + " · " + esc(version.status) + " · " + esc(version.original_filename)
+          + " · " + esc(version.byte_size) + " bytes"
+          + (state.me.can_download ? " · <button type='button' data-dl='" + version.id + "'>Download</button>" : "")
+          + "</li>";
+      }).join("");
+      detail.innerHTML = "<div class='mfg-detail'><h2>" + esc(file.title) + "</h2><p>" + esc(file.description || "No description") + "</p><ul>" + versions + "</ul>"
+        + (state.me.can_upload ? "<div class='mfg-row'><label>New version<input id='mfg-new-version' type='file' /></label><button type='button' id='mfg-add-version'>Add version</button></div>" : "")
+        + "<div id='mfg-used'></div></div>";
+      detail.querySelectorAll("[data-dl]").forEach(function (btn) {
+        btn.addEventListener("click", function () { downloadVersion(btn.getAttribute("data-dl")); });
+      });
+      var add = document.getElementById("mfg-add-version");
+      if (add) add.addEventListener("click", function () { addVersion(file.id); });
+      api.fetchJson("/mfg/files/" + id + "/where-used").then(function (used) {
+        var box = document.getElementById("mfg-used");
+        if (!box) return;
+        var count = (used.associations || []).length + (used.derivatives || []).length + (used.derived_from || []).length;
+        box.innerHTML = "<p class='mfg-muted'>Where-used links: " + count + "</p>";
+      }).catch(function () {});
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function addVersion(fileId) {
+    var input = document.getElementById("mfg-new-version");
+    if (!input.files || !input.files[0]) { setStatus("Choose a file for the new version."); return; }
+    var data = new FormData();
+    data.append("file", input.files[0]);
+    fetch(api.apiUrl("/mfg/files/" + fileId + "/versions"), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + api.getToken() },
+      body: data,
+      credentials: "same-origin"
+    }).then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+      .then(function (result) {
+        if (!result.ok) throw new Error((result.body && result.body.detail) || "Version upload failed");
+        setStatus("Version " + result.body.version_number + " added.");
+        openFile(fileId);
+        refreshFiles();
+      }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function downloadVersion(id) {
+    fetch(api.apiUrl("/mfg/file-versions/" + id + "/content"), {
+      headers: { Authorization: "Bearer " + api.getToken() },
+      credentials: "same-origin"
+    }).then(function (res) {
+      if (!res.ok) throw new Error("Download denied");
+      return res.blob().then(function (blob) { return { blob: blob, res: res }; });
+    }).then(function (payload) {
+      var url = URL.createObjectURL(payload.blob);
+      var link = document.createElement("a");
+      link.href = url;
+      var match = /filename="([^"]+)"/.exec(payload.res.headers.get("Content-Disposition") || "");
+      link.download = match ? match[1] : "download";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function showSuppliers() {
+    view.innerHTML = "<div class='mfg-row'><label>Name<input id='sup-name' /></label><label>Code<input id='sup-code' /></label><button type='button' id='sup-add'>Add supplier</button><a id='sup-export' href='#'>Export CSV</a></div><table class='mfg-table'><tbody id='sup-rows'></tbody></table>";
+    document.getElementById("sup-add").addEventListener("click", function () {
+      api.fetchJson("/mfg/suppliers", { method: "POST", body: JSON.stringify({ name: document.getElementById("sup-name").value, code: document.getElementById("sup-code").value || null }) })
+        .then(function () { setStatus("Supplier saved."); showSuppliers(); })
+        .catch(function (err) { setStatus(err.message); });
+    });
+    document.getElementById("sup-export").addEventListener("click", function (event) {
+      event.preventDefault();
+      fetch(api.apiUrl("/mfg/suppliers/export.csv"), { headers: { Authorization: "Bearer " + api.getToken() } })
+        .then(function (res) { return res.blob(); })
+        .then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "suppliers.csv";
+          link.click();
+          URL.revokeObjectURL(url);
+        });
+    });
+    api.fetchJson("/mfg/suppliers").then(function (rows) {
+      var body = document.getElementById("sup-rows");
+      if (!rows.length) { body.innerHTML = "<tr><td class='mfg-muted'>No suppliers yet.</td></tr>"; return; }
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + esc(row.code || "") + "</td><td>" + esc(row.name) + "</td>";
+        body.appendChild(tr);
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function showLocations() {
+    view.innerHTML = "<div class='mfg-row'><label>Code<input id='loc-code' /></label><label>Name<input id='loc-name' /></label><label>Kind<select id='loc-kind'><option>bin</option><option>shelf</option><option>rack</option><option>room</option><option>other</option></select></label><button type='button' id='loc-add'>Add location</button></div><table class='mfg-table'><tbody id='loc-rows'></tbody></table>";
+    document.getElementById("loc-add").addEventListener("click", function () {
+      api.fetchJson("/mfg/locations", { method: "POST", body: JSON.stringify({ code: document.getElementById("loc-code").value, name: document.getElementById("loc-name").value, kind: document.getElementById("loc-kind").value }) })
+        .then(function () { setStatus("Location saved."); showLocations(); })
+        .catch(function (err) { setStatus(err.message); });
+    });
+    api.fetchJson("/mfg/locations").then(function (rows) {
+      var body = document.getElementById("loc-rows");
+      if (!rows.length) { body.innerHTML = "<tr><td class='mfg-muted'>No storage locations yet.</td></tr>"; return; }
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>" + esc(row.code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.kind) + "</td>";
+        body.appendChild(tr);
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function showSettings() {
+    view.innerHTML = "<h2>Storage providers</h2><div id='mfg-storage'></div><h2>Backup management</h2><div id='mfg-backup'></div>";
+    if (state.me.can_admin) loadStorage();
+    else document.getElementById("mfg-storage").innerHTML = "<p class='mfg-muted'>Provider connections require manufacturing administration.</p>";
+    if (state.me.can_backup) loadBackup();
+    else document.getElementById("mfg-backup").innerHTML = "<p class='mfg-muted'>Backup controls require the separate backup permission.</p>";
+  }
+
+  function loadStorage() {
+    api.fetchJson("/mfg/settings/storage").then(function (data) {
+      var box = document.getElementById("mfg-storage");
+      if (!box) return;
+      var quota = data.quota || {};
+      box.innerHTML = ""
+        + "<p>Connection: " + esc(data.connection) + "</p>"
+        + "<p>Account: " + esc(data.account || "Not connected") + "</p>"
+        + "<p>Default provider: " + esc(data.default_provider) + "</p>"
+        + "<p>Roots: " + esc((data.roots || []).join(", ") || "None selected") + "</p>"
+        + "<p>Quota used: " + esc(quota.used == null ? "Unknown" : quota.used) + " / " + esc(quota.allocated == null ? "Unknown" : quota.allocated) + "</p>"
+        + "<p>Available: " + esc(quota.available == null ? "Unknown" : quota.available) + "</p>"
+        + "<p>Last synchronization: " + esc(data.last_sync || "Never") + "</p>"
+        + "<p>Files linked: " + esc(data.files_linked) + "</p>"
+        + "<p>Pending revisions: " + esc(data.pending_revisions) + "</p>"
+        + "<p>Missing files: " + esc(data.missing_files) + "</p>"
+        + "<p>Errors: " + esc((data.errors || []).join("; ") || "None") + "</p>"
+        + "<div class='mfg-row'><button type='button' id='mfg-connect'>Connect Dropbox</button>"
+        + "<button type='button' id='mfg-reconnect'>Reconnect</button>"
+        + "<button type='button' id='mfg-disconnect'>Disconnect</button>"
+        + "<button type='button' id='mfg-sync'>Synchronize</button></div>"
+        + "<div class='mfg-row'><label>Manufacturing root<input id='mfg-root' placeholder='/Manufacturing' /></label>"
+        + "<button type='button' id='mfg-save-root'>Save root</button></div>"
+        + "<p class='mfg-muted'>Callback to register: " + esc(data.callback_url) + "</p>";
+      document.getElementById("mfg-connect").addEventListener("click", function () { connectDropbox("manufacturing"); });
+      document.getElementById("mfg-reconnect").addEventListener("click", function () { connectDropbox("manufacturing"); });
+      document.getElementById("mfg-disconnect").addEventListener("click", function () {
+        api.fetchJson("/mfg/dropbox/manufacturing/disconnect", { method: "POST", body: "{}" }).then(loadStorage).catch(function (err) { setStatus(err.message); });
+      });
+      document.getElementById("mfg-sync").addEventListener("click", function () {
+        api.fetchJson("/mfg/dropbox/sync", { method: "POST", body: "{}" }).then(function () { setStatus("Synchronization finished."); loadStorage(); }).catch(function (err) { setStatus(err.message); });
+      });
+      document.getElementById("mfg-save-root").addEventListener("click", function () {
+        api.fetchJson("/mfg/dropbox/roots", { method: "POST", body: JSON.stringify({ paths: [document.getElementById("mfg-root").value], replace: false }) })
+          .then(function () { setStatus("Root saved."); loadStorage(); }).catch(function (err) { setStatus(err.message); });
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function loadBackup() {
+    api.fetchJson("/mfg/settings/backup").then(function (data) {
+      var box = document.getElementById("mfg-backup");
+      if (!box) return;
+      var next = data.next_scheduled || {};
+      box.innerHTML = ""
+        + "<p>Backup connection: " + esc(data.connection) + "</p>"
+        + "<p>Account: " + esc(data.account || "Not connected") + "</p>"
+        + "<p>Last successful backup: " + esc(data.last_success || "Never") + "</p>"
+        + "<p>Next database backup: " + esc(next.database || "") + "</p>"
+        + "<p>Database: " + esc((data.database || {}).status) + " · " + esc((data.database || {}).bytes || 0) + " bytes</p>"
+        + "<p>Website: " + esc((data.website || {}).status) + " · " + esc((data.website || {}).bytes || 0) + " bytes</p>"
+        + "<p>Manufacturing archive: " + esc((data.manufacturing || {}).status) + " · " + esc((data.manufacturing || {}).bytes || 0) + " bytes</p>"
+        + "<p>Integrity: " + esc(data.integrity) + "</p>"
+        + "<p>Last restore verification: " + esc(data.last_restore_verification || "Never") + "</p>"
+        + "<p>Verified generations: " + esc((data.retention || {}).verified_generations || 0) + "</p>"
+        + "<p>Errors: " + esc((data.errors || []).join("; ") || "None") + "</p>"
+        + "<p class='mfg-muted'>Callback to register: " + esc(data.callback_url) + "</p>"
+        + "<div class='mfg-row'><button type='button' id='bak-connect'>Connect backup Dropbox</button>"
+        + "<button type='button' id='bak-run'>Run backup</button>"
+        + "<button type='button' id='bak-verify'>Verify</button></div>";
+      document.getElementById("bak-connect").addEventListener("click", function () { connectDropbox("backup"); });
+      document.getElementById("bak-run").addEventListener("click", function () {
+        api.fetchJson("/mfg/backups/run", { method: "POST", body: JSON.stringify({ kind: "all" }) }).then(function (result) {
+          setStatus("Backup " + (result.recovery_point || "") + " finished.");
+          loadBackup();
+        }).catch(function (err) { setStatus(err.message); });
+      });
+      document.getElementById("bak-verify").addEventListener("click", function () {
+        api.fetchJson("/mfg/backups/run", { method: "POST", body: JSON.stringify({ kind: "verify" }) }).then(function () {
+          setStatus("Verification finished.");
+        }).catch(function (err) { setStatus(err.message); });
+      });
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function connectDropbox(purpose) {
+    api.fetchJson("/mfg/dropbox/" + purpose + "/connect", { method: "POST", body: "{}" }).then(function (data) {
+      if (!data.authorize_url) throw new Error("Dropbox did not return an authorization URL");
+      window.location.href = data.authorize_url;
+    }).catch(function (err) { setStatus(err.message); });
+  }
+
+  if (!api || !api.getToken()) {
+    denied.hidden = false;
+    denied.textContent = "Sign in with a manufacturing account to use this page.";
+    return;
+  }
+  api.fetchJson("/mfg/me").then(function (me) {
+    state.me = me;
+    renderNav();
+    showDashboard();
+  }).catch(function () {
+    denied.hidden = false;
+  });
+})();

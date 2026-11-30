@@ -1,0 +1,10 @@
+[Unit]
+Description=Synchronize linked Dropbox manufacturing files
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/hoodoo/backend
+EnvironmentFile=/home/ubuntu/hoodoo-secrets/manufacturing.env
+ExecStart=/usr/bin/docker run --rm --network host -v /home/ubuntu/projects/hoodoo:/repo -v /home/ubuntu/hoodoo-secrets:/home/ubuntu/hoodoo-secrets:ro --env-file /home/ubuntu/hoodoo-secrets/manufacturing.env -e REPO_ROOT=/repo -e DATABASE_URL=postgresql+psycopg://hoodoo:hoodoo@127.0.0.1:5435/hoodoo -w /repo/backend hoodoo-api:latest python -m app.mfg.sync_cli
+Nice=10

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Hoodoo manufacturing archive at 03:00 America/Anchorage
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Anchorage
+Persistent=true
+Unit=hoodoo-backup-manufacturing.service
+
+[Install]
+WantedBy=timers.target

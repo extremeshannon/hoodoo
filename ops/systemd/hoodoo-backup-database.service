@@ -1,0 +1,12 @@
+[Unit]
+Description=Hoodoo database backup
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/hoodoo/backend
+EnvironmentFile=/home/ubuntu/hoodoo-secrets/manufacturing.env
+ExecStart=/home/ubuntu/projects/hoodoo/ops/run-hoodoo-backup.sh database
+Nice=10

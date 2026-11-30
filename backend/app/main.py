@@ -5,15 +5,20 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.bootstrap import bootstrap_staff_if_configured
+from app.database import Base, SessionLocal, engine, ensure_legacy_schema, get_db
+from app.deps import get_current_user_optional
+from app.health_page import health_response
+from app.models import User
+from app.mfg.bootstrap import bootstrap_mfg_owner
 from app.config import get_settings
-from app.database import Base, SessionLocal, engine, ensure_legacy_schema
 from app.routers import (
     admin,
     admin_config,
@@ -26,6 +31,8 @@ from app.routers import (
     production,
     screenprint,
     embroidery,
+    mfg,
+    mfg_dropbox,
     shipping,
     shop_quote,
 )
@@ -76,6 +83,7 @@ async def lifespan(app: FastAPI):
             catalog_path = root / catalog_path
         seed_if_empty(db, catalog_path)
         bootstrap_staff_if_configured(db, settings)
+        bootstrap_mfg_owner(db, settings)
     finally:
         db.close()
     yield
@@ -121,6 +129,8 @@ async def no_cache_configurator(request, call_next):
         or path.startswith("/3d/clo/manifest.json")
         or path.startswith("/data/materials.json")
         or path.startswith("/admin/")
+        or path.startswith("/api/health")
+        or path.startswith("/manufacturing")
         or path.startswith("/js/admin-configurator.js")
         or path in ("/configurator.html", "/configurator.js", "/configurator.css", "/cart.html", "/cart.js")
     ):
@@ -139,13 +149,20 @@ app.include_router(dyesub.router, prefix="/api")
 app.include_router(screenprint.router, prefix="/api")
 app.include_router(embroidery.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(mfg.router, prefix="/api")
+app.include_router(mfg_dropbox.router, prefix="/api")
+app.include_router(mfg.page_router)
 app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
 
 
-@app.get("/api/health")
-def health():
-    return {"status": "ok"}
+@app.get("/api/health", response_model=None)
+def health(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_current_user_optional),
+):
+    return health_response(request, db, user)
 
 
 def _attach_static():

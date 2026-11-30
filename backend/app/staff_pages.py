@@ -53,6 +53,8 @@ def is_customer_auth_path(path: str) -> bool:
 
 
 def is_staff_only_path(path: str) -> bool:
+    if path.startswith("/manufacturing"):
+        return True
     if path.startswith("/api/"):
         return False
     if path.startswith("/admin/login"):

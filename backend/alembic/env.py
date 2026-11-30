@@ -15,6 +15,7 @@ from app.config import get_settings  # noqa: E402
 from app.database import Base  # noqa: E402
 
 import app.models  # noqa: E402, F401
+import app.mfg.models  # noqa: E402, F401
 
 config = context.config
 

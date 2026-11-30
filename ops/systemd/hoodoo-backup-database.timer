@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Hoodoo database backup at 02:00 America/Anchorage
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 America/Anchorage
+Persistent=true
+Unit=hoodoo-backup-database.service
+
+[Install]
+WantedBy=timers.target

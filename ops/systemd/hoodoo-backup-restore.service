@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly isolated Hoodoo restore verification
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/hoodoo/backend
+EnvironmentFile=/home/ubuntu/hoodoo-secrets/manufacturing.env
+ExecStart=/home/ubuntu/projects/hoodoo/ops/run-hoodoo-backup.sh restore
+Nice=10

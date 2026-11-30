@@ -47,6 +47,26 @@ class Settings(BaseSettings):
     site_guide_enabled: bool = True
     site_guide_rate_per_minute: int = 20
 
+    # Private manufacturing file store. Empty until configured. Never a path inside the git repo or /3d.
+    mfg_storage_root: str = ""
+    # Grant mfg_admin only to this existing user. Does not grant every shop admin.
+    mfg_owner_email: str | None = None
+    # Absolute ceiling. Category rows carry the tighter limit.
+    mfg_upload_ceiling_bytes: int = 2 * 1024 * 1024 * 1024
+
+    # Dropbox OAuth. Secrets stay empty here. The setup script writes them outside the repository.
+    mfg_dropbox_app_key: str = ""
+    mfg_dropbox_app_secret: str = ""
+    mfg_backup_dropbox_app_key: str = ""
+    mfg_backup_dropbox_app_secret: str = ""
+    # Public origin Dropbox redirects back to. Production default is the live site, not the Docker localhost URL.
+    mfg_dropbox_redirect_base: str = "https://www.hoodooak.com"
+    # 32-byte key files. Never point these at the git checkout or at Dropbox.
+    mfg_token_key_file: str = ""
+    mfg_backup_key_file: str = ""
+    mfg_backup_work_dir: str = ""
+    mfg_nginx_config: str = "/etc/nginx/sites-enabled/hoodooak.com"
+
 
 @lru_cache
 def get_settings() -> Settings:

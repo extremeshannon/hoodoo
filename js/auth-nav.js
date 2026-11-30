@@ -45,6 +45,13 @@
         markStaff(isStaff);
         if (isStaff) {
           addItem(ul, u.role === "admin" ? '<a href="/admin.html">Admin</a>' : '<a href="/admin.html">Staff</a>');
+          window.HoodooApi.fetchJson("/mfg/me")
+            .then(function (me) {
+              if (me && me.permissions && me.permissions.length) {
+                addItem(ul, '<a href="/manufacturing">Manufacturing</a>');
+              }
+            })
+            .catch(function () {});
         }
         addItem(ul, '<a href="/account.html">Account</a>');
         addItem(ul, '<button type="button" class="nav-logout" id="nav-logout-btn">Log out</button>');
