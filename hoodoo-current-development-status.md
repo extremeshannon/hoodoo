@@ -2,7 +2,7 @@
 
 Reviewed 29 November 2026, America/Anchorage, against the running production site, the production database, Dropbox, and the working tree. A feature is listed as complete only where the code, the database, and the live environment agree. Older planning notes are not treated as evidence.
 
-This file is the master development roadmap. `manufacturing-architecture.md` and `manufacturing-dropbox-implementation-report.md` are earlier design notes. Where they disagree with this file, this file is the current status. The closeout record is `hoodoo-phase-2-branding-report.md`.
+This file is the master development roadmap. `manufacturing-architecture.md` and `manufacturing-dropbox-implementation-report.md` are earlier design notes. Where they disagree with this file, this file is the current status. The closeout records are `hoodoo-phase-2-branding-report.md` and `hoodoo-phase-3-products-report.md`.
 
 ## Overall status
 
@@ -181,7 +181,7 @@ Still open:
 
 ## 9. Tests and the next phase
 
-Automated tests were run against a disposable Postgres on port 5437. Production was not migrated or restarted. Result: 15 passed, 2 warnings, about 19 seconds. Product coverage is in `hoodoo-phase-3-products-report.md`.
+Automated tests were run against a disposable Postgres on port 5437 before the production restart. Result: 15 passed, 2 warnings, about 19 seconds. Product coverage is in `hoodoo-phase-3-products-report.md`. Production is now on `f6a1c8e34b20`.
 
 ### Recommended next phase
 
@@ -191,7 +191,7 @@ Phase 4, pattern and digital file management. Products can already store pattern
 
 1. The recovery key is kept offline on an encrypted USB drive, with a second copy in a password manager. The export procedure is `ops/export-backup-recovery-key.sh`. Confirmation that those copies exist is still outstanding.
 2. Unassigned uploads use `/Apps/Hoodoo/10 - Incoming Files`.
-3. Customer uploads go to that customer's Dropbox folder. Product uploads arrive with Phase 3.
+3. Customer uploads go to that customer's Dropbox folder. Product uploads go to the product folder when one is associated.
 4. Backups use the named folders and one manifest per `HAK` generation.
 5. New branding customers are created under `/Apps/Hoodoo/01 - Branding`.
 6. Existing Dropbox files and directories are not moved, renamed, or deleted automatically.
