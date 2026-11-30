@@ -33,6 +33,7 @@ IMPLEMENTED_SECTIONS = {
     "bom": True,
     "production": False,
     "settings": True,
+    "configurator": True,
 }
 
 

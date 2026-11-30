@@ -787,7 +787,7 @@ def create_receipt(db: Session, purchase_order_id, payload: dict, user_id) -> Mf
             accepted_qty=accepted,
             damaged_qty=damaged,
             rejected_qty=rejected,
-            unit_cost=_money(raw.get("unit_cost") if "unit_cost" in raw else po_line.unit_price),
+            unit_cost=_money(po_line.unit_price if raw.get("unit_cost") in (None, "") else raw.get("unit_cost")),
             weight=_money(raw.get("weight")),
             lot_code=raw.get("lot_code"),
             physical_code=raw.get("physical_code"),

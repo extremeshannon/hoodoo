@@ -415,6 +415,16 @@ def _cost_metric(db: Session, product: MfgProduct) -> dict:
     return {"label": "Unit manufacturing cost", "state": "value", "value": str(snapshot.unit_cost)}
 
 
+def _configurator_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.configurator import readiness
+
+    row = readiness(db, product.id)
+    if row["state"] != "value":
+        return {"label": "Configurator", "state": "not_configured", "value": None, "published": False}
+    label = row["mode"] + (" · unpublished" if not row["published"] else "")
+    return {"label": "Configurator", "state": "value", "value": label, "published": row["published"], "missing_assets": row["missing_assets"]}
+
+
 def _instruction_metric(db: Session, product: MfgProduct) -> dict:
     from app.mfg.equipment import product_instruction_summary
 
@@ -772,6 +782,7 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         "variants": {"label": "Product variants", "state": "value", "value": variants},
         "linked_files": {"label": "Linked files", "state": "value", "value": product_files + variant_files},
         "manufacturing_cost": _cost_metric(db, product),
+        "configurator": _configurator_metric(db, product),
         "retail_price": retail_price,
         "inventory": inventory,
         "manufacturing_inventory": manufacturing_inventory,

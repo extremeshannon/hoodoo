@@ -14,7 +14,7 @@ Updated 30 November 2026. Production remains at Alembic `d5a1e8c04b27` until a l
 | 7 | Customers, quotes, invoices, payments | Implemented and tested. Not deployed. Live payments are off. |
 | 8 | Equipment and manufacturing instructions | Implemented and tested. Not deployed. |
 | 9 | Bills of materials and costing | Implemented and tested. Not deployed. Shop prices were not changed. |
-| 10 | 3D configurator completion | Not started |
+| 10 | Configurator framework. Shop configurator kept. No GLB assets. Publishing refused. | Implemented and tested. Not deployed. |
 | 11 | Public store, checkout, live payments | Future |
 | 12 | Production orders, scheduling, actual consumption | Future |
 | 13 | Shipping, fulfillment, returns | Future |

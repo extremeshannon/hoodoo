@@ -22,6 +22,7 @@
     suppliers: "Suppliers",
     locations: "Storage locations",
     bom: "BOM",
+    configurator: "Configurator",
     production: "Production",
     settings: "Settings"
   };
@@ -97,6 +98,7 @@
     if (state.section === "sales" && window.HoodooSales) return window.HoodooSales.show(view, api, setStatus);
     if (state.section === "equipment" && window.HoodooEquipment) return window.HoodooEquipment.show(view, api, setStatus);
     if (state.section === "bom" && window.HoodooCosting) return window.HoodooCosting.show(view, api, setStatus);
+    if (state.section === "configurator" && window.HoodooConfigurator) return window.HoodooConfigurator.show(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();
