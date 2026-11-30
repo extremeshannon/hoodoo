@@ -34,6 +34,7 @@ IMPLEMENTED_SECTIONS = {
     "production": False,
     "settings": True,
     "configurator": True,
+    "store": True,
 }
 
 

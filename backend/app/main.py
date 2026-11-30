@@ -33,6 +33,7 @@ from app.routers import (
     embroidery,
     mfg,
     mfg_branding,
+    mfg_commerce,
     mfg_configurator,
     mfg_costing,
     mfg_dropbox,
@@ -167,6 +168,7 @@ app.include_router(mfg_inventory.router, prefix="/api")
 app.include_router(mfg_sales.router, prefix="/api")
 app.include_router(mfg_equipment.router, prefix="/api")
 app.include_router(mfg_costing.router, prefix="/api")
+app.include_router(mfg_commerce.router, prefix="/api")
 app.include_router(mfg_configurator.router, prefix="/api")
 app.include_router(mfg_dropbox.router, prefix="/api")
 app.include_router(mfg.page_router)

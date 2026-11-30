@@ -1,0 +1,16 @@
+# Phases 11–15 progress
+
+Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Production was not restarted for these phases. Production schema remains `c0a7e4f16b91`.
+
+| Feature | Status |
+| --- | --- |
+| Phase 11 listings, promotions, checkout reservations, closed storefront | Tested |
+| Phase 11 live cards and public publishing | Blocked. No payment credentials. Activation returns 409. |
+| Phase 11 browser pass | Not started |
+| Phase 12 | Not started |
+| Phase 13 | Not started |
+| Phase 14 | Not started |
+| Phase 15 | Not started |
+| Migrations | `d1b8e3c47f20` |
+
+Database backup `HAK-20261130T124956` succeeded and is not yet verified because the website and manufacturing archives for that generation are not uploaded. Earlier generation `HAK-20261130T123812` remains verified. Offline recovery-key copies are still unconfirmed. Fingerprint `1b2154d6bc1182a6`.
