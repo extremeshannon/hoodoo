@@ -205,6 +205,7 @@ def _snapshot(row: MfgProduct) -> dict:
         "fulfillment_type": row.fulfillment_type,
         "status": row.status,
         "manufacturing_status": row.manufacturing_status,
+        "lifecycle_stage": row.lifecycle_stage,
         "notes": row.notes,
     }
 
@@ -273,6 +274,9 @@ def create_product(db: Session, payload: dict, actor_id) -> MfgProduct:
         db.rollback()
         raise ProductError("That product code is already in use", 409) from exc
     _open_draft(db, row, actor_id, "Initial draft")
+    from app.mfg.development import apply_default_checklist
+
+    apply_default_checklist(db, row, actor_id)
     _audit(db, row.id, actor_id, "created", {"code": row.code})
     db.commit()
     return row
@@ -805,6 +809,9 @@ def approve_revision(db: Session, client: DropboxClient | None, product_id: UUID
     revision.effective_at = revision.effective_at or revision.approved_at
     for version_id, role in pins:
         db.add(MfgRevisionFile(revision_id=revision.id, file_version_id=version_id, role=role))
+    from app.mfg.development import snapshot_requirements
+
+    snapshot_requirements(db, revision)
     _audit(db, product_id, actor_id, "revision_approved", {"revision_number": revision.revision_number, "files": len(pins)})
     db.commit()
     return revision

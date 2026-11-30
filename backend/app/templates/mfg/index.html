@@ -29,6 +29,10 @@
     .mfg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; }
     .mfg-card { background: var(--slate); border-radius: 10px; padding: 0.8rem 1rem; }
     .mfg-card strong { display: block; font-family: var(--font-display); font-size: 1.6rem; }
+    .mfg-product-card { text-align: left; color: inherit; border: 0; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 0.25rem; }
+    .mfg-progress { height: 8px; background: var(--ink); border-radius: 99px; overflow: hidden; margin: 0.5rem 0 1rem; }
+    .mfg-progress span { display: block; height: 100%; background: var(--brand); }
+    .mfg-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; background: var(--white); }
     .mfg-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0; }
     .mfg-tabs button[aria-current="true"] { border-color: var(--brand); }
     @media (max-width: 800px) { .mfg-shell { grid-template-columns: 1fr; padding-top: 6.75rem; } }

@@ -534,6 +534,10 @@ class MfgProduct(Base):
             "manufacturing_status IN ('development', 'ready', 'on_hold', 'discontinued')",
             name="ck_mfg_product_mfg_status",
         ),
+        CheckConstraint(
+            "lifecycle_stage IN ('concept', 'design', 'prototyping', 'testing', 'pre_production', 'approved_for_production', 'ready_for_sale', 'active_production', 'discontinued')",
+            name="ck_mfg_product_lifecycle",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -547,6 +551,7 @@ class MfgProduct(Base):
     unit_id: Mapped[int | None] = mapped_column(ForeignKey("mfg_units.id", ondelete="RESTRICT"))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     manufacturing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="development")
+    lifecycle_stage: Mapped[str] = mapped_column(String(32), nullable=False, default="concept")
     notes: Mapped[str | None] = mapped_column(Text)
     dropbox_id: Mapped[str | None] = mapped_column(String(120))
     dropbox_path: Mapped[str | None] = mapped_column(Text)
@@ -744,6 +749,191 @@ class MfgProductComponentSlot(Base):
     component_product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"))
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgProductLifecycleEvent(Base):
+    __tablename__ = "mfg_product_lifecycle_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    from_stage: Mapped[str | None] = mapped_column(String(32))
+    to_stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgChecklistTemplate(Base):
+    __tablename__ = "mfg_checklist_templates"
+    __table_args__ = (
+        UniqueConstraint("code", "version", name="uq_mfg_checklist_template_version"),
+        CheckConstraint("scope IN ('global', 'category')", name="ck_mfg_checklist_template_scope"),
+        CheckConstraint("status IN ('draft', 'published', 'archived')", name="ck_mfg_checklist_template_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    scope: Mapped[str] = mapped_column(String(20), nullable=False, default="global")
+    category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_categories.id", ondelete="RESTRICT"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgChecklistSection(Base):
+    __tablename__ = "mfg_checklist_sections"
+    __table_args__ = (UniqueConstraint("template_id", "code", name="uq_mfg_checklist_section_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    template_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_checklist_templates.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    milestone: Mapped[str | None] = mapped_column(String(32))
+
+
+class MfgChecklistItem(Base):
+    __tablename__ = "mfg_checklist_items"
+    __table_args__ = (UniqueConstraint("section_id", "code", name="uq_mfg_checklist_item_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    section_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_checklist_sections.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    needs_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    auto_key: Mapped[str | None] = mapped_column(String(40))
+    dependency_code: Mapped[str | None] = mapped_column(String(80))
+
+
+class MfgProductRequirement(Base):
+    __tablename__ = "mfg_product_requirements"
+    __table_args__ = (
+        UniqueConstraint("product_id", "scope_key", "item_code", name="uq_mfg_product_requirement"),
+        CheckConstraint(
+            "status IN ('not_started', 'in_progress', 'awaiting_review', 'complete', 'approved', 'blocked', 'not_applicable')",
+            name="ck_mfg_requirement_status",
+        ),
+        CheckConstraint("source IN ('template', 'product', 'variant')", name="ck_mfg_requirement_source"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"))
+    scope_key: Mapped[str] = mapped_column(String(36), nullable=False, default="product")
+    template_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_checklist_templates.id", ondelete="SET NULL"))
+    template_item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_checklist_items.id", ondelete="SET NULL"))
+    section_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    section_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    item_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    needs_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    auto_key: Mapped[str | None] = mapped_column(String(40))
+    dependency_code: Mapped[str | None] = mapped_column(String(80))
+    milestone: Mapped[str | None] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="not_started")
+    notes: Mapped[str | None] = mapped_column(Text)
+    blocker: Mapped[str | None] = mapped_column(Text)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    responsible_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="template")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgRequirementFile(Base):
+    __tablename__ = "mfg_requirement_files"
+    __table_args__ = (UniqueConstraint("requirement_id", "file_id", name="uq_mfg_requirement_file"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    requirement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_requirements.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgRequirementAudit(Base):
+    __tablename__ = "mfg_requirement_audit"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    requirement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_requirements.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgRevisionRequirement(Base):
+    """Checklist result pinned when a revision is approved. Later work does not change it."""
+
+    __tablename__ = "mfg_revision_requirements"
+    __table_args__ = (UniqueConstraint("revision_id", "scope_key", "item_code", name="uq_mfg_revision_requirement"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_revisions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    scope_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    section_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    item_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    milestone: Mapped[str | None] = mapped_column(String(32))
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    needs_approval: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    blocker: Mapped[str | None] = mapped_column(Text)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgProductRelease(Base):
+    __tablename__ = "mfg_product_releases"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_revisions.id", ondelete="RESTRICT"), nullable=False)
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class MfgProductTask(Base):
+    __tablename__ = "mfg_product_tasks"
+    __table_args__ = (
+        CheckConstraint("priority IN ('low', 'normal', 'high')", name="ck_mfg_task_priority"),
+        CheckConstraint("status IN ('open', 'in_progress', 'blocked', 'done')", name="ck_mfg_task_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
+    requirement_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_requirements.id", ondelete="SET NULL"))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="normal")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    depends_on_task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_tasks.id", ondelete="SET NULL"))
+    blocker: Mapped[str | None] = mapped_column(Text)
+    completion_notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfgTaskFile(Base):
+    __tablename__ = "mfg_task_files"
+    __table_args__ = (UniqueConstraint("task_id", "file_id", name="uq_mfg_task_file"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
 
 
 # Keep a server default available for raw SQL tests.

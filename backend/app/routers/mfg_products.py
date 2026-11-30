@@ -227,6 +227,7 @@ def _product_out(db: Session, row, *, detail: bool = False) -> dict:
         "unit_id": row.unit_id,
         "status": row.status,
         "manufacturing_status": row.manufacturing_status,
+        "lifecycle_stage": row.lifecycle_stage,
         "notes": row.notes,
         "dropbox_id": row.dropbox_id,
         "dropbox_path": row.dropbox_path,
@@ -389,6 +390,122 @@ def post_product(body: ProductIn, db: Session = Depends(get_db), user: User = De
     except ProductError as exc:
         raise _http(exc) from exc
     return _product_out(db, row, detail=True)
+
+
+class TemplateIn(BaseModel):
+    code: str
+    name: str
+    scope: str = "global"
+    category_id: UUID | None = None
+    sections: list[dict] = Field(default_factory=list)
+
+
+class RequirementIn(BaseModel):
+    item_code: str
+    title: str
+    section_code: str = "custom"
+    section_name: str = "Product-specific"
+    required: bool = True
+    needs_approval: bool = False
+    milestone: str | None = None
+    variant_id: UUID | None = None
+
+
+class RequirementPatch(BaseModel):
+    status: str | None = None
+    notes: str | None = None
+    blocker: str | None = None
+    due_at: str | None = None
+    responsible_user_id: UUID | None = None
+
+
+class FileIdIn(BaseModel):
+    file_id: UUID
+    role: str | None = None
+
+
+class LifecycleIn(BaseModel):
+    stage: str
+    notes: str | None = None
+
+
+class ReleaseIn(BaseModel):
+    notes: str | None = None
+
+
+class TaskIn(BaseModel):
+    title: str
+    description: str | None = None
+    priority: str = "normal"
+    requirement_id: UUID | None = None
+    assigned_user_id: UUID | None = None
+    depends_on_task_id: UUID | None = None
+
+
+class TaskPatch(BaseModel):
+    status: str | None = None
+    blocker: str | None = None
+    assigned_user_id: UUID | None = None
+    priority: str | None = None
+    completion_notes: str | None = None
+
+
+@router.get("/dashboard")
+def get_dashboard(
+    q: str = "",
+    category_id: str = "",
+    lifecycle: str = "",
+    status: str = "",
+    manufacturing_ready: str = "",
+    store_ready: str = "",
+    blocked: str = "",
+    missing: str = "",
+    assigned_user_id: str = "",
+    min_progress: str = "",
+    max_progress: str = "",
+    sort: str = "name",
+    include_archived: bool = False,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import dashboard
+
+    return dashboard(
+        db,
+        {
+            "q": q,
+            "category_id": category_id,
+            "lifecycle": lifecycle,
+            "status": status,
+            "manufacturing_ready": manufacturing_ready,
+            "store_ready": store_ready,
+            "blocked": blocked,
+            "missing": missing,
+            "assigned_user_id": assigned_user_id,
+            "min_progress": min_progress,
+            "max_progress": max_progress,
+            "sort": sort,
+            "include_archived": include_archived,
+        },
+    )
+
+
+@router.get("/checklist-templates")
+def get_templates(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import list_templates
+
+    return list_templates(db)
+
+
+@router.post("/checklist-templates", status_code=201)
+def post_template(body: TemplateIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import create_template
+
+    try:
+        row = create_template(db, body.model_dump(), user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "code": row.code, "version": row.version, "scope": row.scope}
 
 
 @router.get("/{product_id}")
@@ -629,6 +746,201 @@ def post_retail_variant(
 def post_customer(product_id: UUID, body: CustomerIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
     try:
         link_customer(db, product_id, body.customer_id, body.notes, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"linked": True}
+
+
+@router.get("/{product_id}/development")
+def get_development(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import development_view
+
+    try:
+        return development_view(db, product_id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.post("/{product_id}/checklist/apply")
+def post_apply_checklist(product_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import apply_template
+
+    row = db.get(MfgProduct, product_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    try:
+        added = apply_template(db, row, user.id)
+        db.commit()
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"added": added}
+
+
+@router.post("/{product_id}/requirements", status_code=201)
+def post_requirement(product_id: UUID, body: RequirementIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import add_requirement
+
+    try:
+        row = add_requirement(db, product_id, body.model_dump(), user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "item_code": row.item_code, "status": row.status}
+
+
+@router.patch("/{product_id}/requirements/{requirement_id}")
+def patch_requirement(
+    product_id: UUID,
+    requirement_id: UUID,
+    body: RequirementPatch,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import set_requirement_status
+
+    try:
+        row = set_requirement_status(db, product_id, requirement_id, body.model_dump(exclude_unset=True), user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "status": row.status}
+
+
+@router.post("/{product_id}/requirements/{requirement_id}/approve")
+def post_requirement_approval(
+    product_id: UUID,
+    requirement_id: UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.approve")),
+):
+    from app.mfg.development import approve_requirement
+
+    try:
+        row = approve_requirement(db, product_id, requirement_id, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "status": row.status}
+
+
+@router.post("/{product_id}/requirements/{requirement_id}/files", status_code=201)
+def post_requirement_file(
+    product_id: UUID,
+    requirement_id: UUID,
+    body: FileIdIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import link_requirement_file
+
+    try:
+        link_requirement_file(db, product_id, requirement_id, body.file_id, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"linked": True}
+
+
+@router.post("/{product_id}/sections/{section_code}/not-applicable")
+def post_section_na(
+    product_id: UUID,
+    section_code: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import mark_section_not_applicable
+
+    try:
+        count = mark_section_not_applicable(db, product_id, section_code, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"updated": count}
+
+
+@router.post("/{product_id}/lifecycle")
+def post_lifecycle(product_id: UUID, body: LifecycleIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import set_lifecycle
+
+    try:
+        row = set_lifecycle(db, product_id, body.stage, body.notes, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"lifecycle_stage": row.lifecycle_stage}
+
+
+@router.post("/{product_id}/releases/manufacturing")
+def post_release(product_id: UUID, body: ReleaseIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.approve"))):
+    from app.mfg.development import grant_manufacturing_release
+
+    try:
+        row = grant_manufacturing_release(db, product_id, user.id, body.notes)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "revision_id": row.revision_id}
+
+
+@router.get("/{product_id}/revisions/{revision_id}/requirements")
+def get_revision_requirements(
+    product_id: UUID,
+    revision_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import revision_checklist
+
+    try:
+        return revision_checklist(db, product_id, revision_id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.post("/{product_id}/files/attach", status_code=201)
+def post_attach_file(product_id: UUID, body: FileIdIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.products import attach_product_file
+
+    try:
+        attach_product_file(db, product_id, body.file_id, body.role or "other", user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"linked": True}
+
+
+@router.post("/{product_id}/tasks", status_code=201)
+def post_task(product_id: UUID, body: TaskIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import create_task
+
+    try:
+        row = create_task(db, product_id, body.model_dump(), user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "status": row.status}
+
+
+@router.patch("/{product_id}/tasks/{task_id}")
+def patch_task(
+    product_id: UUID,
+    task_id: UUID,
+    body: TaskPatch,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import update_task
+
+    try:
+        row = update_task(db, product_id, task_id, body.model_dump(exclude_unset=True), user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "status": row.status}
+
+
+@router.post("/{product_id}/tasks/{task_id}/files", status_code=201)
+def post_task_file(
+    product_id: UUID,
+    task_id: UUID,
+    body: FileIdIn,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+):
+    from app.mfg.development import link_task_file
+
+    try:
+        link_task_file(db, product_id, task_id, body.file_id)
     except ProductError as exc:
         raise _http(exc) from exc
     return {"linked": True}

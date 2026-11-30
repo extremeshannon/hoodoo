@@ -113,11 +113,31 @@ A manufacturing product can be linked to one or more branding customers. That li
 | `python -m pytest -q tests` on disposable Postgres port 5437 | 15 passed, 2 warnings, 19.20 seconds |
 | New coverage | Categories, products with and without variants, duplicate code, duplicate SKU, duplicate option combination, folder preview, partial folder recovery, idempotent create, optional directory, existing-folder link, outside-root rejection, upload into the pattern folder, inheritance, variant override, revision approval, approved-revision immutability, pinned version ids, retail link without price or inventory changes, branding-customer link, archive, and customer-account denial |
 | Existing branding and shop tests | Passed in the same run |
+| Development dashboard, on a fresh disposable database | 16 passed, 2 warnings, 28.42 seconds. Includes checklist math, not-applicable and optional exclusions, approval, blockers, lifecycle, manufacturing release, revision pins, dashboard filters, file links, and the branding and shop regressions |
 | Production records | None created. Production Alembic remained `e4b7a2c19d50`. |
+
+## Product development dashboard
+
+Added after the catalog deploy. It is not on production.
+
+Each product has a lifecycle that is separate from its completion percentage. The stages are Concept, Design and Development, Prototyping, Testing and Validation, Pre-production, Approved for Production, Ready for Sale, Active Production, and Discontinued. A transition records the user, the time, and a note. A high percentage does not approve the product.
+
+The default checklist is stored as template `default` version 1. A category can have its own published template. Applying a newer template adds missing rows and does not change a requirement that is already complete, approved, blocked, in progress, or not applicable. A section or a single requirement can be marked not applicable, and those rows leave the percentage. Optional rows, including configurator assets, also leave the percentage. If every required row is not applicable, the screen says Not configured instead of 100 percent.
+
+Approval rows stay open when a file arrives. The file can move the row to awaiting review. Only an account with `mfg.approve` can mark it approved.
+
+Design, pattern, material, prototype, and manufacturing readiness are calculated from the applicable required rows. Manufacturing release is a separate approval against the current approved revision. The release is refused while any of those five milestones is open or not configured. Online store readiness is independent, so a product can be released to the bench while the shop listing is unfinished. A later draft does not change the approved revision's pinned checklist. Approving a newer revision does not reuse the older release.
+
+Pattern pieces, assembly steps, material counts, thread colors, embroidery design counts, labor, manufacturing cost, and manufacturing inventory display Module not implemented. A linked shop product shows its stored base price. If none is linked, retail price says Not configured. No example figures are stored.
+
+The product list is the portfolio dashboard, in cards or a table, at `/manufacturing#products/{product id}`. Filters cover category, lifecycle, progress, readiness, blocked work, missing requirements, assigned user, and archive state.
+
+Migration `a1c9e5d83f40` revises `f6a1c8e34b20`. It is not applied. Recreating `hoodoo_api` is what would apply it. Do not do that without owner approval.
 
 ## Remaining limitations
 
-- Products is live. There are 0 manufacturing products. Create the first one from the Products screen after reading the folder preview.
+- Products is live from `f6a1c8e34b20`. The development dashboard is not live. Migration `a1c9e5d83f40` waits for an approved API restart.
+- There are 0 manufacturing products. Create the first one from the Products screen after reading the folder preview.
 - Bills of materials, costing, inventory, purchasing, invoicing, and production orders are not implemented. The component-slot table is only a reservation.
 - Pattern grading, a thread library, and machine presets are not implemented. Files can be stored and related.
 - The hourly sync timer is still not installed.

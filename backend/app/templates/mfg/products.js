@@ -1,6 +1,7 @@
 (function () {
   var TABS = [
     ["overview", "Overview"],
+    ["development", "Development Status"],
     ["variants", "Variants"],
     ["patterns", "Patterns"],
     ["clo3d", "CLO3D"],
@@ -19,7 +20,9 @@
     ["quality", "Quality Control"],
     ["packaging", "Packaging"],
     ["revisions", "Revisions"],
-    ["files", "Files"]
+    ["tasks", "Tasks"],
+    ["files", "Files"],
+    ["history", "History"]
   ];
   var FILE_TABS = {
     patterns: ["04 - Patterns/Master Patterns", "pattern"],
@@ -48,26 +51,88 @@
     });
   }
 
-  function show(view, api, setStatus) {
-    var state = { tab: "overview", product: null };
-    view.innerHTML = "<h2>Products</h2><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div><div id='prod-body'></div>";
-    api.fetchJson("/mfg/products/summary").then(function (data) {
-      var box = document.getElementById("prod-summary");
-      if (!box) return;
-      box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(data.products) + "</strong>Products</div><div class='mfg-card'><strong>" + esc(data.variants) + "</strong>Variants</div><div class='mfg-card'><strong>" + esc(data.categories) + "</strong>Categories</div></div>";
-    }).catch(function (err) { setStatus(err.message); });
-    document.getElementById("prod-search").addEventListener("click", refresh);
+  function metricText(metric) {
+    if (!metric) return "Not configured";
+    if (metric.state === "module_not_implemented") return "Module not implemented";
+    if (metric.state === "not_configured") return "Not configured";
+    if (metric.label === "Retail price" && Array.isArray(metric.value)) {
+      return metric.value.map(function (item) { return item.base_price; }).join(", ");
+    }
+    return String(metric.value);
+  }
+
+  function progressText(value) {
+    return value == null ? "Not configured" : value + "%";
+  }
+
+  function show(view, api, setStatus, productId) {
+    var state = { tab: "overview", product: null, view: "cards" };
+    view.innerHTML = "<h2>Products</h2><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div><div id='prod-body'></div>";
+    document.getElementById("prod-search").addEventListener("click", function () { state.blocked = false; refresh(); });
     document.getElementById("prod-new").addEventListener("click", newProduct);
     document.getElementById("prod-categories").addEventListener("click", showCategories);
-    refresh();
+    document.getElementById("prod-cards").addEventListener("click", function () { state.view = "cards"; refresh(); });
+    document.getElementById("prod-table").addEventListener("click", function () { state.view = "table"; refresh(); });
+    document.getElementById("prod-blocked").addEventListener("click", function () { state.blocked = true; refresh(); });
+    if (productId) openProduct(productId, true);
+    else refresh();
 
     function refresh() {
+      if ((location.hash || "").indexOf("#products/") === 0) {
+        location.hash = "#products";
+        return;
+      }
       var q = document.getElementById("prod-q").value.trim();
       var status = document.getElementById("prod-status").value;
-      var path = "/mfg/products?include_archived=" + (status === "archived" ? "true" : "false");
+      var life = document.getElementById("prod-life").value;
+      var sort = document.getElementById("prod-sort").value;
+      var path = "/mfg/products/dashboard?sort=" + encodeURIComponent(sort) + "&include_archived=" + (status === "archived" ? "true" : "false");
       if (q) path += "&q=" + encodeURIComponent(q);
       if (status) path += "&status=" + encodeURIComponent(status);
-      api.fetchJson(path).then(renderList).catch(function (err) { setStatus(err.message); });
+      if (life) path += "&lifecycle=" + encodeURIComponent(life);
+      if (state.blocked) path += "&blocked=true";
+      api.fetchJson("/mfg/products/summary").then(function (data) {
+        var box = document.getElementById("prod-summary");
+        if (!box) return;
+        box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(data.products) + "</strong>Products</div><div class='mfg-card'><strong>" + esc(data.variants) + "</strong>Variants</div><div class='mfg-card'><strong>" + esc(data.categories) + "</strong>Categories</div></div>";
+      }).catch(function () {});
+      api.fetchJson(path).then(renderDashboard).catch(function (err) {
+        if (err.message !== "Not Found") {
+          setStatus(err.message);
+          return;
+        }
+        var old = "/mfg/products?include_archived=" + (status === "archived" ? "true" : "false");
+        if (q) old += "&q=" + encodeURIComponent(q);
+        if (status) old += "&status=" + encodeURIComponent(status);
+        api.fetchJson(old).then(renderList).catch(function (fallback) { setStatus(fallback.message); });
+      });
+    }
+
+    function renderDashboard(data) {
+      state.product = null;
+      var counts = data.counts || {};
+      var box = document.getElementById("prod-summary");
+      if (box) {
+        box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(counts.in_development) + "</strong>In development</div><div class='mfg-card'><strong>" + esc(counts.prototyping) + "</strong>Prototyping</div><div class='mfg-card'><strong>" + esc(counts.approved_for_production) + "</strong>Approved for production</div><div class='mfg-card'><strong>" + esc(counts.ready_for_sale) + "</strong>Ready for sale</div><div class='mfg-card'><strong>" + esc(counts.blocked) + "</strong>Blocked</div></div>";
+      }
+      var rows = data.products || [];
+      var body = document.getElementById("prod-body");
+      if (!rows.length) {
+        body.innerHTML = "<p class='mfg-muted'>No manufacturing products yet. Shop products are not imported automatically.</p>";
+        return;
+      }
+      if (state.view === "table") {
+        body.innerHTML = "<table class='mfg-table'><thead><tr><th>Product</th><th>Category</th><th>Lifecycle</th><th>Progress</th><th>Revision</th><th>Manufacturing</th><th>Store</th><th>Open</th><th>Blocked</th><th>Updated</th></tr></thead><tbody>" + rows.map(function (row) {
+          return "<tr><td><button type='button' data-id='" + row.id + "'>" + esc(row.code) + "</button> " + esc(row.name) + "</td><td>" + esc(row.category || "") + "</td><td>" + esc(row.lifecycle_label) + "</td><td>" + esc(progressText(row.progress)) + "</td><td>" + esc(row.working_revision || "") + "</td><td>" + (row.manufacturing_ready ? "Ready" : "Not ready") + "</td><td>" + (row.store_ready ? "Ready" : "Not ready") + "</td><td>" + esc(row.outstanding) + "</td><td>" + esc(row.blocked) + "</td><td>" + esc((row.updated_at || "").slice(0, 10)) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+      } else {
+        body.innerHTML = "<div class='mfg-cards'>" + rows.map(function (row) {
+          return "<button type='button' class='mfg-card mfg-product-card' data-id='" + row.id + "'><strong>" + esc(progressText(row.progress)) + "</strong>" + esc(row.name) + "<span class='mfg-muted'>" + esc(row.code) + " · " + esc(row.lifecycle_label) + "</span><span>Manufacturing " + (row.manufacturing_ready ? "ready" : "not ready") + " · " + esc(row.outstanding) + " open</span></button>";
+        }).join("") + "</div>";
+      }
+      body.querySelectorAll("[data-id]").forEach(function (btn) {
+        btn.addEventListener("click", function () { location.hash = "#products/" + btn.getAttribute("data-id"); });
+      });
     }
 
     function renderList(rows) {
@@ -123,7 +188,11 @@
       }).catch(function (err) { setStatus(err.message); });
     }
 
-    function openProduct(id) {
+    function openProduct(id, fromHash) {
+      if (!fromHash && location.hash !== "#products/" + id) {
+        location.hash = "#products/" + id;
+        return;
+      }
       api.fetchJson("/mfg/products/" + id).then(function (row) {
         state.product = row;
         state.tab = "overview";
@@ -159,6 +228,9 @@
         return;
       }
       if (state.tab === "overview") return renderOverview(pane, row);
+      if (state.tab === "development") return renderDevelopment(pane, row);
+      if (state.tab === "tasks") return renderTasks(pane, row);
+      if (state.tab === "history") return renderHistory(pane, row);
       if (state.tab === "variants") return renderVariants(pane, row);
       if (state.tab === "revisions") return renderRevisions(pane, row);
       if (state.tab === "store") return renderStore(pane, row);
@@ -167,7 +239,34 @@
     }
 
     function renderOverview(pane, row) {
-      pane.innerHTML = "<p>Dropbox: " + esc(row.dropbox_path || "Not linked") + " · sync " + esc(row.sync_status) + "</p><p class='mfg-muted'>" + esc(row.notes || "") + "</p><div class='mfg-row'><button type='button' id='prod-preview'>Preview folder template</button><button type='button' id='prod-create-folder'>Create folder structure</button><button type='button' id='prod-sync'>Synchronize</button><button type='button' id='prod-archive'>Archive</button></div><label>Link an existing folder<input id='prod-link-path' placeholder='/Apps/Hoodoo/02 - Products/...' /></label><button type='button' id='prod-link'>Link folder</button><pre id='prod-preview-box' class='mfg-muted'></pre>";
+      pane.innerHTML = "<div id='prod-dev'></div><p>Dropbox: " + esc(row.dropbox_path || "Not linked") + " · sync " + esc(row.sync_status) + "</p><p class='mfg-muted'>" + esc(row.notes || "") + "</p><div class='mfg-row'><button type='button' id='prod-preview'>Preview folder template</button><button type='button' id='prod-create-folder'>Create folder structure</button><button type='button' id='prod-sync'>Synchronize</button><button type='button' id='prod-archive'>Archive</button></div><label>Link an existing folder<input id='prod-link-path' placeholder='/Apps/Hoodoo/02 - Products/...' /></label><button type='button' id='prod-link'>Link folder</button><pre id='prod-preview-box' class='mfg-muted'></pre>";
+      api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
+        var host = document.getElementById("prod-dev");
+        if (!host) return;
+        var metrics = Object.keys(dev.metrics || {}).map(function (key) {
+          var metric = dev.metrics[key];
+          return "<div class='mfg-card'><strong>" + esc(metricText(metric)) + "</strong>" + esc(metric.label) + "</div>";
+        }).join("");
+        var milestones = Object.keys(dev.milestones || {}).map(function (key) {
+          var item = dev.milestones[key];
+          var label = item.ready ? "Ready" : (item.state === "not_configured" ? "Not configured" : "In progress");
+          return "<li>" + esc(item.label) + " · " + esc(label) + "</li>";
+        }).join("");
+        host.innerHTML = "<p>" + esc(dev.lifecycle_label) + " · working revision " + esc(dev.working_revision || "none") + " · approved revision " + esc(dev.approved_revision || "none") + "</p><p>Development " + esc(progressText(dev.progress)) + " · manufacturing " + (dev.manufacturing_ready ? "ready" : "not ready") + " · online store " + (dev.store_ready ? "ready" : "not ready") + "</p><div class='mfg-progress'><span style='width:" + (dev.progress || 0) + "%'></span></div><div class='mfg-cards'>" + metrics + "</div><h3>Readiness</h3><ul>" + milestones + "</ul><h3>Outstanding</h3><ul>" + (dev.outstanding || []).map(function (item) { return "<li>" + esc(item.title) + " · " + esc(item.status) + "</li>"; }).join("") + "</ul><h3>Next</h3><ul>" + (dev.actions || []).map(function (item) { return "<li>" + esc(item) + "</li>"; }).join("") + "</ul><p class='mfg-muted'>Completion percentage does not approve a product. Pattern pieces, labor, cost, and inventory stay unimplemented until those modules exist. Updated " + esc((dev.updated_at || "").slice(0, 10)) + ".</p>";
+        if (dev.photograph && dev.photograph.version_id && api.getToken) {
+          fetch(api.apiUrl("/mfg/file-versions/" + dev.photograph.version_id + "/content"), { headers: { Authorization: "Bearer " + api.getToken() } }).then(function (response) {
+            if (!response.ok) return null;
+            return response.blob();
+          }).then(function (blob) {
+            if (!blob || !document.getElementById("prod-dev")) return;
+            var img = document.createElement("img");
+            img.alt = dev.name;
+            img.className = "mfg-photo";
+            img.src = URL.createObjectURL(blob);
+            document.getElementById("prod-dev").insertBefore(img, document.getElementById("prod-dev").firstChild);
+          }).catch(function () {});
+        }
+      }).catch(function () {});
       document.getElementById("prod-preview").addEventListener("click", function () {
         api.fetchJson("/mfg/products/template?category_id=" + row.category_id).then(function (data) {
           document.getElementById("prod-preview-box").textContent = data.directories.map(function (item) {
@@ -198,6 +297,81 @@
           refresh();
         }).catch(function (err) { setStatus(err.message); });
       });
+    }
+
+    function renderDevelopment(pane, row) {
+      api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
+        pane.innerHTML = (dev.sections || []).map(function (section) {
+          var items = (section.items || []).map(function (item) {
+            return "<li><span class='mfg-status-" + esc(item.status) + "'>" + esc(item.status) + "</span> " + esc(item.title) + (item.required ? "" : " · optional") + (item.needs_approval ? " · approval" : "") + (item.blocker ? " · " + esc(item.blocker) : "") + " <button type='button' data-req='" + item.id + "' data-status='complete'>Complete</button> <button type='button' data-req='" + item.id + "' data-status='not_applicable'>Not applicable</button> <button type='button' data-req='" + item.id + "' data-status='blocked'>Blocked</button>" + (item.needs_approval ? " <button type='button' data-approve='" + item.id + "'>Approve</button>" : "") + "</li>";
+          }).join("");
+          return "<section><h3>" + esc(section.name) + " · " + esc(progressText(section.progress)) + "</h3><button type='button' data-section='" + esc(section.code) + "'>Mark section not applicable</button><ul>" + items + "</ul></section>";
+        }).join("") + "<p class='mfg-muted'>Not applicable and optional items are left out of the default percentage. A file upload does not approve a requirement.</p>";
+        pane.querySelectorAll("[data-req]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var body = { status: btn.getAttribute("data-status") };
+            if (body.status === "blocked") body.blocker = "Blocked from the product dashboard";
+            api.fetchJson("/mfg/products/" + row.id + "/requirements/" + btn.getAttribute("data-req"), { method: "PATCH", body: JSON.stringify(body) }).then(function () {
+              renderDevelopment(pane, row);
+            }).catch(function (err) { setStatus(err.message); });
+          });
+        });
+        pane.querySelectorAll("[data-approve]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            api.fetchJson("/mfg/products/" + row.id + "/requirements/" + btn.getAttribute("data-approve") + "/approve", { method: "POST" }).then(function () {
+              renderDevelopment(pane, row);
+            }).catch(function (err) { setStatus(err.message); });
+          });
+        });
+        pane.querySelectorAll("[data-section]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            api.fetchJson("/mfg/products/" + row.id + "/sections/" + btn.getAttribute("data-section") + "/not-applicable", { method: "POST" }).then(function () {
+              renderDevelopment(pane, row);
+            }).catch(function (err) { setStatus(err.message); });
+          });
+        });
+      }).catch(function (err) {
+        pane.innerHTML = "<p class='mfg-muted'>Development status is not available on this server yet.</p>";
+        setStatus(err.message);
+      });
+    }
+
+    function renderTasks(pane, row) {
+      api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
+        var tasks = (dev.tasks || []).map(function (task) {
+          return "<li>" + esc(task.title) + " · " + esc(task.status) + (task.blocker ? " · " + esc(task.blocker) : "") + "</li>";
+        }).join("");
+        pane.innerHTML = "<ul>" + (tasks || "<li>No tasks yet.</li>") + "</ul><form id='task-form' class='mfg-row'><label>Title<input name='title' required /></label><label>Priority<select name='priority'><option>normal</option><option>high</option><option>low</option></select></label><button type='submit'>Add task</button></form><p class='mfg-muted'>Tasks stay on this product. They do not create a production order.</p>";
+        document.getElementById("task-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var data = Object.fromEntries(new FormData(event.target).entries());
+          api.fetchJson("/mfg/products/" + row.id + "/tasks", { method: "POST", body: JSON.stringify(data) }).then(function () {
+            renderTasks(pane, row);
+          }).catch(function (err) { setStatus(err.message); });
+        });
+      }).catch(function (err) { setStatus(err.message); });
+    }
+
+    function renderHistory(pane, row) {
+      api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
+        var events = (dev.lifecycle_events || []).map(function (event) {
+          return "<li>" + esc(event.from || "start") + " → " + esc(event.to) + (event.notes ? " · " + esc(event.notes) : "") + "</li>";
+        }).join("");
+        pane.innerHTML = "<p>Current stage: " + esc(dev.lifecycle_label) + "</p><form id='life-form' class='mfg-row'><label>Stage<select name='stage'><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Notes<input name='notes' /></label><button type='submit'>Record transition</button></form><ul>" + (events || "<li>No transitions yet.</li>") + "</ul><button type='button' id='prod-release'>Grant manufacturing release</button><p class='mfg-muted'>A release requires the approved revision and the production checklist. It does not publish the shop listing.</p>";
+        document.getElementById("life-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var data = Object.fromEntries(new FormData(event.target).entries());
+          api.fetchJson("/mfg/products/" + row.id + "/lifecycle", { method: "POST", body: JSON.stringify(data) }).then(function () {
+            renderHistory(pane, row);
+          }).catch(function (err) { setStatus(err.message); });
+        });
+        document.getElementById("prod-release").addEventListener("click", function () {
+          api.fetchJson("/mfg/products/" + row.id + "/releases/manufacturing", { method: "POST", body: JSON.stringify({ notes: "Manufacturing release" }) }).then(function () {
+            setStatus("Manufacturing release recorded.");
+            renderHistory(pane, row);
+          }).catch(function (err) { setStatus(err.message); });
+        });
+      }).catch(function (err) { setStatus(err.message); });
     }
 
     function renderVariants(pane, row) {

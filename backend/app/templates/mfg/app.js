@@ -43,19 +43,38 @@
       if (!enabled) btn.title = key === "settings" ? "Manufacturing administrator required" : "Not in this phase";
       if (key === state.section) btn.setAttribute("aria-current", "page");
       btn.addEventListener("click", function () {
-        state.section = key;
-        state.selected = null;
-        renderNav();
-        showSection();
+        var next = "#" + key;
+        if ((location.hash || "") === next) {
+          state.section = key;
+          state.selected = null;
+          renderNav();
+          showSection();
+          return;
+        }
+        location.hash = next;
       });
       nav.appendChild(btn);
     });
   }
 
+  function openFromHash() {
+    var bits = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean);
+    var section = bits[0] && labels[bits[0]] ? bits[0] : "dashboard";
+    var sections = (state.me && state.me.sections) || {};
+    if (section !== "dashboard" && section !== "settings" && !sections[section]) section = "dashboard";
+    state.section = section;
+    renderNav();
+    if (section === "products" && window.HoodooProducts) {
+      window.HoodooProducts.show(view, api, setStatus, bits[1] || null);
+      return;
+    }
+    showSection();
+  }
+
   function showSection() {
     if (state.section === "dashboard") return showDashboard();
     if (state.section === "branding" && window.HoodooBranding) return window.HoodooBranding.show(view, api, setStatus);
-    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus);
+    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();
@@ -407,8 +426,8 @@
   }
   api.fetchJson("/mfg/me").then(function (me) {
     state.me = me;
-    renderNav();
-    showDashboard();
+    window.addEventListener("hashchange", openFromHash);
+    openFromHash();
   }).catch(function () {
     denied.hidden = false;
   });

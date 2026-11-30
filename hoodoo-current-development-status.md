@@ -10,7 +10,9 @@ Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is
 
 Phase 2, branding customer management, is deployed. There are 0 branding customers.
 
-Phase 3, manufacturing products and variants, is deployed. On 29 November 2026 the owner approved a restart of `hoodoo_api` only. Startup applied migration `f6a1c8e34b20`. Production Alembic is now `f6a1c8e34b20`. The database container was not recreated. Six product categories exist and there are 0 manufacturing products. The 17 shop products were not imported.
+Phase 3, manufacturing products and variants, is deployed. On 29 November 2026 the owner approved a restart of `hoodoo_api` only. Startup applied migration `f6a1c8e34b20`. Production Alembic is `f6a1c8e34b20`. The database container was not recreated. Six product categories exist and there are 0 manufacturing products. The 17 shop products were not imported.
+
+The product development dashboard is written and tested. Migration `a1c9e5d83f40` is not applied. Products on the live site do not yet show lifecycle, checklist progress, or readiness. That appears after the owner approves another restart of `hoodoo_api`.
 
 The public shop remains a work-in-progress page. Ordering, the cart, and the 3D configurator stay behind staff login. Quote tools for embroidery, screen printing, and dye sublimation exist and have saved jobs. There is no payment gateway and no invoicing.
 
@@ -120,7 +122,7 @@ Permission `mfg.branding` is granted to `mfg_admin` and `mfg_librarian` by the m
 
 ## 6. Manufacturing product management
 
-Deployed. The administrator can open Manufacturing and use Products. No manufacturing product has been created, and none of the 17 shop products were imported.
+The product catalog is deployed. The administrator can open Manufacturing and use Products. No manufacturing product has been created, and none of the 17 shop products were imported. Lifecycle, the development checklist, readiness, and the portfolio progress view are in the repository and are not loaded by the running API.
 
 | Action | Can we do it? |
 |---|---|
@@ -157,7 +159,7 @@ Deployed. The administrator can open Manufacturing and use Products. No manufact
 |---|---|
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
-| 3. Manufacturing product management and variants | Deployed. Migration `f6a1c8e34b20` is applied. No manufacturing products exist yet. |
+| 3. Manufacturing product management and variants | Product catalog deployed at `f6a1c8e34b20`. Development dashboard written in `a1c9e5d83f40` and not applied. |
 | 4. Pattern and digital file management | Partially implemented. Products can hold pattern and CLO3D files. A pattern library is the recommended next phase. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
@@ -181,7 +183,7 @@ Still open:
 
 ## 9. Tests and the next phase
 
-Automated tests were run against a disposable Postgres on port 5437 before the production restart. Result: 15 passed, 2 warnings, about 19 seconds. Product coverage is in `hoodoo-phase-3-products-report.md`. Production is now on `f6a1c8e34b20`.
+Automated tests were run against a disposable Postgres on port 5437. The development dashboard suite passed 16 tests, including the branding and shop regressions. Production is on `f6a1c8e34b20`. Migration `a1c9e5d83f40` was not applied there. Product coverage is in `hoodoo-phase-3-products-report.md`.
 
 ### Recommended next phase
 
