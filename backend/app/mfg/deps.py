@@ -37,6 +37,7 @@ IMPLEMENTED_SECTIONS = {
     "store": True,
     "shipping": True,
     "reports": True,
+    "floor": True,
 }
 
 
