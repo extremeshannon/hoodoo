@@ -47,6 +47,7 @@ from app.mfg.products import (
     create_product,
     create_revision,
     create_variant,
+    folder_plan,
     link_customer,
     link_product_files,
     link_retail_product,
@@ -488,6 +489,35 @@ def get_dashboard(
             "include_archived": include_archived,
         },
     )
+
+
+class AssignmentIn(BaseModel):
+    product_ids: list[UUID] = Field(default_factory=list)
+    processes: list[str] = Field(default_factory=list)
+
+
+@router.get("/checklist-assignments")
+def get_assignments(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import assignment_preview
+
+    return {"assignments": assignment_preview(db)}
+
+
+@router.post("/checklist-assignments")
+def post_assignments(body: AssignmentIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import apply_process_assignment
+
+    if not body.product_ids:
+        raise HTTPException(status_code=400, detail="Choose at least one product")
+    try:
+        return apply_process_assignment(db, body.product_ids, user.id, body.processes or None)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/folders/plan")
+def get_folder_plan(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    return {"folders": folder_plan(db)}
 
 
 @router.get("/checklist-templates")

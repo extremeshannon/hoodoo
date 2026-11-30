@@ -67,13 +67,15 @@
 
   function show(view, api, setStatus, productId) {
     var state = { tab: "overview", product: null, view: "cards", categories: [], development: null };
-    view.innerHTML = "<h2>Products</h2><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div><div id='prod-body'></div>";
+    view.innerHTML = "<h2>Products</h2><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div><div id='prod-body'></div>";
     document.getElementById("prod-search").addEventListener("click", function () { state.blocked = false; refresh(); });
     document.getElementById("prod-new").addEventListener("click", newProduct);
     document.getElementById("prod-categories").addEventListener("click", showCategories);
     document.getElementById("prod-cards").addEventListener("click", function () { state.view = "cards"; refresh(); });
     document.getElementById("prod-table").addEventListener("click", function () { state.view = "table"; refresh(); });
     document.getElementById("prod-blocked").addEventListener("click", function () { state.blocked = true; refresh(); });
+    document.getElementById("prod-assignments").addEventListener("click", showAssignments);
+    document.getElementById("prod-folders").addEventListener("click", showFolderPlan);
     if (productId) openProduct(productId, true);
     else refresh();
 
@@ -116,7 +118,7 @@
       var counts = data.counts || {};
       var box = document.getElementById("prod-summary");
       if (box) {
-        box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(counts.in_development) + "</strong>In development</div><div class='mfg-card'><strong>" + esc(counts.prototyping) + "</strong>Prototyping</div><div class='mfg-card'><strong>" + esc(counts.approved_for_production) + "</strong>Approved for production</div><div class='mfg-card'><strong>" + esc(counts.ready_for_sale) + "</strong>Ready for sale</div><div class='mfg-card'><strong>" + esc(counts.blocked) + "</strong>Blocked</div></div>";
+        box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(counts.total) + "</strong>Products</div><div class='mfg-card'><strong>" + esc(counts.in_development) + "</strong>In development</div><div class='mfg-card'><strong>" + esc(counts.blocked) + "</strong>Blocked</div><div class='mfg-card'><strong>" + esc(counts.approved_for_production) + "</strong>Approved for production</div><div class='mfg-card'><strong>" + esc(counts.ready_for_sale) + "</strong>Ready for sale</div><div class='mfg-card'><strong>" + esc(counts.missing_dropbox) + "</strong>Missing Dropbox folders</div><div class='mfg-card'><strong>" + esc(counts.missing_checklists) + "</strong>Missing checklists</div></div>";
       }
       var rows = data.products || [];
       var body = document.getElementById("prod-body");
@@ -130,7 +132,7 @@
         }).join("") + "</tbody></table>";
       } else {
         body.innerHTML = "<div class='mfg-cards'>" + rows.map(function (row) {
-          return "<button type='button' class='mfg-card mfg-product-card' data-id='" + row.id + "'><strong>" + esc(progressText(row.progress)) + "</strong>" + esc(row.name) + "<span class='mfg-muted'>" + esc(row.code) + " · " + esc(row.lifecycle_label) + "</span><span>Manufacturing " + (row.manufacturing_ready ? "ready" : "not ready") + " · " + esc(row.outstanding) + " open</span></button>";
+          return "<button type='button' class='mfg-card mfg-product-card' data-id='" + row.id + "'><div class='mfg-progress'><span style='width:" + (row.progress || 0) + "%'></span></div><strong>" + esc(row.code) + "</strong>" + esc(row.name) + "<span class='mfg-muted'>" + esc(row.category || "") + " · " + esc(row.lifecycle_label) + "</span><span>" + esc(progressText(row.progress)) + " · manufacturing " + (row.manufacturing_ready ? "ready" : "not ready") + " · store " + (row.store_ready ? "ready" : "not ready") + "</span><span>" + esc(row.outstanding) + " open · " + esc(row.blocked) + " blocked · " + esc((row.updated_at || "").slice(0, 10)) + "</span></button>";
         }).join("") + "</div>";
       }
       body.querySelectorAll("[data-id]").forEach(function (btn) {
@@ -157,6 +159,47 @@
       body.querySelectorAll("[data-id]").forEach(function (btn) {
         btn.addEventListener("click", function () { openProduct(btn.getAttribute("data-id")); });
       });
+    }
+
+    function showAssignments() {
+      api.fetchJson("/mfg/products/checklist-assignments").then(function (data) {
+        var rows = data.assignments || [];
+        var body = document.getElementById("prod-body");
+        body.innerHTML = "<h3>Proposed checklist assignments</h3><p class='mfg-muted'>Nothing is marked complete. Approving a row only marks unused processes not applicable.</p><table class='mfg-table'><thead><tr><th></th><th>Product</th><th>Processes</th><th>Items that would be waived</th></tr></thead><tbody>" + rows.map(function (row) {
+          return "<tr><td><input type='checkbox' data-assign='" + row.id + "' checked /></td><td>" + esc(row.code) + " " + esc(row.name) + "</td><td>" + esc((row.process_labels || []).join(", ")) + "</td><td>" + esc((row.would_waive || []).length) + "</td></tr>";
+        }).join("") + "</tbody></table><button type='button' id='assign-apply'>Approve selected assignments</button>";
+        document.getElementById("assign-apply").addEventListener("click", function () {
+          var ids = Array.prototype.map.call(body.querySelectorAll("[data-assign]:checked"), function (box) { return box.getAttribute("data-assign"); });
+          api.fetchJson("/mfg/products/checklist-assignments", { method: "POST", body: JSON.stringify({ product_ids: ids }) }).then(function (result) {
+            setStatus("Assignment saved. " + result.waived + " unused requirements marked not applicable. None were marked complete.");
+            showAssignments();
+          }).catch(function (err) { setStatus(err.message); });
+        });
+      }).catch(function (err) { setStatus(err.message); });
+    }
+
+    function showFolderPlan() {
+      api.fetchJson("/mfg/products/folders/plan").then(function (data) {
+        var rows = data.folders || [];
+        var body = document.getElementById("prod-body");
+        body.innerHTML = "<h3>Proposed product folders</h3><p class='mfg-muted'>Preview only until you create the selected folders. Existing Dropbox files are not moved or deleted.</p><table class='mfg-table'><thead><tr><th></th><th>Product</th><th>Proposed path</th><th>Linked</th></tr></thead><tbody>" + rows.map(function (row) {
+          return "<tr><td><input type='checkbox' data-folder='" + row.id + "' " + (row.linked ? "" : "checked") + " /></td><td>" + esc(row.code) + " " + esc(row.name) + "</td><td>" + esc(row.proposed_path) + "</td><td>" + (row.linked ? "Linked" : "Not linked") + "</td></tr>";
+        }).join("") + "</tbody></table><button type='button' id='folder-create'>Create selected folders</button>";
+        document.getElementById("folder-create").addEventListener("click", function () {
+          var ids = Array.prototype.map.call(body.querySelectorAll("[data-folder]:checked"), function (box) { return box.getAttribute("data-folder"); });
+          var pending = ids.slice();
+          function next() {
+            var id = pending.shift();
+            if (!id) {
+              setStatus("Selected folders created or already present. Existing files were left in place.");
+              showFolderPlan();
+              return;
+            }
+            api.fetchJson("/mfg/products/" + id + "/folders", { method: "POST", body: JSON.stringify({ mode: "create" }) }).then(next).catch(function (err) { setStatus(err.message); });
+          }
+          next();
+        });
+      }).catch(function (err) { setStatus(err.message); });
     }
 
     function newProduct() {
@@ -279,23 +322,35 @@
       var files = row.files || {};
       var linked = ((files.shared || []).length);
       if (dev && dev.metrics && dev.metrics.linked_files) linked = metricText(dev.metrics.linked_files);
+      var metrics = (dev && dev.metrics) || {};
+      function shown(key, fallback) {
+        return metrics[key] ? metricText(metrics[key]) : fallback;
+      }
       var unimplemented = "Module not implemented";
       var milestones = [
         ["Design ready", "Not configured"],
         ["Patterns ready", "Not configured"],
-        ["Manufacturing ready", "Not configured"]
+        ["Manufacturing ready", "Not configured"],
+        ["Store ready", "Not configured"]
       ];
       if (dev && dev.milestones) {
-        milestones = ["design", "pattern", "manufacturing"].map(function (key) {
+        milestones = ["design", "pattern", "manufacturing", "store"].map(function (key) {
           var item = dev.milestones[key] || {};
           var label = item.ready ? "Complete" : (item.state === "not_configured" ? "Not configured" : "In progress");
           return [item.label || key, label];
         });
       }
-      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(revisionText) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(statusLabel(row.manufacturing_status)) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(unimplemented, "Pattern pieces") + metricCell(unimplemented, "Assembly steps") + metricCell(unimplemented, "Materials") + metricCell(unimplemented, "Thread colors") + metricCell(unimplemented, "Embroidery designs") + metricCell(unimplemented, "Estimated labor") + metricCell(variants, "Variants") + metricCell(linked, "Linked files") + metricCell(unimplemented, "Unit cost") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+      var working = dev && dev.working_revision != null ? "Working revision " + dev.working_revision : revisionText;
+      var approved = dev && dev.approved_revision != null ? "Approved revision " + dev.approved_revision : "No approved production revision";
+      var lifecycle = dev && dev.lifecycle_label ? dev.lifecycle_label : statusLabel(row.manufacturing_status);
+      var outstanding = dev && dev.outstanding ? dev.outstanding.map(function (item) { return item.title; }).slice(0, 5).join("; ") : "";
+      var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
+      var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
+      var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(shown("pattern_pieces", unimplemented), "Pattern pieces") + metricCell(shown("assembly_steps", unimplemented), "Assembly steps") + metricCell(shown("materials", unimplemented), "Materials") + metricCell(shown("thread_colors", unimplemented), "Thread colors") + metricCell(shown("embroidery_designs", unimplemented), "Embroidery designs") + metricCell(shown("estimated_labor", unimplemented), "Estimated labor") + metricCell(shown("variants", variants), "Variants") + metricCell(shown("linked_files", String(linked)), "Linked files") + metricCell(shown("manufacturing_cost", unimplemented), "Unit cost") + metricCell(shown("retail_price", "Not configured"), "Retail price") + metricCell(shown("inventory", "Not configured"), "Available inventory") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
-      }).join("") + "</ul><p class='mfg-muted'>Dropbox: " + esc(row.dropbox_path || "Not linked") + " · sync " + esc(row.sync_status) + "</p>";
+      }).join("") + "</ul><p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
       var versionId = dev && dev.photograph && dev.photograph.version_id;
       if (versionId && api.getToken) {
         fetch(api.apiUrl("/mfg/file-versions/" + versionId + "/content"), { headers: { Authorization: "Bearer " + api.getToken() } }).then(function (response) {

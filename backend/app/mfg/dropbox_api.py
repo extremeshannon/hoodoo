@@ -82,6 +82,15 @@ class DropboxClient:
 
     def _send(self, method: str, url: str, headers: dict[str, str], body: bytes | None, retry: bool = True):
         status, response_headers, payload = self.transport(method, url, headers, body)
+        if status == 429 and retry:
+            import time
+
+            delay = response_headers.get("Retry-After") or response_headers.get("retry-after") or "1"
+            try:
+                time.sleep(min(int(str(delay)), 5))
+            except ValueError:
+                time.sleep(1)
+            return self._send(method, url, headers, body, retry=False)
         if status == 401 and retry and self.refresh_token:
             self.refresh_access_token()
             headers = dict(headers)

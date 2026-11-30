@@ -34,6 +34,7 @@ from app.mfg.models import (
     MfgRevisionRequirement,
     MfgTaskFile,
     MfgVariantFile,
+    MfgVariantRetailLink,
 )
 from app.mfg.products import ProductError, _audit, _latest_revision, _open_draft, _product
 from app.models import Product
@@ -264,7 +265,11 @@ def _template_for(db: Session, product: MfgProduct) -> MfgChecklistTemplate | No
         return category_template
     return db.scalar(
         select(MfgChecklistTemplate)
-        .where(MfgChecklistTemplate.scope == "global", MfgChecklistTemplate.status == "published")
+        .where(
+            MfgChecklistTemplate.scope == "global",
+            MfgChecklistTemplate.code == "default",
+            MfgChecklistTemplate.status == "published",
+        )
         .order_by(MfgChecklistTemplate.version.desc())
         .limit(1)
     )
@@ -342,13 +347,17 @@ def _evidence(db: Session, product: MfgProduct) -> set[str]:
     return found
 
 
+# Copied shop text and a retail link are not evidence that manufacturing work is done.
+LISTING_KEYS = {"description", "specifications", "dimensions", "size_chart", "options", "retail_link"}
+
+
 def evaluate_auto(db: Session, product: MfgProduct) -> None:
     evidence = _evidence(db, product)
     rows = [row for row in _requirements(db, product.id) if row.variant_id is None]
     by_code = {row.item_code: row for row in rows}
     for _pass in range(2):
         for row in rows:
-            if not row.auto_key or row.auto_key not in evidence:
+            if not row.auto_key or row.auto_key in LISTING_KEYS or row.auto_key not in evidence:
                 continue
             if row.status not in {"not_started", "in_progress"}:
                 continue
@@ -650,16 +659,41 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         )
         or 0
     )
+    from app.models import ProductVariant
+
     prices = []
-    for link in db.scalars(select(MfgProductRetailLink).where(MfgProductRetailLink.product_id == product.id)).all():
+    variant_prices = []
+    shop_inventory = None
+    links = list(db.scalars(select(MfgProductRetailLink).where(MfgProductRetailLink.product_id == product.id)).all())
+    for link in links:
         retail = db.get(Product, link.retail_product_id)
         if retail is not None and retail.base_price is not None:
             prices.append({"retail_product_id": retail.id, "name": retail.name, "base_price": str(retail.base_price)})
-    retail_price = (
-        {"label": "Retail price", "state": "value", "value": prices, "source": "linked shop product"}
-        if prices
-        else {"label": "Retail price", "state": "not_configured", "value": None}
+    linked_variants = list(
+        db.scalars(
+            select(ProductVariant)
+            .join(MfgVariantRetailLink, MfgVariantRetailLink.retail_variant_id == ProductVariant.id)
+            .join(MfgProductVariant, MfgProductVariant.id == MfgVariantRetailLink.variant_id)
+            .where(MfgProductVariant.product_id == product.id)
+        ).all()
     )
+    if linked_variants:
+        variant_prices = [row.price for row in linked_variants if row.price is not None]
+        shop_inventory = sum(int(row.inventory or 0) for row in linked_variants)
+    if prices:
+        retail_price = {"label": "Retail price", "state": "value", "value": prices, "source": "linked shop product"}
+    elif variant_prices:
+        low, high = min(variant_prices), max(variant_prices)
+        shown = str(low) if low == high else f"{low}–{high}"
+        retail_price = {"label": "Retail price", "state": "value", "value": shown, "source": "linked shop variants"}
+    elif links:
+        retail_price = {"label": "Retail price", "state": "not_configured", "value": None}
+    else:
+        retail_price = {"label": "Retail price", "state": "not_configured", "value": None}
+    if shop_inventory is None:
+        inventory = {"label": "Available inventory", "state": "not_configured", "value": None}
+    else:
+        inventory = {"label": "Available inventory", "state": "value", "value": shop_inventory, "source": "linked shop variants"}
     return {
         "pattern_pieces": _metric_unimplemented("Pattern pieces"),
         "assembly_steps": _metric_unimplemented("Assembly steps"),
@@ -669,9 +703,9 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         "estimated_labor": _metric_unimplemented("Estimated manufacturing labor"),
         "variants": {"label": "Product variants", "state": "value", "value": variants},
         "linked_files": {"label": "Linked files", "state": "value", "value": product_files + variant_files},
-        "manufacturing_cost": _metric_unimplemented("Manufacturing cost"),
+        "manufacturing_cost": _metric_unimplemented("Unit manufacturing cost"),
         "retail_price": retail_price,
-        "inventory": _metric_unimplemented("Available inventory"),
+        "inventory": inventory,
     }
 
 
@@ -853,9 +887,6 @@ def dashboard(db: Session, filters: dict) -> dict:
     cards = []
     for product in products:
         rows = _requirements(db, product.id)
-        if not rows:
-            apply_default_checklist(db, product, None)
-            rows = _requirements(db, product.id)
         readiness = _readiness(db, product)
         applicable = _applicable(rows)
         remaining = [row for row in applicable if not _done(row)]
@@ -887,6 +918,8 @@ def dashboard(db: Session, filters: dict) -> dict:
                 "updated_at": product.updated_at.isoformat(),
                 "assigned_user_ids": [str(item) for item in assigned],
                 "photograph": _photograph(db, product.id),
+                "dropbox_path": product.dropbox_path,
+                "checklist_items": len(rows),
             }
         )
     db.commit()
@@ -934,12 +967,16 @@ def dashboard(db: Session, filters: dict) -> dict:
     else:
         selected.sort(key=lambda card: card["name"].lower())
     development_stages = {"concept", "design", "testing", "pre_production"}
+    open_cards = [card for card in cards if card["status"] != "archived"]
     counts = {
-        "in_development": sum(1 for card in cards if card["status"] != "archived" and card["lifecycle_stage"] in development_stages),
-        "prototyping": sum(1 for card in cards if card["status"] != "archived" and card["lifecycle_stage"] == "prototyping"),
+        "total": len(open_cards),
+        "in_development": sum(1 for card in open_cards if card["lifecycle_stage"] in development_stages),
+        "prototyping": sum(1 for card in open_cards if card["lifecycle_stage"] == "prototyping"),
         "approved_for_production": sum(1 for card in cards if card["lifecycle_stage"] == "approved_for_production"),
         "ready_for_sale": sum(1 for card in cards if card["lifecycle_stage"] == "ready_for_sale"),
-        "blocked": sum(1 for card in cards if card["status"] != "archived" and card["blocked"] > 0),
+        "blocked": sum(1 for card in open_cards if card["blocked"] > 0),
+        "missing_dropbox": sum(1 for card in open_cards if not card.get("dropbox_path")),
+        "missing_checklists": sum(1 for card in open_cards if not card.get("checklist_items")),
     }
     return {"counts": counts, "products": selected}
 
@@ -1095,3 +1132,110 @@ def revision_checklist(db: Session, product_id, revision_id) -> list[dict]:
         {"item_code": row.item_code, "title": row.title, "status": row.status, "required": row.required, "scope_key": row.scope_key}
         for row in rows
     ]
+
+
+CORE_ITEMS = {
+    "spec_description", "spec_technical", "spec_dimensions", "spec_size_chart", "spec_options",
+    "pat_master", "pat_graded", "pat_exports", "pat_cutting", "pat_layouts", "pat_test_cut", "pat_approval",
+    "mat_fabric", "mat_thread", "mat_hardware", "mat_suppliers", "mat_availability",
+    "ins_cutting", "ins_sewing", "ins_assembly", "ins_decoration", "ins_finishing", "ins_photos", "ins_equipment",
+    "pro_manufactured", "pro_fit", "pro_functional", "pro_qc", "pro_approval",
+    "bom_list", "bom_quantities", "bom_material_costs", "bom_labor", "bom_cost", "bom_price",
+    "pkg_spec", "pkg_labels", "pkg_care",
+    "store_photos", "store_description", "store_listing", "store_variants", "store_configurator", "store_shipping", "store_approval",
+}
+PROCESS_ITEMS = {
+    "cut_and_sew": CORE_ITEMS,
+    "dog": CORE_ITEMS,
+    "skydiving": CORE_ITEMS | {"clo_master", "clo_materials", "clo_export", "clo_approval", "art_artwork", "art_dyesub", "art_placement", "art_samples", "art_approval"},
+    "embroidered": CORE_ITEMS | {"art_artwork", "art_embroidery", "art_thread_sequence", "art_placement", "art_samples", "art_approval"},
+    "screen_print": CORE_ITEMS | {"art_artwork", "art_screen", "art_placement", "art_samples", "art_approval"},
+    "dye_sublimation": CORE_ITEMS | {"art_artwork", "art_dyesub", "art_placement", "art_samples", "art_approval"},
+    "purchased": {"spec_description", "spec_technical", "pkg_spec", "pkg_labels", "store_photos", "store_description", "store_listing", "store_shipping", "store_approval"},
+    "general": CORE_ITEMS,
+}
+PROCESS_LABELS = {
+    "cut_and_sew": "Cut-and-sew manufactured products",
+    "dog": "Dog products",
+    "skydiving": "Skydiving suits",
+    "embroidered": "Embroidered apparel",
+    "screen_print": "Screen-printed apparel",
+    "dye_sublimation": "Dye-sublimated apparel",
+    "purchased": "Purchased merchandise",
+    "general": "General manufactured products",
+}
+PROCESS_PROPOSALS = {
+    "UPC-PRO": ["cut_and_sew", "dog"],
+    "UPC-TRL": ["cut_and_sew", "dog"],
+    "UPC-LTE": ["cut_and_sew", "dog"],
+    "UPC-CFG": ["cut_and_sew", "dog"],
+    "TEE-PRM": ["screen_print"],
+    "TEE-HVY": ["screen_print"],
+    "TEE-PERF": ["dye_sublimation"],
+    "JRSY-SUB": ["dye_sublimation"],
+    "JRSY-MSH": ["screen_print"],
+    "LAY-HOOD": ["embroidered", "screen_print"],
+    "LAY-BNIE": ["embroidered"],
+    "JS-FF": ["cut_and_sew", "skydiving", "dye_sublimation"],
+    "JS-RW": ["cut_and_sew", "skydiving", "dye_sublimation"],
+    "JS-FFJ": ["cut_and_sew", "skydiving", "dye_sublimation"],
+    "JS-PNT": ["cut_and_sew", "skydiving"],
+    "JS-CAM": ["cut_and_sew", "skydiving"],
+    "JS-JMP": ["cut_and_sew", "skydiving", "dye_sublimation"],
+}
+
+
+def _proposal_for(code: str) -> list[str]:
+    return list(PROCESS_PROPOSALS.get(code, ["general"]))
+
+
+def _kept_items(processes: list[str]) -> set[str]:
+    kept: set[str] = set()
+    for name in processes:
+        if name not in PROCESS_ITEMS:
+            raise ProductError("Unknown manufacturing process")
+        kept.update(PROCESS_ITEMS[name])
+    return kept
+
+
+def assignment_preview(db: Session) -> list[dict]:
+    products = list(db.scalars(select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.name)).all())
+    preview = []
+    for product in products:
+        processes = _proposal_for(product.code)
+        kept = _kept_items(processes)
+        rows = [row for row in _requirements(db, product.id) if row.variant_id is None]
+        waive = [row.item_code for row in rows if row.item_code not in kept and row.status == "not_started"]
+        category = db.get(MfgProductCategory, product.category_id)
+        preview.append(
+            {
+                "id": product.id,
+                "code": product.code,
+                "name": product.name,
+                "category": category.name if category else None,
+                "processes": processes,
+                "process_labels": [PROCESS_LABELS[name] for name in processes],
+                "would_waive": sorted(waive),
+                "applied": False,
+            }
+        )
+    return preview
+
+
+def apply_process_assignment(db: Session, product_ids: list, actor_id, processes: list[str] | None = None) -> dict:
+    """Waive requirements the selected processes do not use. Nothing is marked complete."""
+    updated = 0
+    for product_id in product_ids:
+        product = _product(db, product_id)
+        chosen = processes or _proposal_for(product.code)
+        kept = _kept_items(chosen)
+        for row in _requirements(db, product.id):
+            if row.item_code in kept or row.status != "not_started":
+                continue
+            row.status = "not_applicable"
+            row.updated_at = datetime.now(timezone.utc)
+            db.add(MfgRequirementAudit(requirement_id=row.id, actor_id=actor_id, action="not_applicable", detail={"processes": chosen}))
+            updated += 1
+        _audit(db, product.id, actor_id, "processes_assigned", {"processes": chosen})
+    db.commit()
+    return {"products": len(product_ids), "waived": updated}

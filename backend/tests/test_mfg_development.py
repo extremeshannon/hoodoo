@@ -62,7 +62,7 @@ def test_product_development_dashboard(client: TestClient):
     assert body["metrics"]["pattern_pieces"]["state"] == "module_not_implemented"
     assert body["metrics"]["estimated_labor"]["state"] == "module_not_implemented"
     assert body["metrics"]["manufacturing_cost"]["state"] == "module_not_implemented"
-    assert body["metrics"]["inventory"]["state"] == "module_not_implemented"
+    assert body["metrics"]["inventory"]["state"] == "not_configured"
     assert body["metrics"]["retail_price"]["state"] == "not_configured"
     assert body["photograph"]["file_id"] is None
     assert "76.50" not in str(body["metrics"])
@@ -281,7 +281,25 @@ def test_product_development_dashboard(client: TestClient):
     assert link.status_code == 201, link.text
     priced = client.get(f"/api/mfg/products/{product_id}/development", headers=headers).json()
     assert priced["metrics"]["retail_price"]["value"][0]["base_price"] == "24.50"
-    assert priced["metrics"]["inventory"]["state"] == "module_not_implemented"
+    assert priced["metrics"]["inventory"]["state"] == "not_configured"
+    plan = client.get("/api/mfg/products/folders/plan", headers=headers)
+    assert plan.status_code == 200, plan.text
+    planned = [row for row in plan.json()["folders"] if row["id"] == product_id][0]
+    assert planned["proposed_path"].startswith("/Apps/Hoodoo/02 - Products/")
+    assert planned["linked"] is False
+    preview = client.get("/api/mfg/products/checklist-assignments", headers=headers)
+    assert preview.status_code == 200, preview.text
+    assignment = [row for row in preview.json()["assignments"] if row["id"] == product_id][0]
+    assert assignment["processes"] == ["general"]
+    applied = client.post("/api/mfg/products/checklist-assignments", headers=headers, json={"product_ids": [product_id]})
+    assert applied.status_code == 200, applied.text
+    waived = client.get(f"/api/mfg/products/{product_id}/development", headers=headers).json()
+    assert _item(waived, "clo_materials")["status"] == "not_applicable"
+    assert _item(waived, "spec_technical")["status"] != "complete"
+    board = client.get("/api/mfg/products/dashboard", headers=headers)
+    assert board.status_code == 200
+    assert "missing_dropbox" in board.json()["counts"]
+    assert board.json()["counts"]["total"] >= 1
     db = SessionLocal()
     try:
         assert db.get(ProductVariant, db.query(ProductVariant).filter_by(product_id=shop_id).one().id).inventory == inventory

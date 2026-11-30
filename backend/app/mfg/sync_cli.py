@@ -8,6 +8,18 @@ from app.mfg.linking import synchronize
 
 
 def main() -> int:
+    import fcntl
+    from pathlib import Path
+
+    lock_path = Path("/tmp/hoodoo-mfg-sync.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    handle = lock_path.open("a+")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("Synchronization is already running")
+        handle.close()
+        return 0
     db = SessionLocal()
     try:
         client = client_for(db, "manufacturing")
@@ -17,6 +29,8 @@ def main() -> int:
         print(str(exc)[:300])
         return 1
     finally:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
         db.close()
 
 

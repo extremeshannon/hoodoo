@@ -2,15 +2,15 @@
 
 Reviewed 29 November 2026, America/Anchorage, against the running production site, the production database, Dropbox, and the working tree. A feature is listed as complete only where the code, the database, and the live environment agree. Older planning notes are not treated as evidence.
 
-This file is the master development roadmap. `manufacturing-architecture.md` and `manufacturing-dropbox-implementation-report.md` are earlier design notes. Where they disagree with this file, this file is the current status. The closeout records are `hoodoo-phase-2-branding-report.md` and `hoodoo-phase-3-products-report.md`.
+This file is the master development roadmap. `manufacturing-architecture.md` and `manufacturing-dropbox-implementation-report.md` are earlier design notes. Where they disagree with this file, this file is the current status. The closeout records are `hoodoo-phase-2-branding-report.md`, `hoodoo-phase-3-products-report.md`, and `hoodoo-phase-3b-deployment-report.md`.
 
 ## Overall status
 
-Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is `HAK-20261129T233729`, taken after the branding migration. A disposable Dropbox exercise under `/Apps/Hoodoo` passed. The manufacturing foundation is in git at `93a86dd`, and the branding closeout is `c46289a`.
+Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is `HAK-20261130T101016`, taken after the Phase 3B closeout. Earlier verified generations are preserved. A disposable Dropbox exercise under `/Apps/Hoodoo` passed. The manufacturing foundation is in git at `93a86dd`, and the branding closeout is `c46289a`.
 
 Phase 2, branding customer management, is deployed. There are 0 branding customers.
 
-Phase 3, manufacturing products and the development dashboard, is deployed. On 30 November 2026 the owner approved a second restart of `hoodoo_api` only. Startup applied migration `a1c9e5d83f40`. Production Alembic is `a1c9e5d83f40`. The database container was not recreated. There are 17 manufacturing products, each linked to one of the 17 shop products. Six categories exist. No Dropbox product folder has been created.
+Phase 3 and Phase 3B, manufacturing products and the development dashboard, are deployed. Production Alembic is `a1c9e5d83f40`. The database container was not recreated. There are 17 manufacturing products, each linked to one of the 17 shop products, with 15 manufacturing variants. Six categories exist. Checklist process assignments and the 17 product Dropbox folders are previewed and have not been created. The hourly sync timer is installed and has not fired yet. Details are in `hoodoo-phase-3b-deployment-report.md`.
 
 The public shop remains a work-in-progress page. Ordering, the cart, and the 3D configurator stay behind staff login. Quote tools for embroidery, screen printing, and dye sublimation exist and have saved jobs. There is no payment gateway and no invoicing.
 
@@ -157,8 +157,8 @@ Deployed. The administrator can open Manufacturing and use Products. The 17 shop
 |---|---|
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
 | 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
-| 3. Manufacturing product management and variants | Deployed. Migration `a1c9e5d83f40` is applied. 17 products are linked to the shop catalog. |
-| 4. Pattern and digital file management | Partially implemented. Products can hold pattern and CLO3D files. A pattern library is the recommended next phase. |
+| 3. Manufacturing product management and variants | Deployed. Migration `a1c9e5d83f40` is applied. 17 products are linked to the shop catalog. Process checklists and product folders are waiting for owner approval. |
+| 4. Pattern and digital file management | Not started. The recommended record plan is in `hoodoo-phase-3b-deployment-report.md`. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
 | 6. Inventory and purchasing | Not implemented. Shop stock counts stay the shop source. |
 | 7. Customer management, quotes, and invoicing | Partially implemented. Accounts and quote jobs exist. Invoicing does not. |
@@ -174,14 +174,14 @@ Deployed. The administrator can open Manufacturing and use Products. The 17 shop
 Still open:
 
 - The owner has not confirmed that the recovery key is on the encrypted USB drive and in the password manager.
-- The hourly sync timer is not installed.
+- The hourly sync timer is installed. Its first scheduled run has not happened yet.
 - Embroidery and screen-print page edits remain uncommitted on purpose.
 - No branding customer has been created. The first real customer should be created from the Branding screen after the folder preview is read.
-- No manufacturing product has been created. Read the folder preview before creating the first product folder.
+- The 17 product Dropbox folders are previewed and not created. Approve the checklist assignments before treating unused processes as not applicable.
 
 ## 9. Tests and the next phase
 
-Automated tests were run against a disposable Postgres on port 5437. The development dashboard suite passed 16 tests, including the branding and shop regressions. Production is now on `a1c9e5d83f40`. Product coverage is in `hoodoo-phase-3-products-report.md`.
+Automated tests were run against a disposable Postgres on port 5437. The suite passed 16 tests, including the branding and shop regressions. Production is on `a1c9e5d83f40`. The Phase 3B closeout, including the isolated restore of `HAK-20261130T101016`, is in `hoodoo-phase-3b-deployment-report.md`.
 
 ### Recommended next phase
 

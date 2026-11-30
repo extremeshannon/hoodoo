@@ -487,6 +487,25 @@ def _ensure_folder(client: DropboxClient, path: str) -> tuple[str, str]:
     return remote_id, display
 
 
+def folder_plan(db: Session) -> list[dict]:
+    """Proposed product folders. This does not create or change anything in Dropbox."""
+    rows = list(db.scalars(select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.code)).all())
+    plan = []
+    for row in rows:
+        plan.append(
+            {
+                "id": row.id,
+                "code": row.code,
+                "name": row.name,
+                "category_id": row.category_id,
+                "proposed_path": default_product_path(db, row),
+                "dropbox_path": row.dropbox_path,
+                "linked": bool(row.dropbox_path),
+            }
+        )
+    return plan
+
+
 def default_product_path(db: Session, product: MfgProduct) -> str:
     category = _category(db, product.category_id)
     return f"{PRODUCT_ROOT}/{_segment(category.name)}/{product.code} - {_segment(product.name)}"
