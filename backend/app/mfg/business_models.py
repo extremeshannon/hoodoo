@@ -262,3 +262,5 @@ class MfgRetailStockPolicy(Base):
 
 # Imported for metadata registration.
 _KEEP = text("gen_random_uuid()")
+
+from app.mfg import sales_models as sales_models  # noqa: E402,F401

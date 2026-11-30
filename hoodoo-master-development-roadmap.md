@@ -11,7 +11,7 @@ Updated 30 November 2026. Production remains at Alembic `d5a1e8c04b27` until a l
 | 4 | Pattern library and product folders | Deployed |
 | 5 | Material and thread libraries | Deployed |
 | 6 | Inventory, purchasing, receiving | Implemented and tested. Not deployed. |
-| 7 | Customers, quotes, invoices, payments | Not started |
+| 7 | Customers, quotes, invoices, payments | Implemented and tested. Not deployed. Live payments are off. |
 | 8 | Equipment and manufacturing instructions | Not started |
 | 9 | Bills of materials and costing | Not started |
 | 10 | 3D configurator completion | Not started |

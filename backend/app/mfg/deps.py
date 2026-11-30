@@ -26,6 +26,7 @@ IMPLEMENTED_SECTIONS = {
     "thread": True,
     "inventory": True,
     "purchasing": True,
+    "sales": True,
     "designs": False,
     "equipment": False,
     "instructions": False,
