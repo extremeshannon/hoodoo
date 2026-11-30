@@ -1,6 +1,6 @@
 # Hoodoo master development roadmap
 
-Updated 30 November 2026. Production remains at Alembic `d5a1e8c04b27` until a later deployment is authorized.
+Updated 30 November 2026. The deployed application revision is `61db9e8` and Alembic is `c0a7e4f16b91`. Portal, live payments, and configurator publishing remain off.
 
 | Phase | Subject | Status |
 | --- | --- | --- |
@@ -10,11 +10,11 @@ Updated 30 November 2026. Production remains at Alembic `d5a1e8c04b27` until a l
 | 3B | Development dashboard and checklist | Deployed |
 | 4 | Pattern library and product folders | Deployed |
 | 5 | Material and thread libraries | Deployed |
-| 6 | Inventory, purchasing, receiving | Implemented and tested. Not deployed. |
-| 7 | Customers, quotes, invoices, payments | Implemented and tested. Not deployed. Live payments are off. |
-| 8 | Equipment and manufacturing instructions | Implemented and tested. Not deployed. |
-| 9 | Bills of materials and costing | Implemented and tested. Not deployed. Shop prices were not changed. |
-| 10 | Configurator framework. Shop configurator kept. No GLB assets. Publishing refused. | Implemented and tested. Not deployed. |
+| 6 | Inventory, purchasing, receiving | Deployed. Shop stock was not copied. |
+| 7 | Customers, quotes, invoices, payments | Deployed. Live payments are off. |
+| 8 | Equipment and manufacturing instructions | Deployed. |
+| 9 | Bills of materials and costing | Deployed. Shop prices were not changed. |
+| 10 | Configurator framework. Shop configurator kept. No GLB assets. Publishing refused. | Deployed. Public publishing stays off. |
 | 11 | Public store, checkout, live payments | Future |
 | 12 | Production orders, scheduling, actual consumption | Future |
 | 13 | Shipping, fulfillment, returns | Future |
