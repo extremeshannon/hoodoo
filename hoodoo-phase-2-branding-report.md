@@ -1,6 +1,6 @@
 # Hoodoo Phase 2 branding report
 
-29 November 2026, America/Anchorage. Production was not migrated and `hoodoo_api` was not restarted.
+29 November 2026, America/Anchorage. The owner then approved deployment. `hoodoo_api` was recreated and migration `e4b7a2c19d50` was applied. `hoodoo_db` was not recreated.
 
 ## Phase 1 closeout
 
@@ -42,11 +42,11 @@ Generation `HAK-20261129T231734`.
 | Isolated restore | `pg_restore` into a disposable Postgres succeeded with no errors. |
 | Restored revision | `d8a4c1e09f32` |
 | Restored contents | 1 user, 11 permissions, both Dropbox connections with tokens present, root `/Apps/Hoodoo`, templates `branding_customer`, `master`, and `product`, 105 template directories, `mfg_files` present |
-| Branding tables | Absent in the restore, because they are not on production |
+| Branding tables | Absent in that restore. The archive was taken before the branding migration. |
 | Schedulers during restore | Not started. The disposable database and the plaintext dump were deleted. |
-| Dashboard | `mfg_backup_runs` has a verified `verify` row and a verified `restore` row. The settings page reads those rows, so integrity is passed and the last successful backup is this generation. The Configuration line is included after the approved API restart. |
+| Dashboard | Integrity is passed. The Configuration archive is reported as succeeded and verified. |
 
-Earlier generations were not deleted.
+After deployment, generation `HAK-20261129T233729` was uploaded and verified: database 1,914,372 bytes, website 201,037,835 bytes, configuration 61,483 bytes, and manufacturing archive 10,283 bytes. That generation is the backup of the current schema. Earlier generations were not deleted.
 
 ## Offline recovery key
 
@@ -70,13 +70,13 @@ The script prints the key and the fingerprint. Copy the key onto the encrypted U
 | Revision | Where it is |
 |---|---|
 | `d8a4c1e09f32` | Applied on production. This is what the verified backup contains. |
-| `e4b7a2c19d50` | In the repository only. Revises `d8a4c1e09f32`. Not applied to `hoodoo_db`. |
+| `e4b7a2c19d50` | Applied to production when `hoodoo_api` was recreated. Revises `d8a4c1e09f32`. |
 
 `e4b7a2c19d50` creates `mfg_branding_customers`, `mfg_branding_contacts`, `mfg_branding_addresses`, `mfg_branding_audit`, `mfg_branding_files`, `mfg_branding_designs`, `mfg_branding_design_files`, and `mfg_branding_associations`. Foreign keys point at customers, users, and manufacturing files. Customer codes are unique. A website user can be linked to only one branding customer. The migration adds permission `mfg.branding` and grants it to `mfg_admin` and `mfg_librarian`. Downgrade removes that permission and drops only those branding tables.
 
 ## New API endpoints
 
-All of these are under `/api/mfg/branding` and require `mfg.branding`. They are not loaded by the running API process.
+All of these are under `/api/mfg/branding` and require `mfg.branding`. The recreated API serves them. An anonymous request returns 401. An administrator request returns the 41-directory template and an empty customer list.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -102,7 +102,7 @@ Responses include Dropbox ids and paths for staff. They do not include refresh t
 
 Branding is added to the staff manufacturing navigation. The screen has a searchable customer list, status filters, a new-customer form, a profile, edit, and archive. The profile tabs are Overview, Artwork, Embroidery, Screen Printing, Dye Sublimation, CLO3D, Laser & Embossing, Products, Approvals, Orders, Files, Contacts, and Notes.
 
-File tabs upload and list through the existing file library. Products, approvals, orders, invoicing, inventory, and production orders are labeled as planned. Embroidery drafts save the fields that are known and leave thread colors and stitch counts blank. The screen is on disk. The running process does not serve `branding.js` until it is restarted, and the Branding button stays disabled until then.
+File tabs upload and list through the existing file library. Products, approvals, orders, invoicing, inventory, and production orders are labeled as planned. Embroidery drafts save the fields that are known and leave thread colors and stitch counts blank. The screen is served. Signed-out visitors are sent to the login page. A staff session receives the manufacturing page and `branding.js`.
 
 ## Dropbox folder automation
 
@@ -143,15 +143,15 @@ The two earlier shared-state failures are fixed. The upload test uses its own sa
 ## Remaining issues
 
 - The offline recovery-key copies are not confirmed.
-- Branding is not live. Restarting `hoodoo_api` would apply `e4b7a2c19d50` because the process runs Alembic on startup. That restart needs owner approval.
-- The Configuration line on the backup panel appears with that restart. Integrity and the last successful backup already come from the database.
+- Branding is live. There are 0 customers. Create the first customer from the Branding screen after reading the folder preview.
+- The backup panel reports integrity passed, the last successful backup, and the Configuration archive.
 - Product-specific upload folders are Phase 3. Customer folders are implemented.
 - The hourly manufacturing sync timer is written and not installed.
 - Embroidery and screen-print page edits, and the 3D archives, are still dirty and were not included.
 
 ## Deployment procedure
 
-Do not run this until the owner approves.
+Completed on 29 November 2026 after owner approval. The steps below are what was done.
 
 1. Confirm the server working tree for manufacturing matches the pushed closeout commit, and that the embroidery and 3D files are still uncommitted.
 2. Confirm `hoodoo_db` is Alembic `d8a4c1e09f32`.

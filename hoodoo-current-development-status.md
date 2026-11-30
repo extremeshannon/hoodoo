@@ -6,9 +6,9 @@ This file is the master development roadmap. `manufacturing-architecture.md` and
 
 ## Overall status
 
-Phase 1, infrastructure and Dropbox, is deployed. The backup generation `HAK-20261129T231734` is verified, and a disposable Dropbox exercise under `/Apps/Hoodoo` passed. The manufacturing foundation is in git at `93a86dd`. The closeout and branding code is in the working tree and is committed with this update.
+Phase 1, infrastructure and Dropbox, is deployed. The current verified backup is `HAK-20261129T233729`, taken after the branding migration. A disposable Dropbox exercise under `/Apps/Hoodoo` passed. The manufacturing foundation is in git at `93a86dd`, and the branding closeout is `c46289a`.
 
-Phase 2, branding customer management, is implemented and covered by mocked tests. It is not on production. Production Alembic is still `d8a4c1e09f32`. Migration `e4b7a2c19d50` has not been applied, and `hoodoo_api` has not been restarted. Branding routes and the Branding navigation stay unavailable until that restart is approved.
+Phase 2, branding customer management, is deployed. On 29 November 2026 the owner approved a restart of `hoodoo_api` only. Startup applied migration `e4b7a2c19d50`. Production Alembic is now `e4b7a2c19d50`. The database container was not recreated. There are 0 branding customers.
 
 The public shop remains a work-in-progress page. Ordering, the cart, and the 3D configurator stay behind staff login. Quote tools for embroidery, screen printing, and dye sublimation exist and have saved jobs. There is no payment gateway and no invoicing.
 
@@ -20,9 +20,9 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 | Foundation commit | `93a86dd` — manufacturing, Dropbox, backups, migrations through `d8a4c1e09f32`, and tests. Pushed. |
 | Closeout | `c46289a` — named backup folders, incoming-file uploads, branding customers, and migration `e4b7a2c19d50`. Pushed. |
 | Left uncommitted | Embroidery and screen-print page edits, and 3D sizing archives. Those are not part of this phase. |
-| How production runs | `hoodoo_api` bind-mounts `backend/app`. The running Python process was started before the branding routes existed. HTML and JavaScript are read from disk on each request. |
-| Alembic revision | `d8a4c1e09f32` on production. Head in the repository is `e4b7a2c19d50`, which revises `d8a4c1e09f32` and is not applied. |
-| API process | `hoodoo_api` is up. Postgres `hoodoo_db` is up on localhost only. Neither was restarted for this closeout. |
+| How production runs | `hoodoo_api` bind-mounts `backend/app`. The process was recreated after the branding commit and is serving those routes. |
+| Alembic revision | `e4b7a2c19d50` on production. `hoodoo_db` itself was not recreated. |
+| API process | `hoodoo_api` was recreated and is up. Postgres `hoodoo_db` has been up since 4 September 2026. |
 | Public home | `https://www.hoodooak.com/` returns 200. |
 | Health | `GET /api/health` without a session returns 401. An admin session receives the HTML status page. |
 | Manufacturing page | `https://www.hoodooak.com/manufacturing` returns 302 to login when signed out. |
@@ -31,7 +31,7 @@ The public shop remains a work-in-progress page. Ordering, the cart, and the 3D 
 | Production data preserved | 17 products, 15 variants, 3 categories, 0 orders, 0 customer accounts. |
 | External secrets | Documented in `ops/manufacturing-configuration.md`. They are not in git. |
 
-A clean checkout of the foundation commit can rebuild the manufacturing system that is running today. Branding requires the closeout commit and, after approval, an API restart so Alembic can apply `e4b7a2c19d50`.
+A clean checkout of `c46289a` can rebuild the system that is running, including branding. The external secret files are still required and are not in git.
 
 ## 2. Dropbox integration
 
@@ -44,7 +44,7 @@ Both applications are connected. No tokens are recorded here.
 | Manufacturing root | `/Apps/Hoodoo`, and it is the default provider. |
 | Master folders | Present and left in place. |
 | Unassigned uploads | New files go to `/Apps/Hoodoo/10 - Incoming Files`. Confirmed with one disposable file, which was then deleted. |
-| Customer uploads | Branding code sends a file into the customer's folder. Not available on the live process until restart. Product uploads wait for Phase 3. |
+| Customer uploads | Branding sends a file into the customer's folder. No customer has been created yet. Product uploads wait for Phase 3. |
 | Folder browsing, upload, download, link, sync | Exercised in `/Apps/Hoodoo/_phase1-closeout` and then that folder was deleted. |
 | Change detection | Modification created a new draft and archived the previous revision. Rename and move updated the stored path. A deleted file was marked missing. The previous revision was still readable before the file was removed. |
 | Production file count | Returned to 0 after the disposable rows were deleted. |
@@ -63,7 +63,7 @@ Master directories under `/Apps/Hoodoo` were not renamed or deleted:
 10. `10 - Incoming Files`
 11. `99 - Archive`
 
-The branding template has 41 directories, the master template 11, and the product template 53. Branding folder creation uses create-if-missing and stores the Dropbox folder id. It is not active on production until the migration and restart are approved.
+The branding template has 41 directories, the master template 11, and the product template 53. Branding folder creation is live. It uses create-if-missing and stores the Dropbox folder id. No customer folder has been created.
 
 ## 3. Backup system
 
@@ -79,9 +79,11 @@ Verified generation `HAK-20261129T231734`:
 | `/Manufacturing Archive` | `HAK-20261129T231734-manufacturing.hbak` | 10,283 |
 | `/Backup Logs` | `HAK-20261129T231734-manifest.json` | one manifest for this generation |
 
-The database archive was decrypted, the plaintext SHA-256 matched, and `pg_restore` into a disposable Postgres succeeded. That database was Alembic `d8a4c1e09f32`, with 1 user, 11 permissions, both Dropbox connections, root `/Apps/Hoodoo`, 3 published templates, and 105 template directories. Branding tables were absent, which is correct because they are not on production. The plaintext and the disposable database were deleted. No scheduler was started from the restore.
+The database archive was decrypted, the plaintext SHA-256 matched, and `pg_restore` into a disposable Postgres succeeded. That database was Alembic `d8a4c1e09f32`, with 1 user, 11 permissions, both Dropbox connections, root `/Apps/Hoodoo`, 3 published templates, and 105 template directories. Branding tables were absent because that archive was taken before the branding migration. The plaintext and the disposable database were deleted. No scheduler was started from the restore.
 
-`mfg_backup_runs` has a verified `verify` row and a verified `restore` row for this generation, so the settings page can report integrity passed and a last successful backup without an API restart. The Configuration line is sent by the new settings API and appears after the approved restart.
+After the migration, generation `HAK-20261129T233729` was written and its Dropbox uploads were verified: database 1,914,372 bytes, website 201,037,835 bytes, configuration 61,483 bytes, and manufacturing archive 10,283 bytes. That is the backup of the current production schema.
+
+`mfg_backup_runs` has a verified `verify` row and a verified `restore` row for this generation. The restarted API reports integrity passed, a last successful backup, and the Configuration archive as succeeded and verified.
 
 Earlier archives were left in place, including `HAK-20261129T222354` in the named folders and `HAK-20261129T224002` under the old `/HAK-…/` path.
 
@@ -89,22 +91,22 @@ Timers remain enabled, America/Anchorage: database 02:00, website and configurat
 
 ## 4. Manufacturing interface
 
-`IMPLEMENTED_SECTIONS` enables Dashboard, Branding, Files, Suppliers, Storage locations, and Settings. The running process still has the previous map, so Branding stays disabled until restart. Every other navigation button is visible and disabled.
+`IMPLEMENTED_SECTIONS` enables Dashboard, Branding, Files, Suppliers, Storage locations, and Settings. The recreated API serves that map. Every other navigation button is visible and disabled.
 
 | Section | Database | API | Screen | Tests | Status |
 |---|---|---|---|---|---|
 | Dashboard | Counts only | Yes | Yes | Indirect | Operational, empty |
-| Branding customers | Migration written, not applied | Written, not loaded | Written, not loaded | Mocked Dropbox | Ready for deployment review |
+| Branding customers | `e4b7a2c19d50` applied, 0 customers | Live | Live | Mocked Dropbox, plus a live template check | Deployed |
 | Products | No manufacturing product table | No | Disabled | No | Not implemented |
 | File library | Tables exist, 0 files | Upload, version, search, download, relations | Yes | Yes | Implemented |
-| Folder templates | 3 published templates, 105 directories | Branding apply route written | Preview on the branding screen | Mocked | Branding apply is not live |
+| Folder templates | 3 published templates, 105 directories | Branding apply route live | Preview on the branding screen | Mocked, plus a live 41-directory preview | Branding apply is live |
 | Suppliers | Table, 0 rows | Create, edit, delete, CSV, where-used | Yes | No dedicated test | Implemented, unused |
 | Storage locations | Table, 0 rows | Create, delete, where-used | Yes | No dedicated test | Implemented, unused |
 | Materials, thread, equipment, instructions, inventory, BOM, production | No | No | Disabled | No | Not implemented |
 
 ## 5. Branding customer management
 
-Implemented in the repository. Not available on the live site until the owner approves the migration and API restart.
+Deployed. The administrator can open Manufacturing and use Branding. No customer has been created.
 
 A branding customer can be an individual, a business, an organization, or an internal Hoodoo brand. A website login is optional. One existing user can be linked to one branding customer. Contacts, billing and shipping addresses, notes, a logo, and an audit history are stored on the customer. Customers are archived, not hard-deleted.
 
@@ -152,7 +154,7 @@ None of the following can be done for a manufacturing product. The 17 shop produ
 | Phase | Status |
 |---|---|
 | 1. Infrastructure, Dropbox, and backups | Deployed and verified. Offline recovery-key copies are the remaining owner step. |
-| 2. Branding customer management | Implemented in development. Not migrated and not restarted on production. |
+| 2. Branding customer management | Deployed. Migration `e4b7a2c19d50` is applied. No customers exist yet. |
 | 3. Manufacturing product management and variants | Not implemented. Recommended next. |
 | 4. Pattern and digital file management | Partially implemented. File library and categories exist. |
 | 5. Material and thread libraries | Not implemented. Design drafts reserve those relationships. |
@@ -170,10 +172,9 @@ None of the following can be done for a manufacturing product. The 17 shop produ
 Still open:
 
 - The owner has not confirmed that the recovery key is on the encrypted USB drive and in the password manager.
-- Production has not been restarted, so branding is not being served.
-- Migration `e4b7a2c19d50` is not applied to `hoodoo_db`.
 - The hourly sync timer is not installed.
 - Embroidery and screen-print page edits remain uncommitted on purpose.
+- No branding customer has been created. The first real customer should be created from the Branding screen after the folder preview is read.
 
 ## 9. Tests and the next phase
 
