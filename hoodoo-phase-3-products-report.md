@@ -1,6 +1,6 @@
 # Hoodoo Phase 3 product report
 
-29 November 2026, America/Anchorage. The owner then approved deployment. `hoodoo_api` was recreated and migration `f6a1c8e34b20` was applied. `hoodoo_db` was not recreated. Production has six categories and zero manufacturing products.
+30 November 2026, America/Anchorage. The owner approved a second API restart. `hoodoo_api` was recreated and migration `a1c9e5d83f40` was applied. `hoodoo_db` was not recreated. Production has 17 manufacturing products linked to the 17 shop products, and the default development checklist.
 
 ## Implementation summary
 
@@ -19,7 +19,7 @@ Approved revisions are immutable. Approving one pins the current shared file ver
 | Deployed production commit | `8625af0` |
 | Phase 3 | `ff47be9`, pushed to `origin/cursor/staff-only-shop-and-configurator` |
 | Left uncommitted | Embroidery and screen-print page edits, and the 3D sizing archives |
-| Production revision | `f6a1c8e34b20` after the approved restart. Six categories, zero manufacturing products. |
+| Production revision | `a1c9e5d83f40` after the second approved restart. 17 linked manufacturing products. |
 
 ## Database migrations
 
@@ -132,11 +132,11 @@ Pattern pieces, assembly steps, material counts, thread colors, embroidery desig
 
 The product list is the portfolio dashboard, in cards or a table, at `/manufacturing#products/{product id}`. Filters cover category, lifecycle, progress, readiness, blocked work, missing requirements, assigned user, and archive state.
 
-Migration `a1c9e5d83f40` revises `f6a1c8e34b20`. It is not applied. Recreating `hoodoo_api` is what would apply it. Do not do that without owner approval.
+Migration `a1c9e5d83f40` revises `f6a1c8e34b20`. It was applied on 30 November 2026 when `hoodoo_api` was recreated. The default checklist has 57 requirements. Existing products start at the Concept lifecycle. Shop prices and inventory were not changed.
 
 ## Remaining limitations
 
-- Products is live from `f6a1c8e34b20`. The development dashboard is not live. Migration `a1c9e5d83f40` waits for an approved API restart.
+- The development dashboard is live. Ultimate Paw Cover Pro reports a calculated progress from the checklist, six variants, and manufacturing cost as not implemented.
 - There are 0 manufacturing products. Create the first one from the Products screen after reading the folder preview.
 - Bills of materials, costing, inventory, purchasing, invoicing, and production orders are not implemented. The component-slot table is only a reservation.
 - Pattern grading, a thread library, and machine presets are not implemented. Files can be stored and related.
