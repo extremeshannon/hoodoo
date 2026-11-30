@@ -11,6 +11,7 @@ Branch: `cursor/phases-6-10`. Worktree: isolated from the production bind mounts
 | Phase 6 deployment | Not deployed |
 | Phase 7 quotes, orders, invoices, payments, portal gate | Tested |
 | Phase 7 live card capture | Blocked. No payment credentials. Mock webhook only. |
-| Phases 8–10 | Not started |
+| Phase 8 equipment, settings, instructions, routes, traveler | Tested |
+| Phases 9–10 | Not started |
 
 Migrations: `e6c4a1b82d50`, `f7d8b2c41e60`.

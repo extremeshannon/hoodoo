@@ -404,6 +404,13 @@ def _apply_library_checklist(db: Session, product: MfgProduct, rows) -> None:
             row.updated_at = datetime.now(timezone.utc)
 
 
+def _instruction_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.equipment import product_instruction_summary
+
+    summary = product_instruction_summary(db, product.id)
+    return {"label": "Assembly steps", "state": "value", "value": summary["operations"]["value"]}
+
+
 def _library_metric(db: Session, product: MfgProduct, key: str, label: str) -> dict:
     from app.mfg.library import product_library_counts
 
@@ -746,7 +753,7 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
     manufacturing_inventory = product_stock(db, product.id)
     return {
         "pattern_pieces": _pattern_piece_metric(db, product),
-        "assembly_steps": _metric_unimplemented("Assembly steps"),
+        "assembly_steps": _instruction_metric(db, product),
         "materials": _library_metric(db, product, "materials", "Materials"),
         "thread_colors": _library_metric(db, product, "thread_colors", "Thread colors"),
         "embroidery_designs": _metric_unimplemented("Embroidery designs"),

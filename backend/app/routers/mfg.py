@@ -1090,6 +1090,14 @@ def manufacturing_sales_script(request: Request):
     return FileResponse(TPL / "sales.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
 
 
+@page_router.get("/manufacturing/equipment.js")
+def manufacturing_equipment_script(request: Request):
+    role = request.session.get("role") if hasattr(request, "session") else None
+    if role not in ("staff", "admin"):
+        raise HTTPException(status_code=401, detail="Staff access required")
+    return FileResponse(TPL / "equipment.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
 @page_router.get("/manufacturing/app.js")
 def manufacturing_script(request: Request):
     role = request.session.get("role") if hasattr(request, "session") else None
