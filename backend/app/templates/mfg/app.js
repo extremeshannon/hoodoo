@@ -101,6 +101,7 @@
     if (state.section === "bom" && window.HoodooCosting) return window.HoodooCosting.show(view, api, setStatus);
     if (state.section === "configurator" && window.HoodooConfigurator) return window.HoodooConfigurator.show(view, api, setStatus);
     if (state.section === "store" && window.HoodooCommerce) return window.HoodooCommerce.show(view, api, setStatus);
+    if (state.section === "production" && window.HoodooProduction) return window.HoodooProduction.show(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

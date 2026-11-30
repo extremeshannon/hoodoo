@@ -7,7 +7,8 @@ Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Pro
 | Phase 11 listings, promotions, checkout reservations, closed storefront | Tested |
 | Phase 11 live cards and public publishing | Blocked. No payment credentials. Activation returns 409. |
 | Phase 11 browser pass | Not started |
-| Phase 12 | Not started |
+| Phase 12 work orders, inspection, labor, single finished-goods posting | Tested |
+| Phase 12 scheduling optimizer | Not implemented. Manual status changes only. |
 | Phase 13 | Not started |
 | Phase 14 | Not started |
 | Phase 15 | Not started |

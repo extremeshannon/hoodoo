@@ -264,6 +264,7 @@ class MfgRetailStockPolicy(Base):
 _KEEP = text("gen_random_uuid()")
 
 from app.mfg import commerce_models as commerce_models  # noqa: E402,F401
+from app.mfg import work_order_models as work_order_models  # noqa: E402,F401
 from app.mfg import configurator_models as configurator_models  # noqa: E402,F401
 from app.mfg import costing_models as costing_models  # noqa: E402,F401
 from app.mfg import equipment_models as equipment_models  # noqa: E402,F401

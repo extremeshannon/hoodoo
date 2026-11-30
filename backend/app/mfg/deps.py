@@ -31,7 +31,7 @@ IMPLEMENTED_SECTIONS = {
     "equipment": True,
     "instructions": False,
     "bom": True,
-    "production": False,
+    "production": True,
     "settings": True,
     "configurator": True,
     "store": True,
