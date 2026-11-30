@@ -22,10 +22,11 @@ from app.backup.service import (
     verify_plaintext,
     write_manifest,
 )
+from app.mfg.dropbox_paths import named_backup_path
 from app.mfg.models import MfgBackupRun, MfgRemoteFile
 
 
-KINDS = ("database", "website", "manufacturing")
+KINDS = ("database", "website", "configuration", "manufacturing")
 
 
 def _record(db: Session, point: str, kind: str, uploaded, verified: bool = False, error: str | None = None) -> MfgBackupRun:
@@ -75,9 +76,14 @@ def run_archive(
                 kind=kind,
                 upload=upload,
             )
-            upload(point, f"{kind}.json", manifest.read_bytes())
             manifest.unlink(missing_ok=True)
-            return _record(db, point, kind, uploaded)
+            row = _record(db, point, kind, uploaded)
+            try:
+                publish_manifest(db, point, upload)
+            except Exception as exc:
+                row.error = f"Manifest upload failed: {exc}"[:300]
+                db.commit()
+            return row
         except Exception as exc:
             last_error = str(exc)[:300]
             plain.unlink(missing_ok=True)
@@ -85,11 +91,37 @@ def run_archive(
     return _record(db, point, kind, None, error=last_error)
 
 
+def publish_manifest(db: Session, point: str, upload) -> str:
+    """Rewrite the one recovery manifest for this HAK generation."""
+    rows = db.scalars(
+        select(MfgBackupRun).where(MfgBackupRun.recovery_point == point, MfgBackupRun.status == "succeeded")
+    ).all()
+    body = {
+        "recovery_point": point,
+        "archives": [
+            {
+                "kind": row.kind,
+                "path": row.dropbox_path,
+                "sha256": row.sha256,
+                "bytes": row.byte_size,
+                "content_hash": row.dropbox_content_hash,
+                "verified": row.verified,
+            }
+            for row in rows
+            if row.kind in KINDS and row.dropbox_path
+        ],
+    }
+    remote = named_backup_path(point, "manifest")
+    payload = json.dumps(body, sort_keys=True).encode("utf-8")
+    upload(remote, payload)
+    return remote
+
+
 def verify_generation(db: Session, point: str, metadata) -> MfgBackupRun:
     rows = db.scalars(select(MfgBackupRun).where(MfgBackupRun.recovery_point == point, MfgBackupRun.status == "succeeded")).all()
     found = {row.kind: row for row in rows if row.kind in KINDS}
     if set(found) != set(KINDS):
-        return _record(db, point, "verify", None, error="Database, website, and manufacturing archives are not all present")
+        return _record(db, point, "verify", None, error="Not every archive in this generation is present")
     if len({row.recovery_point for row in found.values()}) != 1:
         return _record(db, point, "verify", None, error="Recovery point does not match across archives")
     for row in found.values():
@@ -130,9 +162,8 @@ def apply_retention(db: Session, delete_generation) -> list[str]:
         generations.append(Generation(row.recovery_point, when.astimezone(now_anchorage().tzinfo), True))
     remove = sorted(removable_points(generations))
     for point in remove:
-        for kind in (*KINDS,):
-            delete_generation(point, f"{kind}.hbak")
-            delete_generation(point, f"{kind}.json")
+        for kind in (*KINDS, "manifest"):
+            delete_generation(named_backup_path(point, kind))
         for row in db.scalars(select(MfgBackupRun).where(MfgBackupRun.recovery_point == point)).all():
             db.delete(row)
     db.commit()
@@ -155,6 +186,26 @@ def manufacturing_index(db: Session, dest: Path) -> None:
 def website_archive(repo: Path, dest: Path, nginx: Path | None) -> None:
     extras = [nginx] if nginx and nginx.is_file() else []
     build_tree_archive(repo, dest, extras)
+
+
+def configuration_archive(repo: Path, dest: Path, nginx: Path | None) -> None:
+    """Deployment files only. Secret files are not archived."""
+    import tarfile
+
+    names = ("docker-compose.yml", "Dockerfile.api", ".env.example")
+    with tarfile.open(dest, "w") as archive:
+        for name in names:
+            path = repo / name
+            if path.is_file():
+                archive.add(path, arcname=name)
+        ops = repo / "ops"
+        if ops.is_dir():
+            for path in sorted(ops.rglob("*")):
+                if not path.is_file() or "secret" in path.name.lower():
+                    continue
+                archive.add(path, arcname=str(path.relative_to(repo)))
+        if nginx and nginx.is_file():
+            archive.add(nginx, arcname="nginx/hoodooak.com")
 
 
 def new_point() -> str:
@@ -211,24 +262,39 @@ def execute_configured_job(kind: str) -> int:
         raise BackupFailed("The database backup for this recovery point has not been created")
     db = SessionLocal()
     try:
-        def upload(recovery_point: str, filename: str, payload: bytes):
+        def upload(remote_path: str, payload: bytes):
             client = client_for(db, "backup", unrestricted=True)
-            return client.upload_backup(recovery_point, filename, payload)
+            mode = "overwrite" if remote_path.endswith("-manifest.json") else "add"
+            return client.upload(remote_path, payload, mode=mode)
 
         if kind == "database":
             row = run_archive(db, kind="database", point=point, work=work, key=key, produce=lambda dest: dump_postgres(settings.database_url, dest), upload=upload)
-        elif kind == "website":
+        elif kind in {"website", "configuration"}:
             repo = Path(settings.repo_root or ".").resolve()
             nginx = Path(settings.mfg_nginx_config)
-            row = run_archive(
+            site = nginx if nginx.is_file() else None
+            row = None
+            if kind == "website":
+                row = run_archive(
+                    db,
+                    kind="website",
+                    point=point,
+                    work=work,
+                    key=key,
+                    produce=lambda dest: website_archive(repo, dest, site),
+                    upload=upload,
+                )
+            config_row = run_archive(
                 db,
-                kind="website",
+                kind="configuration",
                 point=point,
                 work=work,
                 key=key,
-                produce=lambda dest: website_archive(repo, dest, nginx if nginx.is_file() else None),
+                produce=lambda dest: configuration_archive(repo, dest, site),
                 upload=upload,
             )
+            if row is None or config_row.status != "succeeded":
+                row = config_row
         elif kind == "manufacturing":
             root = Path(settings.mfg_storage_root or work)
             index = work / "approved-index.json"
@@ -244,6 +310,8 @@ def execute_configured_job(kind: str) -> int:
             )
         elif kind == "verify":
             row = verify_generation(db, point, lambda path: client_for(db, "backup", unrestricted=True).file_metadata(path))
+            if row.verified:
+                publish_manifest(db, point, upload)
         else:
             client = client_for(db, "backup", unrestricted=True)
 

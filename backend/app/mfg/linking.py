@@ -111,7 +111,21 @@ def _tags(db: Session, file_row: MfgFile, names: list[str]) -> None:
         file_row.tags.append(tag)
 
 
-def store_new_bytes(db: Session, client: DropboxClient, roots: list[str], filename: str, payload: bytes, category: MfgFileCategory, description: str, tags: list[str], user_id):
+INCOMING_FOLDER = "10 - Incoming Files"
+
+
+def store_new_bytes(
+    db: Session,
+    client: DropboxClient,
+    roots: list[str],
+    filename: str,
+    payload: bytes,
+    category: MfgFileCategory,
+    description: str,
+    tags: list[str],
+    user_id,
+    destination: str | None = None,
+):
     """Upload a new working file into Dropbox. Bytes are not kept locally until approval."""
     if not roots:
         raise LinkError("Choose a manufacturing root before uploading", 409)
@@ -123,7 +137,8 @@ def store_new_bytes(db: Session, client: DropboxClient, roots: list[str], filena
         raise LinkError("File exceeds the size limit for this category", 413)
     mime = sniff_extension(ext, payload[:4096])
     digest = hashlib.sha256(payload).hexdigest()
-    target = enforce_roots(f"{roots[0].rstrip('/')}/inbox/{safe_name}", roots)
+    folder = destination or f"{roots[0].rstrip('/')}/{INCOMING_FOLDER}"
+    target = enforce_roots(f"{folder.rstrip('/')}/{safe_name}", roots)
     meta = client.upload(target, payload)
     remote_id = meta.get("id") or ""
     rev = meta.get("rev") or ""

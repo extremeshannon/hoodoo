@@ -30,3 +30,11 @@ def client():
 
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def isolate_client_session(client):
+    """Each test starts signed out. Login cookies must not leak into the next test."""
+    client.cookies.clear()
+    yield
+    client.cookies.clear()

@@ -32,6 +32,7 @@ from app.routers import (
     screenprint,
     embroidery,
     mfg,
+    mfg_branding,
     mfg_dropbox,
     shipping,
     shop_quote,
@@ -150,6 +151,7 @@ app.include_router(screenprint.router, prefix="/api")
 app.include_router(embroidery.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(mfg.router, prefix="/api")
+app.include_router(mfg_branding.router, prefix="/api")
 app.include_router(mfg_dropbox.router, prefix="/api")
 app.include_router(mfg.page_router)
 app.include_router(admin_config.router)

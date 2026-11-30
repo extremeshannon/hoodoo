@@ -24,6 +24,7 @@ PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
     "0000000c4944415408d763f8cfff1f0005fe02fea0a5d1e80000000049454e44ae426082"
 )
+UPLOAD_PNG = PNG + b"\x00hoodoo-upload"
 
 
 def _user(role: str, mfg_code: str | None = None, email: str | None = None) -> str:
@@ -135,7 +136,7 @@ def test_upload_download_duplicate_version_and_search(client: TestClient):
         "/api/mfg/files",
         headers=headers,
         data={"category_id": "13", "description": "red swatch photo", "tags": "red, swatch"},
-        files=[("files", ("dot.png", PNG, "image/png"))],
+        files=[("files", ("dot.png", UPLOAD_PNG, "image/png"))],
     )
     assert first.status_code == 201, first.text
     item = first.json()["items"][0]
@@ -148,7 +149,7 @@ def test_upload_download_duplicate_version_and_search(client: TestClient):
         "/api/mfg/files",
         headers=headers,
         data={"category_id": "13", "description": "", "tags": ""},
-        files=[("files", ("copy.png", PNG, "image/png"))],
+        files=[("files", ("copy.png", UPLOAD_PNG, "image/png"))],
     )
     assert again.status_code == 201, again.text
     assert again.json()["items"][0]["duplicate"] is True
@@ -160,7 +161,7 @@ def test_upload_download_duplicate_version_and_search(client: TestClient):
 
     downloaded = client.get(f"/api/mfg/file-versions/{version_id}/content", headers=headers)
     assert downloaded.status_code == 200
-    assert downloaded.content == PNG
+    assert downloaded.content == UPLOAD_PNG
     assert "nosniff" in downloaded.headers["x-content-type-options"]
 
     version = client.post(

@@ -1033,6 +1033,15 @@ def manufacturing_page(request: Request):
     return _page("index.html")
 
 
+@page_router.get("/manufacturing/branding.js")
+def manufacturing_branding_script(request: Request):
+    role = request.session.get("role") if hasattr(request, "session") else None
+    if role not in ("staff", "admin"):
+        raise HTTPException(status_code=401, detail="Staff access required")
+    path = TPL / "branding.js"
+    return FileResponse(path, media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
 @page_router.get("/manufacturing/app.js")
 def manufacturing_script(request: Request):
     role = request.session.get("role") if hasattr(request, "session") else None

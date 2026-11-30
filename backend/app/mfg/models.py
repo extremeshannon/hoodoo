@@ -365,5 +365,133 @@ class MfgFolderTemplateDir(Base):
     protected_release: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
+class MfgBrandingCustomer(Base):
+    __tablename__ = "mfg_branding_customers"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_mfg_branding_customer_code"),
+        CheckConstraint(
+            "customer_type IN ('individual', 'business', 'organization', 'internal')",
+            name="ck_mfg_branding_customer_type",
+        ),
+        CheckConstraint("status IN ('active', 'inactive', 'archived')", name="ck_mfg_branding_customer_status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    legal_name: Mapped[str | None] = mapped_column(String(200))
+    customer_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    website: Mapped[str | None] = mapped_column(String(300))
+    notes: Mapped[str | None] = mapped_column(Text)
+    logo_file_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("mfg_files.id", ondelete="SET NULL"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), unique=True)
+    dropbox_id: Mapped[str | None] = mapped_column(String(120))
+    dropbox_path: Mapped[str | None] = mapped_column(Text)
+    template_version: Mapped[int | None] = mapped_column(Integer)
+    sync_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+    sync_error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+    contacts: Mapped[list["MfgBrandingContact"]] = relationship(back_populates="customer", cascade="all, delete-orphan")
+    addresses: Mapped[list["MfgBrandingAddress"]] = relationship(back_populates="customer", cascade="all, delete-orphan")
+
+
+class MfgBrandingContact(Base):
+    __tablename__ = "mfg_branding_contacts"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(320))
+    phone: Mapped[str | None] = mapped_column(String(40))
+    role_label: Mapped[str | None] = mapped_column(String(80))
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    customer: Mapped[MfgBrandingCustomer] = relationship(back_populates="contacts")
+
+
+class MfgBrandingAddress(Base):
+    __tablename__ = "mfg_branding_addresses"
+    __table_args__ = (UniqueConstraint("customer_id", "kind", name="uq_mfg_branding_address_kind"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    line1: Mapped[str] = mapped_column(String(200), nullable=False)
+    line2: Mapped[str | None] = mapped_column(String(200))
+    city: Mapped[str | None] = mapped_column(String(80))
+    region: Mapped[str | None] = mapped_column(String(80))
+    postal_code: Mapped[str | None] = mapped_column(String(20))
+    country: Mapped[str | None] = mapped_column(String(80))
+    customer: Mapped[MfgBrandingCustomer] = relationship(back_populates="addresses")
+
+
+class MfgBrandingAudit(Base):
+    __tablename__ = "mfg_branding_audit"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgBrandingFile(Base):
+    """One stored file may be linked to more than one customer. The bytes stay where they are."""
+
+    __tablename__ = "mfg_branding_files"
+    __table_args__ = (UniqueConstraint("customer_id", "file_id", name="uq_mfg_branding_file"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+    folder_label: Mapped[str | None] = mapped_column(String(200))
+
+
+class MfgBrandingDesign(Base):
+    __tablename__ = "mfg_branding_designs"
+    __table_args__ = (UniqueConstraint("customer_id", "design_code", name="uq_mfg_branding_design_code"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    design_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    width_mm: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    height_mm: Mapped[float | None] = mapped_column(Numeric(10, 2))
+    stitch_count: Mapped[int | None] = mapped_column(Integer)
+    color_count: Mapped[int | None] = mapped_column(Integer)
+    thread_sequence: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    placement: Mapped[str | None] = mapped_column(Text)
+    approval_status: Mapped[str] = mapped_column(String(20), nullable=False, default="draft")
+    revision_label: Mapped[str] = mapped_column(String(40), nullable=False, default="1")
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class MfgBrandingDesignFile(Base):
+    __tablename__ = "mfg_branding_design_files"
+    __table_args__ = (UniqueConstraint("design_id", "file_id", "role", name="uq_mfg_branding_design_file_role"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    design_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_designs.id", ondelete="CASCADE"), nullable=False)
+    file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
+    role: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class MfgBrandingAssociation(Base):
+    __tablename__ = "mfg_branding_associations"
+    __table_args__ = (UniqueConstraint("customer_id", "kind", "target_id", name="uq_mfg_branding_association"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    label: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 # Keep a server default available for raw SQL tests.
 MFG_UUID_DEFAULT = text("gen_random_uuid()")

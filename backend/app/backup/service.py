@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from app.backup.crypto import decrypt_file, encrypt_file
 from app.backup.retention import Generation, removable_points
 from app.mfg.dropbox_api import content_hash
-from app.mfg.dropbox_paths import safe_backup_name
+from app.mfg.dropbox_paths import named_backup_path
 from app.mfg.secrets import load_key
 
 ANCHORAGE = ZoneInfo("America/Anchorage")
@@ -132,9 +132,8 @@ def encrypt_and_upload(
     plaintext_sha = sha256_file(source)
     encrypt_file(source, dest_cipher, key)
     ciphertext = dest_cipher.read_bytes()
-    filename = f"{kind}.hbak"
-    remote = safe_backup_name(recovery_point, filename)
-    uploaded = upload(recovery_point, filename, ciphertext)
+    remote = named_backup_path(recovery_point, kind)
+    uploaded = upload(remote, ciphertext)
     remote_hash = (uploaded or {}).get("content_hash") or content_hash(ciphertext)
     if int((uploaded or {}).get("size") or len(ciphertext)) != len(ciphertext):
         raise BackupFailed(f"{kind} upload size did not match")
@@ -142,7 +141,8 @@ def encrypt_and_upload(
         raise BackupFailed(f"{kind} upload hash did not match")
     source.unlink(missing_ok=True)
     dest_cipher.unlink(missing_ok=True)
-    return Uploaded(path=remote, size=len(ciphertext), content_hash=remote_hash, sha256=plaintext_sha)
+    display = (uploaded or {}).get("path_display") or remote
+    return Uploaded(path=display, size=len(ciphertext), content_hash=remote_hash, sha256=plaintext_sha)
 
 
 def verify_plaintext(cipher: Path, key: bytes, expected_sha: str, work: Path) -> None:

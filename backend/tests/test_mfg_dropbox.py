@@ -159,6 +159,14 @@ def test_paths_chunks_and_retention():
 
 
 def test_dropbox_link_sync_and_permissions(client: TestClient, tmp_path: Path):
+    db = SessionLocal()
+    try:
+        policy = db.get(MfgStoragePolicy, 1)
+        if policy is not None:
+            policy.default_provider = "local"
+            db.commit()
+    finally:
+        db.close()
     fake = FakeDropbox()
     fake.entry["id"] = "id:" + uuid4().hex
     set_transport(fake)
@@ -263,14 +271,14 @@ def test_backup_archive_restore_and_lock(tmp_path: Path, client: TestClient):
     def produce(dest: Path):
         dest.write_bytes(source.read_bytes())
 
-    def upload(point, filename, payload: bytes):
-        stored["/" + point + "/" + filename] = payload
-        return {"size": len(payload), "content_hash": content_hash(payload)}
+    def upload(remote, payload: bytes):
+        stored[remote] = payload
+        return {"size": len(payload), "content_hash": content_hash(payload), "path_display": remote}
 
     db = SessionLocal()
     try:
         point = "HAK-20261129T020000"
-        for kind in ("database", "website", "manufacturing"):
+        for kind in ("database", "website", "configuration", "manufacturing"):
             row = run_archive(db, kind=kind, point=point, work=tmp_path, key=key, produce=produce, upload=upload)
             assert row.status == "succeeded", row.error
             assert row.sha256

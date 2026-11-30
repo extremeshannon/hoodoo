@@ -42,6 +42,27 @@ def enforce_roots(path: str, roots: list[str]) -> str:
     return folder
 
 
+BACKUP_DIRECTORIES = {
+    "database": "/Database",
+    "website": "/Website",
+    "configuration": "/Configuration",
+    "manufacturing": "/Manufacturing Archive",
+    "manifest": "/Backup Logs",
+}
+
+
+def named_backup_path(recovery_point: str, kind: str) -> str:
+    """One HAK generation, stored in the existing named backup folders."""
+    point = (recovery_point or "").strip()
+    if not point.startswith("HAK-") or "/" in point or ".." in point:
+        raise PathRejected("Invalid recovery point")
+    folder = BACKUP_DIRECTORIES.get(kind)
+    if folder is None:
+        raise PathRejected("Unknown backup archive")
+    suffix = "json" if kind == "manifest" else "hbak"
+    return f"{folder}/{point}-{kind}.{suffix}"
+
+
 def safe_backup_name(recovery_point: str, filename: str) -> str:
     point = (recovery_point or "").strip()
     name = filename.replace("\\", "/").split("/")[-1]

@@ -245,6 +245,7 @@ def save_roots(
         if body.replace:
             for old in db.scalars(select(MfgProviderRoot).where(MfgProviderRoot.connection_id == row.id)).all():
                 db.delete(old)
+            db.flush()
         for folder, remote_id in checked:
             exists = db.scalar(
                 select(MfgProviderRoot).where(
@@ -356,6 +357,7 @@ def backup_settings(db: Session = Depends(get_db), user: User = Depends(get_curr
         "next_scheduled": scheduled_next(),
         "database": latest("database"),
         "website": latest("website"),
+        "configuration": latest("configuration"),
         "manufacturing": latest("manufacturing"),
         "integrity": (
             "passed"

@@ -16,6 +16,7 @@ from app.models import User
 # Pages that have a working screen in this phase. The rest stay visible and disabled.
 IMPLEMENTED_SECTIONS = {
     "dashboard": True,
+    "branding": True,
     "files": True,
     "suppliers": True,
     "locations": True,

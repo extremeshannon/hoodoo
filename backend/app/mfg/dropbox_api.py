@@ -174,11 +174,12 @@ class DropboxClient:
         _response_headers, payload = self._send("POST", f"{CONTENT}/2/files/download", headers, b"")
         yield payload
 
-    def upload(self, path: str, payload: bytes) -> dict:
+    def upload(self, path: str, payload: bytes, *, mode: str = "add") -> dict:
         folder = self._guard(path)
         chunks = _split(payload, self.chunk_size)
+        write_mode = "overwrite" if mode == "overwrite" else "add"
         if len(chunks) == 1:
-            arg = json.dumps({"path": folder, "mode": "add", "autorename": True, "mute": True})
+            arg = json.dumps({"path": folder, "mode": write_mode, "autorename": write_mode == "add", "mute": True})
             headers = self._auth()
             headers["Content-Type"] = "application/octet-stream"
             headers["Dropbox-API-Arg"] = arg
@@ -201,7 +202,7 @@ class DropboxClient:
         headers["Dropbox-API-Arg"] = json.dumps(
             {
                 "cursor": {"session_id": session, "offset": offset},
-                "commit": {"path": folder, "mode": "add", "autorename": True, "mute": True},
+                "commit": {"path": folder, "mode": write_mode, "autorename": write_mode == "add", "mute": True},
             }
         )
         _headers, body = self._send("POST", f"{CONTENT}/2/files/upload_session/finish", headers, chunks[-1])

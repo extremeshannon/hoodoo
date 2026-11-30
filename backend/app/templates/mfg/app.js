@@ -7,6 +7,7 @@
   var denied = document.getElementById("mfg-denied");
   var labels = {
     dashboard: "Dashboard",
+    branding: "Branding",
     products: "Products",
     patterns: "Patterns",
     files: "Files",
@@ -53,6 +54,7 @@
 
   function showSection() {
     if (state.section === "dashboard") return showDashboard();
+    if (state.section === "branding" && window.HoodooBranding) return window.HoodooBranding.show(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();
@@ -365,6 +367,7 @@
         + "<p>Next database backup: " + esc(next.database || "") + "</p>"
         + "<p>Database: " + esc((data.database || {}).status) + " · " + esc((data.database || {}).bytes || 0) + " bytes</p>"
         + "<p>Website: " + esc((data.website || {}).status) + " · " + esc((data.website || {}).bytes || 0) + " bytes</p>"
+        + (data.configuration ? "<p>Configuration: " + esc(data.configuration.status) + " · " + esc(data.configuration.bytes || 0) + " bytes</p>" : "")
         + "<p>Manufacturing archive: " + esc((data.manufacturing || {}).status) + " · " + esc((data.manufacturing || {}).bytes || 0) + " bytes</p>"
         + "<p>Integrity: " + esc(data.integrity) + "</p>"
         + "<p>Last restore verification: " + esc(data.last_restore_verification || "Never") + "</p>"
