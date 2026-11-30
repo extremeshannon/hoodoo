@@ -25,6 +25,7 @@
     configurator: "Configurator",
     store: "Store",
     shipping: "Shipping",
+    reports: "Reports",
     production: "Production",
     settings: "Settings"
   };
@@ -104,6 +105,7 @@
     if (state.section === "store" && window.HoodooCommerce) return window.HoodooCommerce.show(view, api, setStatus);
     if (state.section === "production" && window.HoodooProduction) return window.HoodooProduction.show(view, api, setStatus);
     if (state.section === "shipping" && window.HoodooFulfillment) return window.HoodooFulfillment.show(view, api, setStatus);
+    if (state.section === "reports" && window.HoodooReports) return window.HoodooReports.show(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

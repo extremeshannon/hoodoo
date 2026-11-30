@@ -11,7 +11,7 @@ Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Pro
 | Phase 12 scheduling optimizer | Not implemented. Manual status changes only. |
 | Phase 13 fulfillment, manual rates, pickup, returns | Tested |
 | Phase 13 live labels | Blocked. No carrier credentials. |
-| Phase 14 | Not started |
+| Phase 14 sales, inventory valuation, disabled scheduled delivery | Tested |
 | Phase 15 | Not started |
 | Migrations | `d1b8e3c47f20` |
 
