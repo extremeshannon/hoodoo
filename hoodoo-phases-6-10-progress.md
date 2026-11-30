@@ -18,6 +18,7 @@ Branch: `cursor/phases-6-10`. Worktree: `/home/ubuntu/projects/hoodoo-p6`, isola
 | Phase 10 GLB viewer and public publishing | Blocked. No garment assets. Publishing returns 409. |
 | Phase 10 browser pass | Not started |
 | Cross-module disposable chain | Tested |
+| Integration report, deployment plan, owner checklist | Written. Deployment not authorized. |
 | Migrations | `e6c4a1b82d50`, `f7d8b2c41e60`, `a8e5c3d14f70`, `b9f6d4e25a80`, `c0a7e4f16b91` |
 
 Full disposable suite: 26 passed. Browser automation was not run.
