@@ -17,7 +17,7 @@ Updated 30 November 2026. The deployed application revision is `61db9e8` and Ale
 | 10 | Configurator framework. Shop configurator kept. No GLB assets. Publishing refused. | Deployed. Public publishing stays off. |
 | 11 | Online store, listings, checkout. Public storefront and live payments stay off. | Implemented and tested. Not deployed. |
 | 12 | Production orders, labor, inspection, finished goods | Implemented and tested. Not deployed. |
-| 13 | Shipping, fulfillment, returns | Future |
+| 13 | Fulfillment, manual shipping rates, returns | Implemented and tested. Not deployed. No carrier billing. |
 | 14 | Business intelligence | Future |
 | 15 | Shop-floor scanning | Future |
 

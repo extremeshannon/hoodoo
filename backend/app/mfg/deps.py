@@ -35,6 +35,7 @@ IMPLEMENTED_SECTIONS = {
     "settings": True,
     "configurator": True,
     "store": True,
+    "shipping": True,
 }
 
 

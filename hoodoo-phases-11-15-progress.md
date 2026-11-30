@@ -9,7 +9,8 @@ Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Pro
 | Phase 11 browser pass | Not started |
 | Phase 12 work orders, inspection, labor, single finished-goods posting | Tested |
 | Phase 12 scheduling optimizer | Not implemented. Manual status changes only. |
-| Phase 13 | Not started |
+| Phase 13 fulfillment, manual rates, pickup, returns | Tested |
+| Phase 13 live labels | Blocked. No carrier credentials. |
 | Phase 14 | Not started |
 | Phase 15 | Not started |
 | Migrations | `d1b8e3c47f20` |
