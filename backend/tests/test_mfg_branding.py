@@ -111,7 +111,9 @@ def test_branding_customers_folders_and_permissions(client: TestClient, tmp_path
         },
     )
     assert created.status_code == 201, created.text
-    assert created.json()["dropbox_path"] is None
+    assert created.json()["dropbox_path"] == f"/Apps/Hoodoo/01 - Branding/{code.upper()}"
+    assert created.json()["sync_status"] == "ready"
+    assert created.json()["dropbox_id"].startswith("id:")
     assert created.json()["user_id"] == str(shop_id)
     customer_id = created.json()["id"]
     no_login = client.post(
@@ -137,10 +139,17 @@ def test_branding_customers_folders_and_permissions(client: TestClient, tmp_path
     assert any(item["path"] == "01 - Artwork" for item in preview.json()["directories"])
     assert client.get("/api/mfg/branding/suggest?path=/Apps/Hoodoo/01%20-%20Branding/NORTHWIND/02%20-%20Embroidery/Native%20Design%20Files", headers=headers).json()["category_code"] == "embroidery_design"
 
-    fake.fail_on_create = 2
-    partial = client.post(f"/api/mfg/branding/customers/{customer_id}/folders", headers=headers, json={"mode": "create"})
-    assert partial.status_code >= 400
-    recovered = client.post(f"/api/mfg/branding/customers/{customer_id}/folders", headers=headers, json={"mode": "create"})
+    fake.fail_on_create = fake.creates + 2
+    partial_code = "pt" + uuid4().hex[:6]
+    partial = client.post(
+        "/api/mfg/branding/customers",
+        headers=headers,
+        json={"code": partial_code, "display_name": "Partial", "customer_type": "business"},
+    )
+    assert partial.status_code == 201, partial.text
+    assert partial.json()["sync_status"] == "error"
+    fake.fail_on_create = 0
+    recovered = client.post(f"/api/mfg/branding/customers/{partial.json()['id']}/folders", headers=headers, json={"mode": "create"})
     assert recovered.status_code == 200, recovered.text + client.get("/api/mfg/settings/storage", headers=headers).text
     assert recovered.json()["dropbox_id"].startswith("id:")
     again = client.post(f"/api/mfg/branding/customers/{customer_id}/folders", headers=headers, json={"mode": "create"})

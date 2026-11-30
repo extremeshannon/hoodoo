@@ -153,7 +153,7 @@
     }
     document.getElementById("brand-search").addEventListener("click", refresh);
     document.getElementById("brand-new").addEventListener("click", function () {
-      document.getElementById("brand-body").innerHTML = "<form id='brand-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Display name<input name='display_name' required /></label><label>Legal name<input name='legal_name' /></label><label>Type<select name='customer_type'><option>business</option><option>individual</option><option>organization</option><option>internal</option></select></label><label>Website<input name='website' /></label><label>Primary contact<input name='contact_name' /></label><label>Email<input name='email' /></label><label>Phone<input name='phone' /></label><label>Notes<textarea name='notes'></textarea></label><button type='submit'>Save customer</button></form><p class='mfg-muted'>A website login is optional. The Dropbox folder is created from the customer profile after saving.</p>";
+      document.getElementById("brand-body").innerHTML = "<form id='brand-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Display name<input name='display_name' required /></label><label>Legal name<input name='legal_name' /></label><label>Type<select name='customer_type'><option>business</option><option>individual</option><option>organization</option><option>internal</option></select></label><label>Website<input name='website' /></label><label>Primary contact<input name='contact_name' /></label><label>Email<input name='email' /></label><label>Phone<input name='phone' /></label><label>Notes<textarea name='notes'></textarea></label><button type='submit'>Save customer</button></form><p class='mfg-muted'>A website login is optional. Saving the customer creates its Dropbox folder.</p>";
       document.getElementById("brand-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var form = event.target;
@@ -166,7 +166,11 @@
           notes: form.notes.value,
           contacts: form.contact_name.value ? [{ name: form.contact_name.value, email: form.email.value, phone: form.phone.value, is_primary: true }] : []
         };
-        api.fetchJson("/mfg/branding/customers", { method: "POST", body: JSON.stringify(payload) }).then(function (row) { setStatus("Customer saved. No Dropbox folder was created yet."); openCustomer(row.id); }).catch(function (err) { setStatus(err.message); });
+        api.fetchJson("/mfg/branding/customers", { method: "POST", body: JSON.stringify(payload) }).then(function (row) {
+          if (row.dropbox_path && row.sync_status === "ready") setStatus("Customer saved. Dropbox folder created at " + row.dropbox_path + ".");
+          else setStatus("Customer saved. The Dropbox folder was not created" + (row.sync_error ? ": " + row.sync_error : "."));
+          openCustomer(row.id);
+        }).catch(function (err) { setStatus(err.message); });
       });
     });
     refresh();

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.mfg.branding import (
     BrandingError,
+    _load,
     add_association,
     apply_folders,
     archive_customer,
@@ -193,7 +194,14 @@ def post_customer(body: CustomerIn, db: Session = Depends(get_db), user: User = 
         row = create_customer(db, body.model_dump(), user.id)
     except BrandingError as exc:
         raise _http(exc) from exc
-    return _customer_out(row)
+    try:
+        apply_folders(db, client_for(db, "manufacturing"), roots_for(db), row.id, "create", None, user.id)
+    except (BrandingError, SecretError, DropboxApiError, PathRejected) as exc:
+        row = _load(db, row.id)
+        row.sync_status = "error"
+        row.sync_error = str(exc)[:300]
+        db.commit()
+    return _customer_out(_load(db, row.id))
 
 
 @router.get("/customers/{customer_id}")
