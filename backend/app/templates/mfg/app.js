@@ -13,6 +13,8 @@
     files: "Files",
     materials: "Materials",
     thread: "Thread",
+    inventory: "Inventory",
+    purchasing: "Purchasing",
     designs: "Designs",
     equipment: "Equipment",
     instructions: "Instructions",
@@ -90,6 +92,7 @@
     if (state.section === "patterns" && window.HoodooPatterns) return window.HoodooPatterns.show(view, api, setStatus, null, null);
     if (state.section === "materials" && window.HoodooLibrary) return window.HoodooLibrary.materials(view, api, setStatus);
     if (state.section === "thread" && window.HoodooLibrary) return window.HoodooLibrary.threads(view, api, setStatus);
+    if ((state.section === "inventory" || state.section === "purchasing") && window.HoodooInventory) return window.HoodooInventory.show(view, api, setStatus, state.section);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

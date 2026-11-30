@@ -34,6 +34,7 @@ from app.routers import (
     mfg,
     mfg_branding,
     mfg_dropbox,
+    mfg_inventory,
     mfg_library,
     mfg_patterns,
     mfg_products,
@@ -158,6 +159,7 @@ app.include_router(mfg_branding.router, prefix="/api")
 app.include_router(mfg_products.router, prefix="/api")
 app.include_router(mfg_patterns.router, prefix="/api")
 app.include_router(mfg_library.router, prefix="/api")
+app.include_router(mfg_inventory.router, prefix="/api")
 app.include_router(mfg_dropbox.router, prefix="/api")
 app.include_router(mfg.page_router)
 app.include_router(admin_config.router)

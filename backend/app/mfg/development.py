@@ -741,6 +741,9 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         inventory = {"label": "Available inventory", "state": "not_configured", "value": None}
     else:
         inventory = {"label": "Available inventory", "state": "value", "value": shop_inventory, "source": "linked shop variants"}
+    from app.mfg.inventory import product_stock
+
+    manufacturing_inventory = product_stock(db, product.id)
     return {
         "pattern_pieces": _pattern_piece_metric(db, product),
         "assembly_steps": _metric_unimplemented("Assembly steps"),
@@ -753,6 +756,7 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         "manufacturing_cost": _metric_unimplemented("Unit manufacturing cost"),
         "retail_price": retail_price,
         "inventory": inventory,
+        "manufacturing_inventory": manufacturing_inventory,
     }
 
 

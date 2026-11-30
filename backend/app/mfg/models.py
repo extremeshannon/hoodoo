@@ -91,6 +91,8 @@ class MfgStorageLocation(Base):
     code: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False, default="bin")
+    barcode: Mapped[str | None] = mapped_column(String(80))
+    photo_file_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_files.id", ondelete="SET NULL"))
     notes: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
@@ -1323,3 +1325,5 @@ class MfgDesignThreadStep(Base):
 
 # Keep a server default available for raw SQL tests.
 MFG_UUID_DEFAULT = text("gen_random_uuid()")
+
+from app.mfg import business_models as business_models  # noqa: E402,F401
