@@ -163,6 +163,23 @@ def _contacts(db: Session, customer: MfgBrandingCustomer, rows: list[dict]) -> N
         )
 
 
+def address_text(customer: MfgBrandingCustomer) -> str | None:
+    rows = list(customer.addresses or [])
+    chosen = next((item for item in rows if item.kind == "billing"), None)
+    if chosen is None and rows:
+        chosen = rows[0]
+    if chosen is None:
+        return None
+    parts = [chosen.line1, chosen.line2, chosen.city, chosen.region, chosen.postal_code, chosen.country]
+    return ", ".join(part for part in parts if part)
+
+
+def _address_payload(text: str) -> dict:
+    cleaned = text.strip()
+    extra = cleaned[200:400].strip()
+    return {"kind": "billing", "line1": cleaned[:200], "line2": extra or None}
+
+
 def _addresses(db: Session, customer: MfgBrandingCustomer, rows: list[dict]) -> None:
     seen: set[str] = set()
     customer.addresses.clear()
@@ -221,6 +238,7 @@ def create_customer(db: Session, payload: dict, actor_id) -> MfgBrandingCustomer
         customer_type=kind,
         website=(payload.get("website") or None),
         notes=(payload.get("notes") or None),
+        web_access=bool(payload.get("web_access")),
         user_id=user_id,
         created_by=actor_id,
         sync_status="none",
@@ -228,7 +246,11 @@ def create_customer(db: Session, payload: dict, actor_id) -> MfgBrandingCustomer
     db.add(row)
     db.flush()
     _contacts(db, row, list(payload.get("contacts") or []))
-    _addresses(db, row, list(payload.get("addresses") or []))
+    addresses = list(payload.get("addresses") or [])
+    address = (payload.get("address") or "").strip()
+    if address and not addresses:
+        addresses = [_address_payload(address)]
+    _addresses(db, row, addresses)
     _audit(db, row.id, actor_id, "created", {"code": code})
     db.commit()
     return _load(db, row.id)
@@ -259,6 +281,26 @@ def update_customer(db: Session, customer_id: UUID, payload: dict, actor_id) -> 
         row.website = payload.get("website") or None
     if "notes" in payload:
         row.notes = payload.get("notes") or None
+    if "web_access" in payload:
+        row.web_access = bool(payload.get("web_access"))
+    if "address" in payload:
+        kept = [
+            {
+                "kind": item.kind,
+                "line1": item.line1,
+                "line2": item.line2,
+                "city": item.city,
+                "region": item.region,
+                "postal_code": item.postal_code,
+                "country": item.country,
+            }
+            for item in row.addresses
+            if item.kind != "billing"
+        ]
+        address = (payload.get("address") or "").strip()
+        if address:
+            kept.append(_address_payload(address))
+        _addresses(db, row, kept)
     if "user_id" in payload:
         user_id = payload.get("user_id")
         if user_id != row.user_id:
