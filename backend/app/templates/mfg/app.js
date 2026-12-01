@@ -376,12 +376,12 @@
   }
 
   function openSupplier(row) {
-    view.innerHTML = "<p><button type='button' id='sup-back'>All suppliers</button></p><h2>" + esc(row.name) + "</h2><form id='sup-edit' class='mfg-row'><label>Name<input name='name' required value='" + esc(row.name) + "' /></label><label>Code<input name='code' value='" + esc(row.code || "") + "' /></label><label>Contact<input name='contact_name' value='" + esc(row.contact_name || "") + "' /></label><label>Phone<input name='phone' value='" + esc(row.phone || "") + "' /></label><label>Email<input name='email' type='email' value='" + esc(row.email || "") + "' /></label><label>Notes<textarea name='notes'>" + esc(row.notes || "") + "</textarea></label><button type='submit'>Save supplier</button></form>";
+    view.innerHTML = "<p><button type='button' id='sup-back'>All suppliers</button></p><h2>" + esc(row.name) + "</h2><form id='sup-edit' class='mfg-row'><label>Name<input name='name' required value='" + esc(row.name) + "' /></label><label>Code<input name='code' value='" + esc(row.code || "") + "' /></label><label>Contact<input name='contact_name' value='" + esc(row.contact_name || "") + "' /></label><label>Phone<input name='phone' value='" + esc(row.phone || "") + "' /></label><label>Email<input name='email' type='email' value='" + esc(row.email || "") + "' /></label><label class='mfg-address'>Address<textarea name='address' rows='3'>" + esc(row.address || "") + "</textarea></label><button type='submit'>Save supplier</button></form>";
     document.getElementById("sup-back").addEventListener("click", showSuppliers);
     document.getElementById("sup-edit").addEventListener("submit", function (event) {
       event.preventDefault();
       var data = Object.fromEntries(new FormData(event.target).entries());
-      ["code", "contact_name", "phone", "email", "notes"].forEach(function (key) {
+      ["code", "contact_name", "phone", "email", "address"].forEach(function (key) {
         if (!data[key]) data[key] = null;
       });
       data.active = row.active !== false;
