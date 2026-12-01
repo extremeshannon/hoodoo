@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +19,7 @@ from app.mfg.models import (
     MfgPatternPiece,
     MfgPatternProduct,
     MfgProductCustomer,
+    MfgSupplier,
     MfgThreadColor,
     MfgThreadLine,
     MfgThreadManufacturer,
@@ -75,16 +77,62 @@ def create_material(db: Session, payload: dict) -> MfgMaterial:
     return row
 
 
+def _denier(value):
+    if value is None or str(value).strip() == "":
+        return None
+    text = str(value).strip()
+    if not text.isdigit() or int(text) < 1:
+        raise LibraryError("Denier must be a whole number")
+    return int(text)
+
+
+def _cost(value):
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        amount = Decimal(str(value).strip()).quantize(Decimal("0.01"))
+    except InvalidOperation as exc:
+        raise LibraryError("Purchase cost must be a number") from exc
+    if amount < 0:
+        raise LibraryError("Purchase cost cannot be negative")
+    return amount
+
+
+def _vendor(db: Session, payload: dict):
+    if payload.get("supplier_id"):
+        supplier = db.get(MfgSupplier, payload["supplier_id"])
+        if supplier is None:
+            raise LibraryError("Vendor not found", 404)
+        return supplier
+    name = (payload.get("vendor") or "").strip()
+    if not name:
+        return None
+    found = db.scalar(select(MfgSupplier).where(MfgSupplier.name.ilike(name)))
+    if found is not None:
+        return found
+    base = re.sub(r"[^A-Z0-9]", "", name.upper())[:12] or "VENDOR"
+    code = base
+    number = 2
+    while db.scalar(select(MfgSupplier).where(MfgSupplier.code == code)):
+        code = f"{base[:10]}-{number}"
+        number += 1
+    row = MfgSupplier(code=code, name=name)
+    db.add(row)
+    db.flush()
+    return row
+
+
 def create_material_variant(db: Session, material_id, payload: dict) -> MfgMaterialVariant:
     if db.get(MfgMaterial, material_id) is None:
         raise LibraryError("Material not found", 404)
+    vendor = _vendor(db, payload)
     row = MfgMaterialVariant(
         material_id=material_id,
         code=_code(payload.get("code") or ""),
         color=_blank(payload.get("color")),
         width=_blank(payload.get("width")),
         width_unit=_blank(payload.get("width_unit")),
-        supplier_id=payload.get("supplier_id"),
+        supplier_id=None if vendor is None else vendor.id,
         supplier_part_number=_blank(payload.get("supplier_part_number")),
         notes=_blank(payload.get("notes")),
     )
@@ -94,7 +142,10 @@ def create_material_variant(db: Session, material_id, payload: dict) -> MfgMater
     except IntegrityError as exc:
         db.rollback()
         raise LibraryError("That variant code is already on this material", 409) from exc
-    if any(payload.get(key) for key in ("construction", "weight", "weight_unit", "content")):
+    denier = _denier(payload.get("denier"))
+    cost = _cost(payload.get("purchase_cost"))
+    buyer_part = _blank(payload.get("buyer_part_number"))
+    if any(payload.get(key) for key in ("construction", "weight", "weight_unit", "content")) or denier is not None or cost is not None or buyer_part:
         db.add(
             MfgFabricSpec(
                 variant_id=row.id,
@@ -102,6 +153,9 @@ def create_material_variant(db: Session, material_id, payload: dict) -> MfgMater
                 weight=_blank(payload.get("weight")),
                 weight_unit=_blank(payload.get("weight_unit")),
                 content=_blank(payload.get("content")),
+                denier=denier,
+                purchase_cost=cost,
+                buyer_part_number=buyer_part,
             )
         )
     db.commit()
@@ -122,21 +176,29 @@ def search_materials(db: Session, q: str) -> list[dict]:
                 "code": material.code,
                 "name": material.name,
                 "category": category.name,
+                "category_code": category.code,
                 "description": material.description,
-                "variants": [
-                    {
-                        "id": item.id,
-                        "code": item.code,
-                        "color": item.color,
-                        "width": None if item.width is None else str(item.width),
-                        "width_unit": item.width_unit,
-                        "supplier_part_number": item.supplier_part_number,
-                    }
-                    for item in variants
-                ],
+                "variants": [_variant_out(db, item) for item in variants],
             }
         )
     return rows
+
+
+def _variant_out(db: Session, item: MfgMaterialVariant) -> dict:
+    spec = db.get(MfgFabricSpec, item.id)
+    supplier = db.get(MfgSupplier, item.supplier_id) if item.supplier_id else None
+    return {
+        "id": item.id,
+        "code": item.code,
+        "color": item.color,
+        "width": None if item.width is None else str(item.width),
+        "width_unit": item.width_unit,
+        "supplier_part_number": item.supplier_part_number,
+        "denier": None if spec is None else spec.denier,
+        "purchase_cost": None if spec is None or spec.purchase_cost is None else str(spec.purchase_cost),
+        "vendor": None if supplier is None else supplier.name,
+        "buyer_part_number": None if spec is None else spec.buyer_part_number,
+    }
 
 
 def link_piece_material(db: Session, piece_id, variant_id) -> None:
