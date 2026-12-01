@@ -69,7 +69,7 @@ def implementation_center(db: Session) -> dict:
         _section("materials", "Materials", _count(db, MfgMaterial), "#materials", "Add fabric and hardware records.", ["suppliers"]),
         _section("thread", "Thread", _count(db, MfgThreadColor), "#thread", "Add the thread colors that are stocked or specified.", []),
         _section("inventory", "Opening inventory", _count(db, MfgInventoryItem), "#inventory", "Receive or enter opening stock. Do not copy the shop inventory.", ["materials", "locations"]),
-        _section("branding", "Branding customers", _count(db, MfgBrandingCustomer), "#branding", "Add branding customers. Saving a customer creates its Dropbox folder.", []),
+        _section("branding", "Customers", _count(db, MfgBrandingCustomer), "#branding", "Add customers. Saving a customer creates its Dropbox folder.", []),
         _section("products", "Manufacturing products", _count(db, MfgProduct), "#products", "Open each product and complete its existing development checklist.", []),
         _section("patterns", "Patterns", _count(db, MfgPattern), "#patterns", "Attach approved pattern files to the products.", ["products"]),
         _section("instructions", "Manufacturing instructions", _count(db, MfgInstruction), "#equipment", "Write instructions from the approved product revision.", ["products"]),

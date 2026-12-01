@@ -40,7 +40,7 @@
 
   function show(view, api, setStatus) {
     var state = { tab: "overview", customer: null };
-    view.innerHTML = "<h2>Branding customers</h2><div class='mfg-row'><label>Search<input id='brand-q' type='search' /></label><label>Status<select id='brand-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='brand-search'>Search</button><button type='button' id='brand-new'>New customer</button></div><div id='brand-body'></div>";
+    view.innerHTML = "<h2>Customers</h2><div class='mfg-row'><label>Search<input id='brand-q' type='search' /></label><label>Status<select id='brand-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='brand-search'>Search</button><button type='button' id='brand-new'>New customer</button></div><div id='brand-body'></div>";
     function refresh() {
       var q = document.getElementById("brand-q").value.trim();
       var status = document.getElementById("brand-status").value;
@@ -53,14 +53,14 @@
       state.customer = null;
       var body = document.getElementById("brand-body");
       if (!rows.length) {
-        body.innerHTML = "<p class='mfg-muted'>No branding customers yet.</p>";
+        body.innerHTML = "<p class='mfg-muted'>No customers yet.</p>";
         return;
       }
       body.innerHTML = "<table class='mfg-table'><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Status</th><th>Dropbox</th></tr></thead><tbody>" + rows.map(function (row) {
-        return "<tr><td><button type='button' data-id='" + row.id + "'>" + esc(row.code) + "</button></td><td>" + esc(row.display_name) + "</td><td>" + esc(row.customer_type) + "</td><td>" + esc(row.status) + "</td><td>" + esc(row.dropbox_path || "Not linked") + "</td></tr>";
+        return "<tr class='mfg-click' data-id='" + row.id + "'><td>" + esc(row.code) + "</td><td><button type='button' class='mfg-text-link' data-id='" + row.id + "'>" + esc(row.display_name) + "</button></td><td>" + esc(row.customer_type) + "</td><td>" + esc(row.status) + "</td><td>" + esc(row.dropbox_path || "Not linked") + "</td></tr>";
       }).join("") + "</tbody></table>";
-      body.querySelectorAll("[data-id]").forEach(function (btn) {
-        btn.addEventListener("click", function () { openCustomer(btn.getAttribute("data-id")); });
+      body.querySelectorAll("[data-id]").forEach(function (el) {
+        el.addEventListener("click", function () { openCustomer(el.getAttribute("data-id")); });
       });
     }
     function openCustomer(id) {
