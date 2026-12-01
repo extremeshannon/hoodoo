@@ -82,6 +82,7 @@ class SupplierIn(BaseModel):
     contact_name: str | None = Field(None, max_length=255)
     email: str | None = Field(None, max_length=320)
     phone: str | None = Field(None, max_length=40)
+    address: str | None = None
     notes: str | None = None
     active: bool = True
 
@@ -826,6 +827,7 @@ def _supplier_out(row: MfgSupplier) -> dict:
         "contact_name": row.contact_name,
         "email": row.email,
         "phone": row.phone,
+        "address": row.address,
         "notes": row.notes,
         "active": row.active,
     }
@@ -904,9 +906,9 @@ def supplier_where_used(supplier_id: UUID, db: Session = Depends(get_db), _: Use
 def export_suppliers(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.view"))):
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["code", "name", "contact_name", "email", "phone", "notes", "active"])
+    writer.writerow(["code", "name", "contact_name", "email", "phone", "address", "notes", "active"])
     for row in db.scalars(select(MfgSupplier).order_by(MfgSupplier.name)).all():
-        writer.writerow([row.code or "", row.name, row.contact_name or "", row.email or "", row.phone or "", row.notes or "", "true" if row.active else "false"])
+        writer.writerow([row.code or "", row.name, row.contact_name or "", row.email or "", row.phone or "", row.address or "", row.notes or "", "true" if row.active else "false"])
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",
@@ -943,6 +945,7 @@ async def import_suppliers(
             "contact_name": (line.get("contact_name") or "").strip() or None,
             "email": (line.get("email") or "").strip() or None,
             "phone": (line.get("phone") or "").strip() or None,
+            "address": (line.get("address") or "").strip() or None,
             "notes": (line.get("notes") or "").strip() or None,
             "active": active_raw not in {"0", "false", "no"},
         }
