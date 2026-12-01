@@ -122,6 +122,21 @@ def test_material_and_thread_libraries(client: TestClient):
     )
     assert sub.status_code == 201, sub.text
     assert sub.json()["approved"] is False
+    tex = client.post(
+        "/api/mfg/library/threads",
+        headers=headers,
+        json={
+            "manufacturer_code": f"TX-{suffix[:6]}",
+            "manufacturer_name": f"Tex maker {suffix}",
+            "line": "Bonded nylon",
+            "thread_use": "sewing",
+            "color_number": "001",
+            "color_name": "Black",
+        },
+    )
+    assert tex.status_code == 201, tex.text
+    assert tex.json()["size_system"] == "tex"
+    assert tex.json()["size_label"] == "70"
     found = client.get("/api/mfg/library/threads?q=010", headers=headers).json()["threads"]
     assert any(row["number"] == "010" for row in found)
     assert all(row["number"] != "10" or row["color_name"] != "Black" for row in found)

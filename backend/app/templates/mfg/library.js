@@ -65,18 +65,22 @@
     }
   }
 
+  function sizeText(item) {
+    var names = { tex: "Tex", wt: "wt", denier: "denier", commercial: "commercial", ticket: "ticket", other: "other" };
+    return (names[item.size_system] || item.size_system) + " " + item.size_label;
+  }
+
   function threads(view, api, setStatus) {
-    view.innerHTML = "<h2>Thread</h2><p class='mfg-muted'>Color numbers are stored exactly as the manufacturer prints them. A substitution is not approved until you approve it.</p><div class='mfg-row'><label>Search<input id='thr-q' type='search' /></label><button type='button' id='thr-search'>Search</button></div><form id='thr-maker' class='mfg-row'><label>Maker code<input name='code' required /></label><label>Maker name<input name='name' required /></label><button type='submit'>Add manufacturer</button></form><div id='thr-body'></div>";
+    view.innerHTML = "<h2>Thread</h2><p class='mfg-muted'>Color numbers are stored exactly as the manufacturer prints them. A new thread is saved as Tex 70 unless you change the size.</p><div class='mfg-row'><label>Search<input id='thr-q' type='search' /></label><button type='button' id='thr-search'>Search</button></div><form id='thr-add' class='mfg-row'><label>Maker code<input name='manufacturer_code' required /></label><label>Maker name<input name='manufacturer_name' required /></label><label>Line<input name='line' required /></label><label>Use<select name='thread_use'><option value='sewing'>Sewing</option><option value='embroidery'>Embroidery</option><option value='both'>Sewing and embroidery</option></select></label><label>Color number<input name='color_number' required /></label><label>Color name<input name='color_name' required /></label><label>Size system<select name='size_system'><option value='tex' selected>Tex</option><option value='wt'>wt</option><option value='denier'>denier</option><option value='ticket'>ticket</option><option value='commercial'>commercial</option></select></label><label>Size<input name='size_label' value='70' required /></label><button type='submit'>Add thread</button></form><div id='thr-body'></div>";
     document.getElementById("thr-search").addEventListener("click", load);
-    document.getElementById("thr-maker").addEventListener("submit", function (event) {
+    document.getElementById("thr-add").addEventListener("submit", function (event) {
       event.preventDefault();
       var data = Object.fromEntries(new FormData(event.target).entries());
-      api.fetchJson("/mfg/library/threads/manufacturers", { method: "POST", body: JSON.stringify(data) }).then(function (maker) {
-        var line = window.prompt("Thread line name");
-        if (!line) return;
-        return api.fetchJson("/mfg/library/threads/lines", { method: "POST", body: JSON.stringify({ manufacturer_id: maker.id, name: line, thread_use: "both" }) });
-      }).then(function () {
-        setStatus("Manufacturer saved.");
+      api.fetchJson("/mfg/library/threads", { method: "POST", body: JSON.stringify(data) }).then(function (row) {
+        setStatus("Thread saved at " + sizeText(row) + ".");
+        event.target.reset();
+        document.querySelector("#thr-add [name='size_label']").value = "70";
+        document.querySelector("#thr-add [name='size_system']").value = "tex";
         load();
       }).catch(function (err) { setStatus(err.message); });
     });
@@ -91,7 +95,7 @@
           return;
         }
         body.innerHTML = "<table class='mfg-table'><thead><tr><th>Maker</th><th>Number</th><th>Name</th><th>Use</th><th>Sizes</th></tr></thead><tbody>" + rows.map(function (row) {
-          var sizes = (row.variants || []).map(function (item) { return item.size_system + " " + item.size_label; }).join(", ");
+          var sizes = (row.variants || []).map(sizeText).join(", ");
           return "<tr><td>" + esc(row.manufacturer) + "</td><td>" + esc(row.number) + "</td><td>" + esc(row.color_name) + "</td><td>" + esc(row.thread_use) + "</td><td>" + esc(sizes || "Not configured") + "</td></tr>";
         }).join("") + "</tbody></table>";
       }).catch(function (err) { setStatus(err.message); });
