@@ -1271,9 +1271,6 @@ PROCESS_LABELS = {
     "general": "General manufactured products",
 }
 PROCESS_PROPOSALS = {
-    "UPC-PRO": ["cut_and_sew", "dog"],
-    "UPC-TRL": ["cut_and_sew", "dog"],
-    "UPC-LTE": ["cut_and_sew", "dog"],
     "UPC-CFG": ["cut_and_sew", "dog"],
     "TEE-PRM": ["screen_print"],
     "TEE-HVY": ["screen_print"],
