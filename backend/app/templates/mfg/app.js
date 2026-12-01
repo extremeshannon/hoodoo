@@ -7,7 +7,7 @@
   var denied = document.getElementById("mfg-denied");
   var labels = {
     dashboard: "Dashboard",
-    branding: "Branding",
+    branding: "Customers",
     products: "Products",
     patterns: "Patterns",
     files: "Files",
