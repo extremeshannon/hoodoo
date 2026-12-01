@@ -1,6 +1,6 @@
 # Phase 16 production closeout
 
-Checked 30 November 2026. Phases 1–15 are deployed. The Phase 16 interface fixes in this branch are not deployed.
+Checked 30 November 2026. Phases 1–16 are deployed from `358d679`. Alembic remains `b5f2c7a81d64`.
 
 ## Production status
 
@@ -22,9 +22,7 @@ Checked 30 November 2026. Phases 1–15 are deployed. The Phase 16 interface fix
 - Disposable-database tests: setup 1 passed; inventory, commerce, production, fulfillment, reports, and scan tests 8 passed. These were not run against production.
 - Playwright Chromium 131 ran against an isolated app on the disposable database. See `hoodoo-browser-test-report.md`.
 
-## Defects corrected on `cursor/phase-16`
-
-These are not on the live site until a separate deploy is approved.
+## Defects corrected and deployed
 
 - Owner setup page reads stored counts and links to the existing modules. It does not create a second checklist.
 - Product dashboard metrics are buttons that open the related module.
@@ -39,7 +37,7 @@ These are not on the live site until a separate deploy is approved.
 
 Phases 1–15: ready with documented limitations. The public store, live cards, carrier billing, and outbound email stay off. No garment models and no physical scanner or printer were tested.
 
-Phase 16 remediation: ready for a separate approval. Do not treat this branch as live.
+Phase 16 is deployed. The public store, live cards, carrier billing, and outbound email stay off.
 
 ## Owner decisions still open
 
@@ -47,4 +45,4 @@ Phase 16 remediation: ready for a separate approval. Do not treat this branch as
 - Enter real locations, equipment, materials, thread, opening inventory, labor rates, and inspection requirements.
 - Supply Stripe, carrier, and email credentials before any of those services are enabled.
 - Supply CLO3D or GLB assets before a product can be configured.
-- Approve a later deploy of `cursor/phase-16` if the setup page and the fixes above should go live.
+- The owner setup page is live. Use it to enter real shop information.

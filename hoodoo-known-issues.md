@@ -11,7 +11,7 @@
 - Offline backup recovery-key copies are unconfirmed.
 - Camera scanning, Bluetooth scanners, USB scanners, and thermal printers were not used.
 
-## Fixed on `cursor/phase-16`, not deployed
+## Fixed and deployed
 
 - Product metrics that had no linked material or thread showed 0. They now say not configured.
 - Reconciliation reported manufacturing on-hand as 0 when nothing was linked.

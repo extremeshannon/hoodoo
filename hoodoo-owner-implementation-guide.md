@@ -1,6 +1,6 @@
 # Owner implementation guide
 
-The Owner setup page on `cursor/phase-16` reads the database and links to the module where the work is done. It is not deployed yet. The counts below were read from production on 30 November 2026.
+The Owner setup page is live. It reads the database and links to the module where the work is done. The counts below were read from production on 30 November 2026.
 
 Enter records in this order. A later step depends on the earlier one.
 
