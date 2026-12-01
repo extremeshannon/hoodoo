@@ -123,6 +123,16 @@ def test_branding_customers_folders_and_permissions(client: TestClient, tmp_path
     )
     assert no_login.status_code == 201, no_login.text
     assert no_login.json()["user_id"] is None
+    assert no_login.json()["web_access"] is False
+    assert no_login.json()["address"] is None
+    granted = client.patch(
+        f"/api/mfg/branding/customers/{no_login.json()['id']}",
+        headers=headers,
+        json={"address": "10 Main, Wasilla, AK", "web_access": True},
+    )
+    assert granted.status_code == 200, granted.text
+    assert granted.json()["address"] == "10 Main, Wasilla, AK"
+    assert granted.json()["web_access"] is True
     duplicate_account = client.post(
         "/api/mfg/branding/customers",
         headers=headers,

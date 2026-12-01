@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg.branding import (
+    address_text,
     BrandingError,
     _load,
     add_association,
@@ -65,6 +66,8 @@ class CustomerIn(BaseModel):
     customer_type: str
     website: str | None = None
     notes: str | None = None
+    address: str | None = None
+    web_access: bool = False
     user_id: UUID | None = None
     contacts: list[ContactIn] = []
     addresses: list[AddressIn] = []
@@ -77,6 +80,8 @@ class CustomerPatch(BaseModel):
     status: str | None = None
     website: str | None = None
     notes: str | None = None
+    address: str | None = None
+    web_access: bool | None = None
     user_id: UUID | None = None
     contacts: list[ContactIn] | None = None
     addresses: list[AddressIn] | None = None
@@ -130,6 +135,8 @@ def _customer_out(row) -> dict:
         "status": row.status,
         "website": row.website,
         "notes": row.notes,
+        "address": address_text(row),
+        "web_access": row.web_access,
         "logo_file_id": row.logo_file_id,
         "user_id": row.user_id,
         "dropbox_id": row.dropbox_id,

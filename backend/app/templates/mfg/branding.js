@@ -90,7 +90,15 @@
       var row = state.customer;
       var box = document.getElementById("brand-tab");
       if (state.tab === "overview") {
-        box.innerHTML = "<p>Dropbox: " + esc(row.dropbox_path || "Not linked") + "</p><p>Folder id: " + esc(row.dropbox_id || "None") + "</p><p>Template version: " + esc(row.template_version || "Not applied") + "</p><p>Sync: " + esc(row.sync_status) + "</p><div class='mfg-row'><button type='button' id='brand-preview'>Preview template</button><button type='button' id='brand-create-folders'>Create folder structure</button><button type='button' id='brand-sync'>Synchronize</button><button type='button' id='brand-archive'>Archive</button></div><label>Link existing folder<input id='brand-link-path' placeholder='/Apps/Hoodoo/01 - Branding/EXISTING' /></label><button type='button' id='brand-link'>Link folder</button><pre id='brand-preview-box' class='mfg-muted'></pre>";
+        box.innerHTML = "<form id='brand-access' class='mfg-row'><label class='mfg-address'>Address<textarea name='address' rows='3'>" + esc(row.address || "") + "</textarea></label><label class='mfg-switch'>Web access<input type='checkbox' name='web_access'" + (row.web_access ? " checked" : "") + " /></label><button type='submit'>Save customer</button></form><p>Dropbox: " + esc(row.dropbox_path || "Not linked") + "</p><p>Folder id: " + esc(row.dropbox_id || "None") + "</p><p>Template version: " + esc(row.template_version || "Not applied") + "</p><p>Sync: " + esc(row.sync_status) + "</p><div class='mfg-row'><button type='button' id='brand-preview'>Preview template</button><button type='button' id='brand-create-folders'>Create folder structure</button><button type='button' id='brand-sync'>Synchronize</button><button type='button' id='brand-archive'>Archive</button></div><label>Link existing folder<input id='brand-link-path' placeholder='/Apps/Hoodoo/01 - Branding/EXISTING' /></label><button type='button' id='brand-link'>Link folder</button><pre id='brand-preview-box' class='mfg-muted'></pre>";
+        document.getElementById("brand-access").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var form = event.target;
+          api.fetchJson("/mfg/branding/customers/" + row.id, { method: "PATCH", body: JSON.stringify({ address: form.address.value, web_access: form.web_access.checked }) }).then(function () {
+            setStatus(form.web_access.checked ? "Web access is on. No login was created." : "Web access is off.");
+            openCustomer(row.id);
+          }).catch(function (err) { setStatus(err.message); });
+        });
         document.getElementById("brand-preview").addEventListener("click", function () {
           api.fetchJson("/mfg/branding/template").then(function (data) {
             document.getElementById("brand-preview-box").textContent = data.directories.map(function (item) { return (item.required ? "" : "(optional) ") + item.path; }).join("\n");
@@ -153,7 +161,7 @@
     }
     document.getElementById("brand-search").addEventListener("click", refresh);
     document.getElementById("brand-new").addEventListener("click", function () {
-      document.getElementById("brand-body").innerHTML = "<form id='brand-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Display name<input name='display_name' required /></label><label>Legal name<input name='legal_name' /></label><label>Type<select name='customer_type'><option>business</option><option>individual</option><option>organization</option><option>internal</option></select></label><label>Website<input name='website' /></label><label>Primary contact<input name='contact_name' /></label><label>Email<input name='email' /></label><label>Phone<input name='phone' /></label><label>Notes<textarea name='notes'></textarea></label><button type='submit'>Save customer</button></form><p class='mfg-muted'>A website login is optional. Saving the customer creates its Dropbox folder.</p>";
+      document.getElementById("brand-body").innerHTML = "<form id='brand-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Display name<input name='display_name' required /></label><label>Legal name<input name='legal_name' /></label><label>Type<select name='customer_type'><option>business</option><option>individual</option><option>organization</option><option>internal</option></select></label><label>Website<input name='website' /></label><label>Primary contact<input name='contact_name' /></label><label>Email<input name='email' /></label><label>Phone<input name='phone' /></label><label class='mfg-address'>Address<textarea name='address' rows='3'></textarea></label><label class='mfg-switch'>Web access<input type='checkbox' name='web_access' /></label><label>Notes<textarea name='notes'></textarea></label><button type='submit'>Save customer</button></form><p class='mfg-muted'>Web access records that this customer may use the website. It does not create a login or open the public site. Saving the customer creates its Dropbox folder.</p>";
       document.getElementById("brand-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var form = event.target;
@@ -164,6 +172,8 @@
           customer_type: form.customer_type.value,
           website: form.website.value,
           notes: form.notes.value,
+          address: form.address.value,
+          web_access: form.web_access.checked,
           contacts: form.contact_name.value ? [{ name: form.contact_name.value, email: form.email.value, phone: form.phone.value, is_primary: true }] : []
         };
         api.fetchJson("/mfg/branding/customers", { method: "POST", body: JSON.stringify(payload) }).then(function (row) {
