@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -1241,6 +1242,9 @@ class MfgFabricSpec(Base):
     weight: Mapped[float | None] = mapped_column(Numeric(10, 3))
     weight_unit: Mapped[str | None] = mapped_column(String(20))
     content: Mapped[str | None] = mapped_column(String(200))
+    denier: Mapped[int | None] = mapped_column(Integer)
+    purchase_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    buyer_part_number: Mapped[str | None] = mapped_column(String(80))
     notes: Mapped[str | None] = mapped_column(Text)
 
 

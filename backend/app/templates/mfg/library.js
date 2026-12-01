@@ -20,10 +20,19 @@
           return;
         }
         body.innerHTML = rows.map(function (row) {
+          var fabric = row.category_code === "fabric";
           var variants = (row.variants || []).map(function (item) {
-            return "<li>" + esc(item.code) + (item.color ? " · " + esc(item.color) : "") + (item.width ? " · " + esc(item.width) + " " + esc(item.width_unit || "") : " · width not configured") + "</li>";
+            var bits = [esc(item.code)];
+            bits.push(item.color ? esc(item.color) : "color not set");
+            if (fabric) bits.push(item.denier ? esc(item.denier) + " denier" : "denier not set");
+            if (item.width) bits.push(esc(item.width) + " " + esc(item.width_unit || ""));
+            bits.push(item.purchase_cost ? "$" + esc(item.purchase_cost) : "purchase cost not set");
+            bits.push(item.vendor ? esc(item.vendor) : "vendor not set");
+            bits.push(item.buyer_part_number ? "buyer " + esc(item.buyer_part_number) : "buyer part number not set");
+            return "<li>" + bits.join(" · ") + "</li>";
           }).join("");
-          return "<section><h3>" + esc(row.code) + " · " + esc(row.name) + "</h3><p class='mfg-muted'>" + esc(row.category) + "</p><ul>" + (variants || "<li>No variants yet.</li>") + "</ul><form class='mfg-row var-form' data-id='" + row.id + "'><label>Variant code<input name='code' required /></label><label>Color<input name='color' /></label><button type='submit'>Add variant</button></form></section>";
+          var fabricFields = fabric ? "<label>Denier<input name='denier' inputmode='numeric' /></label>" : "";
+          return "<section><h3>" + esc(row.code) + " · " + esc(row.name) + "</h3><p class='mfg-muted'>" + esc(row.category) + "</p><ul>" + (variants || "<li>No variants yet.</li>") + "</ul><form class='mfg-row var-form' data-id='" + row.id + "'><label>Variant code<input name='code' required /></label><label>Color<input name='color' /></label>" + fabricFields + "<label>Purchase cost<input name='purchase_cost' inputmode='decimal' /></label><label>Vendor<input name='vendor' /></label><label>Buyer part number<input name='buyer_part_number' /></label><button type='submit'>Add variant</button></form></section>";
         }).join("");
         body.querySelectorAll(".var-form").forEach(function (item) {
           item.addEventListener("submit", function (event) {
