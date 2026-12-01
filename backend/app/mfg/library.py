@@ -60,7 +60,10 @@ def create_material(db: Session, payload: dict) -> MfgMaterial:
         description=_blank(payload.get("description")),
         default_unit_id=payload.get("default_unit_id"),
         notes=_blank(payload.get("notes")),
+        status=(payload.get("status") or "active").strip(),
     )
+    if row.status not in {"draft", "active", "inactive"}:
+        raise LibraryError("Material status must be draft, active, or inactive")
     if not row.name:
         raise LibraryError("A material needs a name")
     db.add(row)

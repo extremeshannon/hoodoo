@@ -46,7 +46,7 @@ def create_equipment(db: Session, payload: dict) -> MfgEquipment:
     category = payload.get("category")
     if category not in CATEGORIES:
         raise EquipmentError("Equipment category is not configured")
-    row = MfgEquipment(code=(payload.get("code") or "").strip().upper(), name=(payload.get("name") or "").strip(), category=category, manufacturer=payload.get("manufacturer"), model=payload.get("model"), serial_number=payload.get("serial_number"), department=payload.get("department"), location_id=payload.get("location_id"), notes=payload.get("notes"))
+    row = MfgEquipment(code=(payload.get("code") or "").strip().upper(), name=(payload.get("name") or "").strip(), category=category, manufacturer=payload.get("manufacturer"), model=payload.get("model"), serial_number=payload.get("serial_number"), department=payload.get("department"), location_id=payload.get("location_id"), notes=payload.get("notes"), purchase_date=payload.get("purchase_date") or None, purchase_cost=payload.get("purchase_cost") or None)
     if len(row.code) < 2 or not row.name:
         raise EquipmentError("Equipment needs a code and a name")
     db.add(row)

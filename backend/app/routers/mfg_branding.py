@@ -33,7 +33,7 @@ from app.mfg.deps import require_mfg
 from app.mfg.dropbox_api import DropboxApiError
 from app.mfg.dropbox_paths import PathRejected
 from app.mfg.linking import LinkError
-from app.mfg.models import MfgBrandingAssociation, MfgBrandingAudit, MfgBrandingDesign, MfgBrandingDesignFile
+from app.mfg.models import MfgBrandingAssociation, MfgBrandingAudit, MfgBrandingCustomer, MfgBrandingDesign, MfgBrandingDesignFile
 from app.mfg.secrets import SecretError
 from app.models import User
 
@@ -173,6 +173,19 @@ def branding_template(_: User = Depends(require_mfg("mfg.branding"))):
 @router.get("/suggest")
 def branding_suggest(path: str, _: User = Depends(require_mfg("mfg.branding"))):
     return {"category_code": suggest_category_code(path)}
+
+
+@router.get("/designs")
+def list_designs(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.view"))):
+    rows = db.execute(
+        select(MfgBrandingDesign, MfgBrandingCustomer.code)
+        .join(MfgBrandingCustomer, MfgBrandingCustomer.id == MfgBrandingDesign.customer_id)
+        .order_by(MfgBrandingCustomer.code, MfgBrandingDesign.design_code)
+    ).all()
+    return [
+        {"id": design.id, "customer_code": code, "design_code": design.design_code, "name": design.name, "approval_status": design.approval_status}
+        for design, code in rows
+    ]
 
 
 @router.get("/customers")

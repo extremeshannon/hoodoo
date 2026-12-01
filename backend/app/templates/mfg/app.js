@@ -29,6 +29,7 @@
     floor: "Shop floor",
     production: "Production",
     setup: "Owner setup",
+    shop: "Shop intake",
     settings: "Settings"
   };
 
@@ -122,6 +123,19 @@
     if (state.section === "reports" && window.HoodooReports) return window.HoodooReports.show(view, api, setStatus);
     if (state.section === "floor" && window.HoodooFloor) return window.HoodooFloor.show(view, api, setStatus);
     if (state.section === "setup" && window.HoodooSetup) return window.HoodooSetup.show(view, api, setStatus);
+    if (state.section === "shop" && window.HoodooShop) return window.HoodooShop.show(view, api, setStatus);
+    if (state.section === "designs") {
+      view.innerHTML = "<h2>Designs</h2><p class='mfg-muted'>These are customer artwork records. Garment models are separate, and none are loaded.</p><div id='design-list'>Loading.</div>";
+      api.fetchJson("/mfg/branding/designs").then(function (rows) {
+        var host = document.getElementById("design-list");
+        if (!host) return;
+        if (!rows.length) { host.textContent = "Not configured. No customer designs are recorded."; return; }
+        host.innerHTML = "<table class='mfg-table'><tbody>" + rows.map(function (row) {
+          return "<tr><td>" + esc(row.customer_code) + "</td><td>" + esc(row.design_code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.approval_status) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+      }).catch(function (err) { setStatus(err.message); });
+      return;
+    }
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

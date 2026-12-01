@@ -27,7 +27,6 @@ IMPLEMENTED_SECTIONS = {
     "inventory": True,
     "purchasing": True,
     "sales": True,
-    "designs": False,
     "equipment": True,
     "instructions": True,
     "bom": True,
@@ -39,6 +38,8 @@ IMPLEMENTED_SECTIONS = {
     "reports": True,
     "floor": True,
     "setup": True,
+    "shop": True,
+    "designs": True,
 }
 
 

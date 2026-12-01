@@ -44,7 +44,10 @@ ITEM_CLASSES = {
     "embroidery_supply", "packaging", "consumable", "work_in_progress", "finished",
     "purchased", "customer_owned",
 }
-LOCATION_KINDS = {"facility", "building", "room", "department", "rack", "shelf", "cabinet", "bin", "workstation"}
+LOCATION_KINDS = {
+    "facility", "building", "room", "department", "production_area", "rack", "shelf",
+    "cabinet", "drawer", "bin", "workstation", "equipment_storage",
+}
 TXN_TYPES = {
     "opening_balance", "purchase_receipt", "purchase_return", "inventory_transfer",
     "production_reservation", "reservation_release", "production_consumption", "production_output",
@@ -109,6 +112,21 @@ def create_customer(db: Session, payload: dict) -> MfgCustomer:
     return row
 
 
+def _location_parent(db: Session, parent_id, location_id) -> None:
+    current = parent_id
+    seen = set()
+    while current is not None:
+        if location_id is not None and current == location_id:
+            raise InventoryError("A location cannot contain itself", 409)
+        if current in seen:
+            raise InventoryError("Location parents cannot form a loop", 409)
+        seen.add(current)
+        parent = db.get(MfgStorageLocation, current)
+        if parent is None:
+            raise InventoryError("Parent location not found", 404)
+        current = parent.parent_id
+
+
 def create_location(db: Session, payload: dict) -> MfgStorageLocation:
     kind = (payload.get("kind") or "bin").strip()
     if kind not in LOCATION_KINDS:
@@ -117,8 +135,8 @@ def create_location(db: Session, payload: dict) -> MfgStorageLocation:
     name = (payload.get("name") or "").strip()
     if not code or not name:
         raise InventoryError("A location needs a code and a name")
-    if payload.get("parent_id") and db.get(MfgStorageLocation, payload["parent_id"]) is None:
-        raise InventoryError("Parent location not found", 404)
+    if payload.get("parent_id"):
+        _location_parent(db, payload["parent_id"], None)
     row = MfgStorageLocation(code=code, name=name, kind=kind, parent_id=payload.get("parent_id"), barcode=(payload.get("barcode") or None), notes=payload.get("notes"))
     db.add(row)
     try:
@@ -484,7 +502,10 @@ def create_physical(db: Session, item_id, payload: dict, user_id) -> MfgPhysical
         remaining_qty=qty,
         unit_cost=_money(payload.get("unit_cost")),
         condition=payload.get("condition") or "available",
+        quantity_state=payload.get("quantity_state") or "measured",
     )
+    if row.quantity_state not in {"measured", "estimated"}:
+        raise InventoryError("Quantity must be measured or estimated")
     if not row.code:
         raise InventoryError("A physical stock unit needs a code")
     if row.kind not in {"roll", "partial_roll", "remnant", "cone", "spool", "webbing_roll", "serialized", "container", "other"}:

@@ -179,6 +179,7 @@ class MfgPhysicalUnit(Base):
     condition: Mapped[str] = mapped_column(String(20), nullable=False, default="available")
     inspection_status: Mapped[str] = mapped_column(String(20), nullable=False, default="accepted")
     expires_on: Mapped[date | None] = mapped_column(Date)
+    quantity_state: Mapped[str] = mapped_column(String(20), nullable=False, default="measured")
 
 
 class MfgInventoryLedger(Base):

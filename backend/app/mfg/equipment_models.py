@@ -27,6 +27,7 @@ class MfgEquipment(Base):
     location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_storage_locations.id", ondelete="SET NULL"))
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown")
     purchase_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    purchase_date: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
 
 

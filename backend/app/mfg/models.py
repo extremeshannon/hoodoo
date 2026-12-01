@@ -95,6 +95,8 @@ class MfgStorageLocation(Base):
     photo_file_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_files.id", ondelete="SET NULL"))
     notes: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    inventoried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    inventoried_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class MfgSupplier(Base):

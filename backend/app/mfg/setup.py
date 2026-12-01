@@ -101,4 +101,5 @@ def implementation_center(db: Session) -> dict:
             "latest_verified_backup": verified,
             "recovery_key_offline_copies": "unconfirmed",
         },
+        "shop": __import__("app.mfg.shop", fromlist=["shop_summary"]).shop_summary(db),
     }
