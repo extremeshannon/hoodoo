@@ -6,7 +6,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -17,6 +17,43 @@ from app.models import (
     ProductOptionGroup,
     ProductVariant,
 )
+
+# These placeholder retail products are not real Hoodoo products.
+REMOVED_SLUGS = {"upc-pro", "upc-trail", "upc-lite"}
+
+
+def _catalog_products(products: list) -> list:
+    return [product for product in products if product.get("id") not in REMOVED_SLUGS]
+
+
+def retire_removed_products(db: Session) -> None:
+    """Drop the placeholder paw covers if a seed or an old catalog put them back."""
+    rows = list(db.scalars(select(Product).where(Product.slug.in_(REMOVED_SLUGS))).all())
+    if not rows:
+        return
+    ids = [row.id for row in rows]
+    variant_ids = list(db.scalars(select(ProductVariant.id).where(ProductVariant.product_id.in_(ids))).all())
+    if variant_ids:
+        from app.mfg.models import MfgVariantRetailLink
+
+        db.execute(delete(MfgVariantRetailLink).where(MfgVariantRetailLink.retail_variant_id.in_(variant_ids)))
+    from app.mfg.business_models import MfgRetailStockPolicy
+    from app.mfg.models import MfgProductRetailLink
+    from app.models import CartItem, Garment3dAsset, OrderLine
+
+    db.execute(delete(MfgProductRetailLink).where(MfgProductRetailLink.retail_product_id.in_(ids)))
+    db.execute(delete(MfgRetailStockPolicy).where(MfgRetailStockPolicy.product_id.in_(ids)))
+    db.execute(delete(CartItem).where(CartItem.product_id.in_(ids)))
+    db.execute(delete(Garment3dAsset).where(Garment3dAsset.product_id.in_(ids)))
+    db.execute(delete(OrderLine).where(OrderLine.product_id.in_(ids)))
+    group_ids = list(db.scalars(select(ProductOptionGroup.id).where(ProductOptionGroup.product_id.in_(ids))).all())
+    if group_ids:
+        db.execute(delete(ProductOptionChoice).where(ProductOptionChoice.option_group_id.in_(group_ids)))
+    db.execute(delete(ProductOptionGroup).where(ProductOptionGroup.product_id.in_(ids)))
+    db.execute(delete(ProductAddon).where(ProductAddon.product_id.in_(ids)))
+    db.execute(delete(ProductVariant).where(ProductVariant.product_id.in_(ids)))
+    db.execute(delete(Product).where(Product.id.in_(ids)))
+    db.commit()
 
 
 def seed_from_catalog_json(db: Session, path: Path) -> None:
@@ -33,7 +70,7 @@ def seed_from_catalog_json(db: Session, path: Path) -> None:
         )
         db.add(c)
         db.flush()
-        for pi, p in enumerate(cat.get("products") or []):
+        for pi, p in enumerate(_catalog_products(cat.get("products") or [])):
             pricing = p["pricingModel"]
             prod = Product(
                 slug=p["id"],
@@ -111,10 +148,12 @@ def seed_if_empty(db: Session, catalog_path: Path) -> bool:
     if n and n > 0:
         sync_catalog_layout(db, catalog_path)
         ensure_missing_categories(db, catalog_path)
+        retire_removed_products(db)
         return False
     if not catalog_path.is_file():
         return False
     seed_from_catalog_json(db, catalog_path)
+    retire_removed_products(db)
     return True
 
 
@@ -190,7 +229,7 @@ def _insert_category_with_products(db: Session, cat: dict, sort_order: int) -> N
     )
     db.add(c)
     db.flush()
-    for pi, p in enumerate(cat.get("products") or []):
+    for pi, p in enumerate(_catalog_products(cat.get("products") or [])):
         _insert_product(db, c.id, p, pi)
 
 
@@ -211,7 +250,7 @@ def ensure_missing_categories(db: Session, catalog_path: Path) -> None:
         db_cat = cats_by_slug.get(cat.get("id"))
         if not db_cat:
             continue
-        for pi, p in enumerate(cat.get("products") or []):
+        for pi, p in enumerate(_catalog_products(cat.get("products") or [])):
             if p.get("id") in existing_products:
                 continue
             _insert_product(db, db_cat.id, p, pi)
