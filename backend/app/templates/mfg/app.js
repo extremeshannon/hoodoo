@@ -341,7 +341,7 @@
   }
 
   function showSuppliers() {
-    view.innerHTML = "<div class='mfg-row'><label>Name<input id='sup-name' /></label><label>Code<input id='sup-code' /></label><button type='button' id='sup-add'>Add supplier</button><a id='sup-export' href='#'>Export CSV</a></div><table class='mfg-table'><thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>Email</th><th>Notes</th></tr></thead><tbody id='sup-rows'></tbody></table>";
+    view.innerHTML = "<h2>Suppliers</h2><div class='mfg-row'><label>Name<input id='sup-name' /></label><label>Code<input id='sup-code' /></label><button type='button' id='sup-add'>Add supplier</button><a id='sup-export' href='#'>Export CSV</a></div><table class='mfg-table'><thead><tr><th>Code</th><th>Name</th><th>Phone</th></tr></thead><tbody id='sup-rows'></tbody></table>";
     document.getElementById("sup-add").addEventListener("click", function () {
       api.fetchJson("/mfg/suppliers", { method: "POST", body: JSON.stringify({ name: document.getElementById("sup-name").value, code: document.getElementById("sup-code").value || null }) })
         .then(function () { setStatus("Supplier saved."); showSuppliers(); })
@@ -363,12 +363,33 @@
     api.fetchJson("/mfg/suppliers").then(function (rows) {
       var body = document.getElementById("sup-rows");
       if (!rows.length) { body.innerHTML = "<tr><td class='mfg-muted'>No suppliers yet.</td></tr>"; return; }
-      rows.forEach(function (row) {
-        var tr = document.createElement("tr");
-        tr.innerHTML = "<td>" + esc(row.code || "") + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.phone || "") + "</td><td>" + esc(row.email || "") + "</td><td>" + esc(row.notes || "") + "</td>";
-        body.appendChild(tr);
+      body.innerHTML = rows.map(function (row) {
+        return "<tr class='mfg-click' data-id='" + row.id + "'><td>" + esc(row.code || "") + "</td><td><button type='button' class='mfg-text-link' data-id='" + row.id + "'>" + esc(row.name) + "</button></td><td>" + esc(row.phone || "") + "</td></tr>";
+      }).join("");
+      body.querySelectorAll("[data-id]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          var found = rows.filter(function (row) { return String(row.id) === el.getAttribute("data-id"); })[0];
+          if (found) openSupplier(found);
+        });
       });
     }).catch(function (err) { setStatus(err.message); });
+  }
+
+  function openSupplier(row) {
+    view.innerHTML = "<p><button type='button' id='sup-back'>All suppliers</button></p><h2>" + esc(row.name) + "</h2><form id='sup-edit' class='mfg-row'><label>Name<input name='name' required value='" + esc(row.name) + "' /></label><label>Code<input name='code' value='" + esc(row.code || "") + "' /></label><label>Contact<input name='contact_name' value='" + esc(row.contact_name || "") + "' /></label><label>Phone<input name='phone' value='" + esc(row.phone || "") + "' /></label><label>Email<input name='email' type='email' value='" + esc(row.email || "") + "' /></label><label>Notes<textarea name='notes'>" + esc(row.notes || "") + "</textarea></label><button type='submit'>Save supplier</button></form>";
+    document.getElementById("sup-back").addEventListener("click", showSuppliers);
+    document.getElementById("sup-edit").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var data = Object.fromEntries(new FormData(event.target).entries());
+      ["code", "contact_name", "phone", "email", "notes"].forEach(function (key) {
+        if (!data[key]) data[key] = null;
+      });
+      data.active = row.active !== false;
+      api.fetchJson("/mfg/suppliers/" + row.id, { method: "PATCH", body: JSON.stringify(data) }).then(function (saved) {
+        setStatus("Supplier saved.");
+        openSupplier(saved);
+      }).catch(function (err) { setStatus(err.message); });
+    });
   }
 
   function showLocations() {
