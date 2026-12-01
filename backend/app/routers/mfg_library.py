@@ -45,7 +45,7 @@ class VariantIn(BaseModel):
     width_unit: str | None = None
     supplier_id: UUID | None = None
     supplier_part_number: str | None = None
-    vendor: str | None = None
+    supplier: str | None = None
     denier: str | None = None
     purchase_cost: str | None = None
     buyer_part_number: str | None = None
