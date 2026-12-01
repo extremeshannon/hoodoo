@@ -98,19 +98,19 @@ def _cost(value):
     return amount
 
 
-def _vendor(db: Session, payload: dict):
+def _supplier(db: Session, payload: dict):
     if payload.get("supplier_id"):
         supplier = db.get(MfgSupplier, payload["supplier_id"])
         if supplier is None:
-            raise LibraryError("Vendor not found", 404)
+            raise LibraryError("Supplier not found", 404)
         return supplier
-    name = (payload.get("vendor") or "").strip()
+    name = (payload.get("supplier") or "").strip()
     if not name:
         return None
     found = db.scalar(select(MfgSupplier).where(MfgSupplier.name.ilike(name)))
     if found is not None:
         return found
-    base = re.sub(r"[^A-Z0-9]", "", name.upper())[:12] or "VENDOR"
+    base = re.sub(r"[^A-Z0-9]", "", name.upper())[:12] or "SUPPLIER"
     code = base
     number = 2
     while db.scalar(select(MfgSupplier).where(MfgSupplier.code == code)):
@@ -125,14 +125,14 @@ def _vendor(db: Session, payload: dict):
 def create_material_variant(db: Session, material_id, payload: dict) -> MfgMaterialVariant:
     if db.get(MfgMaterial, material_id) is None:
         raise LibraryError("Material not found", 404)
-    vendor = _vendor(db, payload)
+    supplier = _supplier(db, payload)
     row = MfgMaterialVariant(
         material_id=material_id,
         code=_code(payload.get("code") or ""),
         color=_blank(payload.get("color")),
         width=_blank(payload.get("width")),
         width_unit=_blank(payload.get("width_unit")),
-        supplier_id=None if vendor is None else vendor.id,
+        supplier_id=None if supplier is None else supplier.id,
         supplier_part_number=_blank(payload.get("supplier_part_number")),
         notes=_blank(payload.get("notes")),
     )
@@ -196,7 +196,7 @@ def _variant_out(db: Session, item: MfgMaterialVariant) -> dict:
         "supplier_part_number": item.supplier_part_number,
         "denier": None if spec is None else spec.denier,
         "purchase_cost": None if spec is None or spec.purchase_cost is None else str(spec.purchase_cost),
-        "vendor": None if supplier is None else supplier.name,
+        "supplier": None if supplier is None else supplier.name,
         "buyer_part_number": None if spec is None else spec.buyer_part_number,
     }
 

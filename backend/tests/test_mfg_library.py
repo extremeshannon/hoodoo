@@ -31,7 +31,7 @@ def test_material_and_thread_libraries(client: TestClient):
     variant = client.post(
         f"/api/mfg/library/materials/{material.json()['id']}/variants",
         headers=headers,
-        json={"code": "BLK", "color": "Black", "denier": "210", "purchase_cost": "8.40", "vendor": "Test Mill", "buyer_part_number": "BP-210"},
+        json={"code": "BLK", "color": "Black", "denier": "210", "purchase_cost": "8.40", "supplier": "Test Mill", "buyer_part_number": "BP-210"},
     )
     assert variant.status_code == 201, variant.text
     assert variant.json()["width"] is None
@@ -39,7 +39,7 @@ def test_material_and_thread_libraries(client: TestClient):
     saved = next(item for item in listed.json()["materials"][0]["variants"] if item["code"] == "BLK")
     assert saved["denier"] == 210
     assert saved["purchase_cost"] == "8.40"
-    assert saved["vendor"] == "Test Mill"
+    assert saved["supplier"] == "Test Mill"
     assert saved["buyer_part_number"] == "BP-210"
     assert saved["color"] == "Black"
 
