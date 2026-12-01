@@ -4,6 +4,7 @@
     ["development", "Development Status"],
     ["variants", "Variants"],
     ["patterns", "Patterns"],
+    ["cutting", "Cut files"],
     ["clo3d", "CLO3D"],
     ["artwork", "Artwork"],
     ["embroidery", "Embroidery"],
@@ -26,6 +27,7 @@
   ];
   var FILE_TABS = {
     patterns: ["04 - Patterns/Master Patterns", "pattern"],
+    cutting: ["05 - Cutting/Cut Files", "cutting"],
     clo3d: ["03 - CLO3D/Project Files", "clo3d"],
     artwork: ["02 - Artwork & Branding/Original Artwork", "artwork"],
     embroidery: ["06 - Embroidery/Machine Production Files", "embroidery"],
@@ -359,7 +361,7 @@
       function shown(key, fallback) {
         return metrics[key] ? metricText(metrics[key]) : fallback;
       }
-      var unimplemented = "Module not implemented";
+      var unimplemented = "Not configured";
       var milestones = [
         ["Design ready", "Not configured"],
         ["Patterns ready", "Not configured"],
@@ -415,7 +417,7 @@
       api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
         state.development = dev;
         paintHero(row, dev);
-      }).catch(function () {});
+      }).catch(function (err) { setStatus(err.message); });
       document.getElementById("prod-preview").addEventListener("click", function () {
         api.fetchJson("/mfg/products/template?category_id=" + row.category_id).then(function (data) {
           document.getElementById("prod-preview-box").textContent = data.directories.map(function (item) {
@@ -575,7 +577,9 @@
 
     function renderFiles(pane, row, folder, role) {
       var files = ((row.files || {}).shared || []).filter(function (item) { return item.role === role || state.tab === "files"; });
-      var extra = role === "clo3d" ? "<p class='mfg-muted'>No configurator model is set up for this product. No GLB file was added, and this does not publish the product.</p>" : "";
+      var extra = "";
+      if (role === "clo3d") extra = "<p class='mfg-muted'>No configurator model is set up for this product. No GLB file was added, and this does not publish the product.</p>";
+      if (role === "cutting") extra = "<p class='mfg-muted'>Put cutter and plotter files here. They are stored in this product’s 05 - Cutting/Cut Files folder. The product folder has to exist first.</p>";
       pane.innerHTML = extra + "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul>" + files.map(function (item) {
         return "<li>" + esc(item.title) + (item.missing ? " · missing" : "") + "</li>";
       }).join("") + "</ul><form id='file-form' class='mfg-row'><input type='file' name='upload' required /><button type='submit'>Upload into " + esc(folder) + "</button></form>";
