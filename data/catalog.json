@@ -101,19 +101,19 @@
           "addons": [
             {
               "id": "screen-1c",
-              "label": "Screen print \u00b7 1 color (per shirt)",
+              "label": "Screen print · 1 color (per shirt)",
               "price": 8,
               "inventory": 999
             },
             {
               "id": "screen-3c",
-              "label": "Screen print \u00b7 up to 3 colors (per shirt)",
+              "label": "Screen print · up to 3 colors (per shirt)",
               "price": 14,
               "inventory": 999
             },
             {
               "id": "emb-chest",
-              "label": "Embroidery \u00b7 left chest (per shirt)",
+              "label": "Embroidery · left chest (per shirt)",
               "price": 12,
               "inventory": 999
             }
@@ -123,7 +123,7 @@
           "id": "tee-heavy",
           "name": "Heavyweight Box Tee",
           "sku": "TEE-HVY",
-          "summary": "Structured collar, dense knit\u2014great for bold graphics and retail hand-feel.",
+          "summary": "Structured collar, dense knit—great for bold graphics and retail hand-feel.",
           "pricingModel": "options",
           "basePrice": 32,
           "optionGroups": [
@@ -197,7 +197,7 @@
           "id": "tee-performance",
           "name": "Performance Tri-Blend",
           "sku": "TEE-PERF",
-          "summary": "Moisture movement and stretch\u2014ideal for sublimation-friendly panels.",
+          "summary": "Moisture movement and stretch—ideal for sublimation-friendly panels.",
           "pricingModel": "options",
           "basePrice": 34,
           "optionGroups": [
@@ -265,7 +265,7 @@
           "id": "jersey-pro-sub",
           "name": "Pro Sublimated Jersey",
           "sku": "JRSY-SUB",
-          "summary": "Full-color sublimated body\u2014no crack, no peel. Designed for aggressive wash cycles.",
+          "summary": "Full-color sublimated body—no crack, no peel. Designed for aggressive wash cycles.",
           "pricingModel": "options",
           "basePrice": 78,
           "optionGroups": [
@@ -427,7 +427,7 @@
           "addons": [
             {
               "id": "sponsor-sleeve",
-              "label": "Sponsor hit \u00b7 sleeve",
+              "label": "Sponsor hit · sleeve",
               "price": 10,
               "inventory": 999
             }
@@ -437,7 +437,7 @@
           "id": "hood-pullover",
           "name": "Pullover Hoodie",
           "sku": "LAY-HOOD",
-          "summary": "Fleece-lined pullover\u2014ready for embroidery or screen.",
+          "summary": "Fleece-lined pullover—ready for embroidery or screen.",
           "pricingModel": "options",
           "basePrice": 48,
           "optionGroups": [
@@ -501,7 +501,7 @@
           "addons": [
             {
               "id": "emb-front",
-              "label": "Embroidery \u00b7 front (per piece)",
+              "label": "Embroidery · front (per piece)",
               "price": 18,
               "inventory": 999
             }
@@ -511,7 +511,7 @@
           "id": "beanie-watch",
           "name": "Watch Cap Beanie",
           "sku": "LAY-BNIE",
-          "summary": "Acrylic watch cap\u2014patch- and embroidery-friendly.",
+          "summary": "Acrylic watch cap—patch- and embroidery-friendly.",
           "pricingModel": "options",
           "basePrice": 16,
           "optionGroups": [
@@ -555,15 +555,15 @@
     {
       "id": "upc",
       "name": "UPC",
-      "subtitle": "Ultimate Paw Covers \u2014 made in Alaska",
+      "subtitle": "Ultimate Paw Covers — made in Alaska",
       "featured": true,
-      "description": "Home of Ultimate Paw Covers: gauntlets built for real Alaska miles\u2014wind, powder, and cold hands solved. Cut, sewn, and finished in Wasilla. Custom colors: Pattern \u2192 Ultimate Paw Covers on /suit.html.",
+      "description": "Home of Ultimate Paw Covers: gauntlets built for real Alaska miles—wind, powder, and cold hands solved. Cut, sewn, and finished in Wasilla. Custom colors: Pattern → Ultimate Paw Covers on /suit.html.",
       "products": [
         {
           "id": "upc-custom",
           "name": "Ultimate Paw Covers",
           "sku": "UPC-CFG",
-          "summary": "Snowmachine gauntlets \u2014 configure Taslan colors at /suit.html. One unisex CLO model (UPC.glb).",
+          "summary": "Snowmachine gauntlets — configure Taslan colors at /suit.html. One unisex CLO model (UPC.glb).",
           "pricingModel": "options",
           "basePrice": 94,
           "optionGroups": [
@@ -589,149 +589,15 @@
               "inventory": 999
             }
           ]
-        },
-        {
-          "id": "upc-pro",
-          "name": "Ultimate Paw Cover Pro",
-          "sku": "UPC-PRO",
-          "summary": "Insulated shell, extended cuff, and grip-friendly palm. Our flagship for long rides and deep cold.",
-          "pricingModel": "variants",
-          "variants": [
-            {
-              "id": "s-black",
-              "label": "S \u00b7 Black / graphite",
-              "price": 94,
-              "inventory": 18
-            },
-            {
-              "id": "m-black",
-              "label": "M \u00b7 Black / graphite",
-              "price": 94,
-              "inventory": 24
-            },
-            {
-              "id": "l-black",
-              "label": "L \u00b7 Black / graphite",
-              "price": 94,
-              "inventory": 12
-            },
-            {
-              "id": "xl-black",
-              "label": "XL \u00b7 Black / graphite",
-              "price": 98,
-              "inventory": 9
-            },
-            {
-              "id": "m-hivis",
-              "label": "M \u00b7 Hi-vis accent",
-              "price": 108,
-              "inventory": 7
-            },
-            {
-              "id": "l-hivis",
-              "label": "L \u00b7 Hi-vis accent",
-              "price": 108,
-              "inventory": 5
-            }
-          ],
-          "addons": [
-            {
-              "id": "emb-name",
-              "label": "Embroidered name or call sign",
-              "price": 22,
-              "inventory": 999
-            }
-          ]
-        },
-        {
-          "id": "upc-trail",
-          "name": "Ultimate Paw Cover Trail",
-          "sku": "UPC-TRL",
-          "summary": "Lighter build for spring riding and high-output days. Same Alaska-tough stitching, trimmer insulation.",
-          "pricingModel": "variants",
-          "variants": [
-            {
-              "id": "s-coyote",
-              "label": "S \u00b7 Coyote",
-              "price": 72,
-              "inventory": 10
-            },
-            {
-              "id": "m-coyote",
-              "label": "M \u00b7 Coyote",
-              "price": 72,
-              "inventory": 16
-            },
-            {
-              "id": "l-coyote",
-              "label": "L \u00b7 Coyote",
-              "price": 72,
-              "inventory": 14
-            },
-            {
-              "id": "xl-coyote",
-              "label": "XL \u00b7 Coyote",
-              "price": 76,
-              "inventory": 6
-            },
-            {
-              "id": "m-black",
-              "label": "M \u00b7 Black",
-              "price": 72,
-              "inventory": 20
-            }
-          ],
-          "addons": [
-            {
-              "id": "emb-logo-small",
-              "label": "Small laser-cut patch (your logo)",
-              "price": 18,
-              "inventory": 999
-            }
-          ]
-        },
-        {
-          "id": "upc-lite",
-          "name": "Ultimate Paw Cover Lite",
-          "sku": "UPC-LTE",
-          "summary": "Minimal bulk wind shell\u2014packs small. Ideal as a backup layer or early-season glove companion.",
-          "pricingModel": "variants",
-          "variants": [
-            {
-              "id": "s-black",
-              "label": "S \u00b7 Black",
-              "price": 48,
-              "inventory": 22
-            },
-            {
-              "id": "m-black",
-              "label": "M \u00b7 Black",
-              "price": 48,
-              "inventory": 30
-            },
-            {
-              "id": "l-black",
-              "label": "L \u00b7 Black",
-              "price": 48,
-              "inventory": 25
-            },
-            {
-              "id": "xl-black",
-              "label": "XL \u00b7 Black",
-              "price": 52,
-              "inventory": 11
-            }
-          ],
-          "addons": []
         }
       ]
     },
     {
       "id": "jumpsuits",
       "name": "Skydiving jumpsuits",
-      "subtitle": "Custom sew \u00b7 dye-sub \u00b7 CLO3D",
+      "subtitle": "Custom sew · dye-sub · CLO3D",
       "featured": true,
-      "description": "Custom skydiving garments from the Wasilla sew shop \u2014 every suit is cut to order. Freefly jacket, full jumpsuit, pants, and camera jacket. Configure colors at /suit.html.",
+      "description": "Custom skydiving garments from the Wasilla sew shop — every suit is cut to order. Freefly jacket, full jumpsuit, pants, and camera jacket. Configure colors at /suit.html.",
       "products": [
         {
           "id": "suit-freefly-jacket",
