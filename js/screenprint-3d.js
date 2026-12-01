@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
 
 var IN = 0.0254;
-var CACHE_V = "20260921th";
+var CACHE_V = "20260921ti";
 var MESH_URLS = {
   tee: "/3d/screenprint/tee.glb?v=" + CACHE_V,
 };
@@ -390,37 +390,26 @@ export function mountScreenPrint3D(canvas) {
   var garment = new THREE.Group();
   stage.add(garment);
   var decalMeshes = [];
+  var helperGroups = [];
+  var locHit = [];
+  var raycaster = new THREE.Raycaster();
+  var pointerNdc = new THREE.Vector2();
+  var interactCb = null;
+  var selectedId = null;
+  var orbiting = false;
+  var lastX = 0;
+  var rotY = 0.18;
+  var drag3d = null;
+  stage.rotation.y = rotY;
 
   var cam = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
   cam.position.set(0.22, 0.12, 1.55);
   cam.lookAt(0, 0.0, 0);
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
+  canvas.style.cursor = "grab";
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x12151a, 1);
-
-  var dragging = false;
-  var lastX = 0;
-  var rotY = 0.18;
-  stage.rotation.y = rotY;
-
-  canvas.addEventListener("pointerdown", function (e) {
-    dragging = true;
-    lastX = e.clientX;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointerup", function () {
-    dragging = false;
-  });
-  canvas.addEventListener("pointerleave", function () {
-    dragging = false;
-  });
-  canvas.addEventListener("pointermove", function (e) {
-    if (!dragging) return;
-    rotY += (e.clientX - lastX) * 0.01;
-    lastX = e.clientX;
-    stage.rotation.y = rotY;
-  });
 
   var kind = "tee";
   var hex = "#c41e3a";
@@ -449,6 +438,91 @@ export function mountScreenPrint3D(canvas) {
         if (m.dispose) m.dispose();
       });
     });
+  }
+
+  function getParent() {
+    return loadedFromGlb && garment.children[0] ? garment.children[0] : garment;
+  }
+
+  function setNdc(e) {
+    var r = canvas.getBoundingClientRect();
+    pointerNdc.x = ((e.clientX - r.left) / Math.max(r.width, 1)) * 2 - 1;
+    pointerNdc.y = -((e.clientY - r.top) / Math.max(r.height, 1)) * 2 + 1;
+  }
+
+  function frameFromItem(item) {
+    var spec = locSpec(item.location, kind, liveLocs);
+    if (!spec) return null;
+    var dummy = projectorDummy(spec, item);
+    var areaW = spec.areaW * IN;
+    var areaH = spec.areaH * IN;
+    var nx = (item.xIn || spec.areaW / 2) / spec.areaW - 0.5;
+    var ny = 0.5 - (item.yIn || spec.areaH / 2) / spec.areaH;
+    var local = new THREE.Vector3(nx * areaW, ny * areaH, 0);
+    local.applyQuaternion(dummy.quaternion);
+    var pos = new THREE.Vector3(spec.pos[0], spec.pos[1], spec.pos[2]).add(local);
+    return {
+      spec: spec,
+      dummy: dummy,
+      pos: pos,
+      w: Math.max(0.03, (item.wIn || 3) * IN),
+      h: Math.max(0.03, (item.hIn || 3) * IN),
+    };
+  }
+
+  function hitToInches(location, worldPoint) {
+    var spec = locSpec(location, kind, liveLocs);
+    if (!spec) return null;
+    var dummy = projectorDummy(spec, { rotation: 0 });
+    var parent = getParent();
+    var local = worldPoint.clone();
+    parent.worldToLocal(local);
+    var rel = local.sub(new THREE.Vector3(spec.pos[0], spec.pos[1], spec.pos[2]));
+    rel.applyQuaternion(dummy.quaternion.clone().invert());
+    return {
+      xIn: rel.x / IN + spec.areaW / 2,
+      yIn: spec.areaH / 2 - rel.y / IN,
+    };
+  }
+
+  function locWorldPlane(location) {
+    var spec = locSpec(location, kind, liveLocs);
+    if (!spec) return null;
+    var dummy = projectorDummy(spec, { rotation: 0 });
+    var parent = getParent();
+    parent.updateMatrixWorld(true);
+    var origin = new THREE.Vector3(spec.pos[0], spec.pos[1], spec.pos[2]);
+    parent.localToWorld(origin);
+    var q = new THREE.Quaternion();
+    parent.getWorldQuaternion(q);
+    q.multiply(dummy.quaternion);
+    var normal = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    return new THREE.Plane().setFromNormalAndCoplanarPoint(normal, origin);
+  }
+
+  function positionHandles(group, w, h) {
+    var hw = w / 2;
+    var hh = h / 2;
+    var map = { tl: [-hw, hh], tr: [hw, hh], bl: [-hw, -hh], br: [hw, -hh] };
+    group.children.forEach(function (ch) {
+      if (!ch.userData || ch.userData.kind !== "handle") return;
+      var xy = map[ch.userData.corner];
+      if (xy) ch.position.set(xy[0], xy[1], 0.004);
+    });
+  }
+
+  function showHandles(id) {
+    selectedId = id || null;
+    helperGroups.forEach(function (g) {
+      var on = g.userData.id === selectedId;
+      g.children.forEach(function (ch) {
+        if (ch.userData && (ch.userData.kind === "handle" || ch.userData.kind === "outline")) ch.visible = on;
+      });
+    });
+  }
+
+  function emit(ev) {
+    if (interactCb) interactCb(ev);
   }
 
   function clearGarment() {
@@ -522,16 +596,52 @@ export function mountScreenPrint3D(canvas) {
       disposeObj(d, true);
     });
     decalMeshes = [];
+    helperGroups.forEach(function (g) {
+      if (g.parent) g.parent.remove(g);
+      disposeObj(g, false);
+    });
+    helperGroups = [];
+    locHit.forEach(function (m) {
+      if (m.parent) m.parent.remove(m);
+      disposeObj(m, false);
+    });
+    locHit = [];
+  }
+
+  function rebuildLocHits(parent) {
+    locHit.forEach(function (m) {
+      if (m.parent) m.parent.remove(m);
+      disposeObj(m, false);
+    });
+    locHit = [];
+    Object.keys(liveLocs || {}).forEach(function (id) {
+      var spec = liveLocs[id];
+      if (!spec) return;
+      var dummy = projectorDummy(spec, { rotation: 0 });
+      var mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.max(0.04, spec.areaW * IN), Math.max(0.04, spec.areaH * IN)),
+        new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false })
+      );
+      mesh.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+      mesh.quaternion.copy(dummy.quaternion);
+      mesh.userData.location = id;
+      parent.add(mesh);
+      locHit.push(mesh);
+    });
   }
 
   function paintDecals(items) {
     clearDecals();
-    var parent = loadedFromGlb && garment.children[0] ? garment.children[0] : garment;
+    pendingDecals = items || [];
+    var parent = getParent();
     parent.updateMatrixWorld(true);
     var body = loadedFromGlb ? findPrintMesh(parent) : null;
-    (items || []).forEach(function (item) {
+    rebuildLocHits(parent);
+    pendingDecals.forEach(function (item) {
       var spec = locSpec(item.location, kind, liveLocs);
       if (!spec || !item.image) return;
+      var frame = frameFromItem(item);
+      if (!frame) return;
       var tex = new THREE.CanvasTexture(item.image);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
@@ -546,16 +656,10 @@ export function mountScreenPrint3D(canvas) {
         polygonOffsetFactor: -4,
         polygonOffsetUnits: -4,
       });
-      var w = Math.max(0.03, (item.wIn || 3) * IN);
-      var h = Math.max(0.03, (item.hIn || 3) * IN);
-      var areaW = spec.areaW * IN;
-      var areaH = spec.areaH * IN;
-      var nx = (item.xIn || spec.areaW / 2) / spec.areaW - 0.5;
-      var ny = 0.5 - (item.yIn || spec.areaH / 2) / spec.areaH;
-      var dummy = projectorDummy(spec, item);
-      var local = new THREE.Vector3(nx * areaW, ny * areaH, 0);
-      local.applyQuaternion(dummy.quaternion);
-      var pos = new THREE.Vector3(spec.pos[0], spec.pos[1], spec.pos[2]).add(local);
+      var w = frame.w;
+      var h = frame.h;
+      var dummy = frame.dummy;
+      var pos = frame.pos;
       var sleeve = item.location === "left_sleeve" || item.location === "right_sleeve";
       var mesh = null;
       if (body && !sleeve) {
@@ -582,15 +686,231 @@ export function mountScreenPrint3D(canvas) {
         mesh.position.copy(pos).add(push);
       }
       mesh.renderOrder = 3;
+      mesh.userData.id = item.id;
       parent.add(mesh);
       decalMeshes.push(mesh);
+
+      var group = new THREE.Group();
+      group.position.copy(pos);
+      group.quaternion.copy(dummy.quaternion);
+      group.userData.id = item.id;
+      group.userData.location = item.location;
+      var hit = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false })
+      );
+      hit.userData.kind = "hit";
+      hit.userData.id = item.id;
+      hit.userData.location = item.location;
+      group.add(hit);
+      var previewMat = mat.clone();
+      previewMat.depthTest = false;
+      previewMat.depthWrite = false;
+      var previewMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), previewMat);
+      previewMesh.position.z = 0.002;
+      previewMesh.renderOrder = 8;
+      previewMesh.userData.kind = "preview";
+      previewMesh.visible = false;
+      group.add(previewMesh);
+      var outline = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-w / 2, -h / 2, 0.003),
+          new THREE.Vector3(w / 2, -h / 2, 0.003),
+          new THREE.Vector3(w / 2, h / 2, 0.003),
+          new THREE.Vector3(-w / 2, h / 2, 0.003),
+        ]),
+        new THREE.LineBasicMaterial({ color: 0x36b4e5, depthTest: false })
+      );
+      outline.renderOrder = 9;
+      outline.userData.kind = "outline";
+      outline.visible = item.id === selectedId;
+      group.add(outline);
+      ["tl", "tr", "bl", "br"].forEach(function (corner) {
+        var handle = new THREE.Mesh(
+          new THREE.SphereGeometry(0.012, 14, 12),
+          new THREE.MeshBasicMaterial({ color: 0x36b4e5, depthTest: false })
+        );
+        handle.renderOrder = 10;
+        handle.userData.kind = "handle";
+        handle.userData.corner = corner;
+        handle.userData.id = item.id;
+        handle.userData.location = item.location;
+        handle.visible = item.id === selectedId;
+        group.add(handle);
+      });
+      positionHandles(group, w, h);
+      parent.add(group);
+      helperGroups.push(group);
     });
   }
 
   function setDecals(items) {
     pendingDecals = items || [];
     paintDecals(pendingDecals);
+    showHandles(selectedId);
   }
+
+  function nudge(item) {
+    if (!item) return;
+    pendingDecals.forEach(function (p) {
+      if (p.id !== item.id) return;
+      p.xIn = item.xIn;
+      p.yIn = item.yIn;
+      p.wIn = item.wIn;
+      p.hIn = item.hIn;
+      p.location = item.location;
+    });
+    var frame = frameFromItem(item);
+    if (!frame) return;
+    helperGroups.forEach(function (g) {
+      if (g.userData.id !== item.id) return;
+      g.position.copy(frame.pos);
+      g.quaternion.copy(frame.dummy.quaternion);
+      g.children.forEach(function (ch) {
+        if (ch.userData && (ch.userData.kind === "hit" || ch.userData.kind === "preview")) {
+          ch.geometry.dispose();
+          ch.geometry = new THREE.PlaneGeometry(frame.w, frame.h);
+        }
+        if (ch.userData && ch.userData.kind === "preview") ch.visible = true;
+        if (ch.userData && ch.userData.kind === "outline") {
+          ch.geometry.dispose();
+          ch.geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(-frame.w / 2, -frame.h / 2, 0.003),
+            new THREE.Vector3(frame.w / 2, -frame.h / 2, 0.003),
+            new THREE.Vector3(frame.w / 2, frame.h / 2, 0.003),
+            new THREE.Vector3(-frame.w / 2, frame.h / 2, 0.003),
+          ]);
+        }
+      });
+      positionHandles(g, frame.w, frame.h);
+    });
+    decalMeshes.forEach(function (m) {
+      if (m.userData.id !== item.id) return;
+      if (m.geometry && m.geometry.type === "PlaneGeometry") {
+        m.geometry.dispose();
+        m.geometry = new THREE.PlaneGeometry(frame.w, frame.h);
+        m.position.copy(frame.pos);
+        m.quaternion.copy(frame.dummy.quaternion);
+        var push = new THREE.Vector3(0, 0, 0.014);
+        push.applyQuaternion(frame.dummy.quaternion);
+        m.position.add(push);
+      } else {
+        m.visible = false;
+      }
+    });
+  }
+
+  function pickInteract(e) {
+    setNdc(e);
+    raycaster.setFromCamera(pointerNdc, cam);
+    var handles = [];
+    var hits = [];
+    helperGroups.forEach(function (g) {
+      g.children.forEach(function (ch) {
+        if (ch.userData && ch.userData.kind === "handle" && ch.visible) handles.push(ch);
+        if (ch.userData && ch.userData.kind === "hit") hits.push(ch);
+      });
+    });
+    var h = raycaster.intersectObjects(handles, false)[0];
+    if (h) return { type: "handle", obj: h.object, point: h.point };
+    h = raycaster.intersectObjects(hits, false)[0];
+    if (h) return { type: "hit", obj: h.object, point: h.point };
+    return null;
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    var hit = pickInteract(e);
+    if (hit) {
+      var id = hit.obj.userData.id;
+      var location = hit.obj.userData.location;
+      var item = pendingDecals.find(function (p) { return p.id === id; });
+      emit({ type: "select", id: id, location: location });
+      showHandles(id);
+      var inches = hitToInches(location, hit.point);
+      drag3d = {
+        type: hit.type === "handle" ? "resize" : "move",
+        id: id,
+        location: location,
+        corner: hit.obj.userData.corner || null,
+        grabX: inches ? inches.xIn : 0,
+        grabY: inches ? inches.yIn : 0,
+        xIn: item ? item.xIn : 0,
+        yIn: item ? item.yIn : 0,
+        wIn: item ? item.wIn : 3,
+        hIn: item ? item.hIn : 3,
+      };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = hit.type === "handle" ? "nwse-resize" : "grabbing";
+    e.preventDefault();
+    return;
+    }
+    orbiting = true;
+    lastX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (drag3d) {
+      var plane = locWorldPlane(drag3d.location);
+      if (!plane) return;
+      setNdc(e);
+      raycaster.setFromCamera(pointerNdc, cam);
+      var pt = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(plane, pt)) return;
+      var inches = hitToInches(drag3d.location, pt);
+      if (!inches) return;
+      if (drag3d.type === "move") {
+        emit({
+          type: "move",
+          id: drag3d.id,
+          location: drag3d.location,
+          xIn: drag3d.xIn + (inches.xIn - drag3d.grabX),
+          yIn: drag3d.yIn + (inches.yIn - drag3d.grabY),
+        });
+      } else {
+        var aspect = drag3d.wIn / Math.max(drag3d.hIn, 0.05);
+        var candW = Math.abs(inches.xIn - drag3d.xIn) * 2;
+        var candH = Math.abs(inches.yIn - drag3d.yIn) * 2;
+        var nw;
+        var nh;
+        if (candW / aspect >= candH) {
+          nw = Math.max(0.5, candW);
+          nh = nw / aspect;
+        } else {
+          nh = Math.max(0.5, candH);
+          nw = nh * aspect;
+        }
+        emit({
+          type: "resize",
+          id: drag3d.id,
+          location: drag3d.location,
+          wIn: nw,
+          hIn: nh,
+          xIn: drag3d.xIn,
+          yIn: drag3d.yIn,
+        });
+      }
+      e.preventDefault();
+      return;
+    }
+    if (orbiting) {
+      rotY += (e.clientX - lastX) * 0.01;
+      lastX = e.clientX;
+      stage.rotation.y = rotY;
+      return;
+    }
+    var over = pickInteract(e);
+    canvas.style.cursor = over ? (over.type === "handle" ? "nwse-resize" : "grab") : "grab";
+  });
+  function endPointer() {
+    if (drag3d) {
+      emit({ type: "end", id: drag3d.id });
+      drag3d = null;
+    }
+    orbiting = false;
+    canvas.style.cursor = "grab";
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
 
   function tick() {
     if (!running) return;
@@ -613,6 +933,17 @@ export function mountScreenPrint3D(canvas) {
   return {
     setGarment: setGarment,
     setDecals: setDecals,
+    setSelected: showHandles,
+    nudge: nudge,
+    onInteract: function (fn) { interactCb = fn; },
+    hitLocation: function (cx, cy) {
+      var r = canvas.getBoundingClientRect();
+      pointerNdc.x = ((cx - r.left) / Math.max(r.width, 1)) * 2 - 1;
+      pointerNdc.y = -((cy - r.top) / Math.max(r.height, 1)) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, cam);
+      var hit = raycaster.intersectObjects(locHit, false)[0];
+      return hit && hit.object.userData.location ? hit.object.userData.location : null;
+    },
     resize: resize,
     dispose: function () {
       running = false;

@@ -290,6 +290,29 @@ body.page-screenprint {
   touch-action: none;
 }
 
+#sp-app.is-drop .sp-stage-frame,
+#sp-app.is-drop .sp-art {
+  outline: 2px dashed #36b4e5;
+  outline-offset: -3px;
+}
+
+#sp-app.is-drop .sp-stage-frame::after {
+  content: "Drop artwork";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #36b4e5;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  background: rgba(10, 11, 13, 0.72);
+  padding: 0.55rem 0.8rem;
+  border-radius: 999px;
+}
+
 .sp-stage-meta,
 .sp-hint {
   margin: 0.45rem 0 0;

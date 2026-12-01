@@ -1,4 +1,4 @@
-import { mountScreenPrint3D } from "/js/screenprint-3d.js?v=20260921th";
+import { mountScreenPrint3D } from "/js/screenprint-3d.js?v=20260921ti";
 
 var api = window.HoodooApi;
 var preview = null;
@@ -568,10 +568,12 @@ function bindPlaceCanvas() {
       state.selectedId = null;
       renderSel();
       drawPlace();
+      if (preview && preview.setSelected) preview.setSelected(null);
       return;
     }
     state.selectedId = hit.p.id;
     renderSel();
+    if (preview && preview.setSelected) preview.setSelected(state.selectedId);
     drag = { p: hit.p, corner: hit.corner, mx: mx, my: my, xIn: hit.p.xIn, yIn: hit.p.yIn, wIn: hit.p.wIn, hIn: hit.p.hIn };
     canvas.setPointerCapture(e.pointerId);
     drawPlace();
@@ -605,10 +607,13 @@ function bindPlaceCanvas() {
     }
     renderSel();
     drawPlace();
-    update3D();
+    if (preview && preview.nudge) preview.nudge(decalItem(p));
   });
   canvas.addEventListener("pointerup", function () {
-    if (drag) refreshQuote();
+    if (drag) {
+      update3D();
+      refreshQuote();
+    }
     drag = null;
   });
 }
@@ -617,23 +622,129 @@ function clamp(n, a, b) {
   return Math.max(a, Math.min(b, n));
 }
 
+function clampPlacement(p) {
+  if (!p) return;
+  var loc = locMeta(p.location);
+  var maxW = loc.maxW || 12;
+  var maxH = loc.maxH || 14;
+  p.wIn = clamp(p.wIn, 0.5, maxW);
+  p.hIn = clamp(p.hIn, 0.5, maxH);
+  p.xIn = clamp(p.xIn, p.wIn / 2, maxW - p.wIn / 2);
+  p.yIn = clamp(p.yIn, p.hIn / 2, maxH - p.hIn / 2);
+}
+
+function decalItem(p) {
+  var art = state.arts[p.artId];
+  return {
+    id: p.id,
+    location: p.location,
+    image: art && (art.filtered || art.img),
+    wIn: p.wIn,
+    hIn: p.hIn,
+    xIn: p.xIn,
+    yIn: p.yIn,
+    rotation: p.rotation || 0,
+  };
+}
+
 function update3D() {
   if (!preview) return;
   var g = currentGarment();
   var c = garmentColor(g);
   preview.setGarment(g.mesh || "tee", c.hex);
-  preview.setDecals(state.placements.map(function (p) {
-    var art = state.arts[p.artId];
-    return {
-      location: p.location,
-      image: art && (art.filtered || art.img),
-      wIn: p.wIn,
-      hIn: p.hIn,
-      xIn: p.xIn,
-      yIn: p.yIn,
-      rotation: p.rotation || 0,
-    };
-  }));
+  preview.setDecals(state.placements.map(decalItem));
+  if (preview.setSelected) preview.setSelected(state.selectedId);
+}
+
+function bindInteract3D() {
+  if (!preview || !preview.onInteract) return;
+  preview.onInteract(function (ev) {
+    if (ev.type === "select") {
+      state.selectedId = ev.id;
+      if (ev.location) {
+        state.locationId = ev.location;
+        renderLocs();
+      }
+      renderSel();
+      drawPlace();
+      return;
+    }
+    var p = state.placements.find(function (x) { return x.id === ev.id; });
+    if (!p) return;
+    if (ev.type === "move" || ev.type === "resize") {
+      if (ev.xIn != null) p.xIn = ev.xIn;
+      if (ev.yIn != null) p.yIn = ev.yIn;
+      if (ev.wIn != null) p.wIn = ev.wIn;
+      if (ev.hIn != null) p.hIn = ev.hIn;
+      clampPlacement(p);
+      renderSel();
+      drawPlace();
+      if (preview.nudge) preview.nudge(decalItem(p));
+      return;
+    }
+    if (ev.type === "end") {
+      update3D();
+      refreshQuote();
+    }
+  });
+}
+
+function isFileDrag(e) {
+  var dt = e.dataTransfer;
+  if (!dt || !dt.types) return false;
+  if (typeof dt.types.indexOf === "function") return dt.types.indexOf("Files") !== -1;
+  if (typeof dt.types.contains === "function") return dt.types.contains("Files");
+  return false;
+}
+
+function imageFiles(files) {
+  return Array.prototype.slice.call(files || []).filter(function (f) {
+    return /^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name);
+  });
+}
+
+function bindDrop() {
+  var app = qs("sp-app");
+  var canvas3d = qs("sp-3d");
+  if (!app) return;
+  window.addEventListener("dragover", function (e) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+  });
+  window.addEventListener("drop", function (e) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+  });
+  app.addEventListener("dragenter", function (e) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    app.classList.add("is-drop");
+  });
+  app.addEventListener("dragover", function (e) {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    app.classList.add("is-drop");
+  });
+  app.addEventListener("dragleave", function (e) {
+    if (e.relatedTarget && app.contains(e.relatedTarget)) return;
+    app.classList.remove("is-drop");
+  });
+  app.addEventListener("drop", function (e) {
+    e.preventDefault();
+    app.classList.remove("is-drop");
+    var loc = state.locationId;
+    var on3d = canvas3d && (e.target === canvas3d || canvas3d.contains(e.target));
+    if (on3d && preview && preview.hitLocation) {
+      loc = preview.hitLocation(e.clientX, e.clientY) || loc;
+    }
+    if (loc && loc !== state.locationId) {
+      state.locationId = loc;
+      renderLocs();
+      drawPlace();
+    }
+    uploadFiles(e.dataTransfer.files, loc);
+  });
 }
 
 function selectGarment(id) {
@@ -728,9 +839,13 @@ function loadArtImage(jobId, art) {
   });
 }
 
-function uploadFiles(files) {
-  var list = Array.prototype.slice.call(files || []);
-  if (!list.length) return;
+function uploadFiles(files, locationId) {
+  var list = imageFiles(files);
+  if (!list.length) {
+    setStatus("Drop a PNG, JPG, or WebP.");
+    return;
+  }
+  var loc = locationId || state.locationId;
   setStatus("Uploading artwork…");
   ensureJob().then(function (jobId) {
     var chain = Promise.resolve();
@@ -750,7 +865,7 @@ function uploadFiles(files) {
             return loadArtImage(jobId, parsed.data);
           }).then(function (rec) {
             state.activeArtId = rec.id;
-            addPlacement(rec.id, state.locationId);
+            addPlacement(rec.id, loc);
           });
       });
     });
@@ -811,6 +926,8 @@ function boot() {
   }
   preview = mountScreenPrint3D(qs("sp-3d"));
   bindPlaceCanvas();
+  bindInteract3D();
+  bindDrop();
   api.fetchJson("/auth/me").then(function () {
     return api.fetchJson("/screenprint/garments");
   }).then(function (data) {
