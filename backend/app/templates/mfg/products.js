@@ -241,7 +241,7 @@
     }
 
     function openProduct(id, fromHash) {
-      if (!fromHash && location.hash !== "#products/" + id) {
+      if (!fromHash && (location.hash || "").indexOf("#products/" + id) !== 0) {
         location.hash = "#products/" + id;
         return;
       }
@@ -252,7 +252,7 @@
         state.product = result[0];
         state.categories = result[1] || [];
         state.development = null;
-        state.tab = "overview";
+        state.tab = tabFromHash(id);
         renderProduct();
       }).catch(function (err) { setStatus(err.message); });
     }
@@ -270,8 +270,13 @@
         btn.textContent = pair[1];
         if (pair[0] === state.tab) btn.setAttribute("aria-current", "true");
         btn.addEventListener("click", function () {
-          state.tab = pair[0];
-          renderProduct();
+          var next = "#products/" + row.id + (pair[0] === "overview" ? "" : "/" + pair[0]);
+          if ((location.hash || "") === next) {
+            state.tab = pair[0];
+            renderProduct();
+          } else {
+            location.hash = next;
+          }
         });
         tabs.appendChild(btn);
       });
@@ -298,6 +303,12 @@
 
     function statusLabel(value) {
       return ({ development: "In development", ready: "Ready", on_hold: "On hold", discontinued: "Discontinued" })[value] || value || "In development";
+    }
+
+    function tabFromHash(id) {
+      var bits = (location.hash || "").replace(/^#/, "").split("/");
+      if (bits[0] === "products" && bits[1] === String(id) && TABS.some(function (pair) { return pair[0] === bits[2]; })) return bits[2];
+      return "overview";
     }
 
     function categoryName(id) {
@@ -369,7 +380,7 @@
       var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
       var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
       var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
-      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(shown("pattern_pieces", unimplemented), "Pattern pieces", "#patterns/product/" + row.id) + metricCell(shown("assembly_steps", unimplemented), "Assembly steps", "#equipment") + metricCell(shown("materials", unimplemented), "Materials", "#materials") + metricCell(shown("thread_colors", unimplemented), "Thread colors", "#thread") + metricCell(shown("embroidery_designs", unimplemented), "Embroidery designs", "#branding") + metricCell(shown("estimated_labor", unimplemented), "Estimated labor", "#bom") + metricCell(shown("variants", variants), "Variants", "#products/" + row.id) + metricCell(shown("linked_files", String(linked)), "Linked files", "#files") + metricCell(shown("manufacturing_cost", unimplemented), "Unit cost", "#bom") + metricCell(shown("configurator", "Not configured"), "Configurator", "#configurator") + metricCell(shown("retail_price", "Not configured"), "Retail price", "#store") + metricCell(shown("inventory", "Not configured"), "Available inventory", "#inventory") + metricCell(shown("manufacturing_inventory", "Not configured"), "Manufacturing inventory", "#inventory") + metricCell(shown("production_orders", "Not configured"), "Production orders", "#production") + metricCell(shown("store_listing", "Not configured"), "Store listing", "#store") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(shown("pattern_pieces", unimplemented), "Pattern pieces", "#patterns/product/" + row.id) + metricCell(shown("assembly_steps", unimplemented), "Assembly steps", "#equipment") + metricCell(shown("materials", unimplemented), "Materials", "#materials") + metricCell(shown("thread_colors", unimplemented), "Thread colors", "#thread") + metricCell(shown("embroidery_designs", unimplemented), "Embroidery designs", "#branding") + metricCell(shown("estimated_labor", unimplemented), "Estimated labor", "#bom") + metricCell(shown("variants", variants), "Variants", "#products/" + row.id + "/variants") + metricCell(shown("linked_files", String(linked)), "Linked files", "#files") + metricCell(shown("manufacturing_cost", unimplemented), "Unit cost", "#bom") + metricCell(shown("configurator", "Not configured"), "Configurator", "#products/" + row.id + "/clo3d") + metricCell(shown("retail_price", "Not configured"), "Retail price", "#store") + metricCell(shown("inventory", "Not configured"), "Available inventory", "#inventory") + metricCell(shown("manufacturing_inventory", "Not configured"), "Manufacturing inventory", "#inventory") + metricCell(shown("production_orders", "Not configured"), "Production orders", "#production") + metricCell(shown("store_listing", "Not configured"), "Store listing", "#store") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
       }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
@@ -564,7 +575,8 @@
 
     function renderFiles(pane, row, folder, role) {
       var files = ((row.files || {}).shared || []).filter(function (item) { return item.role === role || state.tab === "files"; });
-      pane.innerHTML = "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul>" + files.map(function (item) {
+      var extra = role === "clo3d" ? "<p class='mfg-muted'>No configurator model is set up for this product. No GLB file was added, and this does not publish the product.</p>" : "";
+      pane.innerHTML = extra + "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul>" + files.map(function (item) {
         return "<li>" + esc(item.title) + (item.missing ? " · missing" : "") + "</li>";
       }).join("") + "</ul><form id='file-form' class='mfg-row'><input type='file' name='upload' required /><button type='submit'>Upload into " + esc(folder) + "</button></form>";
       document.getElementById("file-form").addEventListener("submit", function (event) {
