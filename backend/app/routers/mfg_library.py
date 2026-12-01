@@ -20,6 +20,7 @@ from app.mfg.library import (
     create_thread_line,
     create_thread_manufacturer,
     create_thread_variant,
+    record_thread,
     link_piece_material,
     list_material_categories,
     search_materials,
@@ -59,6 +60,17 @@ class VariantIn(BaseModel):
 class PieceLinkIn(BaseModel):
     piece_id: UUID
     variant_id: UUID
+
+
+class ThreadIn(BaseModel):
+    manufacturer_code: str
+    manufacturer_name: str
+    line: str
+    thread_use: str = "sewing"
+    color_number: str
+    color_name: str
+    size_system: str = "tex"
+    size_label: str = "70"
 
 
 class MakerIn(BaseModel):
@@ -143,6 +155,15 @@ def post_variant(material_id: UUID, body: VariantIn, db: Session = Depends(get_d
 @router.get("/threads")
 def get_threads(q: str = "", db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
     return {"threads": search_threads(db, q)}
+
+
+@router.post("/threads", status_code=201)
+def post_thread(body: ThreadIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    try:
+        row = record_thread(db, body.model_dump())
+    except LibraryError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "size_system": row.size_system, "size_label": row.size_label}
 
 
 @router.post("/threads/manufacturers", status_code=201)

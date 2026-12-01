@@ -263,6 +263,66 @@ def create_thread_color(db: Session, payload: dict) -> MfgThreadColor:
     return row
 
 
+def record_thread(db: Session, payload: dict) -> MfgThreadVariant:
+    """Save one thread color at a size. Tex 70 is the size used when none is given."""
+    code = _code(payload.get("manufacturer_code") or "")
+    maker_name = (payload.get("manufacturer_name") or "").strip()
+    if not maker_name:
+        raise LibraryError("A manufacturer needs a name")
+    use = payload.get("thread_use") or "sewing"
+    if use not in {"sewing", "embroidery", "both"}:
+        raise LibraryError("Thread use must be sewing, embroidery, or both")
+    line_name = (payload.get("line") or "").strip()
+    if not line_name:
+        raise LibraryError("A thread line needs a name")
+    number = (payload.get("color_number") or payload.get("manufacturer_color_number") or "").strip()
+    color_name = (payload.get("color_name") or "").strip()
+    if not number or not color_name:
+        raise LibraryError("A thread color needs a manufacturer number and a name")
+    size_system = payload.get("size_system") or "tex"
+    if size_system not in {"tex", "wt", "denier", "commercial", "ticket", "other"}:
+        raise LibraryError("Unknown size system")
+    size_label = (payload.get("size_label") or "70").strip()
+    if not size_label:
+        raise LibraryError("A thread variant needs a size label")
+    maker = db.scalar(select(MfgThreadManufacturer).where(MfgThreadManufacturer.code == code))
+    if maker is None:
+        maker = MfgThreadManufacturer(code=code, name=maker_name)
+        db.add(maker)
+        db.flush()
+    line = db.scalar(select(MfgThreadLine).where(MfgThreadLine.manufacturer_id == maker.id, MfgThreadLine.name == line_name))
+    if line is None:
+        line = MfgThreadLine(manufacturer_id=maker.id, name=line_name, thread_use=use)
+        db.add(line)
+        db.flush()
+    color = db.scalar(
+        select(MfgThreadColor).where(MfgThreadColor.line_id == line.id, MfgThreadColor.manufacturer_color_number == number)
+    )
+    if color is None:
+        color = MfgThreadColor(line_id=line.id, manufacturer_color_number=number, color_name=color_name)
+        db.add(color)
+        db.flush()
+    existing = db.scalar(
+        select(MfgThreadVariant).where(
+            MfgThreadVariant.color_id == color.id,
+            MfgThreadVariant.construction == "",
+            MfgThreadVariant.size_system == size_system,
+            MfgThreadVariant.size_label == size_label,
+        )
+    )
+    if existing is not None:
+        db.commit()
+        return existing
+    row = MfgThreadVariant(color_id=color.id, construction="", size_label=size_label, size_system=size_system)
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise LibraryError("That size is already recorded for this color", 409) from exc
+    return row
+
+
 def create_thread_variant(db: Session, payload: dict) -> MfgThreadVariant:
     if payload.get("size_system") not in {"tex", "wt", "denier", "commercial", "ticket", "other"}:
         raise LibraryError("Unknown size system")
