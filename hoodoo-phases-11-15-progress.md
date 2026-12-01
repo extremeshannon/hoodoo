@@ -1,6 +1,6 @@
 # Phases 11–15 progress
 
-Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Production was not restarted for these phases. Production schema remains `c0a7e4f16b91`.
+Deployed 30 November 2026 from `2cab8f2` on the production checkout. Production Alembic is `b5f2c7a81d64`. The public storefront, live payments, carrier billing, and outbound email stay off.
 
 | Feature | Status |
 | --- | --- |
@@ -17,4 +17,4 @@ Branch: `cursor/phases-11-15`. Worktree: `/home/ubuntu/projects/hoodoo-p11`. Pro
 | Migrations | `d1b8e3c47f20`, `e2c9f4d58a31`, `f3d0a5e69b42`, `a4e1b6f70c53`, `b5f2c7a81d64` |
 | Full suite after Phase 15 | 31 passed |
 
-Database backup `HAK-20261130T124956` succeeded and is not yet verified because the website and manufacturing archives for that generation are not uploaded. Earlier generation `HAK-20261130T123812` remains verified. Offline recovery-key copies are still unconfirmed. Fingerprint `1b2154d6bc1182a6`.
+Pre-deploy recovery generation `HAK-20261130T152053` is verified for the database, website, configuration, and manufacturing archives. Earlier generation `HAK-20261130T123812` remains verified. `HAK-20261130T124956` is still database-only. Offline recovery-key copies are still unconfirmed. Fingerprint `1b2154d6bc1182a6`.
