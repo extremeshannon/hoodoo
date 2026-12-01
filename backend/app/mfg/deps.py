@@ -29,7 +29,7 @@ IMPLEMENTED_SECTIONS = {
     "sales": True,
     "designs": False,
     "equipment": True,
-    "instructions": False,
+    "instructions": True,
     "bom": True,
     "production": True,
     "settings": True,
@@ -38,6 +38,7 @@ IMPLEMENTED_SECTIONS = {
     "shipping": True,
     "reports": True,
     "floor": True,
+    "setup": True,
 }
 
 

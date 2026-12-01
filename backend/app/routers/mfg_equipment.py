@@ -7,10 +7,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg.deps import require_mfg
+from app.mfg.equipment_models import MfgInstruction
 from app.mfg.equipment import (
     EquipmentError,
     add_capability,
@@ -109,6 +111,12 @@ def post_equipment(body: EquipmentIn, db: Session = Depends(get_db), _: User = D
     except EquipmentError as exc:
         raise _http(exc) from exc
     return {"id": row.id, "status": row.status}
+
+
+@router.get("/instructions")
+def get_instructions(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.view"))):
+    rows = db.scalars(select(MfgInstruction).order_by(MfgInstruction.code)).all()
+    return [{"id": row.id, "code": row.code, "name": row.name, "kind": row.kind, "product_id": row.product_id} for row in rows]
 
 
 @router.get("/{equipment_id}")

@@ -1,6 +1,6 @@
 # Hoodoo master development roadmap
 
-Updated 30 November 2026. Production checkout includes `2cab8f2` and Alembic is `b5f2c7a81d64`. Phases 11–15 are deployed. The public storefront, live payments, carrier billing, and outbound email remain off.
+Updated 30 November 2026. Production checkout is `104fcb1` and Alembic is `b5f2c7a81d64`. Phases 1–15 are deployed. Phase 16 remediation is on `cursor/phase-16` and is not deployed. The public storefront, live payments, carrier billing, and outbound email remain off.
 
 | Phase | Subject | Status |
 | --- | --- | --- |
@@ -20,5 +20,6 @@ Updated 30 November 2026. Production checkout includes `2cab8f2` and Alembic is 
 | 13 | Fulfillment, manual shipping rates, returns | Deployed. No carrier billing. |
 | 14 | Operational reports. Not an accounting system. | Deployed. External report delivery remains off. |
 | 15 | Shop-floor scan, PDF and ZPL labels | Deployed. No hardware scan was run. |
+| 16 | Production closeout, owner setup, and interface fixes | Tested on an isolated copy. Not deployed. |
 
 Offline backup recovery-key copies are still an owner responsibility. Fingerprint `1b2154d6bc1182a6`.

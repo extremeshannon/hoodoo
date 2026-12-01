@@ -1076,7 +1076,7 @@ def reconciliation(db: Session) -> list[dict]:
             "name": product.name,
             "source": policy.source if policy else "retail",
             "shop_inventory": shop_qty,
-            "manufacturing_on_hand": "0",
+            "manufacturing_on_hand": _linked_manufacturing_stock(db, product.id),
             "note": "Shop stock and manufacturing stock are separate. This preview does not move either quantity.",
         })
     return rows
@@ -1141,24 +1141,27 @@ def set_lot_inspection(db: Session, lot_id, status: str) -> MfgInventoryLot:
     return lot
 
 
-def set_lot_inspection(db: Session, lot_id, status: str) -> MfgInventoryLot:
-    if status not in {"pending", "accepted", "rejected", "quarantine"}:
-        raise InventoryError("Inspection status is not configured")
-    lot = db.get(MfgInventoryLot, lot_id)
-    if lot is None:
-        raise InventoryError("Lot not found", 404)
-    lot.inspection_status = status
-    db.commit()
-    return lot
+def _linked_manufacturing_stock(db: Session, retail_product_id: int) -> dict:
+    from app.mfg.models import MfgProductRetailLink, MfgProductVariant
+
+    link = db.scalar(select(MfgProductRetailLink).where(MfgProductRetailLink.retail_product_id == retail_product_id))
+    if link is None:
+        return {"state": "not_configured", "value": None}
+    variants = list(db.scalars(select(MfgProductVariant.id).where(MfgProductVariant.product_id == link.product_id)).all())
+    items = list(db.scalars(select(MfgInventoryItem).where(MfgInventoryItem.mfg_variant_id.in_(variants))).all()) if variants else []
+    if not items:
+        return {"state": "not_configured", "value": None}
+    total = sum((Decimal(_sum(db, item.id)["on_hand"]) for item in items), Decimal("0"))
+    return {"state": "value", "value": str(total)}
 
 
 def product_stock(db: Session, product_id) -> dict:
     from app.mfg.models import MfgProductVariant
 
     variants = list(db.scalars(select(MfgProductVariant.id).where(MfgProductVariant.product_id == product_id)).all())
-    if not variants:
-        return {"label": "Manufacturing inventory", "state": "value", "value": "0", "source": "manufacturing ledger"}
-    items = list(db.scalars(select(MfgInventoryItem).where(MfgInventoryItem.mfg_variant_id.in_(variants))).all())
+    items = list(db.scalars(select(MfgInventoryItem).where(MfgInventoryItem.mfg_variant_id.in_(variants))).all()) if variants else []
+    if not items:
+        return {"label": "Manufacturing inventory", "state": "not_configured", "value": None, "source": "manufacturing ledger"}
     total = sum((Decimal(_sum(db, item.id)["on_hand"]) for item in items), Decimal("0"))
     return {"label": "Manufacturing inventory", "state": "value", "value": str(total), "source": "manufacturing ledger"}
 

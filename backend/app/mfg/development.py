@@ -415,6 +415,26 @@ def _cost_metric(db: Session, product: MfgProduct) -> dict:
     return {"label": "Unit manufacturing cost", "state": "value", "value": str(snapshot.unit_cost)}
 
 
+def _production_order_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.work_order_models import MfgWorkOrder
+
+    count = int(db.scalar(select(func.count()).select_from(MfgWorkOrder).where(MfgWorkOrder.product_id == product.id)) or 0)
+    if count == 0:
+        return {"label": "Production orders", "state": "not_configured", "value": None}
+    return {"label": "Production orders", "state": "value", "value": count}
+
+
+def _listing_metric(db: Session, product: MfgProduct) -> dict:
+    from app.mfg.commerce_models import MfgListing, MfgStoreSettings
+
+    listing = db.scalar(select(MfgListing).where(MfgListing.product_id == product.id))
+    settings = db.get(MfgStoreSettings, 1)
+    public = bool(settings and settings.public_storefront)
+    if listing is None:
+        return {"label": "Store listing", "state": "not_configured", "value": None, "public_storefront": public}
+    return {"label": "Store listing", "state": "value", "value": listing.status, "public_storefront": public}
+
+
 def _configurator_metric(db: Session, product: MfgProduct) -> dict:
     from app.mfg.configurator import readiness
 
@@ -436,7 +456,10 @@ def _library_metric(db: Session, product: MfgProduct, key: str, label: str) -> d
     from app.mfg.library import product_library_counts
 
     counts = product_library_counts(db, product.id)
-    return {"label": label, "state": "value", "value": counts[key]}
+    value = counts[key]
+    if not value:
+        return {"label": label, "state": "not_configured", "value": None}
+    return {"label": label, "state": "value", "value": value}
 
 
 def _pattern_piece_metric(db: Session, product: MfgProduct) -> dict:
@@ -786,6 +809,8 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
         "retail_price": retail_price,
         "inventory": inventory,
         "manufacturing_inventory": manufacturing_inventory,
+        "production_orders": _production_order_metric(db, product),
+        "store_listing": _listing_metric(db, product),
     }
 
 

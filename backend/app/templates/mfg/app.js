@@ -28,6 +28,7 @@
     reports: "Reports",
     floor: "Shop floor",
     production: "Production",
+    setup: "Owner setup",
     settings: "Settings"
   };
 
@@ -101,6 +102,18 @@
     if ((state.section === "inventory" || state.section === "purchasing") && window.HoodooInventory) return window.HoodooInventory.show(view, api, setStatus, state.section);
     if (state.section === "sales" && window.HoodooSales) return window.HoodooSales.show(view, api, setStatus);
     if (state.section === "equipment" && window.HoodooEquipment) return window.HoodooEquipment.show(view, api, setStatus);
+    if (state.section === "instructions") {
+      view.innerHTML = "<h2>Instructions</h2><p class='mfg-muted'>Instructions stay with the approved revision. None are invented here.</p><div id='inst-list'>Loading.</div>";
+      api.fetchJson("/mfg/equipment/instructions").then(function (rows) {
+        var host = document.getElementById("inst-list");
+        if (!host) return;
+        if (!rows.length) { host.textContent = "Not configured. No manufacturing instructions are recorded."; return; }
+        host.innerHTML = "<table class='mfg-table'><tbody>" + rows.map(function (row) {
+          return "<tr><td>" + esc(row.code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.kind) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+      }).catch(function (err) { setStatus(err.message); });
+      return;
+    }
     if (state.section === "bom" && window.HoodooCosting) return window.HoodooCosting.show(view, api, setStatus);
     if (state.section === "configurator" && window.HoodooConfigurator) return window.HoodooConfigurator.show(view, api, setStatus);
     if (state.section === "store" && window.HoodooCommerce) return window.HoodooCommerce.show(view, api, setStatus);
@@ -108,6 +121,7 @@
     if (state.section === "shipping" && window.HoodooFulfillment) return window.HoodooFulfillment.show(view, api, setStatus);
     if (state.section === "reports" && window.HoodooReports) return window.HoodooReports.show(view, api, setStatus);
     if (state.section === "floor" && window.HoodooFloor) return window.HoodooFloor.show(view, api, setStatus);
+    if (state.section === "setup" && window.HoodooSetup) return window.HoodooSetup.show(view, api, setStatus);
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();

@@ -1,0 +1,53 @@
+{
+  "nav": [
+    "Dashboard",
+    "Branding",
+    "Products",
+    "Patterns",
+    "Files",
+    "Materials",
+    "Thread",
+    "Inventory",
+    "Purchasing",
+    "Sales",
+    "Designs",
+    "Equipment",
+    "Instructions",
+    "Suppliers",
+    "Storage locations",
+    "BOM",
+    "Configurator",
+    "Store",
+    "Shipping",
+    "Reports",
+    "Shop floor",
+    "Production",
+    "Owner setup",
+    "Settings"
+  ],
+  "seen": {
+    "Owner setup": "Owner setup\n\nThese counts are stored records. A section with no rows is not configured. Product checklist work stays on each product.\n\n14 of 17 setup sections have at least one record.\n\nSection\tStatus\tRecords\tNext\tDepends on\nStorage locatio",
+    "Products": "Products\n6\nProducts\n6\nIn development\n0\nBlocked\n0\nApproved for production\n0\nReady for sale\n5\nMissing Dropbox folders\n0\nMissing checklists\nSearch\nLifecycle\nAny stage\nConcept\nDesign and Development\nPrototyping\nTesting and Validation\nPre-produc",
+    "Inventory": "Inventory\n\nManufacturing value comes only from the ledger. An empty ledger is not configured, not zero. Shop stock is listed separately.\n\n224.000000 known\nValue\n1\nLow stock\n1\nOut of stock\n1\nOpen POs\nCode\tName\tOn hand\tAvailable\tIncoming\tCost",
+    "Sales": "Sales\n\nQuotes are not sent automatically. Live card charges are off. This is not a general ledger.\n\n76.20\nInvoiced\n58.20\nCollected\n18.00\nOutstanding",
+    "Production": "Production\n\nNo shop work centers were created. A traveler does not approve a manufacturing release. Unknown labor cost stays unknown.\n\n2 work centers. None were seeded.",
+    "Shipping": "Shipping\n\nAlaska shipping is not priced from a lower-48 table. A zone without a configured rate stays not configured. Mock labels are not purchased from a carrier.\n\nAlaska rate: not configured.",
+    "Reports": "Reports\n\nThese figures are operational. This is not a general ledger. Customer-owned stock is excluded from Hoodoo value, and unknown cost is not shown as zero. Scheduled delivery is off.\n\nInventory value: 224.000000. Unknown items: 8. Cust",
+    "Shop floor": "Shop floor\n\nScan a code or type it. A code does not sign anyone in. No printer model is assumed. Labels can be printed as PDF or downloaded as ZPL.\n\nCode\n\nLook up",
+    "Store": "Store\n\nThe public storefront is not activated. Publishing a listing does not put it on the website, and live card payments stay off. Prices are calculated on the server. Adding a product to a cart does not reserve stock.\n\nPublic catalog: no",
+    "BOM": "Costing\n\nA missing material or labor cost stays unknown. This screen does not change shop prices. Markup and gross margin are calculated separately when a cost snapshot exists.",
+    "Configurator": "Configurator\n\nThe existing shop configurator is unchanged. No GLB models were added. Public publishing stays off until it is authorized separately. A saved design does not consume inventory, and a 3D preview is not production approval.\n\nIf "
+  },
+  "setupHasNotConfigured": true,
+  "setupHasRecorded": true,
+  "productText": "Products\nSearch\nLifecycle\nAny stage\nConcept\nDesign and Development\nPrototyping\nTesting and Validation\nPre-production\nApproved for Production\nReady for Sale\nActive Production\nDiscontinued\nSort\nName\nProgress\nLast updated\nOutstanding work\nStatus\nOpen\nActive\nInactive\nArchived\nSearch\nCards\nTable\nBlocked\nChecklist preview\nFolder preview\nNew product\nCategories\n\nAll products\n\nNo photograph\n\nManufacturing product · CHP-7C8101\n\nChain product\n\nWorking revision 1 · No approved production revision · Chain\n\nConcept\nProduct development progress\n0%\n1\nPattern pieces\n1\nAssembly steps\n1\nMaterials\n0\nThread colors\nmetric-buttons:24",
+  "floorText": "Shop floor\n\nScan a code or type it. A code does not sign anyone in. No printer model is assumed. Labels can be printed as PDF or downloaded as ZPL.\n\nCode\n\nLook up",
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failed": [
+    "401 http://127.0.0.1:8016/api/catalog",
+    "404 http://127.0.0.1:8016/assets/products/tee-premium.jpg"
+  ]
+}
