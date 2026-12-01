@@ -20,9 +20,17 @@
     .mfg-drop.drag { background: rgba(54, 180, 229, 0.16); }
     .mfg-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0.75rem 0; }
     .mfg-row label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
-    .mfg-row input, .mfg-row select, .mfg-row textarea { background: var(--ink); color: var(--paper); border: 1px solid var(--slate); border-radius: 6px; padding: 0.45rem 0.6rem; font: inherit; }
+    .mfg-row input, .mfg-row select, .mfg-row textarea { background: #1c2229; color: var(--paper); border: 1px solid #3a4450; border-radius: 6px; padding: 0.55rem 0.7rem; font: inherit; min-height: 2.5rem; min-width: 9rem; }
+    .mfg-row input:focus, .mfg-row select:focus, .mfg-row textarea:focus { outline: 2px solid var(--brand); border-color: var(--brand); }
+    .mfg-panel button:not(.mfg-text-link):not(.mfg-metric), .mfg-row button { background: #1c2229; color: var(--paper); border: 1px solid #3a4450; border-radius: 6px; padding: 0.55rem 0.9rem; font: inherit; cursor: pointer; }
+    .mfg-panel button[type="submit"], .mfg-row button[type="submit"] { background: var(--brand); color: var(--ink); border-color: var(--brand); font-weight: 600; }
+    .mfg-panel a, .mfg-panel button.mfg-text-link { color: var(--brand); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: none; text-align: left; }
+    .mfg-panel a:hover, .mfg-text-link:hover { color: #5ccfff; }
+    .mfg-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
     .mfg-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-    .mfg-table th, .mfg-table td { text-align: left; padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--slate); vertical-align: top; }
+    .mfg-table th, .mfg-table td { text-align: left; padding: 0.7rem 0.75rem; border-bottom: 1px solid #2a333d; vertical-align: top; }
+    .mfg-table th { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+    .mfg-table td:nth-child(2) { white-space: nowrap; }
     .mfg-detail { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--slate); }
     .mfg-status { color: var(--brand); min-height: 1.4rem; }
     .mfg-muted { color: var(--muted); }
