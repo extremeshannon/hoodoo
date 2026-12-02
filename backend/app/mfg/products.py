@@ -51,6 +51,7 @@ FILE_ROLES = {
     "pattern",
     "clo3d",
     "cutting",
+    "lightburn",
     "artwork",
     "embroidery",
     "screen",

@@ -87,6 +87,7 @@ FOLDER_CATEGORIES = {
     "exports": "model_3d",
     "renders": "photograph",
     "06 - laser cutting & engraving": "lightburn",
+    "cut files": "lightburn",
     "07 - embossing & patches": "emboss_art",
     "11 - photography": "photograph",
 }

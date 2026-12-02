@@ -16,7 +16,28 @@
       openPattern(scope);
       return;
     }
-    view.innerHTML = "<h2>Patterns</h2><div class='mfg-row'><label>Search<input id='pat-q' type='search' /></label><label>Status<select id='pat-status'><option value=''>Any</option><option>draft</option><option>in_review</option><option>approved</option><option>superseded</option><option>archived</option></select></label><button type='button' id='pat-search'>Search</button><button type='button' id='pat-cards'>Cards</button><button type='button' id='pat-table'>Table</button><button type='button' id='pat-new'>New pattern</button></div><div id='pat-body'></div>";
+    view.innerHTML = "<h2>Patterns</h2><div class='mfg-row'><label>Search<input id='pat-q' type='search' /></label><label>Status<select id='pat-status'><option value=''>Any</option><option>draft</option><option>in_review</option><option>approved</option><option>superseded</option><option>archived</option></select></label><button type='button' id='pat-search'>Search</button><button type='button' id='pat-cards'>Cards</button><button type='button' id='pat-table'>Table</button><button type='button' id='pat-new'>New pattern</button></div><h3>LightBurn cut file</h3><p class='mfg-muted'>Category on a new pattern means garment, accessory, component, or fixture. It is not the cutter file. Choose the product and upload a .lbrn or .lbrn2 file. It goes in that product’s 05 - Cutting/Cut Files folder.</p><form id='lbrn-form' class='mfg-row'><label>Product<select id='lbrn-product' required></select></label><label>LightBurn file<input id='lbrn-file' type='file' accept='.lbrn,.lbrn2' required /></label><button type='submit'>Upload LightBurn file</button></form><div id='pat-body'></div>";
+    api.fetchJson("/mfg/products").then(function (rows) {
+      var select = document.getElementById("lbrn-product");
+      if (!select) return;
+      select.innerHTML = (rows || []).map(function (row) {
+        return "<option value='" + row.id + "'>" + esc(row.code) + " · " + esc(row.name) + "</option>";
+      }).join("") || "<option value=''>No products yet</option>";
+    }).catch(function (err) { setStatus(err.message); });
+    document.getElementById("lbrn-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var productId = document.getElementById("lbrn-product").value;
+      var file = document.getElementById("lbrn-file").files[0];
+      if (!productId || !file) return;
+      var data = new FormData();
+      data.append("folder", "05 - Cutting/Cut Files");
+      data.append("role", "lightburn");
+      data.append("upload", file);
+      api.fetchJson("/mfg/products/" + productId + "/files", { method: "POST", body: data }).then(function () {
+        setStatus("LightBurn file saved in 05 - Cutting/Cut Files.");
+        event.target.reset();
+      }).catch(function (err) { setStatus(err.message); });
+    });
     document.getElementById("pat-search").addEventListener("click", refresh);
     document.getElementById("pat-cards").addEventListener("click", function () { state.view = "cards"; refresh(); });
     document.getElementById("pat-table").addEventListener("click", function () { state.view = "table"; refresh(); });
@@ -57,7 +78,7 @@
     function newPattern() {
       api.fetchJson("/mfg/patterns/categories").then(function (categories) {
         var body = document.getElementById("pat-body");
-        body.innerHTML = "<h3>New pattern</h3><form id='pat-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Name<input name='name' required /></label><label>Type<select name='pattern_type'><option>master</option><option>graded</option><option>variant</option><option>reusable</option><option>template</option><option>fixture</option></select></label><label>Category<select name='category_id'><option value=''>None</option>" + categories.map(function (row) {
+        body.innerHTML = "<h3>New pattern</h3><p class='mfg-muted'>Category is the kind of pattern. Leave it as None if you only need to store a LightBurn file.</p><form id='pat-form' class='mfg-row'><label>Code<input name='code' required /></label><label>Name<input name='name' required /></label><label>Type<select name='pattern_type'><option>master</option><option>graded</option><option>variant</option><option>reusable</option><option>template</option><option>fixture</option></select></label><label>Category<select name='category_id'><option value=''>None</option>" + categories.map(function (row) {
           return "<option value='" + row.id + "'>" + esc(row.name) + "</option>";
         }).join("") + "</select></label><label>Description<textarea name='description'></textarea></label><button type='submit'>Save pattern</button></form>";
         document.getElementById("pat-form").addEventListener("submit", function (event) {
