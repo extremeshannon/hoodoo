@@ -326,29 +326,16 @@
     function patternSummary(row, dev) {
       var summary = dev && dev.pattern_summary;
       if (!summary) return "";
-      var items = [
-        ["pattern_pieces", "Pattern pieces"],
-        ["master_patterns", "Master patterns"],
-        ["graded_sizes", "Graded sizes"],
-        ["approved_pieces", "Approved pieces"],
-        ["draft_pieces", "Draft pieces"],
-        ["awaiting_review", "Awaiting review"],
-        ["cutting_layouts", "Cutting layouts"],
-        ["cut_files", "Cut files"],
-        ["missing_files", "Missing pattern files"],
-        ["outdated_files", "Outdated dependent files"]
-      ];
-      var cuts = (summary.cut_files && summary.cut_files.files) || [];
-      var cutLine = cuts.length
-        ? "<p>Cut files: " + cuts.map(function (file) {
-          return "<button type='button' class='mfg-text-link' data-go='#products/" + row.id + "/cutting'>" + esc(file.title) + "</button>";
-        }).join(", ") + "</p>"
-        : "<p class='mfg-muted'>No cut files linked.</p>";
-      return "<h3>Patterns</h3>" + cutLine + "<div class='mfg-metrics'>" + items.map(function (item) {
+      var bits = [
+        ["pattern_pieces", "pieces"],
+        ["approved_pieces", "approved"],
+        ["draft_pieces", "draft"],
+        ["cutting_layouts", "layouts"]
+      ].map(function (item) {
         var metric = summary[item[0]] || {};
-        var value = metric.value == null ? "Not configured" : metric.value;
-        return "<button type='button' class='mfg-metric' data-pattern-filter='" + item[0] + "'><strong>" + esc(value) + "</strong><span>" + esc(item[1]) + "</span></button>";
-      }).join("") + "</div>";
+        return (metric.value == null ? "not set" : metric.value) + " " + item[1];
+      }).join(" · ");
+      return "<h3>Patterns</h3><p class='mfg-muted'>" + esc(bits) + " · <button type='button' class='mfg-text-link' data-go='#patterns/product/" + row.id + "'>Open patterns</button></p>";
     }
 
     function paintHero(row, dev) {
@@ -389,7 +376,44 @@
       var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
       var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
       var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
-      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div><div class='mfg-metrics'>" + metricCell(shown("pattern_pieces", unimplemented), "Pattern pieces", "#patterns/product/" + row.id) + metricCell(shown("assembly_steps", unimplemented), "Assembly steps", "#equipment") + metricCell(shown("materials", unimplemented), "Materials", "#materials") + metricCell(shown("thread_colors", unimplemented), "Thread colors", "#thread") + metricCell(shown("embroidery_designs", unimplemented), "Embroidery designs", "#branding") + metricCell(shown("estimated_labor", unimplemented), "Estimated labor", "#bom") + metricCell(shown("variants", variants), "Variants", "#products/" + row.id + "/variants") + metricCell(shown("linked_files", String(linked)), "Linked files", "#files") + metricCell(shown("manufacturing_cost", unimplemented), "Unit cost", "#bom") + metricCell(shown("configurator", "Not configured"), "Configurator", "#products/" + row.id + "/clo3d") + metricCell(shown("retail_price", "Not configured"), "Retail price", "#store") + metricCell(shown("inventory", "Not configured"), "Available inventory", "#inventory") + metricCell(shown("manufacturing_inventory", "Not configured"), "Manufacturing inventory", "#inventory") + metricCell(shown("production_orders", "Not configured"), "Production orders", "#production") + metricCell(shown("store_listing", "Not configured"), "Store listing", "#store") + "</div><h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+      var cuts = (dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files) || [];
+      var cutTarget = "#products/" + row.id + "/cutting";
+      var cutBlock = "<h3>Cut files</h3>" + (cuts.length
+        ? "<ul class='mfg-cut-list'>" + cuts.map(function (file) {
+          return "<li><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>" + esc(file.title) + "</button></li>";
+        }).join("") + "</ul><p class='mfg-muted'>Stored in this product’s 05 - Cutting/Cut Files folder.</p>"
+        : "<p class='mfg-muted'>No cut files yet.</p>") + "<p><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>Open cut files</button></p>";
+      var catalog = [
+        ["pattern_pieces", "Pattern pieces", "#patterns/product/" + row.id],
+        ["assembly_steps", "Assembly steps", "#equipment"],
+        ["materials", "Materials", "#materials"],
+        ["thread_colors", "Thread colors", "#thread"],
+        ["embroidery_designs", "Embroidery designs", "#branding"],
+        ["estimated_labor", "Estimated labor", "#bom"],
+        ["variants", "Variants", "#products/" + row.id + "/variants"],
+        ["linked_files", "Linked files", "#files"],
+        ["manufacturing_cost", "Unit cost", "#bom"],
+        ["configurator", "Configurator", "#products/" + row.id + "/clo3d"],
+        ["retail_price", "Retail price", "#store"],
+        ["inventory", "Available inventory", "#inventory"],
+        ["manufacturing_inventory", "Manufacturing inventory", "#inventory"],
+        ["production_orders", "Production orders", "#production"],
+        ["store_listing", "Store listing", "#store"]
+      ];
+      var recorded = [];
+      var unset = [];
+      catalog.forEach(function (item) {
+        var text = item[0] === "variants" ? shown("variants", variants) : (item[0] === "linked_files" ? shown("linked_files", String(linked)) : shown(item[0], unimplemented));
+        if (text === "Not configured" || text === "Module not implemented") unset.push(item);
+        else recorded.push([text, item[1], item[2]]);
+      });
+      var recordedHtml = recorded.length ? "<h3>On this product</h3><div class='mfg-metrics'>" + recorded.map(function (item) {
+        return metricCell(item[0], item[1], item[2]);
+      }).join("") + "</div>" : "";
+      var unsetHtml = unset.length ? "<p class='mfg-muted'>Not set up yet: " + unset.map(function (item) {
+        return "<button type='button' class='mfg-text-link' data-go='" + esc(item[2]) + "'>" + esc(item[1]) + "</button>";
+      }).join(", ") + ".</p>" : "";
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
       }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
