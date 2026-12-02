@@ -384,7 +384,14 @@
       var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
       var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
       var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
-      var cuts = (dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files) || [];
+      var fromSummary = dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files;
+      var fromProduct = ((row.files || {}).shared || []).filter(function (item) {
+        var name = String(item.title || "").toLowerCase();
+        return item.role === "lightburn" || item.role === "cutting" || name.endsWith(".lbrn") || name.endsWith(".lbrn2");
+      }).map(function (item) {
+        return { id: item.id, title: item.title, path: item.dropbox_path };
+      });
+      var cuts = (fromSummary && fromSummary.length) ? fromSummary : fromProduct;
       var cutTarget = "#products/" + row.id + "/cutting";
       var cutBlock = "<h3>Cut files</h3>" + (cuts.length
         ? "<ul class='mfg-cut-list'>" + cuts.map(function (file) {
