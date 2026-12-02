@@ -271,9 +271,8 @@
       var row = state.product;
       listChrome(false);
       var body = document.getElementById("prod-body");
-      body.innerHTML = "<p><button type='button' id='prod-back'>All products</button></p><article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
+      body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
       paintHero(row, state.development);
-      document.getElementById("prod-back").addEventListener("click", refresh);
       var tabs = document.getElementById("prod-tabs");
       TABS.forEach(function (pair) {
         var btn = document.createElement("button");
@@ -422,8 +421,7 @@
       var unsetHtml = unset.length ? "<p class='mfg-muted'>Not set up yet: " + unset.map(function (item) {
         return "<button type='button' class='mfg-text-link' data-go='" + esc(item[2]) + "'>" + esc(item[1]) + "</button>";
       }).join(", ") + ".</p>" : "";
-      var photo = dev && dev.photograph && dev.photograph.version_id ? "<div class='mfg-photo-frame' id='prod-photo'></div>" : "";
-      host.innerHTML = "<div class='mfg-hero-top'>" + photo + "<div><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(category || row.code) + "</p></div></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
       }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
