@@ -764,8 +764,16 @@ def _pattern_ids_for_product(db: Session, product_id) -> list:
 
 
 def product_pattern_summary(db: Session, product_id) -> dict:
+    from app.mfg.products import list_cut_files
+
     ids = _pattern_ids_for_product(db, product_id)
     layout_count = len(list(db.scalars(select(MfgCuttingLayout).where(MfgCuttingLayout.product_id == product_id)).all()))
+    cuts = list_cut_files(db, product_id)
+    cut_metric = {
+        "state": "value",
+        "value": len(cuts),
+        "files": [{"id": str(item["id"]), "title": item["title"], "path": item.get("dropbox_path")} for item in cuts],
+    }
     if not ids:
         zero = {"state": "value", "value": 0}
         return {
@@ -776,6 +784,7 @@ def product_pattern_summary(db: Session, product_id) -> dict:
             "draft_pieces": zero,
             "awaiting_review": zero,
             "cutting_layouts": {"state": "value", "value": layout_count},
+            "cut_files": cut_metric,
             "missing_files": zero,
             "outdated_files": zero,
         }
@@ -813,6 +822,7 @@ def product_pattern_summary(db: Session, product_id) -> dict:
         "draft_pieces": {"state": "value", "value": sum(1 for row in pieces if row.approval_status == "draft")},
         "awaiting_review": {"state": "value", "value": sum(1 for row in patterns if row.status == "in_review") + sum(1 for row in pieces if row.approval_status == "in_review")},
         "cutting_layouts": {"state": "value", "value": layout_count},
+        "cut_files": cut_metric,
         "missing_files": {"state": "value", "value": missing},
         "outdated_files": {"state": "value", "value": outdated},
     }

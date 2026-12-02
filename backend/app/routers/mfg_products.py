@@ -781,10 +781,35 @@ def post_customer(product_id: UUID, body: CustomerIn, db: Session = Depends(get_
     return {"linked": True}
 
 
-@router.get("/{product_id}/development")
-def get_development(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
-    from app.mfg.development import development_view
+@router.get("/{product_id}/cut-files")
+def get_cut_files(product_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.products import adopt_cut_files
 
+    client = None
+    roots: list[str] = []
+    try:
+        client, roots = _client(db)
+    except HTTPException:
+        client = None
+    try:
+        files = adopt_cut_files(db, client, roots, product_id, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"files": files}
+
+
+@router.get("/{product_id}/development")
+def get_development(product_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.development import development_view
+    from app.mfg.products import adopt_cut_files
+
+    try:
+        client, roots = _client(db)
+        adopt_cut_files(db, client, roots, product_id, user.id)
+    except HTTPException:
+        pass
+    except ProductError:
+        pass
     try:
         return development_view(db, product_id)
     except ProductError as exc:
