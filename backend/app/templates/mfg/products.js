@@ -68,7 +68,7 @@
   }
 
   function show(view, api, setStatus, productId) {
-    var state = { tab: "production", product: null, view: "cards", categories: [], development: null };
+    var state = { tab: "overview", product: null, view: "cards", categories: [], development: null };
     view.innerHTML = "<h2 id='prod-title'>Products</h2><div id='prod-tools'><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div></div><div id='prod-body'></div>";
     document.getElementById("prod-search").addEventListener("click", function () { state.blocked = false; refresh(); });
     document.getElementById("prod-new").addEventListener("click", newProduct);
@@ -281,25 +281,52 @@
     function renderProduct() {
       var row = state.product;
       listChrome(false);
+      if (state.tab === "production" || state.tab === "inwork" || state.tab === "archive") {
+        renderCutPage(row);
+        return;
+      }
       var body = document.getElementById("prod-body");
       body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
       paintHero(row, state.development);
+      var tabs = document.getElementById("prod-tabs");
+      TABS.forEach(function (pair) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = pair[1];
+        if (pair[0] === state.tab) btn.setAttribute("aria-current", "true");
+        btn.addEventListener("click", function () {
+          location.hash = "#products/" + row.id + (pair[0] === "overview" ? "" : "/" + pair[0]);
+        });
+        tabs.appendChild(btn);
+      });
+      renderTab();
+    }
+
+    function renderCutPage(row) {
+      var body = document.getElementById("prod-body");
+      body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
+      paintCard(row, state.development);
       var tabs = document.getElementById("prod-tabs");
       [["production", "Production"], ["inwork", "In work"], ["archive", "Archive"]].forEach(function (pair) {
         var btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = pair[1];
         if (pair[0] === state.tab) btn.setAttribute("aria-current", "true");
-        btn.addEventListener("click", function () { openProductTab(pair[0]); });
+        btn.addEventListener("click", function () {
+          location.hash = "#products/" + row.id + "/" + pair[0];
+        });
         tabs.appendChild(btn);
       });
-      renderTab();
+      var pane = document.getElementById("prod-tab");
+      if (state.tab === "inwork") renderInWork(pane, row);
+      else if (state.tab === "archive") renderArchive(pane, row);
+      else renderFiles(pane, row, FILE_TABS.cutting[0], FILE_TABS.cutting[1]);
       if (!state.development && !state.developmentLoading) {
         state.developmentLoading = true;
         api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
           state.development = dev;
           state.developmentLoading = false;
-          paintHero(row, dev);
+          paintCard(row, dev);
         }).catch(function (err) {
           state.developmentLoading = false;
           setStatus(err.message);
@@ -334,8 +361,12 @@
 
     function tabFromHash(id) {
       var bits = (location.hash || "").replace(/^#/, "").split("/");
-      if (bits[0] === "products" && bits[1] === String(id) && (bits[2] === "inwork" || bits[2] === "archive")) return bits[2];
-      return "production";
+      if (bits[0] === "products" && bits[1] === String(id)) {
+        if (bits[2] === "production" || bits[2] === "cutting") return "production";
+        if (bits[2] === "inwork" || bits[2] === "archive") return bits[2];
+        if (TABS.some(function (pair) { return pair[0] === bits[2]; })) return bits[2];
+      }
+      return "overview";
     }
 
     function categoryName(id) {
@@ -364,6 +395,120 @@
     }
 
     function paintHero(row, dev) {
+      var host = document.getElementById("prod-hero");
+      if (!host) return;
+      var revisions = row.revisions || [];
+      var latest = revisions.length ? revisions[revisions.length - 1] : null;
+      var revisionText = latest ? "Revision " + latest.revision_number : "No revision";
+      var category = (dev && dev.category) || categoryName(row.category_id);
+      var progress = dev ? dev.progress : null;
+      var progressLabel = progressText(progress);
+      var variants = dev && dev.metrics && dev.metrics.variants ? metricText(dev.metrics.variants) : String((row.variants || []).length);
+      var files = row.files || {};
+      var linked = ((files.shared || []).length);
+      if (dev && dev.metrics && dev.metrics.linked_files) linked = metricText(dev.metrics.linked_files);
+      var metrics = (dev && dev.metrics) || {};
+      function shown(key, fallback) {
+        return metrics[key] ? metricText(metrics[key]) : fallback;
+      }
+      var unimplemented = "Not configured";
+      var milestones = [
+        ["Design ready", "Not configured"],
+        ["Patterns ready", "Not configured"],
+        ["Manufacturing ready", "Not configured"],
+        ["Store ready", "Not configured"]
+      ];
+      if (dev && dev.milestones) {
+        milestones = ["design", "pattern", "manufacturing", "store"].map(function (key) {
+          var item = dev.milestones[key] || {};
+          var label = item.ready ? "Complete" : (item.state === "not_configured" ? "Not configured" : "In progress");
+          return [item.label || key, label];
+        });
+      }
+      var working = dev && dev.working_revision != null ? "Working revision " + dev.working_revision : revisionText;
+      var approved = dev && dev.approved_revision != null ? "Approved revision " + dev.approved_revision : "No approved production revision";
+      var lifecycle = dev && dev.lifecycle_label ? dev.lifecycle_label : statusLabel(row.manufacturing_status);
+      var outstanding = dev && dev.outstanding ? dev.outstanding.map(function (item) { return item.title; }).slice(0, 5).join("; ") : "";
+      var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
+      var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
+      var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
+      var fromSummary = dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files;
+      var fromProduct = ((row.files || {}).shared || []).filter(function (item) {
+        var name = String(item.title || "").toLowerCase();
+        return item.role === "lightburn" || item.role === "cutting" || name.endsWith(".lbrn") || name.endsWith(".lbrn2");
+      }).map(function (item) {
+        return { id: item.id, title: item.title, path: item.dropbox_path };
+      });
+      var cuts = (fromSummary && fromSummary.length) ? fromSummary : fromProduct;
+      var cutTarget = "#products/" + row.id + "/production";
+      var cutBlock = "<h3>Cut files</h3>" + (cuts.length
+        ? "<ul class='mfg-cut-list'>" + cuts.map(function (file) {
+          return "<li><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>" + esc(file.title) + "</button></li>";
+        }).join("") + "</ul><p class='mfg-muted'>Stored in this product’s 05 - Cutting/Cut Files folder.</p>"
+        : "<p class='mfg-muted'>No cut files yet.</p>") + "<p><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>Open cut files</button></p>";
+      var catalog = [
+        ["pattern_pieces", "Pattern pieces", "#patterns/product/" + row.id],
+        ["assembly_steps", "Assembly steps", "#equipment"],
+        ["materials", "Materials", "#materials"],
+        ["thread_colors", "Thread colors", "#thread"],
+        ["embroidery_designs", "Embroidery designs", "#branding"],
+        ["estimated_labor", "Estimated labor", "#bom"],
+        ["variants", "Variants", "#products/" + row.id + "/variants"],
+        ["linked_files", "Linked files", "#files"],
+        ["manufacturing_cost", "Unit cost", "#bom"],
+        ["configurator", "Configurator", "#products/" + row.id + "/clo3d"],
+        ["retail_price", "Retail price", "#store"],
+        ["inventory", "Available inventory", "#inventory"],
+        ["manufacturing_inventory", "Manufacturing inventory", "#inventory"],
+        ["production_orders", "Production orders", "#production"],
+        ["store_listing", "Store listing", "#store"]
+      ];
+      var recorded = [];
+      var unset = [];
+      catalog.forEach(function (item) {
+        var text = item[0] === "variants" ? shown("variants", variants) : (item[0] === "linked_files" ? shown("linked_files", String(linked)) : shown(item[0], unimplemented));
+        if (text === "Not configured" || text === "Module not implemented") unset.push(item);
+        else recorded.push([text, item[1], item[2]]);
+      });
+      var recordedHtml = recorded.length ? "<h3>On this product</h3><div class='mfg-metrics'>" + recorded.map(function (item) {
+        return metricCell(item[0], item[1], item[2]);
+      }).join("") + "</div>" : "";
+      var unsetHtml = unset.length ? "<p class='mfg-muted'>Not set up yet: " + unset.map(function (item) {
+        return "<button type='button' class='mfg-text-link' data-go='" + esc(item[2]) + "'>" + esc(item[1]) + "</button>";
+      }).join(", ") + ".</p>" : "";
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+        var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
+        return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
+      }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
+      host.querySelectorAll("[data-go]").forEach(function (btn) {
+        btn.addEventListener("click", function () { location.hash = btn.getAttribute("data-go"); });
+      });
+      host.querySelectorAll("[data-pattern-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          location.hash = "#patterns/product/" + row.id;
+        });
+      });
+      var versionId = dev && dev.photograph && dev.photograph.version_id;
+      if (versionId && api.getToken) {
+        fetch(api.apiUrl("/mfg/file-versions/" + versionId + "/content"), { headers: { Authorization: "Bearer " + api.getToken() } }).then(function (response) {
+          if (!response.ok) return null;
+          return response.blob();
+        }).then(function (blob) {
+          var frame = document.getElementById("prod-photo");
+          if (!blob || !frame) return;
+          frame.innerHTML = "";
+          var img = document.createElement("img");
+          img.alt = row.name;
+          img.className = "mfg-photo";
+          img.src = URL.createObjectURL(blob);
+          frame.appendChild(img);
+        }).catch(function () {});
+      }
+    }
+
+
+
+    function paintCard(row, dev) {
       var host = document.getElementById("prod-hero");
       if (!host) return;
       var revisions = row.revisions || [];
