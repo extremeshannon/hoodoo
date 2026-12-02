@@ -267,6 +267,17 @@
       }).catch(function (err) { setStatus(err.message); });
     }
 
+    function openProductTab(tab) {
+      var row = state.product;
+      if (!row) return;
+      state.tab = tab;
+      var next = "#products/" + row.id + (tab === "overview" ? "" : "/" + tab);
+      if (history.pushState) history.pushState(null, "", next);
+      renderProduct();
+      var pane = document.getElementById("prod-tab");
+      if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     function renderProduct() {
       var row = state.product;
       listChrome(false);
@@ -433,7 +444,18 @@
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
       }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
       host.querySelectorAll("[data-go]").forEach(function (btn) {
-        btn.addEventListener("click", function () { location.hash = btn.getAttribute("data-go"); });
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-go") || "";
+          var prefix = "#products/" + row.id + "/";
+          if (target.indexOf(prefix) === 0) {
+            var tab = target.slice(prefix.length);
+            if (TABS.some(function (pair) { return pair[0] === tab; })) {
+              openProductTab(tab);
+              return;
+            }
+          }
+          location.hash = target;
+        });
       });
       host.querySelectorAll("[data-pattern-filter]").forEach(function (btn) {
         btn.addEventListener("click", function () {
