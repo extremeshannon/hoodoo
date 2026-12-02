@@ -692,6 +692,47 @@ def upload_product_file(db, client, roots, product_id, filename, payload, folder
     return file_row
 
 
+CUT_FOLDER = "05 - Cutting/Cut Files"
+
+
+def list_cut_files(db: Session, product_id: UUID) -> list[dict]:
+    shared = product_files(db, product_id)["shared"]
+    return [item for item in shared if item["role"] in {"lightburn", "cutting"}]
+
+
+def adopt_cut_files(db, client, roots, product_id, actor_id) -> list[dict]:
+    """Link LightBurn files already sitting in the product cut-files folder. Nothing is moved."""
+    row = _product(db, product_id)
+    if row.dropbox_path and client is not None:
+        folder = f"{row.dropbox_path.rstrip('/')}/{CUT_FOLDER}"
+        try:
+            folder = enforce_roots(folder, roots)
+            entries = client.list_folder(folder, recursive=False)
+        except (PathRejected, DropboxApiError, LinkError):
+            entries = []
+        for entry in entries:
+            if entry.get(".tag") != "file":
+                continue
+            name = entry.get("name") or ""
+            if not name.lower().endswith((".lbrn", ".lbrn2")):
+                continue
+            path = entry.get("path_display") or ""
+            remote_id = entry.get("id") or ""
+            if not path or not remote_id:
+                continue
+            try:
+                link_paths(db, client, [path], roots=roots, category_id=None, description="", tags=[], user_id=actor_id, recursive=False)
+            except (LinkError, PathRejected, DropboxApiError):
+                continue
+            remote = db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.remote_id == remote_id).limit(1))
+            if remote is None:
+                continue
+            version = db.get(MfgFileVersion, remote.file_version_id)
+            if version is not None:
+                attach_product_file(db, product_id, version.file_id, "lightburn", actor_id)
+    return list_cut_files(db, product_id)
+
+
 def link_product_files(db, client, roots, product_id, paths, role, actor_id) -> dict:
     row = _product(db, product_id)
     if not row.dropbox_path:

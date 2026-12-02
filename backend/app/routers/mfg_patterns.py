@@ -266,6 +266,37 @@ def post_layout(body: LayoutIn, db: Session = Depends(get_db), _: User = Depends
     return {"id": row.id, "status": row.status}
 
 
+@router.get("/cut-files")
+def get_cut_files(db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.connections import client_for, roots_for
+    from app.mfg.products import ProductError, adopt_cut_files, search_products
+    from app.mfg.secrets import SecretError
+
+    client = None
+    roots: list[str] = []
+    try:
+        client, roots = client_for(db, "manufacturing"), roots_for(db)
+    except SecretError:
+        client = None
+    rows = []
+    for product in search_products(db, "", "", "", "", False):
+        try:
+            files = adopt_cut_files(db, client, roots, product.id, user.id)
+        except (ProductError, SecretError):
+            continue
+        for item in files:
+            rows.append(
+                {
+                    "product_id": product.id,
+                    "code": product.code,
+                    "name": product.name,
+                    "title": item["title"],
+                    "path": item.get("dropbox_path"),
+                }
+            )
+    return {"files": rows}
+
+
 @router.get("/products/{product_id}/summary")
 def get_product_summary(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
     return product_pattern_summary(db, product_id)

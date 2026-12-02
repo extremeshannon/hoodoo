@@ -334,10 +334,17 @@
         ["draft_pieces", "Draft pieces"],
         ["awaiting_review", "Awaiting review"],
         ["cutting_layouts", "Cutting layouts"],
+        ["cut_files", "Cut files"],
         ["missing_files", "Missing pattern files"],
         ["outdated_files", "Outdated dependent files"]
       ];
-      return "<h3>Patterns</h3><div class='mfg-metrics'>" + items.map(function (item) {
+      var cuts = (summary.cut_files && summary.cut_files.files) || [];
+      var cutLine = cuts.length
+        ? "<p>Cut files: " + cuts.map(function (file) {
+          return "<button type='button' class='mfg-text-link' data-go='#products/" + row.id + "/cutting'>" + esc(file.title) + "</button>";
+        }).join(", ") + "</p>"
+        : "<p class='mfg-muted'>No cut files linked.</p>";
+      return "<h3>Patterns</h3>" + cutLine + "<div class='mfg-metrics'>" + items.map(function (item) {
         var metric = summary[item[0]] || {};
         var value = metric.value == null ? "Not configured" : metric.value;
         return "<button type='button' class='mfg-metric' data-pattern-filter='" + item[0] + "'><strong>" + esc(value) + "</strong><span>" + esc(item[1]) + "</span></button>";
@@ -581,9 +588,19 @@
       if (role === "clo3d") extra = "<p class='mfg-muted'>No configurator model is set up for this product. No GLB file was added, and this does not publish the product.</p>";
       if (role === "lightburn") extra = "<p class='mfg-muted'>Upload a LightBurn file, .lbrn or .lbrn2. It is stored in this product’s 05 - Cutting/Cut Files folder. The product folder has to exist first.</p>";
       var accept = role === "lightburn" ? " accept='.lbrn,.lbrn2'" : "";
-      pane.innerHTML = extra + "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul>" + files.map(function (item) {
+      pane.innerHTML = extra + "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul id='file-list'>" + files.map(function (item) {
         return "<li>" + esc(item.title) + (item.missing ? " · missing" : "") + "</li>";
       }).join("") + "</ul><form id='file-form' class='mfg-row'><input type='file' name='upload' required" + accept + " /><button type='submit'>Upload into " + esc(folder) + "</button></form>";
+      if (role === "lightburn") {
+        api.fetchJson("/mfg/products/" + row.id + "/cut-files").then(function (data) {
+          var list = document.getElementById("file-list");
+          if (!list) return;
+          var linked = data.files || [];
+          list.innerHTML = linked.length ? linked.map(function (item) {
+            return "<li>" + esc(item.title) + (item.missing ? " · missing" : "") + "</li>";
+          }).join("") : "<li>No cut files linked yet.</li>";
+        }).catch(function (err) { setStatus(err.message); });
+      }
       document.getElementById("file-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var data = new FormData(event.target);
