@@ -27,7 +27,7 @@
   ];
   var FILE_TABS = {
     patterns: ["04 - Patterns/Master Patterns", "pattern"],
-    cutting: ["05 - Cutting/Cut Files", "cutting"],
+    cutting: ["05 - Cutting/Cut Files", "lightburn"],
     clo3d: ["03 - CLO3D/Project Files", "clo3d"],
     artwork: ["02 - Artwork & Branding/Original Artwork", "artwork"],
     embroidery: ["06 - Embroidery/Machine Production Files", "embroidery"],
@@ -579,10 +579,11 @@
       var files = ((row.files || {}).shared || []).filter(function (item) { return item.role === role || state.tab === "files"; });
       var extra = "";
       if (role === "clo3d") extra = "<p class='mfg-muted'>No configurator model is set up for this product. No GLB file was added, and this does not publish the product.</p>";
-      if (role === "cutting") extra = "<p class='mfg-muted'>Put cutter and plotter files here. They are stored in this product’s 05 - Cutting/Cut Files folder. The product folder has to exist first.</p>";
+      if (role === "lightburn") extra = "<p class='mfg-muted'>Upload a LightBurn file, .lbrn or .lbrn2. It is stored in this product’s 05 - Cutting/Cut Files folder. The product folder has to exist first.</p>";
+      var accept = role === "lightburn" ? " accept='.lbrn,.lbrn2'" : "";
       pane.innerHTML = extra + "<p class='mfg-muted'>Files are stored once in the manufacturing library. A missing Dropbox file is marked on the record.</p><ul>" + files.map(function (item) {
         return "<li>" + esc(item.title) + (item.missing ? " · missing" : "") + "</li>";
-      }).join("") + "</ul><form id='file-form' class='mfg-row'><input type='file' name='upload' required /><button type='submit'>Upload into " + esc(folder) + "</button></form>";
+      }).join("") + "</ul><form id='file-form' class='mfg-row'><input type='file' name='upload' required" + accept + " /><button type='submit'>Upload into " + esc(folder) + "</button></form>";
       document.getElementById("file-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var data = new FormData(event.target);
