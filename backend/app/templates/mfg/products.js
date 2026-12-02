@@ -69,7 +69,7 @@
 
   function show(view, api, setStatus, productId) {
     var state = { tab: "overview", product: null, view: "cards", categories: [], development: null };
-    view.innerHTML = "<h2>Products</h2><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div><div id='prod-body'></div>";
+    view.innerHTML = "<h2 id='prod-title'>Products</h2><div id='prod-tools'><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div></div><div id='prod-body'></div>";
     document.getElementById("prod-search").addEventListener("click", function () { state.blocked = false; refresh(); });
     document.getElementById("prod-new").addEventListener("click", newProduct);
     document.getElementById("prod-categories").addEventListener("click", showCategories);
@@ -81,7 +81,15 @@
     if (productId) openProduct(productId, true);
     else refresh();
 
+    function listChrome(show) {
+      var title = document.getElementById("prod-title");
+      var tools = document.getElementById("prod-tools");
+      if (title) title.hidden = !show;
+      if (tools) tools.hidden = !show;
+    }
+
     function refresh() {
+      listChrome(true);
       if ((location.hash || "").indexOf("#products/") === 0) {
         location.hash = "#products";
         return;
@@ -261,6 +269,7 @@
 
     function renderProduct() {
       var row = state.product;
+      listChrome(false);
       var body = document.getElementById("prod-body");
       body.innerHTML = "<p><button type='button' id='prod-back'>All products</button></p><article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
       paintHero(row, state.development);
@@ -413,7 +422,8 @@
       var unsetHtml = unset.length ? "<p class='mfg-muted'>Not set up yet: " + unset.map(function (item) {
         return "<button type='button' class='mfg-text-link' data-go='" + esc(item[2]) + "'>" + esc(item[1]) + "</button>";
       }).join(", ") + ".</p>" : "";
-      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div><div class='mfg-progress-head'><strong>Product development progress</strong><span class='mfg-percent" + (progress == null ? " is-empty" : "") + "'>" + esc(progressLabel) + "</span></div><div class='mfg-progress'><span style='width:" + (progress || 0) + "%'></span></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
+      var photo = dev && dev.photograph && dev.photograph.version_id ? "<div class='mfg-photo-frame' id='prod-photo'></div>" : "";
+      host.innerHTML = "<div class='mfg-hero-top'>" + photo + "<div><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(category || row.code) + "</p></div></div>" + cutBlock + recordedHtml + unsetHtml + "<h3>Readiness summary</h3><ul class='mfg-readiness'>" + milestones.map(function (item) {
         var tone = item[1] === "Complete" ? "mfg-ready" : (item[1] === "In progress" ? "mfg-wait" : "mfg-muted");
         return "<li><span>" + esc(item[0]) + "</span><span class='" + tone + "'>" + esc(item[1]) + "</span></li>";
       }).join("") + "</ul>" + patternSummary(row, dev) + "<p><strong>Outstanding</strong> " + esc(outstanding || "None recorded") + "</p><p><strong>Blockers</strong> " + esc(blockers) + "</p><p><strong>Next</strong> " + esc(actions) + "</p><p class='mfg-muted'>Updated " + esc(updated || "unknown") + " · Dropbox: " + esc((dev && dev.dropbox_path) || row.dropbox_path || "Not linked") + " · sync " + esc((dev && dev.sync_status) || row.sync_status) + "</p>";
