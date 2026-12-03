@@ -561,6 +561,7 @@ class MfgProduct(Base):
     manufacturing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="development")
     lifecycle_stage: Mapped[str] = mapped_column(String(32), nullable=False, default="concept")
     organization_stage: Mapped[str | None] = mapped_column(String(20))
+    enabled_subjects: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     notes: Mapped[str | None] = mapped_column(Text)
     dropbox_id: Mapped[str | None] = mapped_column(String(120))
     dropbox_path: Mapped[str | None] = mapped_column(Text)

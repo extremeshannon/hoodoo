@@ -25,6 +25,17 @@
     ["files", "Files"],
     ["history", "History"]
   ];
+  var LIFECYCLES = [
+    ["concept", "Concept"],
+    ["design", "Design and Development"],
+    ["prototyping", "Prototyping"],
+    ["testing", "Testing and Validation"],
+    ["pre_production", "Pre-production"],
+    ["approved_for_production", "Approved for Production"],
+    ["ready_for_sale", "Ready for Sale"],
+    ["active_production", "Active Production"],
+    ["discontinued", "Discontinued"]
+  ];
   var FILE_TABS = {
     patterns: ["04 - Patterns/Master Patterns", "pattern"],
     cutting: ["05 - Cutting/Cut Files", "lightburn"],
@@ -357,7 +368,7 @@
     function renderFileOverview(row) {
       var body = document.getElementById("prod-body");
       var stageName = stageWord(fileStageQuery());
-      body.innerHTML = "<div class='mfg-hero-wrap'><article class='mfg-hero' id='prod-hero'></article><div class='mfg-hero-actions'><label>Product stage <select id='prod-org-stage'><option value=''>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><button type='button' id='prod-edit'>Edit product</button></div></div><div id='prod-edit-box' hidden></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div class='mfg-section-head'><h3 id='prod-files-title'>" + esc(stageName) + " files</h3><div class='mfg-tools-inline'><input id='prod-file-q' type='search' placeholder='Search files in this product...' /><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div></div><div id='prod-files'></div><div id='prod-upload' hidden></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details>";
+      body.innerHTML = "<div class='mfg-hero-wrap'><article class='mfg-hero' id='prod-hero'></article><div class='mfg-hero-actions'><label>Catalog <select id='prod-org-stage'><option value=''>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><button type='button' id='prod-edit'>Edit product</button></div></div><div id='prod-edit-box' hidden></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div class='mfg-section-head'><h3 id='prod-files-title'>" + esc(stageName) + " files</h3><div class='mfg-tools-inline'><input id='prod-file-q' type='search' placeholder='Search files in this product...' /><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div></div><div id='prod-files'></div><div id='prod-upload' hidden></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details>";
       paintCard(row, state.development);
       bindProductStage(row);
       document.getElementById("prod-edit").addEventListener("click", function () { openEdit(row); });
@@ -401,10 +412,19 @@
       var host = document.getElementById("prod-edit-box");
       if (!host) return;
       host.hidden = false;
-      host.innerHTML = "<form id='prod-edit-form' class='mfg-row'><label>Name<input name='name' value='" + esc(row.name || "") + "' required /></label><label>Description<input name='description' value='" + esc(row.description || "") + "' /></label><label>Notes<input name='notes' value='" + esc(row.notes || "") + "' /></label><button type='submit' class='mfg-primary'>Save</button></form>";
+      var enabled = row.enabled_subjects || [];
+      var subjects = (state.dashboard && state.dashboard.subjects) || [];
+      host.innerHTML = "<form id='prod-edit-form' class='mfg-row'><label>Name<input name='name' value='" + esc(row.name || "") + "' required /></label><label>Description<input name='description' value='" + esc(row.description || "") + "' /></label><label>Notes<input name='notes' value='" + esc(row.notes || "") + "' /></label><fieldset class='mfg-sections'><legend>File sections</legend>" + subjects.map(function (subject) {
+        var on = enabled.indexOf(subject.role) >= 0;
+        return "<label><input type='checkbox' name='subject' value='" + esc(subject.role) + "'" + (on ? " checked" : "") + " /> " + esc(subject.label) + "</label>";
+      }).join("") + "</fieldset><button type='submit' class='mfg-primary'>Save</button></form>";
       document.getElementById("prod-edit-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var data = Object.fromEntries(new FormData(event.target).entries());
+        delete data.subject;
+        if (subjects.length) {
+          data.enabled_subjects = Array.prototype.map.call(event.target.querySelectorAll("[name='subject']:checked"), function (box) { return box.value; });
+        }
         api.fetchJson("/mfg/products/" + row.id, { method: "PATCH", body: JSON.stringify(data) }).then(function (saved) {
           state.product = saved;
           setStatus("Product details saved. Price and stock were not changed.");
@@ -457,7 +477,11 @@
       var host = document.getElementById("prod-files");
       if (!host) return;
       var query = (state.fileQuery || "").trim().toLowerCase();
-      var subjects = (data.subjects || []).filter(function (subject) { return !role || subject.role === role; });
+      var enabled = (state.product && state.product.enabled_subjects) || [];
+      var subjects = (data.subjects || []).filter(function (subject) {
+        if (role) return subject.role === role;
+        return enabled.indexOf(subject.role) >= 0;
+      });
       var title = document.getElementById("prod-subject-title");
       if (title && subjects[0]) title.textContent = subjects[0].label;
       var filesTitle = document.getElementById("prod-files-title");
@@ -473,7 +497,7 @@
         host.innerHTML = (unassigned.length ? "<h3>No stage yet</h3>" + fileCards(unassigned) : "") + (files.length ? fileCards(files) : (unassigned.length ? "" : emptyStage()));
       } else {
         var opened = false;
-        host.innerHTML = (unassigned.length ? "<h3>No stage yet</h3>" + fileCards(unassigned) : "") + subjects.map(function (subject) {
+        host.innerHTML = (unassigned.length ? "<h3>No stage yet</h3>" + fileCards(unassigned) : "") + (subjects.length ? "" : "<p class='mfg-sub'>No file sections are turned on. Use Edit product to choose the sections this product uses.</p>") + subjects.map(function (subject) {
           var files = (subject.files || []).filter(function (file) {
             return !query || (file.title || "").toLowerCase().indexOf(query) >= 0;
           });
@@ -999,8 +1023,23 @@
       var category = (dev && dev.category) || categoryName(row.category_id);
       var working = dev && dev.working_revision != null ? "Working revision " + dev.working_revision : revisionText;
       var approved = dev && dev.approved_revision != null ? "Approved revision " + dev.approved_revision : "No approved production revision";
-      var lifecycle = dev && dev.lifecycle_label ? dev.lifecycle_label : statusLabel(row.manufacturing_status);
-      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><span class='mfg-badge'>" + esc(lifecycle) + "</span></div></div>";
+      var lifecycle = row.lifecycle_stage || "concept";
+      var lifeOptions = LIFECYCLES.map(function (pair) {
+        return "<option value='" + pair[0] + "'" + (pair[0] === lifecycle ? " selected" : "") + ">" + pair[1] + "</option>";
+      }).join("");
+      host.innerHTML = "<div class='mfg-hero-top'><div class='mfg-photo-frame' id='prod-photo'>No photograph</div><div><p class='mfg-kicker'>Manufacturing product · " + esc(row.code) + "</p><h2>" + esc(row.name) + "</h2><p class='mfg-muted'>" + esc(working) + " · " + esc(approved) + (category ? " · " + esc(category) : "") + "</p><label class='mfg-life-label'>Lifecycle <select id='prod-lifecycle' class='mfg-life-select'>" + lifeOptions + "</select></label></div></div>";
+      var life = document.getElementById("prod-lifecycle");
+      if (life) life.addEventListener("change", function () {
+        var previous = row.lifecycle_stage || "concept";
+        api.fetchJson("/mfg/products/" + row.id + "/lifecycle", { method: "POST", body: JSON.stringify({ stage: life.value }) }).then(function (result) {
+          row.lifecycle_stage = result.lifecycle_stage;
+          if (state.product) state.product.lifecycle_stage = result.lifecycle_stage;
+          setStatus("Lifecycle saved. Approved for Production, Ready for Sale, and Active Production still require a manufacturing release.");
+        }).catch(function (err) {
+          life.value = previous;
+          setStatus(err.message);
+        });
+      });
       var versionId = dev && dev.photograph && dev.photograph.version_id;
       if (versionId && api.getToken) {
         fetch(api.apiUrl("/mfg/file-versions/" + versionId + "/content"), { headers: { Authorization: "Bearer " + api.getToken() } }).then(function (response) {

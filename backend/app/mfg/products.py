@@ -356,6 +356,14 @@ def update_product(db: Session, product_id: UUID, payload: dict, actor_id) -> Mf
     if "notes" in payload:
         row.notes = payload.get("notes") or None
         changed.append("notes")
+    if "enabled_subjects" in payload:
+        chosen = []
+        for role in payload.get("enabled_subjects") or []:
+            clean = _role(str(role))
+            if clean not in chosen:
+                chosen.append(clean)
+        row.enabled_subjects = chosen
+        changed.append("enabled_subjects")
     if "unit_id" in payload:
         unit_id = payload.get("unit_id")
         if unit_id is not None and db.get(MfgUnit, unit_id) is None:
@@ -694,6 +702,10 @@ def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str,
     )
     if existing is None:
         db.add(MfgProductFile(product_id=product_id, file_id=file_id, role=clean, organization_stage=stage))
+        product = _product(db, product_id)
+        enabled = list(product.enabled_subjects or [])
+        if clean not in enabled:
+            product.enabled_subjects = enabled + [clean]
         _audit(db, product_id, actor_id, "file_linked", {"file_id": str(file_id), "role": clean, "organization_stage": stage})
         db.commit()
 
