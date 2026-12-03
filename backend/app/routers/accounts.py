@@ -7,14 +7,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import delete, func, nulls_last, select
+from sqlalchemy import delete, func, nulls_last, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import require_admin
 from app.mfg.models import MfgRole, MfgUserRole
-from app.models import User
+from app.models import PasswordResetToken, User
 from app.schemas import USERNAME_RE
 from app.security import hash_password
 
@@ -234,7 +234,11 @@ def update_account(
     actor: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    user = db.get(User, user_id)
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('hoodoo-account-access', 0))"))
+    db.refresh(actor)
+    if not actor.is_active or actor.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    user = db.get(User, user_id, with_for_update=True, populate_existing=True)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
     data = body.model_dump(exclude_unset=True)
@@ -281,9 +285,15 @@ def set_password(
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    user = db.get(User, user_id)
+    user = db.get(User, user_id, with_for_update=True, populate_existing=True)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
     user.hashed_password = hash_password(body.password)
+    user.credential_version += 1
+    db.execute(
+        delete(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)
+        )
+    )
     db.commit()
     return {"ok": True}

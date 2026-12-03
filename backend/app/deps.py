@@ -14,6 +14,17 @@ from app.security import decode_token
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 
 
+def session_user(db: Session, session: dict) -> User | None:
+    try:
+        user_id = UUID(str(session.get("uid")))
+    except (ValueError, TypeError):
+        return None
+    user = db.get(User, user_id)
+    if user is None or not user.is_active or session.get("cv", 0) != user.credential_version:
+        return None
+    return user
+
+
 def get_current_user_optional(
     db: Annotated[Session, Depends(get_db)],
     token: Annotated[str | None, Depends(oauth2_scheme)],
@@ -28,7 +39,7 @@ def get_current_user_optional(
     except (ValueError, TypeError):
         return None
     user = db.get(User, uid)
-    if not user or not user.is_active:
+    if not user or not user.is_active or payload.get("cv", 0) != user.credential_version:
         return None
     return user
 

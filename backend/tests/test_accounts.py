@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -9,8 +12,8 @@ from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.mfg.models import MfgRole, MfgUserRole
-from app.models import User
-from app.security import create_access_token, hash_password, verify_password
+from app.models import PasswordResetToken, User
+from app.security import create_access_token, hash_password, hash_reset_token, verify_password
 
 
 def _user(role: str, mfg_code: str | None = None) -> tuple[str, str]:
@@ -76,6 +79,15 @@ def test_admin_creates_login_and_sets_password(client: TestClient):
     signed = client.post("/api/auth/token", data={"username": handle, "password": "first-pass-123"})
     assert signed.status_code == 200
 
+    old_access = signed.json()["access_token"]
+    reset_token = uuid4().hex
+    with SessionLocal() as db:
+        db.add(PasswordResetToken(
+            user_id=body["id"], token_sha256=hash_reset_token(reset_token),
+            expires_at=datetime.now(UTC) + timedelta(hours=1),
+        ))
+        db.commit()
+
     reset = client.post(
         f"/api/admin/accounts/{body['id']}/password",
         headers=_auth(token),
@@ -83,8 +95,15 @@ def test_admin_creates_login_and_sets_password(client: TestClient):
     )
     assert reset.status_code == 200
     assert reset.json() == {"ok": True}
+    assert client.get("/api/auth/me", headers=_auth(old_access)).status_code == 401
+    assert client.get("/manufacturing", follow_redirects=False).status_code == 302
+    stale_reset = client.post("/api/auth/reset-password", json={"token": reset_token, "password": "third-pass-123"})
+    assert stale_reset.status_code == 400
+
     again = client.post("/api/auth/token", data={"username": handle, "password": "second-pass-123"})
     assert again.status_code == 200
+    assert client.get("/api/auth/me", headers=_auth(again.json()["access_token"])).status_code == 200
+    assert client.get("/manufacturing").status_code == 200
     old = client.post("/api/auth/token", data={"username": handle, "password": "first-pass-123"})
     assert old.status_code == 401
 
@@ -160,3 +179,23 @@ def test_duplicate_username_is_rejected(client: TestClient):
         json={"email": f"{handle}-2@example.com", "username": handle, "password": "duplicate-pass-1", "role": "staff"},
     )
     assert second.status_code == 400
+
+def test_concurrent_admin_deactivations(client: TestClient):
+    first_id, first_token = _user("admin")
+    second_id, second_token = _user("admin")
+    ready = Barrier(2)
+
+    def deactivate(user_id, token):
+        ready.wait(timeout=5)
+        return client.patch(
+            f"/api/admin/accounts/{user_id}", headers=_auth(token), json={"is_active": False}
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(deactivate, second_id, first_token)
+        second = workers.submit(deactivate, first_id, second_token)
+        statuses = sorted([first.result(), second.result()])
+
+    assert statuses in ([200, 401], [200, 403])
+    with SessionLocal() as db:
+        assert db.get(User, first_id).is_active != db.get(User, second_id).is_active

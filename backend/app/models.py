@@ -171,6 +171,7 @@ class User(Base):
     # Lowercase login handle; optional. Log in with this or email.
     username: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    credential_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     full_name: Mapped[str | None] = mapped_column(String(255))
     # customer | staff | admin
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
