@@ -30,6 +30,7 @@
     production: "Production",
     setup: "Owner setup",
     shop: "Shop intake",
+    accounts: "Accounts",
     settings: "Settings"
   };
 
@@ -49,8 +50,15 @@
       btn.innerHTML = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' aria-hidden='true'><rect x='4' y='4' width='7' height='7' rx='1'/><rect x='13' y='4' width='7' height='7' rx='1'/><rect x='4' y='13' width='7' height='7' rx='1'/><rect x='13' y='13' width='7' height='7' rx='1'/></svg><span>" + labels[key] + "</span>";
       var enabled = !!sections[key];
       if (key === "settings") enabled = !!(state.me && (state.me.can_admin || state.me.can_backup));
+      if (key === "accounts") enabled = !!(state.me && state.me.shop_role === "admin");
       btn.disabled = !enabled;
-      if (!enabled) btn.title = key === "settings" ? "Manufacturing administrator required" : "Not in this phase";
+      if (!enabled) {
+        btn.title = key === "settings"
+          ? "Manufacturing administrator required"
+          : key === "accounts"
+            ? "Admin login required"
+            : "Not in this phase";
+      }
       if (key === state.section) btn.setAttribute("aria-current", "page");
       btn.addEventListener("click", function () {
         var next = "#" + key;
@@ -71,7 +79,8 @@
     var bits = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean);
     var section = bits[0] && labels[bits[0]] ? bits[0] : "dashboard";
     var sections = (state.me && state.me.sections) || {};
-    if (section !== "dashboard" && section !== "settings" && !sections[section]) section = "dashboard";
+    if (section === "accounts" && !(state.me && state.me.shop_role === "admin")) section = "dashboard";
+    else if (section !== "dashboard" && section !== "settings" && section !== "accounts" && !sections[section]) section = "dashboard";
     state.section = section;
     var heading = document.querySelector("h1.app-title");
     if (heading) heading.hidden = section === "products";
@@ -141,6 +150,7 @@
     if (state.section === "files") return showFiles();
     if (state.section === "suppliers") return showSuppliers();
     if (state.section === "locations") return showLocations();
+    if (state.section === "accounts" && window.HoodooAccounts) return window.HoodooAccounts.show(view, api, setStatus);
     if (state.section === "settings") return showSettings();
     view.innerHTML = "<p class='mfg-muted'>This section is not in the current phase.</p>";
   }
