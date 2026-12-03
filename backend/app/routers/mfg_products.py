@@ -124,6 +124,7 @@ class ProductPatch(BaseModel):
     status: str | None = None
     manufacturing_status: str | None = None
     notes: str | None = None
+    enabled_subjects: list[str] | None = None
 
 
 class OptionIn(BaseModel):
@@ -261,6 +262,7 @@ def _product_out(db: Session, row, *, detail: bool = False) -> dict:
         "manufacturing_status": row.manufacturing_status,
         "lifecycle_stage": row.lifecycle_stage,
         "organization_stage": row.organization_stage,
+        "enabled_subjects": list(row.enabled_subjects or []),
         "notes": row.notes,
         "dropbox_id": row.dropbox_id,
         "dropbox_path": row.dropbox_path,
