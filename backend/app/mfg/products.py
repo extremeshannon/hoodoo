@@ -1154,16 +1154,20 @@ def file_dashboard(db: Session, product_id: UUID, stage: str) -> dict:
     counts = {name: sum(1 for item in rows if item["organization_stage"] == name) for name in ORGANIZATION_STAGES}
     unassigned = [item for item in rows if not item["organization_stage"]]
     grouped = []
-    used = set()
+    subject_counts = {}
+    subject_roles = {role for role, _label, _folder in SUBJECTS}
+    for item in rows:
+        role = item["role"]
+        item["subject"] = "lightburn" if role == "cutting" else role if role in subject_roles else "other"
     for role, label, folder in SUBJECTS:
-        files = [item for item in rows if item["role"] == role and item["organization_stage"] == chosen]
-        used.add(role)
+        subject_rows = [item for item in rows if item["subject"] == role]
+        files = [item for item in subject_rows if item["organization_stage"] == chosen]
+        subject_counts[role] = {
+            name: sum(1 for item in subject_rows if item["organization_stage"] == name)
+            for name in ORGANIZATION_STAGES
+        }
         grouped.append({"role": role, "label": label, "folder": folder, "count": len(files), "files": files})
-    leftover = [item for item in rows if item["role"] not in used and item["organization_stage"] == chosen]
-    other = next(group for group in grouped if group["role"] == "other")
-    other["files"].extend(leftover)
-    other["count"] = len(other["files"])
-    return {"stage": chosen, "counts": counts, "unassigned": unassigned, "subjects": grouped}
+    return {"stage": chosen, "counts": counts, "subject_counts": subject_counts, "unassigned": unassigned, "subjects": grouped}
 
 
 def unlink_file(db: Session, product_id: UUID, link_id: UUID, scope: str, actor_id) -> None:
@@ -1187,6 +1191,8 @@ def set_file_description(db: Session, product_id: UUID, link_id: UUID, scope: st
 
 def subject_folder(role: str) -> tuple[str, str]:
     clean = _role(role)
+    if clean == "cutting":
+        clean = "lightburn"
     for code, label, folder in SUBJECTS:
         if code == clean:
             return label, folder

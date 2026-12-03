@@ -21,6 +21,7 @@ class ProductFake:
         self.fail_on_create = 0
         self.creates = 0
         self.uploads = []
+        self.files = {}
 
     def __call__(self, method, url, headers, body):
         if url.endswith("/oauth2/token"):
@@ -31,8 +32,8 @@ class ProductFake:
             return 200, {}, json.dumps({"used": 10, "allocation": {"allocated": 100}}).encode()
         if url.endswith("/files/get_metadata"):
             path = json.loads(body.decode())["path"]
-            if path.endswith(".png"):
-                return 200, {}, json.dumps({".tag": "file", "name": "mark.png", "path_display": path, "id": "id:mark", "rev": "rev1", "content_hash": "hash1"}).encode()
+            if path in self.files:
+                return 200, {}, json.dumps(self.files[path]).encode()
             if path in self.folders:
                 return 200, {}, json.dumps({".tag": "folder", "name": path.split("/")[-1], "path_display": path, "id": "id:" + path.split("/")[-1][:20]}).encode()
             return 409, {}, b'{"error_summary": "path/not_found/"}'
@@ -49,8 +50,11 @@ class ProductFake:
             return 200, {}, PNG
         if url.endswith("/files/upload"):
             arg = json.loads(headers.get("Dropbox-API-Arg") or "{}")
-            self.uploads.append(arg.get("path"))
-            return 200, {}, json.dumps({".tag": "file", "id": "id:uploaded-" + uuid4().hex[:8], "rev": "rev-up", "path_display": arg.get("path"), "content_hash": "up", "size": len(body or b"")}).encode()
+            path = arg["path"]
+            self.uploads.append(path)
+            metadata = {".tag": "file", "id": "id:uploaded-" + uuid4().hex[:8], "rev": "rev-up", "path_display": path, "content_hash": "up", "size": len(body or b"")}
+            self.files[path] = metadata
+            return 200, {}, json.dumps(metadata).encode()
         return 500, {}, b'{"error_summary": "unhandled"}'
 
 

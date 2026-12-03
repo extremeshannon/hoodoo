@@ -96,7 +96,7 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
         stored = MfgFile(category_id=category.id, title="Cuffs-Adult-18.lbrn2")
         db.add(stored)
         db.flush()
-        left = MfgProductFile(product_id=first["id"], file_id=stored.id, role="lightburn")
+        left = MfgProductFile(product_id=first["id"], file_id=stored.id, role="cutting")
         right = MfgProductFile(product_id=second["id"], file_id=stored.id, role="lightburn")
         db.add(left)
         db.add(right)
@@ -111,7 +111,7 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
     assert board.status_code == 200, board.text
     payload = board.json()
     assert payload["counts"]["production"] == 0
-    assert any(item["title"] == "Cuffs-Adult-18.lbrn2" for item in payload["unassigned"])
+    assert any(item["title"] == "Cuffs-Adult-18.lbrn2" and item["subject"] == "lightburn" for item in payload["unassigned"])
     cut = next(subject for subject in payload["subjects"] if subject["role"] == "lightburn")
     assert cut["count"] == 0
     assert cut["folder"] == "05 - Cutting/Cut Files"
@@ -123,6 +123,11 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
     )
     assert moved.status_code == 200, moved.text
     assert moved.json()["organization_stage"] == "in_work"
+    working = client.get(f"/api/mfg/products/{first['id']}/file-dashboard?stage=in_work", headers=headers).json()
+    assert working["subject_counts"]["lightburn"] == {"production": 0, "in_work": 1, "archive": 0}
+    cut = next(subject for subject in working["subjects"] if subject["role"] == "lightburn")
+    assert [item["title"] for item in cut["files"]] == ["Cuffs-Adult-18.lbrn2"]
+
 
     db = SessionLocal()
     try:

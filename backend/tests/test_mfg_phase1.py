@@ -175,6 +175,9 @@ def test_upload_download_duplicate_version_and_search(client: TestClient):
     viewer = _user("staff", "mfg_viewer")
     hidden = client.get(f"/api/mfg/file-versions/{version_id}/content", headers=_auth(viewer))
     assert hidden.status_code == 404
+    viewer_sections = client.get("/api/mfg/me", headers=_auth(viewer)).json()["sections"]
+    assert viewer_sections["files"] is True
+    assert viewer_sections["products"] is False
     visible = client.get("/api/mfg/files", headers=_auth(viewer))
     assert visible.status_code == 200
 

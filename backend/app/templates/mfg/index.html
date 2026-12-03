@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <style>
-    .mfg-shell { display: grid; grid-template-columns: 220px 1fr; gap: 1.25rem; max-width: 1280px; margin: 0 auto; padding: 6.5rem 1.25rem 3rem; }
+    .mfg-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.25rem; max-width: 1280px; margin: 0 auto; padding: 6.5rem 1.25rem 3rem; }
     .mfg-nav { display: flex; flex-direction: column; gap: 0.35rem; }
     .mfg-nav button { display: flex; align-items: center; gap: 0.55rem; text-align: left; background: var(--slate); color: var(--paper); border: 1px solid transparent; border-radius: 8px; padding: 0.55rem 0.75rem; font: inherit; cursor: pointer; }
     .mfg-nav button svg { width: 16px; height: 16px; flex: 0 0 auto; }
@@ -37,6 +37,7 @@
     tr.mfg-click:hover td { color: #5ccfff; }
     .mfg-panel a:hover, .mfg-text-link:hover { color: #5ccfff; }
     .mfg-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+    .mfg-table-scroll, .mfg-subject-body { overflow-x: auto; }
     .mfg-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
     .mfg-table th, .mfg-table td { text-align: left; padding: 0.7rem 0.75rem; border-bottom: 1px solid #2a333d; vertical-align: top; }
     .mfg-table th { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -142,6 +143,11 @@
     .mfg-menu summary { cursor: pointer; list-style: none; padding: 0.2rem 0.45rem; }
     .mfg-menu button { display: block; width: 100%; text-align: left; background: var(--slate); color: var(--paper); border: 0; padding: 0.35rem 0.6rem; }
     .mfg-fold { margin-top: 1rem; }
+    @media (max-width: 1100px) {
+      .site-header .site-nav { position: static; padding: 0; background: transparent; transform: none; visibility: visible; }
+      .site-header .nav-list { flex-direction: row; justify-content: flex-end; gap: 0.25rem 0.6rem; }
+      .site-header .nav-list a { font-size: 0.85rem; padding: 0.25rem 0; }
+    }
     @media (max-width: 800px) {
       .mfg-file-meta, .mfg-file-facts, .mfg-file-actions { margin-left: 0; }
       .mfg-stage-tabs { grid-template-columns: 1fr; }
@@ -149,8 +155,14 @@
       .mfg-rev { display: none; }
       .mfg-hero-actions { position: static; margin: 0.4rem 0 0.6rem; }
       .mfg-page-head { flex-direction: column; }
+      .mfg-shell { grid-template-columns: minmax(0, 1fr); padding-top: 6.75rem; }
+      .mfg-file-card-top, .mfg-section-head, .mfg-tools-inline, .mfg-life-label { flex-wrap: wrap; }
+      .mfg-hero-top { flex-direction: column; align-items: flex-start; }
+      .mfg-life-select { max-width: 100%; }
+      .mfg-file-card h3, .mfg-subject-row, .mfg-hero { overflow-wrap: anywhere; }
+      .mfg-file-stage { margin-left: 0; }
+      .mfg-row label, .mfg-row input, .mfg-row select, .mfg-tools-inline input { max-width: 100%; }
     }
-    @media (max-width: 800px) { .mfg-shell { grid-template-columns: 1fr; padding-top: 6.75rem; } }
   </style>
 </head>
 <body class="page-app">
