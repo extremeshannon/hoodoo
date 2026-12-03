@@ -20,6 +20,7 @@ from app.models import User
 from app.mfg.bootstrap import bootstrap_mfg_owner
 from app.config import get_settings
 from app.routers import (
+    accounts,
     admin,
     admin_config,
     auth,
@@ -165,6 +166,7 @@ app.include_router(dyesub.router, prefix="/api")
 app.include_router(screenprint.router, prefix="/api")
 app.include_router(embroidery.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
+app.include_router(accounts.router, prefix="/api")
 app.include_router(mfg.router, prefix="/api")
 app.include_router(mfg_branding.router, prefix="/api")
 app.include_router(mfg_products.router, prefix="/api")
