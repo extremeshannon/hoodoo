@@ -286,19 +286,8 @@
         return;
       }
       var body = document.getElementById("prod-body");
-      body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div class='mfg-tabs' id='prod-tabs'></div><div id='prod-tab'></div>";
+      body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div id='prod-tab'></div>";
       paintHero(row, state.development);
-      var tabs = document.getElementById("prod-tabs");
-      TABS.forEach(function (pair) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = pair[1];
-        if (pair[0] === state.tab) btn.setAttribute("aria-current", "true");
-        btn.addEventListener("click", function () {
-          location.hash = "#products/" + row.id + (pair[0] === "overview" ? "" : "/" + pair[0]);
-        });
-        tabs.appendChild(btn);
-      });
       renderTab();
     }
 
@@ -364,7 +353,6 @@
       if (bits[0] === "products" && bits[1] === String(id)) {
         if (bits[2] === "production" || bits[2] === "cutting") return "production";
         if (bits[2] === "inwork" || bits[2] === "archive") return bits[2];
-        if (TABS.some(function (pair) { return pair[0] === bits[2]; })) return bits[2];
       }
       return "overview";
     }
