@@ -15,6 +15,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.credentials import credentials_current
 from app.configurator_store import (
     FIT_IDS,
     MAX_GLB_BYTES,
@@ -78,6 +79,9 @@ def staff_from_session(request: Request, db: Session) -> User | None:
         return None
     if not user or not user.is_active or user.role not in ("staff", "admin"):
         return None
+    if not credentials_current(user, request.session.get("ver", 0)):
+        request.session.clear()
+        return None
     return user
 
 
@@ -133,6 +137,7 @@ def login_post(
         return RedirectResponse("/admin/login?error=Staff+access+required", status_code=302)
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
+    request.session["ver"] = int(user.credential_version or 0)
     _ensure_csrf(request)
     return RedirectResponse(nxt, status_code=302)
 

@@ -7,6 +7,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.credentials import credentials_current
 from app.database import get_db
 from app.models import User
 from app.security import decode_token
@@ -29,6 +30,8 @@ def get_current_user_optional(
         return None
     user = db.get(User, uid)
     if not user or not user.is_active:
+        return None
+    if not credentials_current(user, payload.get("ver")):
         return None
     return user
 

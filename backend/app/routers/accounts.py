@@ -7,10 +7,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import delete, func, nulls_last, select
+from sqlalchemy import and_, delete, func, nulls_last, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.credentials import revoke_credentials
 from app.database import get_db
 from app.deps import require_admin
 from app.mfg.models import MfgRole, MfgUserRole
@@ -134,6 +135,17 @@ def _other_active_admins(db: Session, user_id: UUID) -> int:
     )
 
 
+def _lock_account_and_admins(db: Session, user: User) -> None:
+    """Lock the account and every active admin in id order so two demotions cannot both pass."""
+    db.execute(
+        select(User.id)
+        .where(or_(User.id == user.id, and_(User.role == "admin", User.is_active.is_(True))))
+        .order_by(User.id)
+        .with_for_update()
+    )
+    db.refresh(user)
+
+
 def _keep_an_admin(db: Session, actor: User, target: User, next_role: str, next_active: bool) -> None:
     losing_admin = target.role == "admin" and target.is_active and not (next_role == "admin" and next_active)
     if not losing_admin:
@@ -237,6 +249,7 @@ def update_account(
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
+    _lock_account_and_admins(db, user)
     data = body.model_dump(exclude_unset=True)
     next_role = _shop_role(data["role"]) if "role" in data and data["role"] is not None else user.role
     next_active = data["is_active"] if "is_active" in data and data["is_active"] is not None else user.is_active
@@ -285,5 +298,6 @@ def set_password(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
     user.hashed_password = hash_password(body.password)
+    revoke_credentials(db, user)
     db.commit()
     return {"ok": True}

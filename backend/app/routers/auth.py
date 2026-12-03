@@ -11,6 +11,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.credentials import revoke_credentials
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import PasswordResetToken, User
@@ -88,11 +89,13 @@ def login(
         )
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
+    version = int(user.credential_version or 0)
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
+    request.session["ver"] = version
     if not request.session.get("csrf"):
         request.session["csrf"] = secrets.token_urlsafe(24)
-    return Token(access_token=create_access_token(user.id, {"role": user.role}))
+    return Token(access_token=create_access_token(user.id, {"role": user.role, "ver": version}))
 
 
 @router.post("/logout")
@@ -173,6 +176,8 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User not found.")
     user.hashed_password = hash_password(body.password)
     row.used_at = now
+    db.flush()
+    revoke_credentials(db, user)
     db.add(user)
     db.add(row)
     db.commit()

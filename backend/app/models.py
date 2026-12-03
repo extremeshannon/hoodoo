@@ -175,6 +175,8 @@ class User(Base):
     # customer | staff | admin
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Bumped when the password changes. Bearer tokens and session cookies carry the old value.
+    credential_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     orders: Mapped[list["Order"]] = relationship(back_populates="user")

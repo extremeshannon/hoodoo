@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from uuid import UUID
 
-from alembic import command
-from alembic.config import Config
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -12,7 +11,11 @@ from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from alembic import command
+from alembic.config import Config
+
 from app.bootstrap import bootstrap_staff_if_configured
+from app.credentials import credentials_current
 from app.database import Base, SessionLocal, engine, ensure_legacy_schema, get_db
 from app.deps import get_current_user_optional
 from app.health_page import health_response
@@ -111,6 +114,25 @@ app = FastAPI(title="Hoodoo Alaska API", lifespan=lifespan)
 _settings = get_settings()
 
 
+def _drop_stale_session(request: Request) -> None:
+    """A password change bumps credential_version. Older session cookies must not keep access."""
+    session = request.scope.get("session")
+    if not session or not session.get("uid"):
+        return
+    try:
+        uid = UUID(str(session.get("uid")))
+    except (ValueError, TypeError):
+        session.clear()
+        return
+    db = SessionLocal()
+    try:
+        user = db.get(User, uid)
+        if user is None or not user.is_active or not credentials_current(user, session.get("ver", 0)):
+            session.clear()
+    finally:
+        db.close()
+
+
 def _deny_shop_page(path: str, query: str, detail: str):
     if path.startswith("/3d/") or path.startswith("/data/") or path.startswith("/js/"):
         return JSONResponse({"detail": detail}, status_code=401)
@@ -119,6 +141,7 @@ def _deny_shop_page(path: str, query: str, detail: str):
 
 @app.middleware("http")
 async def staff_only_shop_pages(request, call_next):
+    _drop_stale_session(request)
     path = request.url.path
     session = request.scope.get("session") or {}
     role = session.get("role")
