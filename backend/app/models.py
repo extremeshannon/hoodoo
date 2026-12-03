@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -171,6 +171,7 @@ class User(Base):
     # Lowercase login handle; optional. Log in with this or email.
     username: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
+    credential_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     full_name: Mapped[str | None] = mapped_column(String(255))
     # customer | staff | admin
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
@@ -187,9 +188,12 @@ class Order(Base):
     """Submitted quote / order snapshot for repeat customers and history."""
 
     __tablename__ = "orders"
+    __table_args__ = (UniqueConstraint("user_id", "submission_key", name="uq_orders_user_submission"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    submission_key: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    submission_hash: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="submitted")
     # submitted | acknowledged | in_production | fulfilled | cancelled
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

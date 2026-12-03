@@ -7,7 +7,6 @@ import time
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlparse
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -31,6 +30,7 @@ from app.configurator_store import (
     update_garment,
 )
 from app.database import get_db
+from app.deps import session_user
 from app.models import User
 from app.security import verify_password
 
@@ -69,13 +69,7 @@ def _same_origin(request: Request) -> bool:
 
 
 def staff_from_session(request: Request, db: Session) -> User | None:
-    uid = request.session.get("uid")
-    if not uid:
-        return None
-    try:
-        user = db.get(User, UUID(str(uid)))
-    except (ValueError, TypeError):
-        return None
+    user = session_user(db, request.session)
     if not user or not user.is_active or user.role not in ("staff", "admin"):
         return None
     return user
@@ -133,6 +127,7 @@ def login_post(
         return RedirectResponse("/admin/login?error=Staff+access+required", status_code=302)
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
+    request.session["cv"] = user.credential_version
     _ensure_csrf(request)
     return RedirectResponse(nxt, status_code=302)
 

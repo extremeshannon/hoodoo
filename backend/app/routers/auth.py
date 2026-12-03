@@ -60,7 +60,7 @@ def register(body: UserRegister, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
-    return Token(access_token=create_access_token(user.id, {"role": user.role}))
+    return Token(access_token=create_access_token(user.id, {"role": user.role, "cv": user.credential_version}))
 
 
 @router.post("/token", response_model=Token)
@@ -90,9 +90,10 @@ def login(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
+    request.session["cv"] = user.credential_version
     if not request.session.get("csrf"):
         request.session["csrf"] = secrets.token_urlsafe(24)
-    return Token(access_token=create_access_token(user.id, {"role": user.role}))
+    return Token(access_token=create_access_token(user.id, {"role": user.role, "cv": user.credential_version}))
 
 
 @router.post("/logout")
@@ -117,7 +118,7 @@ def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
     """
     settings = get_settings()
     email = body.email.lower().strip()
-    user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.email == email, User.is_active.is_(True)).with_for_update())
 
     if user:
         db.execute(
@@ -157,23 +158,21 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
     """Exchange a valid token from the email (or dev log) for a new password."""
     now = datetime.now(UTC)
     th = hash_reset_token(body.token.strip())
+    user_id = db.scalar(select(PasswordResetToken.user_id).where(PasswordResetToken.token_sha256 == th))
+    user = db.get(User, user_id, with_for_update=True) if user_id else None
     row = db.scalar(
         select(PasswordResetToken).where(
             PasswordResetToken.token_sha256 == th,
             PasswordResetToken.used_at.is_(None),
         )
     )
-    if not row or row.expires_at < now:
+    if not user or not user.is_active or not row or row.expires_at < now:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset link. Request a new one from Forgot password.",
         )
-    user = db.get(User, row.user_id)
-    if not user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User not found.")
     user.hashed_password = hash_password(body.password)
+    user.credential_version += 1
     row.used_at = now
-    db.add(user)
-    db.add(row)
     db.commit()
     return ResetPasswordOut(message="Your password was updated. You can sign in now.")

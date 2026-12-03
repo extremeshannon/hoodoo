@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -52,11 +54,30 @@ def create_order(
     body: OrderCreateIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    idempotency_key: UUID | None = Header(default=None),
 ):
     """
     Persist a configured quote / order for history and reorders.
     (Later: checkout can call this after payment; for now it is the submission record.)
     """
+    submission_hash = None
+    if idempotency_key is not None:
+        payload = json.dumps(body.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        submission_hash = hashlib.sha256(payload.encode()).hexdigest()
+        db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:submission, 0))"),
+            {"submission": f"hoodoo-order:{user.id}:{idempotency_key}"},
+        )
+        existing = db.scalar(
+            select(Order)
+            .where(Order.user_id == user.id, Order.submission_key == idempotency_key)
+            .options(selectinload(Order.lines))
+        )
+        if existing is not None:
+            if existing.submission_hash != submission_hash:
+                raise HTTPException(status_code=409, detail="This order submission key was already used for different details.")
+            return order_to_out(existing)
+
     subtotal = Decimal("0")
     pending: list[tuple] = []
     for line in body.lines:
@@ -96,6 +117,8 @@ def create_order(
     order = Order(
         user_id=user.id,
         status="submitted",
+        submission_key=idempotency_key,
+        submission_hash=submission_hash,
         subtotal=subtotal,
         shipping_amount=ship,
         total=total,

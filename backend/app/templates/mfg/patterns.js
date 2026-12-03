@@ -16,21 +16,23 @@
       openPattern(scope);
       return;
     }
-    view.innerHTML = "<h2>Patterns</h2><div class='mfg-row'><label>Search<input id='pat-q' type='search' /></label><label>Status<select id='pat-status'><option value=''>Any</option><option>draft</option><option>in_review</option><option>approved</option><option>superseded</option><option>archived</option></select></label><button type='button' id='pat-search'>Search</button><button type='button' id='pat-cards'>Cards</button><button type='button' id='pat-table'>Table</button><button type='button' id='pat-new'>New pattern</button></div><h3>LightBurn cut file</h3><p class='mfg-muted'>Category on a new pattern means garment, accessory, component, or fixture. It is not the cutter file. A file already in the product’s 05 - Cutting/Cut Files folder is listed here.</p><form id='lbrn-form' class='mfg-row'><label>Product<select id='lbrn-product' required></select></label><label>LightBurn file<input id='lbrn-file' type='file' accept='.lbrn,.lbrn2' required /></label><button type='submit'>Upload LightBurn file</button></form><div id='cut-list'></div><div id='pat-body'></div>";
+    view.innerHTML = "<h2>Patterns</h2><div class='mfg-row'><label>Search<input id='pat-q' type='search' /></label><label>Status<select id='pat-status'><option value=''>Any</option><option>draft</option><option>in_review</option><option>approved</option><option>superseded</option><option>archived</option></select></label><button type='button' id='pat-search'>Search</button><button type='button' id='pat-cards'>Cards</button><button type='button' id='pat-table'>Table</button><button type='button' id='pat-new'>New pattern</button></div><h3>LightBurn cut file</h3><p class='mfg-muted'>Category on a new pattern means garment, accessory, component, or fixture. It is not the cutter file. The list shows file versions pinned by a manufacturing release.</p><form id='lbrn-form' class='mfg-row'><label>Product<select id='lbrn-product' required></select></label><label>LightBurn file<input id='lbrn-file' type='file' accept='.lbrn,.lbrn2' required /></label><button type='submit'>Upload LightBurn file</button></form><div id='cut-list'></div><div id='pat-body'></div>";
     function loadCuts() {
       api.fetchJson("/mfg/patterns/cut-files").then(function (data) {
         var host = document.getElementById("cut-list");
         if (!host) return;
         var files = data.files || [];
         if (!files.length) {
-          host.innerHTML = "<p class='mfg-muted'>No cut files are linked yet.</p>";
+          host.innerHTML = "<p class='mfg-muted'>No released cut files yet.</p>";
           return;
         }
         host.innerHTML = "<table class='mfg-table'><thead><tr><th>Product</th><th>Cut file</th></tr></thead><tbody>" + files.map(function (file) {
-          return "<tr><td>" + esc(file.code) + " · " + esc(file.name) + "</td><td><button type='button' class='mfg-text-link' data-product='" + file.product_id + "'>" + esc(file.title) + "</button></td></tr>";
+          return "<tr><td>" + esc(file.code) + " · " + esc(file.name) + "</td><td><button type='button' class='mfg-text-link' data-version='" + esc(file.version_id) + "'>" + esc(file.title) + "</button></td></tr>";
         }).join("") + "</tbody></table>";
-        host.querySelectorAll("[data-product]").forEach(function (btn) {
-          btn.addEventListener("click", function () { location.hash = "#products/" + btn.getAttribute("data-product") + "/cutting"; });
+        host.querySelectorAll("[data-version]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            api.downloadManufacturingVersion(btn.getAttribute("data-version")).catch(function (err) { setStatus(err.message); });
+          });
         });
       }).catch(function (err) { setStatus(err.message); });
     }

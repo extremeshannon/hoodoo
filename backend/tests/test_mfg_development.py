@@ -61,7 +61,8 @@ def test_product_development_dashboard(client: TestClient):
     assert body["metrics"]["linked_files"]["value"] == 0
     assert body["metrics"]["pattern_pieces"]["state"] == "value"
     assert body["metrics"]["pattern_pieces"]["value"] == 0
-    assert body["metrics"]["estimated_labor"]["state"] == "module_not_implemented"
+    assert body["metrics"]["estimated_labor"]["state"] == "not_configured"
+    assert body["metrics"]["estimated_labor"]["value"] is None
     assert body["metrics"]["manufacturing_cost"]["state"] == "not_configured"
     assert body["metrics"]["inventory"]["state"] == "not_configured"
     assert body["metrics"]["retail_price"]["state"] == "not_configured"
@@ -167,6 +168,10 @@ def test_product_development_dashboard(client: TestClient):
     too_soon = client.post(f"/api/mfg/products/{product_id}/releases/manufacturing", headers=headers, json={"notes": "Too soon"})
     assert too_soon.status_code == 409
     revision_id = created.json()["revisions"][0]["id"]
+    version_id = uploaded.json()["items"][0]["latest"]["id"]
+    for status in ("in_review", "approved"):
+        changed = client.post(f"/api/mfg/file-versions/{version_id}/status", headers=headers, json={"status": status})
+        assert changed.status_code == 200, changed.text
     approved_revision = client.post(f"/api/mfg/products/{product_id}/revisions/{revision_id}/approve", headers=headers)
     assert approved_revision.status_code == 200, approved_revision.text
     released = client.post(f"/api/mfg/products/{product_id}/releases/manufacturing", headers=headers, json={"notes": "Released"})

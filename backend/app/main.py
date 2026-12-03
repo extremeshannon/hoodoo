@@ -10,11 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.bootstrap import bootstrap_staff_if_configured
 from app.database import Base, SessionLocal, engine, ensure_legacy_schema, get_db
-from app.deps import get_current_user_optional
+from app.deps import get_current_user_optional, session_user
 from app.health_page import health_response
 from app.models import User
 from app.mfg.bootstrap import bootstrap_mfg_owner
@@ -117,14 +118,28 @@ def _deny_shop_page(path: str, query: str, detail: str):
     return RedirectResponse(login_redirect_url(path, query), status_code=302)
 
 
+def _session_role(session: dict) -> str | None:
+    with SessionLocal() as db:
+        user = session_user(db, session)
+        return user.role if user is not None else None
+
+
 @app.middleware("http")
 async def staff_only_shop_pages(request, call_next):
     path = request.url.path
     session = request.scope.get("session") or {}
-    role = session.get("role")
-    if is_staff_only_path(path) and role not in ("staff", "admin"):
+    staff_path = is_staff_only_path(path)
+    customer_path = is_customer_auth_path(path)
+    role = None
+    if (staff_path or customer_path or path == "/api/guide/chat") and session.get("uid"):
+        role = await run_in_threadpool(_session_role, session)
+        if role is None:
+            session.clear()
+        else:
+            session["role"] = role
+    if staff_path and role not in ("staff", "admin"):
         return _deny_shop_page(path, request.url.query, "Staff access required")
-    if is_customer_auth_path(path) and not session.get("uid"):
+    if customer_path and role is None:
         return _deny_shop_page(path, request.url.query, "Sign in required")
     return await call_next(request)
 

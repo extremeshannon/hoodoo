@@ -57,7 +57,9 @@
           ? "Manufacturing administrator required"
           : key === "accounts"
             ? "Admin login required"
-            : "Not in this phase";
+            : key === "products"
+              ? "Manufacturing product access required"
+              : "Not in this phase";
       }
       if (key === state.section) btn.setAttribute("aria-current", "page");
       btn.addEventListener("click", function () {
@@ -86,7 +88,7 @@
     if (heading) heading.hidden = section === "products";
     renderNav();
     if (section === "products" && window.HoodooProducts) {
-      window.HoodooProducts.show(view, api, setStatus, bits[1] || null);
+      window.HoodooProducts.show(view, api, setStatus, bits[1] || null, state.me.can_approve);
       return;
     }
     if (section === "patterns" && window.HoodooPatterns) {
@@ -107,7 +109,7 @@
   function showSection() {
     if (state.section === "dashboard") return showDashboard();
     if (state.section === "branding" && window.HoodooBranding) return window.HoodooBranding.show(view, api, setStatus);
-    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null);
+    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null, state.me.can_approve);
     if (state.section === "patterns" && window.HoodooPatterns) return window.HoodooPatterns.show(view, api, setStatus, null, null);
     if (state.section === "materials" && window.HoodooLibrary) return window.HoodooLibrary.materials(view, api, setStatus);
     if (state.section === "thread" && window.HoodooLibrary) return window.HoodooLibrary.threads(view, api, setStatus);
@@ -196,14 +198,41 @@
       + "<button type='button' id='mfg-search'>Search</button></div>"
       + "<div class='mfg-row'><label>Move selected to<select id='mfg-bulk-category'></select></label>"
       + "<button type='button' id='mfg-bulk'>Categorize</button></div>"
-      + "<table class='mfg-table'><thead><tr><th></th><th>File</th><th>Category</th><th>Version</th><th>Status</th><th>Tags</th></tr></thead><tbody id='mfg-files'></tbody></table>"
+      + "<div class='mfg-table-scroll'><table class='mfg-table'><thead><tr><th></th><th>File</th><th>Category</th><th>Version</th><th>Status</th><th>Tags</th></tr></thead><tbody id='mfg-files'></tbody></table></div>"
       + "<div id='mfg-detail'></div>";
-    loadCategories().then(function () {
-      document.getElementById("mfg-category").innerHTML = categoryOptions();
-      document.getElementById("mfg-bulk-category").innerHTML = categoryOptions();
-      bindFiles();
-      refreshFiles();
-    }).catch(function (err) { setStatus(err.message); });
+    var category = document.getElementById("mfg-category");
+    var bulk = document.getElementById("mfg-bulk-category");
+    var upload = document.getElementById("mfg-upload");
+    var categorize = document.getElementById("mfg-bulk");
+    var categoryError = document.createElement("p");
+    categoryError.setAttribute("role", "alert");
+    categoryError.hidden = true;
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Retry loading categories";
+    retry.hidden = true;
+    category.parentNode.after(categoryError, retry);
+    retry.addEventListener("click", refreshCategories);
+    bindFiles();
+    refreshFiles();
+    refreshCategories();
+
+    function refreshCategories() {
+      retry.hidden = true;
+      categoryError.hidden = true;
+      upload.disabled = categorize.disabled = true;
+      loadCategories().then(function () {
+        if (!category.isConnected) return;
+        category.innerHTML = bulk.innerHTML = categoryOptions();
+        upload.disabled = !state.me.can_upload || !category.options.length;
+        categorize.disabled = !state.me.can_upload || !bulk.options.length;
+      }).catch(function (err) {
+        if (!category.isConnected) return;
+        retry.hidden = false;
+        categoryError.textContent = "Could not load file categories. " + err.message;
+        categoryError.hidden = false;
+      });
+    }
   }
 
   function bindFiles() {
@@ -223,7 +252,13 @@
     document.getElementById("mfg-bulk").addEventListener("click", categorizeSelected);
   }
 
+  var fileListRequest = 0;
+
   function refreshFiles() {
+    var body = document.getElementById("mfg-files");
+    if (!body) return;
+    var request = ++fileListRequest;
+    body.innerHTML = "<tr><td colspan='6'>Loading files…</td></tr>";
     var params = [];
     var q = document.getElementById("mfg-q").value.trim();
     var tag = document.getElementById("mfg-tag").value.trim();
@@ -232,8 +267,9 @@
     if (document.getElementById("mfg-unassigned").checked) params.push("unassigned=true");
     var path = "/mfg/files" + (params.length ? "?" + params.join("&") : "");
     api.fetchJson(path).then(function (rows) {
-      state.files = rows || [];
-      var body = document.getElementById("mfg-files");
+      if (!body.isConnected || request !== fileListRequest) return;
+      if (!Array.isArray(rows)) throw new Error("Unexpected file list response.");
+      state.files = rows;
       body.innerHTML = "";
       if (!state.files.length) {
         body.innerHTML = "<tr><td colspan='6' class='mfg-muted'>No files yet.</td></tr>";
@@ -248,7 +284,12 @@
       body.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.addEventListener("click", function () { openFile(btn.getAttribute("data-open")); });
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) {
+      if (!body.isConnected || request !== fileListRequest) return;
+      body.innerHTML = "<tr><td colspan='6'><span role='alert'>" + esc("Could not load files. " + err.message)
+        + "</span> <button type='button'>Retry</button></td></tr>";
+      body.querySelector("button").addEventListener("click", refreshFiles);
+    });
   }
 
   function uploadSelected() {
@@ -333,23 +374,7 @@
   }
 
   function downloadVersion(id) {
-    fetch(api.apiUrl("/mfg/file-versions/" + id + "/content"), {
-      headers: { Authorization: "Bearer " + api.getToken() },
-      credentials: "same-origin"
-    }).then(function (res) {
-      if (!res.ok) throw new Error("Download denied");
-      return res.blob().then(function (blob) { return { blob: blob, res: res }; });
-    }).then(function (payload) {
-      var url = URL.createObjectURL(payload.blob);
-      var link = document.createElement("a");
-      link.href = url;
-      var match = /filename="([^"]+)"/.exec(payload.res.headers.get("Content-Disposition") || "");
-      link.download = match ? match[1] : "download";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    }).catch(function (err) { setStatus(err.message); });
+    api.downloadManufacturingVersion(id).catch(function (err) { setStatus(err.message); });
   }
 
   function showSuppliers() {

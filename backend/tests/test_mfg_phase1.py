@@ -74,21 +74,26 @@ def test_shop_catalog_and_order_still_work(client: TestClient):
     assert catalog.status_code == 200
     assert any(item["id"] == "apparel" for item in catalog.json()["categories"])
     customer = _user("customer")
-    created = client.post(
-        "/api/orders",
-        headers=_auth(customer),
-        json={
-            "lines": [
-                {
-                    "product_slug": "tee-premium",
-                    "quantity": 1,
-                    "configuration": {"option_selections": {"size": "m", "color": "black"}, "addon_ids": []},
-                }
-            ],
-            "customer_note": "phase 1 regression",
-            "fulfillment": {"method": "pickup"},
-        },
-    )
+    payload = {
+        "lines": [
+            {
+                "product_slug": "tee-premium",
+                "quantity": 1,
+                "configuration": {"option_selections": {"size": "m", "color": "black"}, "addon_ids": []},
+            }
+        ],
+        "customer_note": "phase 1 regression",
+        "fulfillment": {"method": "pickup"},
+    }
+    headers = {**_auth(customer), "Idempotency-Key": str(uuid4())}
+    created = client.post("/api/orders", headers=headers, json=payload)
+    retry = client.post("/api/orders", headers=headers, json=payload)
+    assert retry.status_code == 201, retry.text
+    assert retry.json()["id"] == created.json()["id"]
+    conflict = client.post("/api/orders", headers=headers, json={**payload, "customer_note": "changed"})
+    assert conflict.status_code == 409, conflict.text
+    orders = client.get("/api/orders", headers=headers)
+    assert [order["id"] for order in orders.json()] == [created.json()["id"]]
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["status"] == "submitted"
@@ -175,6 +180,9 @@ def test_upload_download_duplicate_version_and_search(client: TestClient):
     viewer = _user("staff", "mfg_viewer")
     hidden = client.get(f"/api/mfg/file-versions/{version_id}/content", headers=_auth(viewer))
     assert hidden.status_code == 404
+    viewer_sections = client.get("/api/mfg/me", headers=_auth(viewer)).json()["sections"]
+    assert viewer_sections["files"] is True
+    assert viewer_sections["products"] is False
     visible = client.get("/api/mfg/files", headers=_auth(viewer))
     assert visible.status_code == 200
 

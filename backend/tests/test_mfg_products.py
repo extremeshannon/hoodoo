@@ -21,6 +21,7 @@ class ProductFake:
         self.fail_on_create = 0
         self.creates = 0
         self.uploads = []
+        self.files = {}
 
     def __call__(self, method, url, headers, body):
         if url.endswith("/oauth2/token"):
@@ -31,8 +32,8 @@ class ProductFake:
             return 200, {}, json.dumps({"used": 10, "allocation": {"allocated": 100}}).encode()
         if url.endswith("/files/get_metadata"):
             path = json.loads(body.decode())["path"]
-            if path.endswith(".png"):
-                return 200, {}, json.dumps({".tag": "file", "name": "mark.png", "path_display": path, "id": "id:mark", "rev": "rev1", "content_hash": "hash1"}).encode()
+            if path in self.files:
+                return 200, {}, json.dumps(self.files[path]).encode()
             if path in self.folders:
                 return 200, {}, json.dumps({".tag": "folder", "name": path.split("/")[-1], "path_display": path, "id": "id:" + path.split("/")[-1][:20]}).encode()
             return 409, {}, b'{"error_summary": "path/not_found/"}'
@@ -49,8 +50,11 @@ class ProductFake:
             return 200, {}, PNG
         if url.endswith("/files/upload"):
             arg = json.loads(headers.get("Dropbox-API-Arg") or "{}")
-            self.uploads.append(arg.get("path"))
-            return 200, {}, json.dumps({".tag": "file", "id": "id:uploaded-" + uuid4().hex[:8], "rev": "rev-up", "path_display": arg.get("path"), "content_hash": "up", "size": len(body or b"")}).encode()
+            path = arg["path"]
+            self.uploads.append(path)
+            metadata = {".tag": "file", "id": "id:uploaded-" + uuid4().hex[:8], "rev": "rev-up", "path_display": path, "content_hash": "up", "size": len(body or b"")}
+            self.files[path] = metadata
+            return 200, {}, json.dumps(metadata).encode()
         return 500, {}, b'{"error_summary": "unhandled"}'
 
 
@@ -290,13 +294,34 @@ def test_manufacturing_products_variants_and_revisions(client: TestClient, tmp_p
 
     profile = client.get(f"/api/mfg/products/{product_id}", headers=headers)
     draft = next(item for item in profile.json()["revisions"] if item["status"] == "draft")
+    approve_path = f"/api/mfg/products/{product_id}/revisions/{draft['id']}/approve"
+    blocked = client.post(approve_path, headers=headers)
+    assert blocked.status_code == 409, blocked.text
+
+    versions = {item["id"]: item["version_id"] for item in shared.json()["shared"]}
+    pattern_version = versions[uploaded.json()["id"]]
+    for file_id in {uploaded.json()["id"], other.json()["id"]}:
+        file_detail = client.get(f"/api/mfg/files/{file_id}", headers=headers).json()
+        endpoint = f"/api/mfg/file-versions/{file_detail['latest']['id']}/status"
+        for status in ("in_review", "approved"):
+            result = client.post(endpoint, headers=headers, json={"status": status})
+            assert result.status_code == 200, result.text
+    replacement = client.post(
+        f"/api/mfg/files/{uploaded.json()['id']}/versions",
+        headers=headers,
+        files={"file": ("pattern-next.png", PNG, "image/png")},
+    )
+    assert replacement.status_code == 201, replacement.text
+    assert replacement.json()["status"] == "draft"
+
     approved = client.post(f"/api/mfg/products/{product_id}/revisions/{draft['id']}/approve", headers=headers)
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "approved"
     pins = client.get(f"/api/mfg/products/{product_id}", headers=headers).json()
     approved_row = next(item for item in pins["revisions"] if item["id"] == draft["id"])
     assert approved_row["snapshot"]["name"] == "Trail Hoodie"
-    assert any(pin["role"] == "pattern" for pin in approved_row["pins"])
+    assert any(pin["role"] == "pattern" and pin["file_version_id"] == pattern_version for pin in approved_row["pins"])
+    assert replacement.json()["id"] not in {pin["file_version_id"] for pin in approved_row["pins"]}
     pin_ids = {pin["file_version_id"] for pin in approved_row["pins"]}
     frozen = client.patch(
         f"/api/mfg/products/{product_id}/revisions/{draft['id']}",

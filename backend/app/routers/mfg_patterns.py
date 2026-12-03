@@ -291,6 +291,7 @@ def get_cut_files(db: Session = Depends(get_db), user: User = Depends(require_mf
                     "code": product.code,
                     "name": product.name,
                     "title": item["title"],
+                    "version_id": item["version_id"],
                     "path": item.get("dropbox_path"),
                 }
             )

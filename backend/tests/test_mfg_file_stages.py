@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.mfg.models import MfgFile, MfgFileCategory, MfgProduct, MfgProductAudit, MfgProductFile, MfgProductRevision
+from app.mfg.models import MfgFile, MfgFileCategory, MfgFileVersion, MfgProduct, MfgProductAudit, MfgProductFile, MfgProductRelease, MfgProductRevision, MfgRevisionFile
 from tests.test_mfg_dropbox import _auth, _grant, _login
 
 
@@ -96,7 +97,7 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
         stored = MfgFile(category_id=category.id, title="Cuffs-Adult-18.lbrn2")
         db.add(stored)
         db.flush()
-        left = MfgProductFile(product_id=first["id"], file_id=stored.id, role="lightburn")
+        left = MfgProductFile(product_id=first["id"], file_id=stored.id, role="cutting")
         right = MfgProductFile(product_id=second["id"], file_id=stored.id, role="lightburn")
         db.add(left)
         db.add(right)
@@ -111,7 +112,7 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
     assert board.status_code == 200, board.text
     payload = board.json()
     assert payload["counts"]["production"] == 0
-    assert any(item["title"] == "Cuffs-Adult-18.lbrn2" for item in payload["unassigned"])
+    assert any(item["title"] == "Cuffs-Adult-18.lbrn2" and item["subject"] == "lightburn" for item in payload["unassigned"])
     cut = next(subject for subject in payload["subjects"] if subject["role"] == "lightburn")
     assert cut["count"] == 0
     assert cut["folder"] == "05 - Cutting/Cut Files"
@@ -123,6 +124,11 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
     )
     assert moved.status_code == 200, moved.text
     assert moved.json()["organization_stage"] == "in_work"
+    working = client.get(f"/api/mfg/products/{first['id']}/file-dashboard?stage=in_work", headers=headers).json()
+    assert working["subject_counts"]["lightburn"] == {"production": 0, "in_work": 1, "archive": 0}
+    cut = next(subject for subject in working["subjects"] if subject["role"] == "lightburn")
+    assert [item["title"] for item in cut["files"]] == ["Cuffs-Adult-18.lbrn2"]
+
 
     db = SessionLocal()
     try:
@@ -150,3 +156,46 @@ def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient)
         assert db.get(MfgFile, remote_before) is not None
     finally:
         db.close()
+
+def test_cutting_list_uses_released_version_and_omits_archived_links(client: TestClient):
+    email, password = _grant("staff", "mfg_admin")
+    headers = _auth(_login(client, email, password))
+    product = _product(client, headers)
+    path = f"/api/mfg/products/{product['id']}"
+    with SessionLocal() as db:
+        category = db.scalar(select(MfgFileCategory).where(MfgFileCategory.code == "lightburn"))
+        stored = MfgFile(category_id=category.id, title="Cuffs-Adult-18.lbrn2")
+        db.add(stored)
+        db.flush()
+        link = MfgProductFile(product_id=product["id"], file_id=stored.id, role="lightburn", organization_stage="production")
+        db.add(link)
+        for number, status in [(1, "approved"), (2, "draft")]:
+            version = MfgFileVersion(
+                file_id=stored.id, version_number=number, revision_label=str(number), status=status,
+                original_filename=stored.title, storage_key=f"a{number}/" + str(number) * 64,
+                sha256=str(number) * 64, byte_size=10, mime_type="application/octet-stream",
+                approved_at=datetime.now(UTC) if number == 1 else None,
+            )
+            db.add(version)
+        db.commit()
+        link_id = link.id
+
+    assert client.get(path + "/cut-files", headers=headers).json()["files"] == []
+    revision_id = product["revisions"][0]["id"]
+    approved = client.post(path + f"/revisions/{revision_id}/approve", headers=headers)
+    assert approved.status_code == 200, approved.text
+    assert client.get(path + "/cut-files", headers=headers).json()["files"] == []
+
+    # Stand in for release after checklist sign-off, independently tested by development tests.
+    with SessionLocal() as db:
+        db.add(MfgProductRelease(product_id=product["id"], revision_id=revision_id, approved_at=datetime.now(UTC)))
+        db.commit()
+    released = client.get(path + "/cut-files", headers=headers).json()["files"]
+    assert [(file["title"], file["version_number"]) for file in released] == [("Cuffs-Adult-18.lbrn2", 1)]
+
+    archived = client.patch(path + f"/file-links/{link_id}/stage", headers=headers, json={"stage": "archive"})
+    assert archived.status_code == 200, archived.text
+    assert client.get(path + "/cut-files", headers=headers).json()["files"] == []
+    with SessionLocal() as db:
+        pin = db.scalar(select(MfgRevisionFile).where(MfgRevisionFile.revision_id == revision_id))
+        assert str(pin.file_version_id) == released[0]["version_id"]
