@@ -576,9 +576,17 @@
       return fileCards(files);
     }
 
+    function revisionMenu(file) {
+      var version = esc(file.version_id || "");
+      if (!file.version_id) return "";
+      if (file.status === "draft") return "<button type='button' data-act='revision' data-status='in_review' data-version='" + version + "'>Send to review</button>";
+      if (file.status === "in_review") return "<button type='button' data-act='revision' data-status='approved' data-version='" + version + "'>Approve this file</button><button type='button' data-act='revision' data-status='draft' data-version='" + version + "'>Return to draft</button>";
+      return "";
+    }
+
     function fileMenu(file) {
       var scope = file.scope === "variant" ? "variant" : "product";
-      return "<button type='button' data-act='open' data-link='" + file.link_id + "' data-scope='" + scope + "' data-version='" + esc(file.version_id || "") + "'>Open</button><button type='button' data-act='download' data-version='" + esc(file.version_id || "") + "'>Download</button><button type='button' data-act='dropbox' data-path='" + esc(file.dropbox_path || "") + "'>Open in Dropbox</button><button type='button' data-act='details' data-link='" + file.link_id + "'>File details</button><button type='button' data-act='describe' data-link='" + file.link_id + "' data-scope='" + scope + "'>Edit description</button><button type='button' data-act='version' data-link='" + file.link_id + "' data-scope='" + scope + "'>Upload new version</button><button type='button' data-act='stage' data-stage='production' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to Production</button><button type='button' data-act='stage' data-stage='in_work' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to In work</button><button type='button' data-act='stage' data-stage='archive' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to Archive</button><button type='button' data-act='unlink' data-link='" + file.link_id + "' data-scope='" + scope + "'>Remove from this product</button>";
+      return revisionMenu(file) + "<button type='button' data-act='open' data-link='" + file.link_id + "' data-scope='" + scope + "' data-version='" + esc(file.version_id || "") + "'>Open</button><button type='button' data-act='download' data-version='" + esc(file.version_id || "") + "'>Download</button><button type='button' data-act='dropbox' data-path='" + esc(file.dropbox_path || "") + "'>Open in Dropbox</button><button type='button' data-act='details' data-link='" + file.link_id + "'>File details</button><button type='button' data-act='describe' data-link='" + file.link_id + "' data-scope='" + scope + "'>Edit description</button><button type='button' data-act='version' data-link='" + file.link_id + "' data-scope='" + scope + "'>Upload new version</button><button type='button' data-act='stage' data-stage='production' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to Production</button><button type='button' data-act='stage' data-stage='in_work' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to In work</button><button type='button' data-act='stage' data-stage='archive' data-link='" + file.link_id + "' data-scope='" + scope + "'>Move to Archive</button><button type='button' data-act='unlink' data-link='" + file.link_id + "' data-scope='" + scope + "'>Remove from this product</button>";
     }
 
     function bindFileRows(host, row) {
@@ -651,6 +659,17 @@
       var act = btn.getAttribute("data-act");
       var link = btn.getAttribute("data-link");
       var scope = btn.getAttribute("data-scope") || "product";
+      if (act === "revision") {
+        var target = btn.getAttribute("data-status");
+        var version = btn.getAttribute("data-version");
+        if (target === "approved" && !window.confirm("Approve this file version? The product revision stays a draft.")) return;
+        api.fetchJson("/mfg/file-versions/" + version + "/status", { method: "POST", body: JSON.stringify({ status: target }) }).then(function () {
+          var note = target === "in_review" ? "File sent to review." : target === "approved" ? "File version approved. The product revision was not approved." : "File returned to draft.";
+          setStatus(note);
+          renderProduct();
+        }).catch(function (err) { setStatus(err.message); });
+        return;
+      }
       if (act === "open" || act === "download") return downloadVersion(btn.getAttribute("data-version"));
       if (act === "dropbox") {
         var stored = btn.getAttribute("data-path") || "";
