@@ -18,6 +18,7 @@ from app.mfg.models import (
     MfgChecklistTemplate,
     MfgFile,
     MfgFileVersion,
+    MfgRevisionFile,
     MfgProduct,
     MfgProductCategory,
     MfgProductFile,
@@ -658,6 +659,14 @@ def grant_manufacturing_release(db: Session, product_id, actor_id, notes: str | 
     )
     if existing is not None:
         return existing
+    unapproved_file = db.scalar(
+        select(MfgRevisionFile.id)
+        .join(MfgFileVersion, MfgFileVersion.id == MfgRevisionFile.file_version_id)
+        .where(MfgRevisionFile.revision_id == revision.id, MfgFileVersion.approved_at.is_(None))
+        .limit(1)
+    )
+    if unapproved_file is not None:
+        raise ProductError("Create a new revision with approved file versions before granting a manufacturing release", 409)
     row = MfgProductRelease(
         product_id=product_id,
         revision_id=revision.id,

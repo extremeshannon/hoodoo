@@ -772,7 +772,7 @@ def product_pattern_summary(db: Session, product_id) -> dict:
     cut_metric = {
         "state": "value",
         "value": len(cuts),
-        "files": [{"id": str(item["id"]), "title": item["title"], "path": item.get("dropbox_path")} for item in cuts],
+        "files": [{"id": str(item["id"]), "title": item["title"], "version_id": item["version_id"], "path": item.get("dropbox_path")} for item in cuts],
     }
     if not ids:
         zero = {"state": "value", "value": 0}

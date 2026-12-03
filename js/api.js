@@ -58,6 +58,37 @@
     },
     parseDetail: parseDetail,
     parseResponse: parseResponse,
+    downloadManufacturingVersion: function (version, preview) {
+      var tab = preview ? window.open("about:blank", "_blank") : null;
+      if (tab) tab.opener = null;
+      return fetch(this.apiUrl("/mfg/file-versions/" + version + "/content"), {
+        headers: { Authorization: "Bearer " + this.getToken() },
+        credentials: "same-origin"
+      }).then(function (response) {
+        if (!response.ok) throw new Error("Could not open file (HTTP " + response.status + ").");
+        var disposition = response.headers.get("Content-Disposition") || "";
+        return response.blob().then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          if (tab && !tab.closed && /^inline(?:;|$)/i.test(disposition)
+              && /^(image\/(png|jpeg|gif|webp)|application\/pdf)$/.test(blob.type)) {
+            tab.location.replace(url);
+          } else {
+            if (tab) tab.close();
+            var match = /filename="([^"]+)"/i.exec(disposition);
+            var link = document.createElement("a");
+            link.href = url;
+            link.download = match ? match[1] : "download";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          }
+          window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        });
+      }).catch(function (err) {
+        if (tab) tab.close();
+        throw err;
+      });
+    },
     fetchJson: function (path, opts) {
       opts = opts || {};
       var headers = Object.assign({}, opts.headers || {});

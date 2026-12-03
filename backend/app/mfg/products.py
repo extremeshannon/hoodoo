@@ -30,6 +30,7 @@ from app.mfg.models import (
     MfgProductFile,
     MfgProductOption,
     MfgProductOptionValue,
+    MfgProductRelease,
     MfgProductRetailLink,
     MfgProductRevision,
     MfgProductVariant,
@@ -637,8 +638,10 @@ def _role(role: str) -> str:
     return clean
 
 
-def _file_out(db: Session, file_row: MfgFile, role: str, inherited: bool, link=None) -> dict:
-    latest = db.scalar(select(MfgFileVersion).where(MfgFileVersion.file_id == file_row.id).order_by(MfgFileVersion.version_number.desc()))
+def _file_out(db: Session, file_row: MfgFile, role: str, inherited: bool, link=None, version=None) -> dict:
+    latest = version
+    if latest is None:
+        latest = db.scalar(select(MfgFileVersion).where(MfgFileVersion.file_id == file_row.id).order_by(MfgFileVersion.version_number.desc()))
     remote = None if latest is None else db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.file_version_id == latest.id))
     category = db.get(MfgFileCategory, file_row.category_id) if file_row.category_id else None
     return {
@@ -790,8 +793,29 @@ CUT_FOLDER = "05 - Cutting/Cut Files"
 
 
 def list_cut_files(db: Session, product_id: UUID) -> list[dict]:
-    shared = product_files(db, product_id)["shared"]
-    return [item for item in shared if item["role"] in {"lightburn", "cutting"}]
+    revision_id = db.scalar(
+        select(MfgProductRelease.revision_id)
+        .where(MfgProductRelease.product_id == product_id)
+        .order_by(MfgProductRelease.approved_at.desc(), MfgProductRelease.id.desc())
+        .limit(1)
+    )
+    if revision_id is None:
+        return []
+    rows = db.execute(
+        select(MfgFile, MfgFileVersion, MfgProductFile)
+        .join(MfgFileVersion, MfgFileVersion.file_id == MfgFile.id)
+        .join(MfgRevisionFile, MfgRevisionFile.file_version_id == MfgFileVersion.id)
+        .join(MfgProductFile, (MfgProductFile.file_id == MfgFile.id) & (MfgProductFile.role == MfgRevisionFile.role))
+        .where(
+            MfgRevisionFile.revision_id == revision_id,
+            MfgRevisionFile.role.in_(("lightburn", "cutting")),
+            MfgFileVersion.approved_at.is_not(None),
+            MfgProductFile.product_id == product_id,
+            MfgProductFile.organization_stage.is_distinct_from("archive"),
+        )
+        .order_by(MfgFile.title)
+    ).all()
+    return [_file_out(db, file, link.role, False, link, version) for file, version, link in rows]
 
 
 def adopt_cut_files(db, client, roots, product_id, actor_id) -> list[dict]:
@@ -946,14 +970,24 @@ def approve_revision(db: Session, client: DropboxClient | None, product_id: UUID
     from app.mfg.linking import archive_if_remote
 
     pins = []
-    for link in db.scalars(select(MfgProductFile).where(MfgProductFile.product_id == product_id)).all():
+    for link in db.scalars(
+        select(MfgProductFile).where(
+            MfgProductFile.product_id == product_id,
+            MfgProductFile.organization_stage.is_distinct_from("archive"),
+        )
+    ):
         version = db.scalar(
-            select(MfgFileVersion).where(MfgFileVersion.file_id == link.file_id).order_by(MfgFileVersion.version_number.desc())
+            select(MfgFileVersion)
+            .where(MfgFileVersion.file_id == link.file_id, MfgFileVersion.status == "approved")
+            .order_by(MfgFileVersion.version_number.desc())
+            .limit(1)
         )
         if version is None:
-            continue
+            file = db.get(MfgFile, link.file_id)
+            raise ProductError(f"Approve a file version for {file.title} before approving the product revision.", 409)
+        pins.append((version, link.role))
+    for version, _role in pins:
         archive_if_remote(db, client, version)
-        pins.append((version.id, link.role))
     for previous in db.scalars(
         select(MfgProductRevision).where(MfgProductRevision.product_id == product_id, MfgProductRevision.status == "approved")
     ).all():
@@ -963,8 +997,8 @@ def approve_revision(db: Session, client: DropboxClient | None, product_id: UUID
     revision.approved_by = actor_id
     revision.approved_at = datetime.now(timezone.utc)
     revision.effective_at = revision.effective_at or revision.approved_at
-    for version_id, role in pins:
-        db.add(MfgRevisionFile(revision_id=revision.id, file_version_id=version_id, role=role))
+    for version, role in pins:
+        db.add(MfgRevisionFile(revision_id=revision.id, file_version_id=version.id, role=role))
     from app.mfg.development import snapshot_requirements
 
     snapshot_requirements(db, revision)

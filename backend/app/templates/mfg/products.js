@@ -635,35 +635,7 @@
         setStatus("This file has no stored version to download.");
         return;
       }
-      var tab = preview ? window.open("about:blank", "_blank") : null;
-      if (tab) tab.opener = null;
-      fetch(api.apiUrl("/mfg/file-versions/" + version + "/content"), {
-        headers: { Authorization: "Bearer " + api.getToken() },
-        credentials: "same-origin"
-      }).then(function (response) {
-        if (!response.ok) throw new Error("Could not open file (HTTP " + response.status + ").");
-        var disposition = response.headers.get("Content-Disposition") || "";
-        return response.blob().then(function (blob) {
-          var url = URL.createObjectURL(blob);
-          if (tab && !tab.closed && /^inline(?:;|$)/i.test(disposition)
-              && /^(image\/(png|jpeg|gif|webp)|application\/pdf)$/.test(blob.type)) {
-            tab.location.replace(url);
-          } else {
-            if (tab) tab.close();
-            var match = /filename="([^"]+)"/i.exec(disposition);
-            var link = document.createElement("a");
-            link.href = url;
-            link.download = match ? match[1] : "download";
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-          }
-          window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-        });
-      }).catch(function (err) {
-        if (tab) tab.close();
-        setStatus(err.message);
-      });
+      api.downloadManufacturingVersion(version, preview).catch(function (err) { setStatus(err.message); });
     }
 
     function runFileAction(btn, row) {
@@ -834,6 +806,12 @@
           if (!metric || typeof metric !== "object" || metric.state === "not_configured" || metric.value == null) return "";
           return metricCell(metric.value, key.replace(/_/g, " "), "#products/" + row.id);
         }).join("") + "</div>" + patternSummary(row, dev);
+        host.querySelectorAll("[data-released-version]").forEach(function (button) {
+          button.addEventListener("click", function () { downloadVersion(button.getAttribute("data-released-version")); });
+        });
+        host.querySelectorAll("[data-go]").forEach(function (button) {
+          button.addEventListener("click", function () { location.hash = button.getAttribute("data-go"); });
+        });
       }).catch(function (err) { host.textContent = err.message; });
     }
 
@@ -966,20 +944,13 @@
       var blockers = dev && dev.blockers && dev.blockers.length ? dev.blockers.map(function (item) { return item.title; }).join("; ") : "None";
       var actions = dev && dev.actions && dev.actions.length ? dev.actions.join("; ") : "None";
       var updated = dev && dev.updated_at ? dev.updated_at.slice(0, 10) : "";
-      var fromSummary = dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files;
-      var fromProduct = ((row.files || {}).shared || []).filter(function (item) {
-        var name = String(item.title || "").toLowerCase();
-        return item.role === "lightburn" || item.role === "cutting" || name.endsWith(".lbrn") || name.endsWith(".lbrn2");
-      }).map(function (item) {
-        return { id: item.id, title: item.title, path: item.dropbox_path };
-      });
-      var cuts = (fromSummary && fromSummary.length) ? fromSummary : fromProduct;
-      var cutTarget = "#products/" + row.id + "/production";
-      var cutBlock = "<h3>Cut files</h3>" + (cuts.length
+      var cuts = dev && dev.pattern_summary && dev.pattern_summary.cut_files && dev.pattern_summary.cut_files.files || [];
+      var cutTarget = "#products/" + row.id + "/subject/lightburn";
+      var cutBlock = "<h3>Released cut files</h3>" + (cuts.length
         ? "<ul class='mfg-cut-list'>" + cuts.map(function (file) {
-          return "<li><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>" + esc(file.title) + "</button></li>";
-        }).join("") + "</ul><p class='mfg-muted'>Stored in this product’s 05 - Cutting/Cut Files folder.</p>"
-        : "<p class='mfg-muted'>No cut files yet.</p>") + "<p><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>Open cut files</button></p>";
+          return "<li><button type='button' class='mfg-text-link' data-released-version='" + esc(file.version_id) + "'>" + esc(file.title) + "</button></li>";
+        }).join("") + "</ul>"
+        : "<p class='mfg-muted'>No released cut files yet.</p>") + "<p><button type='button' class='mfg-text-link' data-go='" + cutTarget + "'>Open cut files</button></p>";
       var catalog = [
         ["pattern_pieces", "Pattern pieces", "#patterns/product/" + row.id],
         ["assembly_steps", "Assembly steps", "#equipment"],
@@ -1305,7 +1276,7 @@
     function renderRevisions(pane, row) {
       pane.innerHTML = "<ul>" + (row.revisions || []).map(function (revision) {
         return "<li>Rev " + esc(revision.revision_number) + " · " + esc(revision.status) + " · " + esc(revision.change_notes || "") + (revision.status === "draft" || revision.status === "in_review" ? " <button type='button' data-rev='" + revision.id + "'>Approve</button>" : "") + "</li>";
-      }).join("") + "</ul><p class='mfg-muted'>Approving pins the current shared file versions and keeps that revision unchanged. Variant files do not alter an approved shared revision.</p>";
+      }).join("") + "</ul><p class='mfg-muted'>Approving pins individually approved shared file versions and excludes archived associations. Variant files do not alter an approved shared revision.</p>";
       pane.querySelectorAll("[data-rev]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           api.fetchJson("/mfg/products/" + row.id + "/revisions/" + btn.getAttribute("data-rev") + "/approve", { method: "POST" }).then(function () {

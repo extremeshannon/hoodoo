@@ -374,23 +374,7 @@
   }
 
   function downloadVersion(id) {
-    fetch(api.apiUrl("/mfg/file-versions/" + id + "/content"), {
-      headers: { Authorization: "Bearer " + api.getToken() },
-      credentials: "same-origin"
-    }).then(function (res) {
-      if (!res.ok) throw new Error("Download denied");
-      return res.blob().then(function (blob) { return { blob: blob, res: res }; });
-    }).then(function (payload) {
-      var url = URL.createObjectURL(payload.blob);
-      var link = document.createElement("a");
-      link.href = url;
-      var match = /filename="([^"]+)"/.exec(payload.res.headers.get("Content-Disposition") || "");
-      link.download = match ? match[1] : "download";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    }).catch(function (err) { setStatus(err.message); });
+    api.downloadManufacturingVersion(id).catch(function (err) { setStatus(err.message); });
   }
 
   function showSuppliers() {

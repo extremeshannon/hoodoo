@@ -294,13 +294,34 @@ def test_manufacturing_products_variants_and_revisions(client: TestClient, tmp_p
 
     profile = client.get(f"/api/mfg/products/{product_id}", headers=headers)
     draft = next(item for item in profile.json()["revisions"] if item["status"] == "draft")
+    approve_path = f"/api/mfg/products/{product_id}/revisions/{draft['id']}/approve"
+    blocked = client.post(approve_path, headers=headers)
+    assert blocked.status_code == 409, blocked.text
+
+    versions = {item["id"]: item["version_id"] for item in shared.json()["shared"]}
+    pattern_version = versions[uploaded.json()["id"]]
+    for file_id in {uploaded.json()["id"], other.json()["id"]}:
+        file_detail = client.get(f"/api/mfg/files/{file_id}", headers=headers).json()
+        endpoint = f"/api/mfg/file-versions/{file_detail['latest']['id']}/status"
+        for status in ("in_review", "approved"):
+            result = client.post(endpoint, headers=headers, json={"status": status})
+            assert result.status_code == 200, result.text
+    replacement = client.post(
+        f"/api/mfg/files/{uploaded.json()['id']}/versions",
+        headers=headers,
+        files={"file": ("pattern-next.png", PNG, "image/png")},
+    )
+    assert replacement.status_code == 201, replacement.text
+    assert replacement.json()["status"] == "draft"
+
     approved = client.post(f"/api/mfg/products/{product_id}/revisions/{draft['id']}/approve", headers=headers)
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "approved"
     pins = client.get(f"/api/mfg/products/{product_id}", headers=headers).json()
     approved_row = next(item for item in pins["revisions"] if item["id"] == draft["id"])
     assert approved_row["snapshot"]["name"] == "Trail Hoodie"
-    assert any(pin["role"] == "pattern" for pin in approved_row["pins"])
+    assert any(pin["role"] == "pattern" and pin["file_version_id"] == pattern_version for pin in approved_row["pins"])
+    assert replacement.json()["id"] not in {pin["file_version_id"] for pin in approved_row["pins"]}
     pin_ids = {pin["file_version_id"] for pin in approved_row["pins"]}
     frozen = client.patch(
         f"/api/mfg/products/{product_id}/revisions/{draft['id']}",
