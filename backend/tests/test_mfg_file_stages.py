@@ -1,0 +1,152 @@
+"""Product and file organizational stages stay separate from lifecycle and approval."""
+
+from __future__ import annotations
+
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.database import SessionLocal
+from app.mfg.models import MfgFile, MfgFileCategory, MfgProduct, MfgProductAudit, MfgProductFile, MfgProductRevision
+from tests.test_mfg_dropbox import _auth, _grant, _login
+
+
+def _product(client: TestClient, headers: dict) -> dict:
+    categories = client.get("/api/mfg/products/categories", headers=headers)
+    assert categories.status_code == 200, categories.text
+    apparel = next(row for row in categories.json() if row["code"] == "APPAREL")
+    created = client.post(
+        "/api/mfg/products",
+        headers=headers,
+        json={
+            "category_id": apparel["id"],
+            "code": "ST" + uuid4().hex[:6].upper(),
+            "name": "Stage Sample",
+            "product_type": "manufactured",
+            "fulfillment_type": "made_to_order",
+        },
+    )
+    assert created.status_code == 201, created.text
+    return created.json()
+
+
+def test_product_stage_does_not_approve_or_delete(client: TestClient):
+    email, password = _grant("staff", "mfg_admin")
+    headers = _auth(_login(client, email, password))
+    body = _product(client, headers)
+    assert body["organization_stage"] is None
+    assert body["revisions"][0]["status"] == "draft"
+
+    parked = client.patch(
+        f"/api/mfg/products/{body['id']}/organization-stage",
+        headers=headers,
+        json={"stage": "in_work", "notes": "Owner assigned this"},
+    )
+    assert parked.status_code == 200, parked.text
+    assert parked.json()["organization_stage"] == "in_work"
+    assert parked.json()["lifecycle_stage"] == body["lifecycle_stage"]
+
+    archived = client.patch(
+        f"/api/mfg/products/{body['id']}/organization-stage",
+        headers=headers,
+        json={"stage": "archive"},
+    )
+    assert archived.status_code == 200, archived.text
+    assert archived.json()["status"] == "active"
+    assert archived.json()["organization_stage"] == "archive"
+
+    restored = client.patch(
+        f"/api/mfg/products/{body['id']}/organization-stage",
+        headers=headers,
+        json={"stage": "production"},
+    )
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["organization_stage"] == "production"
+
+    db = SessionLocal()
+    try:
+        revision = db.scalar(select(MfgProductRevision).where(MfgProductRevision.product_id == body["id"]))
+        assert revision.status == "draft"
+        product = db.get(MfgProduct, body["id"])
+        assert product.status == "active"
+        audit = db.scalar(
+            select(MfgProductAudit).where(MfgProductAudit.product_id == body["id"], MfgProductAudit.action == "organization_stage")
+        )
+        assert audit.detail["previous"] is None
+        assert audit.actor_id is not None
+    finally:
+        db.close()
+
+    catalog = client.get("/api/mfg/products/dashboard?organization=production", headers=headers)
+    assert catalog.status_code == 200, catalog.text
+    assert any(row["id"] == body["id"] for row in catalog.json()["products"])
+    assert "stage_counts" in catalog.json()
+
+
+def test_file_stage_is_per_association_and_starts_unassigned(client: TestClient):
+    email, password = _grant("staff", "mfg_admin")
+    headers = _auth(_login(client, email, password))
+    first = _product(client, headers)
+    second = _product(client, headers)
+    db = SessionLocal()
+    try:
+        category = db.scalar(select(MfgFileCategory).where(MfgFileCategory.code == "lightburn"))
+        assert category is not None
+        stored = MfgFile(category_id=category.id, title="Cuffs-Adult-18.lbrn2")
+        db.add(stored)
+        db.flush()
+        left = MfgProductFile(product_id=first["id"], file_id=stored.id, role="lightburn")
+        right = MfgProductFile(product_id=second["id"], file_id=stored.id, role="lightburn")
+        db.add(left)
+        db.add(right)
+        db.commit()
+        left_id = left.id
+        right_id = right.id
+        remote_before = stored.id
+    finally:
+        db.close()
+
+    board = client.get(f"/api/mfg/products/{first['id']}/file-dashboard?stage=production", headers=headers)
+    assert board.status_code == 200, board.text
+    payload = board.json()
+    assert payload["counts"]["production"] == 0
+    assert any(item["title"] == "Cuffs-Adult-18.lbrn2" for item in payload["unassigned"])
+    cut = next(subject for subject in payload["subjects"] if subject["role"] == "lightburn")
+    assert cut["count"] == 0
+    assert cut["folder"] == "05 - Cutting/Cut Files"
+
+    moved = client.patch(
+        f"/api/mfg/products/{first['id']}/file-links/{left_id}/stage",
+        headers=headers,
+        json={"stage": "in_work", "scope": "product", "notes": "Ready to review"},
+    )
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["organization_stage"] == "in_work"
+
+    db = SessionLocal()
+    try:
+        other = db.get(MfgProductFile, right_id)
+        assert other.organization_stage is None
+        kept = db.get(MfgFile, remote_before)
+        assert kept.title == "Cuffs-Adult-18.lbrn2"
+    finally:
+        db.close()
+
+    bulk = client.post(
+        f"/api/mfg/products/{first['id']}/file-links/stages",
+        headers=headers,
+        json={"stage": "archive", "items": [{"link_id": str(left_id), "scope": "product"}]},
+    )
+    assert bulk.status_code == 200, bulk.text
+    assert bulk.json()["changed"][0]["organization_stage"] == "archive"
+    assert bulk.json()["failures"] == []
+
+    removed = client.delete(f"/api/mfg/products/{first['id']}/file-links/{left_id}", headers=headers)
+    assert removed.status_code == 200, removed.text
+    db = SessionLocal()
+    try:
+        assert db.get(MfgProductFile, left_id) is None
+        assert db.get(MfgFile, remote_before) is not None
+    finally:
+        db.close()

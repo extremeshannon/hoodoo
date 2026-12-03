@@ -560,6 +560,7 @@ class MfgProduct(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     manufacturing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="development")
     lifecycle_stage: Mapped[str] = mapped_column(String(32), nullable=False, default="concept")
+    organization_stage: Mapped[str | None] = mapped_column(String(20))
     notes: Mapped[str | None] = mapped_column(Text)
     dropbox_id: Mapped[str | None] = mapped_column(String(120))
     dropbox_path: Mapped[str | None] = mapped_column(Text)
@@ -681,6 +682,7 @@ class MfgProductFile(Base):
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False, index=True)
     file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
     role: Mapped[str] = mapped_column(String(40), nullable=False)
+    organization_stage: Mapped[str | None] = mapped_column(String(20))
 
 
 class MfgVariantFile(Base):
@@ -693,6 +695,7 @@ class MfgVariantFile(Base):
     variant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="CASCADE"), nullable=False, index=True)
     file_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_files.id", ondelete="RESTRICT"), nullable=False)
     role: Mapped[str] = mapped_column(String(40), nullable=False)
+    organization_stage: Mapped[str | None] = mapped_column(String(20))
 
 
 class MfgRevisionFile(Base):

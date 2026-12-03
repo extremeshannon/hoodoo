@@ -1014,6 +1014,10 @@ def dashboard(db: Session, filters: dict) -> dict:
                 "status": product.status,
                 "lifecycle_stage": product.lifecycle_stage,
                 "lifecycle_label": LIFECYCLE_LABELS.get(product.lifecycle_stage, product.lifecycle_stage),
+                "organization_stage": product.organization_stage,
+                "file_count": int(
+                    db.scalar(select(func.count()).select_from(MfgProductFile).where(MfgProductFile.product_id == product.id)) or 0
+                ),
                 "progress": progress_percent(rows),
                 "working_revision": working.revision_number if working else None,
                 "approved_revision": approved.revision_number if approved else None,
@@ -1060,7 +1064,13 @@ def dashboard(db: Session, filters: dict) -> dict:
         if filters.get("max_progress") not in {None, ""}:
             if progress is None or progress > int(filters["max_progress"]):
                 continue
-        if query and query not in card["name"].lower() and query not in card["code"].lower():
+        if query and query not in card["name"].lower() and query not in card["code"].lower() and query not in (card.get("category") or "").lower():
+            continue
+        organization = filters.get("organization") or ""
+        if organization == "unassigned":
+            if card.get("organization_stage"):
+                continue
+        elif organization in {"production", "in_work", "archive"} and card.get("organization_stage") != organization:
             continue
         selected.append(card)
     sort = filters.get("sort") or "name"
@@ -1084,7 +1094,15 @@ def dashboard(db: Session, filters: dict) -> dict:
         "missing_dropbox": sum(1 for card in open_cards if not card.get("dropbox_path")),
         "missing_checklists": sum(1 for card in open_cards if not card.get("checklist_items")),
     }
-    return {"counts": counts, "products": selected}
+    stage_counts = {
+        "production": sum(1 for card in open_cards if card.get("organization_stage") == "production"),
+        "in_work": sum(1 for card in open_cards if card.get("organization_stage") == "in_work"),
+        "archive": sum(1 for card in open_cards if card.get("organization_stage") == "archive"),
+        "unassigned": sum(1 for card in open_cards if not card.get("organization_stage")),
+    }
+    organization = filters.get("organization") or ""
+    unassigned_products = [] if organization == "unassigned" else [card for card in open_cards if not card.get("organization_stage")]
+    return {"counts": counts, "stage_counts": stage_counts, "products": selected, "unassigned_products": unassigned_products}
 
 
 def create_template(db: Session, payload: dict, actor_id) -> MfgChecklistTemplate:

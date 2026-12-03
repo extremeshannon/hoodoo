@@ -63,8 +63,37 @@ FILE_ROLES = {
     "packaging",
     "quality",
     "specification",
+    "layout",
+    "variant",
+    "costing",
+    "research",
+    "release",
     "other",
 }
+ORGANIZATION_STAGES = {"production", "in_work", "archive"}
+SUBJECTS = (
+    ("specification", "Product specifications", "01 - Product Specifications"),
+    ("artwork", "Artwork and branding", "02 - Artwork & Branding/Original Artwork"),
+    ("clo3d", "CLO3D projects", "03 - CLO3D/Project Files"),
+    ("pattern", "Patterns", "04 - Patterns/Master Patterns"),
+    ("lightburn", "Cut files", "05 - Cutting/Cut Files"),
+    ("layout", "Cutting layouts and markers", "05 - Cutting/Markers"),
+    ("embroidery", "Embroidery", "06 - Embroidery/Machine Production Files"),
+    ("screen", "Screen printing", "07 - Screen Printing/Separations"),
+    ("dyesub", "Dye sublimation", "08 - Dye Sublimation/Print Files"),
+    ("emboss", "Embossing and engraving", "09 - Embossing & Engraving/Machine Production Files"),
+    ("material", "Materials and components", "10 - Materials & Components/Fabric"),
+    ("instruction", "Manufacturing instructions", "11 - Manufacturing Instructions"),
+    ("variant", "Variant-specific files", "12 - Variants"),
+    ("equipment", "Equipment and settings", "13 - Equipment & Settings"),
+    ("quality", "Quality control", "14 - Quality Control"),
+    ("packaging", "Packaging", "15 - Packaging"),
+    ("photograph", "Photography and marketing", "16 - Photography & Marketing"),
+    ("costing", "Costing and pricing", "17 - Costing & Pricing"),
+    ("research", "Research and development", "18 - Research & Development"),
+    ("release", "Approved releases", "19 - Approved Releases"),
+    ("other", "Other product files", "99 - Archive"),
+)
 PLANNED = ("bill of materials", "costing", "inventory", "purchasing", "invoicing", "production orders")
 
 
@@ -600,53 +629,71 @@ def _role(role: str) -> str:
     return clean
 
 
-def _file_out(db: Session, file_row: MfgFile, role: str, inherited: bool) -> dict:
+def _file_out(db: Session, file_row: MfgFile, role: str, inherited: bool, link=None) -> dict:
     latest = db.scalar(select(MfgFileVersion).where(MfgFileVersion.file_id == file_row.id).order_by(MfgFileVersion.version_number.desc()))
     remote = None if latest is None else db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.file_version_id == latest.id))
+    category = db.get(MfgFileCategory, file_row.category_id) if file_row.category_id else None
     return {
         "id": file_row.id,
+        "link_id": None if link is None else link.id,
         "title": file_row.title,
+        "description": file_row.description,
         "role": role,
         "inherited": inherited,
+        "scope": "shared" if link is None or link.__class__.__name__ == "MfgProductFile" else "variant",
+        "variant_id": getattr(link, "variant_id", None),
+        "organization_stage": None if link is None else link.organization_stage,
         "category_id": file_row.category_id,
+        "category": None if category is None else category.name,
         "version_id": None if latest is None else latest.id,
         "version_number": None if latest is None else latest.version_number,
         "status": None if latest is None else latest.status,
+        "byte_size": None if latest is None else latest.byte_size,
+        "mime_type": None if latest is None else latest.mime_type,
+        "dropbox_id": None if remote is None else remote.remote_id,
         "dropbox_path": None if remote is None else remote.path,
-        "missing": bool(remote and remote.missing),
+        "missing": bool(remote and remote.missing) or latest is None,
     }
 
 
 def product_files(db: Session, product_id: UUID, q: str = "", variant_id: UUID | None = None) -> dict:
     _product(db, product_id)
-    stmt = select(MfgFile, MfgProductFile.role).join(MfgProductFile, MfgProductFile.file_id == MfgFile.id).where(MfgProductFile.product_id == product_id)
+    stmt = select(MfgFile, MfgProductFile).join(MfgProductFile, MfgProductFile.file_id == MfgFile.id).where(MfgProductFile.product_id == product_id)
     if q.strip():
         stmt = stmt.where(MfgFile.title.ilike(f"%{q.strip()}%"))
-    shared = [_file_out(db, file_row, role, False) for file_row, role in db.execute(stmt.order_by(MfgFile.title)).all()]
+    shared = [_file_out(db, file_row, link.role, False, link) for file_row, link in db.execute(stmt.order_by(MfgFile.title)).all()]
     overrides = []
     if variant_id is not None:
         variant = db.get(MfgProductVariant, variant_id)
         if variant is None or variant.product_id != product_id:
             raise ProductError("Variant not found", 404)
         rows = db.execute(
-            select(MfgFile, MfgVariantFile.role).join(MfgVariantFile, MfgVariantFile.file_id == MfgFile.id).where(MfgVariantFile.variant_id == variant_id)
+            select(MfgFile, MfgVariantFile).join(MfgVariantFile, MfgVariantFile.file_id == MfgFile.id).where(MfgVariantFile.variant_id == variant_id)
         ).all()
-        overrides = [_file_out(db, file_row, role, False) for file_row, role in rows]
+        overrides = [_file_out(db, file_row, link.role, False, link) for file_row, link in rows]
     overridden = {item["role"] for item in overrides}
     inherited = [dict(item, inherited=True) for item in shared if item["role"] not in overridden]
     return {"shared": shared, "overrides": overrides, "effective": inherited + overrides}
 
 
-def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str, actor_id) -> None:
+def _organization_stage(value: str | None) -> str:
+    stage = (value or "").strip().lower()
+    if stage not in ORGANIZATION_STAGES:
+        raise ProductError("Choose Production, In work, or Archive")
+    return stage
+
+
+def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str, actor_id, organization_stage: str | None = None) -> None:
     if db.get(MfgFile, file_id) is None:
         raise ProductError("File not found", 404)
     clean = _role(role)
+    stage = _organization_stage(organization_stage) if organization_stage else None
     existing = db.scalar(
         select(MfgProductFile).where(MfgProductFile.product_id == product_id, MfgProductFile.file_id == file_id, MfgProductFile.role == clean)
     )
     if existing is None:
-        db.add(MfgProductFile(product_id=product_id, file_id=file_id, role=clean))
-        _audit(db, product_id, actor_id, "file_linked", {"file_id": str(file_id), "role": clean})
+        db.add(MfgProductFile(product_id=product_id, file_id=file_id, role=clean, organization_stage=stage))
+        _audit(db, product_id, actor_id, "file_linked", {"file_id": str(file_id), "role": clean, "organization_stage": stage})
         db.commit()
 
 
@@ -676,7 +723,9 @@ def _category_for_upload(db: Session, category_id: int | None, folder: str) -> M
     return category
 
 
-def upload_product_file(db, client, roots, product_id, filename, payload, folder, category_id, description, tags, role, actor_id):
+def upload_product_file(
+    db, client, roots, product_id, filename, payload, folder, category_id, description, tags, role, actor_id, organization_stage: str | None = None
+):
     row = _product(db, product_id)
     if not row.dropbox_path:
         raise ProductError("Link or create the product Dropbox folder before uploading", 409)
@@ -686,10 +735,42 @@ def upload_product_file(db, client, roots, product_id, filename, payload, folder
     destination = enforce_roots(f"{row.dropbox_path.rstrip('/')}/{relative}", roots)
     if not destination.startswith(row.dropbox_path.rstrip("/")):
         raise ProductError("That directory is outside this product folder", 403)
+    stage = _organization_stage(organization_stage or "in_work")
+    leaf = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    target = f"{destination.rstrip('/')}/{leaf}"
+    try:
+        existing = client.metadata(target)
+    except DropboxApiError as exc:
+        if "not_found" not in str(exc).lower():
+            raise ProductError("The destination folder could not be checked") from exc
+        existing = None
+    if existing and existing.get(".tag") == "file":
+        raise ProductError("A file with that name is already in this folder. Upload it as a new version instead.", 409)
     category = _category_for_upload(db, category_id, relative)
     file_row, _version = store_new_bytes(db, client, roots, filename, payload, category, description, tags, actor_id, destination=destination)
-    attach_product_file(db, product_id, file_row.id, role, actor_id)
+    attach_product_file(db, product_id, file_row.id, role, actor_id, organization_stage=stage)
     return file_row
+
+
+def upload_new_version(db, client, roots, product_id, link_id, scope, filename, payload, actor_id):
+    """Add a draft version beside the current Dropbox file. Approved pins are left alone."""
+    link = _link_for_product(db, product_id, link_id, scope)
+    row = _product(db, product_id)
+    if not row.dropbox_path:
+        raise ProductError("Link or create the product Dropbox folder before uploading", 409)
+    file_row = db.get(MfgFile, link.file_id)
+    if file_row is None:
+        raise ProductError("File not found", 404)
+    _label, folder = subject_folder(link.role)
+    destination = enforce_roots(f"{row.dropbox_path.rstrip('/')}/{folder}", roots)
+    if not destination.startswith(row.dropbox_path.rstrip("/")):
+        raise ProductError("That directory is outside this product folder", 403)
+    from app.mfg.linking import add_version_bytes
+
+    version = add_version_bytes(db, client, roots, file_row, filename, payload, actor_id, destination)
+    _audit(db, product_id, actor_id, "file_version_uploaded", {"file_id": str(file_row.id), "version_id": str(version.id)})
+    db.commit()
+    return version
 
 
 CUT_FOLDER = "05 - Cutting/Cut Files"
@@ -733,7 +814,7 @@ def adopt_cut_files(db, client, roots, product_id, actor_id) -> list[dict]:
     return list_cut_files(db, product_id)
 
 
-def link_product_files(db, client, roots, product_id, paths, role, actor_id) -> dict:
+def link_product_files(db, client, roots, product_id, paths, role, actor_id, organization_stage: str | None = None) -> dict:
     row = _product(db, product_id)
     if not row.dropbox_path:
         raise ProductError("Link or create the product Dropbox folder first", 409)
@@ -744,13 +825,14 @@ def link_product_files(db, client, roots, product_id, paths, role, actor_id) -> 
             raise ProductError("Only files already inside this product folder can be linked", 403)
     result = link_paths(db, client, paths, roots=roots, category_id=None, description="", tags=[], user_id=actor_id, recursive=False)
     clean = _role(role)
+    stage = _organization_stage(organization_stage) if organization_stage else None
     for path in paths:
         remote = db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.path == path))
         if remote is None:
             continue
         version = db.get(MfgFileVersion, remote.file_version_id)
         if version is not None:
-            attach_product_file(db, product_id, version.file_id, clean, actor_id)
+            attach_product_file(db, product_id, version.file_id, clean, actor_id, organization_stage=stage)
     return result
 
 
@@ -950,6 +1032,152 @@ def link_customer(db: Session, product_id: UUID, customer_id: UUID, notes: str |
         raise ProductError("That customer is already linked to this product", 409) from exc
     _audit(db, product_id, actor_id, "customer_linked", {"customer_id": str(customer_id)})
     db.commit()
+
+
+def set_organization_stage(db: Session, product_id: UUID, stage: str, notes: str | None, actor_id) -> MfgProduct:
+    """Move a product between filing stages. Lifecycle, approval, price, and stock stay as they are."""
+    row = _product(db, product_id)
+    chosen = _organization_stage(stage)
+    previous = row.organization_stage
+    row.organization_stage = chosen
+    _audit(
+        db,
+        product_id,
+        actor_id,
+        "organization_stage",
+        {"previous": previous, "stage": chosen, "notes": (notes or "").strip() or None},
+    )
+    db.commit()
+    return row
+
+
+def _link_for_product(db: Session, product_id: UUID, link_id: UUID, scope: str):
+    if scope == "variant":
+        link = db.get(MfgVariantFile, link_id)
+        if link is None:
+            raise ProductError("File association not found", 404)
+        variant = db.get(MfgProductVariant, link.variant_id)
+        if variant is None or variant.product_id != product_id:
+            raise ProductError("File association not found", 404)
+        return link
+    link = db.get(MfgProductFile, link_id)
+    if link is None or link.product_id != product_id:
+        raise ProductError("File association not found", 404)
+    return link
+
+
+def _approved_release_warning(db: Session, file_id: UUID) -> str | None:
+    pinned = db.scalar(
+        select(MfgRevisionFile.id)
+        .join(MfgFileVersion, MfgFileVersion.id == MfgRevisionFile.file_version_id)
+        .join(MfgProductRevision, MfgProductRevision.id == MfgRevisionFile.revision_id)
+        .where(MfgFileVersion.file_id == file_id, MfgProductRevision.status == "approved")
+    )
+    if pinned is None:
+        return None
+    return "An approved manufacturing release still references this file. Archiving the association does not change that release."
+
+
+def set_file_stage(db: Session, product_id: UUID, link_id: UUID, scope: str, stage: str, notes: str | None, actor_id) -> dict:
+    link = _link_for_product(db, product_id, link_id, scope)
+    chosen = _organization_stage(stage)
+    previous = link.organization_stage
+    warning = _approved_release_warning(db, link.file_id) if chosen == "archive" else None
+    link.organization_stage = chosen
+    _audit(
+        db,
+        product_id,
+        actor_id,
+        "file_organization_stage",
+        {
+            "link_id": str(link.id),
+            "file_id": str(link.file_id),
+            "scope": "variant" if scope == "variant" else "product",
+            "previous": previous,
+            "stage": chosen,
+            "notes": (notes or "").strip() or None,
+            "warning": warning,
+        },
+    )
+    db.commit()
+    return {"link_id": link.id, "file_id": link.file_id, "previous": previous, "organization_stage": chosen, "warning": warning}
+
+
+def set_file_stages(db: Session, product_id: UUID, items: list[dict], stage: str, notes: str | None, actor_id) -> dict:
+    chosen = _organization_stage(stage)
+    changed = []
+    failures = []
+    for item in items:
+        try:
+            link_id = UUID(str(item.get("link_id")))
+        except (TypeError, ValueError):
+            failures.append({"link_id": item.get("link_id"), "error": "Unknown file association"})
+            continue
+        try:
+            changed.append(set_file_stage(db, product_id, link_id, item.get("scope") or "product", chosen, notes, actor_id))
+        except ProductError as exc:
+            failures.append({"link_id": str(link_id), "error": str(exc)})
+    return {"stage": chosen, "changed": changed, "failures": failures}
+
+
+def file_dashboard(db: Session, product_id: UUID, stage: str) -> dict:
+    chosen = _organization_stage(stage)
+    bundle = product_files(db, product_id)
+    variant_rows = db.execute(
+        select(MfgFile, MfgVariantFile)
+        .join(MfgVariantFile, MfgVariantFile.file_id == MfgFile.id)
+        .join(MfgProductVariant, MfgProductVariant.id == MfgVariantFile.variant_id)
+        .where(MfgProductVariant.product_id == product_id)
+    ).all()
+    variant_items = [_file_out(db, file_row, link.role, False, link) for file_row, link in variant_rows]
+    rows = []
+    seen = set()
+    for item in bundle["shared"] + variant_items:
+        key = (item["scope"], str(item["link_id"]))
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(item)
+    counts = {name: sum(1 for item in rows if item["organization_stage"] == name) for name in ORGANIZATION_STAGES}
+    unassigned = [item for item in rows if not item["organization_stage"]]
+    grouped = []
+    used = set()
+    for role, label, folder in SUBJECTS:
+        files = [item for item in rows if item["role"] == role and item["organization_stage"] == chosen]
+        used.add(role)
+        grouped.append({"role": role, "label": label, "folder": folder, "count": len(files), "files": files})
+    leftover = [item for item in rows if item["role"] not in used and item["organization_stage"] == chosen]
+    other = next(group for group in grouped if group["role"] == "other")
+    other["files"].extend(leftover)
+    other["count"] = len(other["files"])
+    return {"stage": chosen, "counts": counts, "unassigned": unassigned, "subjects": grouped}
+
+
+def unlink_file(db: Session, product_id: UUID, link_id: UUID, scope: str, actor_id) -> None:
+    """Remove this product's association. The stored file and its Dropbox object stay."""
+    link = _link_for_product(db, product_id, link_id, scope)
+    file_id = link.file_id
+    db.delete(link)
+    _audit(db, product_id, actor_id, "file_unlinked", {"link_id": str(link_id), "file_id": str(file_id), "scope": scope})
+    db.commit()
+
+
+def set_file_description(db: Session, product_id: UUID, link_id: UUID, scope: str, description: str, actor_id) -> None:
+    link = _link_for_product(db, product_id, link_id, scope)
+    file_row = db.get(MfgFile, link.file_id)
+    if file_row is None:
+        raise ProductError("File not found", 404)
+    file_row.description = (description or "").strip() or None
+    _audit(db, product_id, actor_id, "file_description", {"file_id": str(file_row.id)})
+    db.commit()
+
+
+def subject_folder(role: str) -> tuple[str, str]:
+    clean = _role(role)
+    for code, label, folder in SUBJECTS:
+        if code == clean:
+            return label, folder
+    return "Other product files", "99 - Archive"
 
 
 def summary(db: Session) -> dict:
