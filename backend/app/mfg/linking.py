@@ -173,6 +173,55 @@ def store_new_bytes(
     return file_row, version
 
 
+def add_version_bytes(db: Session, client: DropboxClient, roots: list[str], file_row: MfgFile, filename: str, payload: bytes, user_id, destination: str):
+    """Store another version beside the current Dropbox file. The existing file is not overwritten."""
+    if not roots:
+        raise LinkError("Choose a manufacturing root before uploading", 409)
+    if not payload:
+        raise LinkError("Empty file")
+    category = db.get(MfgFileCategory, file_row.category_id)
+    if category is None:
+        raise LinkError("Unknown file category")
+    if len(payload) > int(category.max_bytes):
+        raise LinkError("File exceeds the size limit for this category", 413)
+    safe_name = original_filename(filename)
+    ext = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+    stem = safe_name[: -(len(ext) + 1)] if ext else safe_name
+    number = max((item.version_number for item in file_row.versions), default=0) + 1
+    versioned = f"{stem} (v{number}).{ext}" if ext else f"{stem} (v{number})"
+    mime = sniff_extension(ext, payload[:4096])
+    digest = hashlib.sha256(payload).hexdigest()
+    target = enforce_roots(f"{destination.rstrip('/')}/{versioned}", roots)
+    try:
+        existing = client.metadata(target)
+    except DropboxApiError as exc:
+        if "not_found" not in str(exc).lower():
+            raise LinkError("The destination folder could not be checked") from exc
+        existing = None
+    if existing and existing.get(".tag") == "file":
+        raise LinkError("A file with that version name is already in this folder", 409)
+    meta = client.upload(target, payload)
+    remote_id = meta.get("id") or ""
+    rev = meta.get("rev") or ""
+    if not str(remote_id).startswith("id:") or not rev:
+        raise LinkError("Dropbox did not return a file id for the upload")
+    version = _new_version(
+        db,
+        file_row,
+        filename=versioned,
+        digest=digest,
+        size=len(payload),
+        mime=mime,
+        user_id=user_id,
+        remote_id=remote_id,
+        path=meta.get("path_display") or target,
+        rev=rev,
+        content_hash=meta.get("content_hash"),
+    )
+    db.commit()
+    return version
+
+
 def link_paths(
     db: Session,
     client: DropboxClient,

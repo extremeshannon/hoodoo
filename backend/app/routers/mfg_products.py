@@ -65,6 +65,14 @@ from app.mfg.products import (
     update_category,
     update_product,
     update_revision,
+    file_dashboard,
+    set_file_stage,
+    set_file_stages,
+    set_file_description,
+    set_organization_stage,
+    subject_folder,
+    unlink_file,
+    upload_new_version,
     upload_product_file,
     where_used,
 )
@@ -146,6 +154,29 @@ class OptionalFolderIn(BaseModel):
 class FileLinkIn(BaseModel):
     paths: list[str]
     role: str = "other"
+    organization_stage: str | None = None
+
+
+class StageIn(BaseModel):
+    stage: str
+    notes: str | None = None
+
+
+class FileStageIn(BaseModel):
+    stage: str
+    scope: str = "product"
+    notes: str | None = None
+
+
+class FileStageItem(BaseModel):
+    link_id: UUID
+    scope: str = "product"
+
+
+class BulkStageIn(BaseModel):
+    items: list[FileStageItem] = Field(default_factory=list)
+    stage: str
+    notes: str | None = None
 
 
 class VariantFileIn(BaseModel):
@@ -229,6 +260,7 @@ def _product_out(db: Session, row, *, detail: bool = False) -> dict:
         "status": row.status,
         "manufacturing_status": row.manufacturing_status,
         "lifecycle_stage": row.lifecycle_stage,
+        "organization_stage": row.organization_stage,
         "notes": row.notes,
         "dropbox_id": row.dropbox_id,
         "dropbox_path": row.dropbox_path,
@@ -466,6 +498,7 @@ def get_dashboard(
     max_progress: str = "",
     sort: str = "name",
     include_archived: bool = False,
+    organization: str = "",
     db: Session = Depends(get_db),
     _: User = Depends(require_mfg("mfg.products")),
 ):
@@ -487,6 +520,7 @@ def get_dashboard(
             "max_progress": max_progress,
             "sort": sort,
             "include_archived": include_archived,
+            "organization": organization,
         },
     )
 
@@ -636,6 +670,107 @@ def post_sync(product_id: UUID, db: Session = Depends(get_db), user: User = Depe
     return {"status": run.status, "linked": run.linked, "renamed": run.renamed, "missing": run.missing, "error": run.error}
 
 
+class DescriptionIn(BaseModel):
+    description: str = ""
+    scope: str = "product"
+
+
+@router.patch("/{product_id}/organization-stage")
+def patch_organization_stage(
+    product_id: UUID, body: StageIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))
+):
+    try:
+        row = set_organization_stage(db, product_id, body.stage, body.notes, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return _product_out(db, row)
+
+
+@router.get("/{product_id}/file-dashboard")
+def get_file_dashboard(
+    product_id: UUID,
+    stage: str = "production",
+    db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+):
+    try:
+        return file_dashboard(db, product_id, stage)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.patch("/{product_id}/file-links/{link_id}/stage")
+def patch_file_stage(
+    product_id: UUID,
+    link_id: UUID,
+    body: FileStageIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    try:
+        return set_file_stage(db, product_id, link_id, body.scope, body.stage, body.notes, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.post("/{product_id}/file-links/stages")
+def post_file_stages(
+    product_id: UUID, body: BulkStageIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))
+):
+    try:
+        return set_file_stages(db, product_id, [item.model_dump() for item in body.items], body.stage, body.notes, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+
+
+@router.delete("/{product_id}/file-links/{link_id}")
+def delete_file_link(
+    product_id: UUID,
+    link_id: UUID,
+    scope: str = "product",
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    try:
+        unlink_file(db, product_id, link_id, scope, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"removed": True}
+
+
+@router.post("/{product_id}/file-links/{link_id}/versions", status_code=201)
+async def post_file_version(
+    product_id: UUID,
+    link_id: UUID,
+    scope: str = Form("product"),
+    upload: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    client, roots = _client(db)
+    payload = await upload.read()
+    try:
+        version = upload_new_version(db, client, roots, product_id, link_id, scope, upload.filename or "upload", payload, user.id)
+    except (ProductError, DropboxApiError, PathRejected, LinkError) as exc:
+        raise _http(exc) from exc
+    return {"id": version.id, "version_number": version.version_number}
+
+
+@router.patch("/{product_id}/file-links/{link_id}/description")
+def patch_file_description(
+    product_id: UUID,
+    link_id: UUID,
+    body: DescriptionIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+):
+    try:
+        set_file_description(db, product_id, link_id, body.scope, body.description, user.id)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return {"saved": True}
+
+
 @router.get("/{product_id}/files")
 def get_files(
     product_id: UUID,
@@ -657,6 +792,7 @@ async def post_file(
     role: str = Form("other"),
     category_id: int | None = Form(None),
     description: str = Form(""),
+    organization_stage: str = Form("in_work"),
     upload: UploadFile = File(...),
     db: Session = Depends(get_db),
     user: User = Depends(require_mfg("mfg.products")),
@@ -665,7 +801,19 @@ async def post_file(
     payload = await upload.read()
     try:
         file_row = upload_product_file(
-            db, client, roots, product_id, upload.filename or "upload", payload, folder, category_id, description, [], role, user.id
+            db,
+            client,
+            roots,
+            product_id,
+            upload.filename or "upload",
+            payload,
+            folder,
+            category_id,
+            description,
+            [],
+            role,
+            user.id,
+            organization_stage,
         )
     except (ProductError, DropboxApiError, PathRejected, LinkError) as exc:
         raise _http(exc) from exc
@@ -676,7 +824,9 @@ async def post_file(
 def post_link(product_id: UUID, body: FileLinkIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
     client, roots = _client(db)
     try:
-        return link_product_files(db, client, roots, product_id, body.paths, body.role, user.id)
+        return link_product_files(
+            db, client, roots, product_id, body.paths, body.role, user.id, body.organization_stage or "in_work"
+        )
     except (ProductError, DropboxApiError, PathRejected, LinkError) as exc:
         raise _http(exc) from exc
 
