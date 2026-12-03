@@ -88,7 +88,7 @@
     if (heading) heading.hidden = section === "products";
     renderNav();
     if (section === "products" && window.HoodooProducts) {
-      window.HoodooProducts.show(view, api, setStatus, bits[1] || null);
+      window.HoodooProducts.show(view, api, setStatus, bits[1] || null, state.me.can_approve);
       return;
     }
     if (section === "patterns" && window.HoodooPatterns) {
@@ -109,7 +109,7 @@
   function showSection() {
     if (state.section === "dashboard") return showDashboard();
     if (state.section === "branding" && window.HoodooBranding) return window.HoodooBranding.show(view, api, setStatus);
-    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null);
+    if (state.section === "products" && window.HoodooProducts) return window.HoodooProducts.show(view, api, setStatus, null, state.me.can_approve);
     if (state.section === "patterns" && window.HoodooPatterns) return window.HoodooPatterns.show(view, api, setStatus, null, null);
     if (state.section === "materials" && window.HoodooLibrary) return window.HoodooLibrary.materials(view, api, setStatus);
     if (state.section === "thread" && window.HoodooLibrary) return window.HoodooLibrary.threads(view, api, setStatus);

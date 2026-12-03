@@ -78,7 +78,7 @@
     return value == null ? "Not configured" : value + "%";
   }
 
-  function show(view, api, setStatus, productId) {
+  function show(view, api, setStatus, productId, canApprove) {
     var state = { tab: "overview", product: null, view: "cards", categories: [], development: null, catalogStage: "production", fileStage: "production", subjectRole: "", hideEmpty: false };
     view.innerHTML = "<div id='prod-tools'><div class='mfg-page-head'><div><h2 id='prod-title'>Products</h2><p class='mfg-sub'>Manufacturing products, files, revisions and production readiness</p></div><div class='mfg-page-actions'><button type='button' class='mfg-primary' id='prod-new'>+ New product</button><details class='mfg-import'><summary>Import</summary><div><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-categories'>Categories</button></div></details></div></div><div id='prod-summary' hidden></div><div id='prod-stage-tabs'></div><div class='mfg-filters'><input id='prod-q' type='search' placeholder='Search products by name, code, or category...' /><select id='prod-cat'><option value=''>All categories</option></select><select id='prod-sort'><option value='name'>Name (A–Z)</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select><div class='mfg-view-toggle'><button type='button' id='prod-cards' aria-pressed='true' aria-label='Cards'>▦</button><button type='button' id='prod-table' aria-pressed='false' aria-label='Table'>☰</button></div></div><select id='prod-life' hidden><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select><select id='prod-status' hidden><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select><button type='button' id='prod-search' hidden>Search</button><button type='button' id='prod-blocked' hidden>Blocked</button></div><div id='prod-body'></div>";
     var tools = view.firstElementChild;
@@ -363,7 +363,7 @@
     function renderFileOverview(row) {
       var body = document.getElementById("prod-body");
       var stageName = stageWord(fileStageQuery());
-      body.innerHTML = "<div class='mfg-hero-wrap'><article class='mfg-hero' id='prod-hero'></article><div class='mfg-hero-actions'><label>Catalog <select id='prod-org-stage'><option value='' disabled>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><button type='button' id='prod-edit'>Edit product</button></div></div><div id='prod-edit-box' hidden></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div class='mfg-section-head'><h3 id='prod-files-title'>" + esc(stageName) + " files</h3><div class='mfg-tools-inline'><input id='prod-file-q' type='search' placeholder='Search files in this product...' /><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div></div><div id='prod-files'></div><div id='prod-upload' hidden></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details>";
+      body.innerHTML = "<div class='mfg-hero-wrap'><article class='mfg-hero' id='prod-hero'></article><div class='mfg-hero-actions'><label>Catalog <select id='prod-org-stage'><option value='' disabled>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><button type='button' id='prod-edit'>Edit product</button></div></div><div id='prod-edit-box' hidden></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div class='mfg-section-head'><h3 id='prod-files-title'>" + esc(stageName) + " files</h3><div class='mfg-tools-inline'><input id='prod-file-q' type='search' placeholder='Search files in this product...' /><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div></div><div id='prod-files'></div><div id='prod-upload' hidden></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details><details class='mfg-fold' id='prod-checklist'><summary>Production checklist</summary><div></div></details><details class='mfg-fold' id='prod-release-panel'><summary>Revisions and releases</summary><div id='prod-revisions'></div><p>Complete the production checklist and approve the product revision before granting a manufacturing release.</p>" + (canApprove ? "<button type='button' id='prod-grant-release'>Grant manufacturing release</button>" : "") + "</details>";
       paintCard(row, state.development);
       bindProductStage(row);
       document.getElementById("prod-edit").addEventListener("click", function () { openEdit(row); });
@@ -375,6 +375,30 @@
       paintFileTabs(document.getElementById("prod-file-tabs"), row, null);
       loadFileBoard(row, null);
       loadSummary(row);
+      renderRevisions(document.getElementById("prod-revisions"), row);
+      var checklist = document.getElementById("prod-checklist");
+      var releasePanel = document.getElementById("prod-release-panel");
+      releasePanel.open = !!state.releasePanelOpen;
+      releasePanel.addEventListener("toggle", function () { state.releasePanelOpen = releasePanel.open; });
+      checklist.addEventListener("toggle", function () {
+        var content = checklist.querySelector("div");
+        if (checklist.open && !content.hasChildNodes()) {
+          content.textContent = "Loading checklist…";
+          renderDevelopment(content, row);
+        }
+      });
+      var release = document.getElementById("prod-grant-release");
+      if (release) release.addEventListener("click", function () {
+        release.disabled = true;
+        api.fetchJson("/mfg/products/" + row.id + "/releases/manufacturing", {
+          method: "POST", body: "{}"
+        }).then(function () {
+          setStatus("Manufacturing release recorded.");
+          openProduct(row.id);
+        }).catch(function (err) {
+          setStatus(err.message);
+        }).finally(function () { release.disabled = false; });
+      });
     }
 
     function renderSubject(row) {
@@ -588,7 +612,7 @@
       var version = esc(file.version_id || "");
       if (!file.version_id) return "";
       if (file.status === "draft") return "<button type='button' data-act='revision' data-status='in_review' data-version='" + version + "'>Send to review</button>";
-      if (file.status === "in_review") return "<button type='button' data-act='revision' data-status='approved' data-version='" + version + "'>Approve this file</button><button type='button' data-act='revision' data-status='draft' data-version='" + version + "'>Return to draft</button>";
+      if (file.status === "in_review") return (canApprove ? "<button type='button' data-act='revision' data-status='approved' data-version='" + version + "'>Approve this file</button>" : "") + "<button type='button' data-act='revision' data-status='draft' data-version='" + version + "'>Return to draft</button>";
       return "";
     }
 
@@ -1099,7 +1123,7 @@
       api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
         pane.innerHTML = (dev.sections || []).map(function (section) {
           var items = (section.items || []).map(function (item) {
-            return "<li><span class='mfg-status-" + esc(item.status) + "'>" + esc(item.status) + "</span> " + esc(item.title) + (item.required ? "" : " · optional") + (item.needs_approval ? " · approval" : "") + (item.blocker ? " · " + esc(item.blocker) : "") + " <button type='button' data-req='" + item.id + "' data-status='complete'>Complete</button> <button type='button' data-req='" + item.id + "' data-status='not_applicable'>Not applicable</button> <button type='button' data-req='" + item.id + "' data-status='blocked'>Blocked</button>" + (item.needs_approval ? " <button type='button' data-approve='" + item.id + "'>Approve</button>" : "") + "</li>";
+            return "<li><span class='mfg-status-" + esc(item.status) + "'>" + esc(item.status) + "</span> " + esc(item.title) + (item.required ? "" : " · optional") + (item.needs_approval ? " · approval" : "") + (item.blocker ? " · " + esc(item.blocker) : "") + " <button type='button' data-req='" + item.id + "' data-status='complete'>Complete</button> <button type='button' data-req='" + item.id + "' data-status='not_applicable'>Not applicable</button> <button type='button' data-req='" + item.id + "' data-status='blocked'>Blocked</button>" + (item.needs_approval && canApprove ? " <button type='button' data-approve='" + item.id + "'>Approve</button>" : "") + "</li>";
           }).join("");
           return "<section><h3>" + esc(section.name) + " · " + esc(progressText(section.progress)) + "</h3><button type='button' data-section='" + esc(section.code) + "'>Mark section not applicable</button><ul>" + items + "</ul></section>";
         }).join("") + "<p class='mfg-muted'>Not applicable and optional items are left out of the default percentage. A file upload does not approve a requirement.</p>";
@@ -1275,7 +1299,7 @@
 
     function renderRevisions(pane, row) {
       pane.innerHTML = "<ul>" + (row.revisions || []).map(function (revision) {
-        return "<li>Rev " + esc(revision.revision_number) + " · " + esc(revision.status) + " · " + esc(revision.change_notes || "") + (revision.status === "draft" || revision.status === "in_review" ? " <button type='button' data-rev='" + revision.id + "'>Approve</button>" : "") + "</li>";
+        return "<li>Rev " + esc(revision.revision_number) + " · " + esc(revision.status) + " · " + esc(revision.change_notes || "") + (canApprove && (revision.status === "draft" || revision.status === "in_review") ? " <button type='button' data-rev='" + revision.id + "'>Approve product revision</button>" : "") + "</li>";
       }).join("") + "</ul><p class='mfg-muted'>Approving pins individually approved shared file versions and excludes archived associations. Variant files do not alter an approved shared revision.</p>";
       pane.querySelectorAll("[data-rev]").forEach(function (btn) {
         btn.addEventListener("click", function () {
