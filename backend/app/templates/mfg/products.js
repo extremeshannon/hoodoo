@@ -69,8 +69,11 @@
 
   function show(view, api, setStatus, productId) {
     var state = { tab: "overview", product: null, view: "cards", categories: [], development: null, catalogStage: "production", fileStage: "production", subjectRole: "", hideEmpty: false };
-    view.innerHTML = "<h2 id='prod-title'>Products</h2><div id='prod-tools'><div id='prod-summary'></div><div class='mfg-row'><label>Search<input id='prod-q' type='search' /></label><label>Lifecycle<select id='prod-life'><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select></label><label>Sort<select id='prod-sort'><option value='name'>Name</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select></label><label>Status<select id='prod-status'><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select></label><button type='button' id='prod-search'>Search</button><button type='button' id='prod-cards'>Cards</button><button type='button' id='prod-table'>Table</button><button type='button' id='prod-blocked'>Blocked</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-new'>New product</button><button type='button' id='prod-categories'>Categories</button></div></div><div id='prod-body'></div>";
+    view.innerHTML = "<div id='prod-tools'><div class='mfg-page-head'><div><h2 id='prod-title'>Products</h2><p class='mfg-sub'>Manufacturing products, files, revisions and production readiness</p></div><div class='mfg-page-actions'><button type='button' class='mfg-primary' id='prod-new'>+ New product</button><details class='mfg-import'><summary>Import</summary><div><button type='button' id='prod-folders'>Folder preview</button><button type='button' id='prod-assignments'>Checklist preview</button><button type='button' id='prod-categories'>Categories</button></div></details></div></div><div id='prod-summary' hidden></div><div id='prod-stage-tabs'></div><div class='mfg-filters'><input id='prod-q' type='search' placeholder='Search products by name, code, or category...' /><select id='prod-cat'><option value=''>All categories</option></select><select id='prod-sort'><option value='name'>Name (A–Z)</option><option value='progress'>Progress</option><option value='updated'>Last updated</option><option value='outstanding'>Outstanding work</option></select><div class='mfg-view-toggle'><button type='button' id='prod-cards' aria-pressed='true' aria-label='Cards'>▦</button><button type='button' id='prod-table' aria-pressed='false' aria-label='Table'>☰</button></div></div><select id='prod-life' hidden><option value=''>Any stage</option><option value='concept'>Concept</option><option value='design'>Design and Development</option><option value='prototyping'>Prototyping</option><option value='testing'>Testing and Validation</option><option value='pre_production'>Pre-production</option><option value='approved_for_production'>Approved for Production</option><option value='ready_for_sale'>Ready for Sale</option><option value='active_production'>Active Production</option><option value='discontinued'>Discontinued</option></select><select id='prod-status' hidden><option value=''>Open</option><option value='active'>Active</option><option value='inactive'>Inactive</option><option value='archived'>Archived</option></select><button type='button' id='prod-search' hidden>Search</button><button type='button' id='prod-blocked' hidden>Blocked</button></div><div id='prod-body'></div>";
     document.getElementById("prod-search").addEventListener("click", function () { state.blocked = false; refresh(); });
+    document.getElementById("prod-q").addEventListener("change", function () { state.blocked = false; refresh(); });
+    document.getElementById("prod-sort").addEventListener("change", refresh);
+    document.getElementById("prod-cat").addEventListener("change", refresh);
     document.getElementById("prod-new").addEventListener("click", newProduct);
     document.getElementById("prod-categories").addEventListener("click", showCategories);
     document.getElementById("prod-cards").addEventListener("click", function () { state.view = "cards"; refresh(); });
@@ -105,16 +108,26 @@
       var life = document.getElementById("prod-life").value;
       var sort = document.getElementById("prod-sort").value;
       var organization = state.catalogStage === "inwork" ? "in_work" : state.catalogStage;
+      var category = document.getElementById("prod-cat").value;
       var path = "/mfg/products/dashboard?sort=" + encodeURIComponent(sort) + "&include_archived=" + (status === "archived" ? "true" : "false") + "&organization=" + encodeURIComponent(organization);
       if (q) path += "&q=" + encodeURIComponent(q);
       if (status) path += "&status=" + encodeURIComponent(status);
       if (life) path += "&lifecycle=" + encodeURIComponent(life);
+      if (category) path += "&category_id=" + encodeURIComponent(category);
       if (state.blocked) path += "&blocked=true";
-      api.fetchJson("/mfg/products/summary").then(function (data) {
-        var box = document.getElementById("prod-summary");
-        if (!box) return;
-        box.innerHTML = "<div class='mfg-cards'><div class='mfg-card'><strong>" + esc(data.products) + "</strong>Products</div><div class='mfg-card'><strong>" + esc(data.variants) + "</strong>Variants</div><div class='mfg-card'><strong>" + esc(data.categories) + "</strong>Categories</div></div>";
-      }).catch(function () {});
+      if (!state.categories.length) {
+        api.fetchJson("/mfg/products/categories").then(function (rows) {
+          state.categories = rows || [];
+          var sel = document.getElementById("prod-cat");
+          if (!sel || sel.options.length > 1) return;
+          state.categories.forEach(function (row) {
+            var opt = document.createElement("option");
+            opt.value = row.id;
+            opt.textContent = row.name;
+            sel.appendChild(opt);
+          });
+        }).catch(function () {});
+      }
       api.fetchJson(path).then(function (data) {
         if (!data || !data.products) throw new Error("Not Found");
         setStatus("");
@@ -134,42 +147,56 @@
       return ({ production: "Production", in_work: "In work", archive: "Archive" })[value] || "Not assigned";
     }
 
+    function lifeClass(label) {
+      var text = (label || "").toLowerCase();
+      if (text.indexOf("concept") === 0 || text.indexOf("design") === 0 || text.indexOf("prototyp") === 0) return "mfg-life";
+      return "mfg-life is-on";
+    }
+
     function renderDashboard(data) {
       state.product = null;
       var stages = data.stage_counts || {};
       var body = document.getElementById("prod-body");
+      var tabsHost = document.getElementById("prod-stage-tabs");
       var current = state.catalogStage === "inwork" ? "inwork" : state.catalogStage;
       var tabs = [["production", "Production", stages.production || 0], ["inwork", "In work", stages.in_work || 0], ["archive", "Archive", stages.archive || 0]];
+      if (tabsHost) {
+        tabsHost.innerHTML = "<div class='mfg-stage-tabs'>" + tabs.map(function (tab) {
+          return "<button type='button' data-catalog='" + tab[0] + "'" + (tab[0] === current ? " aria-current='true'" : "") + ">" + tab[1] + "  " + esc(tab[2]) + "</button>";
+        }).join("") + "</div>";
+        tabsHost.querySelectorAll("[data-catalog]").forEach(function (btn) {
+          btn.addEventListener("click", function () { location.hash = "#products/" + btn.getAttribute("data-catalog"); });
+        });
+      }
       var rows = data.products || [];
-      var unassigned = data.unassigned_products || [];
-      body.innerHTML = "<div class='mfg-stage-tabs'>" + tabs.map(function (tab) {
-        return "<button type='button' data-catalog='" + tab[0] + "'" + (tab[0] === current ? " aria-current='true'" : "") + ">" + tab[1] + " <span>" + esc(tab[2]) + "</span></button>";
-      }).join("") + "</div><p class='mfg-muted'>" + esc(rows.length) + " in " + esc(stageWord(current === "inwork" ? "in_work" : current)) + ".</p>" + catalogRows(rows) + (current === "production" && unassigned.length ? "<h3>Not assigned</h3><p class='mfg-muted'>These products have no organizational stage. They are not treated as Production, and their manufacturing revisions are unchanged.</p>" + catalogRows(unassigned) : "");
-      body.querySelectorAll("[data-catalog]").forEach(function (btn) {
-        btn.addEventListener("click", function () { location.hash = "#products/" + btn.getAttribute("data-catalog"); });
-      });
+      var unassigned = current === "production" ? (data.unassigned_products || []) : [];
+      var word = stageWord(current === "inwork" ? "in_work" : current);
+      var extra = "";
+      if (unassigned.length) {
+        extra = "<details class='mfg-fold'" + (rows.length ? "" : " open") + "><summary>" + esc(unassigned.length) + " products are not assigned</summary><p class='mfg-sub'>These stay out of Production until a stage is chosen. Choosing a stage does not approve a revision.</p>" + catalogRows(unassigned) + "</details>";
+      }
+      body.innerHTML = "<p class='mfg-sub'>" + esc(rows.length) + (rows.length === 1 ? " product" : " products") + " in " + esc(word) + "</p>" + (state.view === "table" ? catalogTable(rows) : catalogRows(rows)) + extra;
+      document.getElementById("prod-cards").setAttribute("aria-pressed", state.view === "table" ? "false" : "true");
+      document.getElementById("prod-table").setAttribute("aria-pressed", state.view === "table" ? "true" : "false");
       body.querySelectorAll("[data-open]").forEach(function (btn) {
         btn.addEventListener("click", function () { location.hash = "#products/" + btn.getAttribute("data-open"); });
-      });
-      body.querySelectorAll("[data-stage-for]").forEach(function (select) {
-        select.addEventListener("change", function () {
-          var id = select.getAttribute("data-stage-for");
-          var stage = select.value;
-          if (!stage) return;
-          api.fetchJson("/mfg/products/" + id + "/organization-stage", { method: "PATCH", body: JSON.stringify({ stage: stage }) }).then(function () {
-            setStatus("Product stage saved. Retail price, stock, and manufacturing approval were not changed.");
-            refresh();
-          }).catch(function (err) { setStatus(err.message); });
-        });
       });
     }
 
     function catalogRows(rows) {
-      if (!rows.length) return "<p class='mfg-muted'>No products in this stage.</p>";
-      return "<div class='mfg-file-list'>" + rows.map(function (row) {
-        var stage = row.organization_stage || "";
-        return "<div class='mfg-file-row'><div><button type='button' class='mfg-text-link' data-open='" + row.id + "'>" + esc(row.name) + "</button><span class='mfg-muted'> " + esc(row.code || "") + (row.category ? " · " + esc(row.category) : "") + "</span></div><div class='mfg-file-meta'><span>" + esc(stageWord(stage)) + "</span><span>" + esc(row.lifecycle_label || "") + "</span><span>" + esc(progressText(row.progress)) + "</span><span>Working " + esc(row.working_revision == null ? "—" : row.working_revision) + "</span><span>Approved " + esc(row.approved_revision == null ? "None" : row.approved_revision) + "</span><span>" + esc(row.file_count == null ? "—" : row.file_count) + " files</span><select data-stage-for='" + row.id + "'><option value=''>Set stage</option><option value='production'" + (stage === "production" ? " selected" : "") + ">Production</option><option value='in_work'" + (stage === "in_work" ? " selected" : "") + ">In work</option><option value='archive'" + (stage === "archive" ? " selected" : "") + ">Archive</option></select></div></div>";
-      }).join("") + "</div>";
+      if (!rows.length) return "<p class='mfg-sub'>No products in this stage.</p>";
+      return rows.map(function (row) {
+        var files = row.file_count == null ? "" : (row.file_count === 1 ? "1 file" : row.file_count + " files");
+        var working = row.working_revision == null ? "None" : row.working_revision + (row.approved_revision == null ? " (draft)" : "");
+        return "<button type='button' class='mfg-catalog-row' data-open='" + row.id + "'><span class='mfg-thumb' aria-hidden='true'>▣</span><span><strong>" + esc(row.name) + "</strong><span class='mfg-kicker'>" + esc(row.code || "") + (row.category ? " · " + esc(row.category) : "") + "</span></span><span class='" + lifeClass(row.lifecycle_label) + "'>" + esc(row.lifecycle_label || "Concept") + "</span><span class='mfg-rev'><span>Working revision: <em>" + esc(working) + "</em></span><span>Approved revision: " + esc(row.approved_revision == null ? "None" : row.approved_revision) + "</span></span><span class='mfg-count'>" + esc(files) + "</span><span class='mfg-chevron' aria-hidden='true'>›</span></button>";
+      }).join("");
+    }
+
+    function catalogTable(rows) {
+      if (!rows.length) return "<p class='mfg-sub'>No products in this stage.</p>";
+      return "<table class='mfg-table'><thead><tr><th>Product</th><th>Category</th><th>Lifecycle</th><th>Working</th><th>Approved</th><th>Files</th></tr></thead><tbody>" + rows.map(function (row) {
+        return "<tr><td><button type='button' class='mfg-text-link' data-open='" + row.id + "'>" + esc(row.name) + "</button><div class='mfg-kicker'>" + esc(row.code || "") + "</div></td><td>" + esc(row.category || "") + "</td><td>" + esc(row.lifecycle_label || "") + "</td><td>" + esc(row.working_revision == null ? "None" : row.working_revision) + "</td><td>" + esc(row.approved_revision == null ? "None" : row.approved_revision) + "</td><td>" + esc(row.file_count == null ? "" : row.file_count) + "</td></tr>";
+      }).join("") + "</tbody></table>";
     }
 
     function renderList(rows) {
@@ -329,9 +356,36 @@
 
     function renderFileOverview(row) {
       var body = document.getElementById("prod-body");
-      body.innerHTML = "<article class='mfg-hero' id='prod-hero'></article><div class='mfg-row'><label>Product stage<select id='prod-org-stage'><option value=''>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><span class='mfg-muted'>Changing this does not approve a revision or change the shop listing.</span></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><label class='mfg-muted'><input type='checkbox' id='prod-hide-empty' /> Hide empty categories</label><div id='prod-files'></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details>";
+      var stageName = stageWord(fileStageQuery());
+      body.innerHTML = "<div class='mfg-hero-wrap'><article class='mfg-hero' id='prod-hero'></article><div class='mfg-hero-actions'><label>Product stage <select id='prod-org-stage'><option value=''>Not assigned</option><option value='production'>Production</option><option value='in_work'>In work</option><option value='archive'>Archive</option></select></label><button type='button' id='prod-edit'>Edit product</button></div></div><div id='prod-edit-box' hidden></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div class='mfg-section-head'><h3 id='prod-files-title'>" + esc(stageName) + " files</h3><div class='mfg-tools-inline'><input id='prod-file-q' type='search' placeholder='Search files in this product...' /><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div></div><div id='prod-files'></div><div id='prod-upload' hidden></div><details class='mfg-fold'><summary>Product summary</summary><div id='prod-summary-body'></div></details>";
       paintCard(row, state.development);
+      bindProductStage(row);
+      document.getElementById("prod-edit").addEventListener("click", function () { openEdit(row); });
+      document.getElementById("prod-add-files").addEventListener("click", function () { openUpload(row); });
+      document.getElementById("prod-file-q").addEventListener("input", function (event) {
+        state.fileQuery = event.target.value;
+        paintBoard(row, null);
+      });
+      paintFileTabs(document.getElementById("prod-file-tabs"), row, null);
+      loadFileBoard(row, null);
+      loadSummary(row);
+    }
+
+    function renderSubject(row) {
+      var body = document.getElementById("prod-body");
+      body.innerHTML = "<p><button type='button' class='mfg-text-link' id='prod-back'>← " + esc(row.name) + "</button></p><article class='mfg-hero' id='prod-hero'></article><div class='mfg-section-head'><h3 id='prod-subject-title'>Files</h3><button type='button' class='mfg-primary' id='prod-add-files'>+ Add files</button></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div id='prod-files'></div><div id='prod-upload' hidden></div>";
+      paintCard(row, state.development);
+      document.getElementById("prod-back").addEventListener("click", function () {
+        location.hash = "#products/" + row.id + (state.fileStage === "production" ? "" : "/" + state.fileStage);
+      });
+      paintFileTabs(document.getElementById("prod-file-tabs"), row, state.subjectRole);
+      document.getElementById("prod-add-files").addEventListener("click", function () { openUpload(row); });
+      loadFileBoard(row, state.subjectRole);
+    }
+
+    function bindProductStage(row) {
       var select = document.getElementById("prod-org-stage");
+      if (!select) return;
       select.value = row.organization_stage || "";
       select.addEventListener("change", function () {
         if (!select.value) return;
@@ -341,26 +395,22 @@
           renderProduct();
         }).catch(function (err) { setStatus(err.message); });
       });
-      document.getElementById("prod-hide-empty").checked = !!state.hideEmpty;
-      document.getElementById("prod-hide-empty").addEventListener("change", function (event) {
-        state.hideEmpty = event.target.checked;
-        renderProduct();
-      });
-      paintFileTabs(document.getElementById("prod-file-tabs"), row, null);
-      loadFileBoard(row, null);
-      loadSummary(row);
     }
 
-    function renderSubject(row) {
-      var body = document.getElementById("prod-body");
-      body.innerHTML = "<p><button type='button' class='mfg-text-link' id='prod-back'>← Product overview</button></p><article class='mfg-hero' id='prod-hero'></article><div class='mfg-row'><h3 id='prod-subject-title'>Files</h3><button type='button' id='prod-add-files'>Add files</button></div><div class='mfg-stage-tabs' id='prod-file-tabs'></div><div id='prod-files'></div><div id='prod-upload' hidden></div>";
-      paintCard(row, state.development);
-      document.getElementById("prod-back").addEventListener("click", function () {
-        location.hash = "#products/" + row.id + (state.fileStage === "production" ? "" : "/" + state.fileStage);
+    function openEdit(row) {
+      var host = document.getElementById("prod-edit-box");
+      if (!host) return;
+      host.hidden = false;
+      host.innerHTML = "<form id='prod-edit-form' class='mfg-row'><label>Name<input name='name' value='" + esc(row.name || "") + "' required /></label><label>Description<input name='description' value='" + esc(row.description || "") + "' /></label><label>Notes<input name='notes' value='" + esc(row.notes || "") + "' /></label><button type='submit' class='mfg-primary'>Save</button></form>";
+      document.getElementById("prod-edit-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var data = Object.fromEntries(new FormData(event.target).entries());
+        api.fetchJson("/mfg/products/" + row.id, { method: "PATCH", body: JSON.stringify(data) }).then(function (saved) {
+          state.product = saved;
+          setStatus("Product details saved. Price and stock were not changed.");
+          renderProduct();
+        }).catch(function (err) { setStatus(err.message); });
       });
-      paintFileTabs(document.getElementById("prod-file-tabs"), row, state.subjectRole);
-      document.getElementById("prod-add-files").addEventListener("click", function () { openUpload(row); });
-      loadFileBoard(row, state.subjectRole);
     }
 
     function paintFileTabs(host, row, role) {
@@ -383,35 +433,14 @@
 
     function loadFileBoard(row, role) {
       api.fetchJson("/mfg/products/" + row.id + "/file-dashboard?stage=" + encodeURIComponent(fileStageQuery())).then(function (data) {
+        state.dashboard = data;
         state.fileCounts = data.counts || {};
-        var host = document.getElementById("prod-files");
         var tabs = document.getElementById("prod-file-tabs");
         if (tabs) {
           tabs.innerHTML = "";
           paintFileTabs(tabs, row, role);
         }
-        if (!host) return;
-        var subjects = (data.subjects || []).filter(function (subject) {
-          if (role && subject.role !== role) return false;
-          if (state.hideEmpty && !role && !subject.count) return false;
-          return true;
-        });
-        var title = document.getElementById("prod-subject-title");
-        if (title && subjects[0]) title.textContent = subjects[0].label;
-        var unassigned = data.unassigned || [];
-        if (role) unassigned = unassigned.filter(function (file) { return file.role === role; });
-        host.innerHTML = (unassigned.length ? "<section class='mfg-subject'><h3>No stage yet</h3><p class='mfg-muted'>These files are not in Production. Set a stage when you are ready.</p>" + fileRows(unassigned, row) + "</section>" : "") + subjects.map(function (subject) {
-          var files = subject.files || [];
-          var note = files.length ? esc(subject.count) : "No files in " + esc(stageWord(fileStageQuery()));
-          var heading = role ? "" : "<h3><button type='button' class='mfg-text-link' data-subject='" + esc(subject.role) + "'>" + esc(subject.label) + "</button> <span class='mfg-muted'>" + note + "</span></h3>";
-          return "<section class='mfg-subject" + (files.length ? "" : " is-empty") + "'>" + heading + (files.length ? fileRows(files, row) : "") + "</section>";
-        }).join("");
-        host.querySelectorAll("[data-subject]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            location.hash = "#products/" + row.id + "/subject/" + btn.getAttribute("data-subject") + "/" + state.fileStage;
-          });
-        });
-        bindFileRows(host, row);
+        paintBoard(row, role);
       }).catch(function (err) { setStatus(err.message); });
       if (!state.development && !state.developmentLoading) {
         state.developmentLoading = true;
@@ -423,13 +452,104 @@
       }
     }
 
-    function fileRows(files, row) {
-      return "<div class='mfg-file-list'>" + files.map(function (file) {
-        var revision = file.version_number == null ? "No revision" : "v" + file.version_number + (file.status ? " (" + file.status + ")" : "");
-        var kind = file.missing ? "Missing file" : (file.category || file.role || "File");
-        var where = file.scope === "variant" ? "Variant file" : "Shared file";
-        return "<div class='mfg-file-row'><label><input type='checkbox' data-pick='" + file.link_id + "' data-scope='" + esc(file.scope || "product") + "' data-version='" + esc(file.version_id || "") + "' /></label><button type='button' class='mfg-text-link' data-file='" + file.id + "' data-version='" + esc(file.version_id || "") + "' data-title='" + esc(file.title || "") + "'>" + esc(file.title || "Untitled") + "</button><span>" + esc(kind) + "</span><span>" + esc(revision) + "</span><span class='mfg-muted'>" + esc(where) + "</span><details class='mfg-menu'><summary aria-label='File actions'>⋯</summary>" + fileMenu(file) + "</details></div>";
-      }).join("") + "</div>" + (files.length > 1 ? "<div class='mfg-row'><button type='button' data-bulk='production'>Move selected to Production</button><button type='button' data-bulk='in_work'>Move selected to In work</button><button type='button' data-bulk='archive'>Move selected to Archive</button><button type='button' data-bulk='download'>Download selected</button></div>" : "");
+    function paintBoard(row, role) {
+      var data = state.dashboard || {};
+      var host = document.getElementById("prod-files");
+      if (!host) return;
+      var query = (state.fileQuery || "").trim().toLowerCase();
+      var subjects = (data.subjects || []).filter(function (subject) { return !role || subject.role === role; });
+      var title = document.getElementById("prod-subject-title");
+      if (title && subjects[0]) title.textContent = subjects[0].label;
+      var filesTitle = document.getElementById("prod-files-title");
+      if (filesTitle) filesTitle.textContent = stageWord(fileStageQuery()) + " files";
+      var unassigned = (data.unassigned || []).filter(function (file) {
+        if (role && file.role !== role) return false;
+        return !query || (file.title || "").toLowerCase().indexOf(query) >= 0;
+      });
+      if (role) {
+        var files = ((subjects[0] && subjects[0].files) || []).filter(function (file) {
+          return !query || (file.title || "").toLowerCase().indexOf(query) >= 0;
+        });
+        host.innerHTML = (unassigned.length ? "<h3>No stage yet</h3>" + fileCards(unassigned) : "") + (files.length ? fileCards(files) : (unassigned.length ? "" : emptyStage()));
+      } else {
+        var opened = false;
+        host.innerHTML = (unassigned.length ? "<h3>No stage yet</h3>" + fileCards(unassigned) : "") + subjects.map(function (subject) {
+          var files = (subject.files || []).filter(function (file) {
+            return !query || (file.title || "").toLowerCase().indexOf(query) >= 0;
+          });
+          var open = files.length && !opened;
+          if (open) opened = true;
+          var note = files.length ? (files.length === 1 ? "1 file" : files.length + " files") : "No files in " + stageWord(fileStageQuery());
+          return "<section class='mfg-subject" + (open ? " is-open" : "") + "'><div class='mfg-subject-row'><button type='button' class='mfg-text-link' data-subject='" + esc(subject.role) + "'>" + esc(subject.label) + "</button><span class='mfg-note'>" + esc(note) + "</span>" + (files.length ? "<button type='button' data-toggle aria-label='Show files'>⌃</button>" : "") + "</div>" + (files.length ? "<div class='mfg-subject-body'" + (open ? "" : " hidden") + ">" + fileTable(files) + "</div>" : "") + "</section>";
+        }).join("");
+      }
+      host.querySelectorAll("[data-subject]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          location.hash = "#products/" + row.id + "/subject/" + btn.getAttribute("data-subject") + "/" + state.fileStage;
+        });
+      });
+      host.querySelectorAll("[data-toggle]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var body = btn.parentNode.nextElementSibling;
+          if (body) body.hidden = !body.hidden;
+        });
+      });
+      bindFileRows(host, row);
+    }
+
+    function emptyStage() {
+      return "<div class='mfg-empty'><div class='mfg-empty-ico' aria-hidden='true'>▢</div><strong>No files in " + esc(stageWord(fileStageQuery())) + "</strong><p>Upload files or move existing files into this stage.</p><button type='button' id='prod-add-empty'>+ Add files</button></div>";
+    }
+
+    function fileKind(file) {
+      if (file.missing) return "Missing file";
+      var names = { lightburn: "LightBurn cutting file", clo3d: "CLO3D project", pattern: "Pattern", embroidery: "Embroidery file", screen: "Screen print file", dyesub: "Dye sublimation file", photograph: "Photograph" };
+      return names[file.role] || file.category || "File";
+    }
+
+    function fileSize(bytes) {
+      if (bytes == null || bytes === "") return "";
+      var size = Number(bytes);
+      if (!isFinite(size)) return "";
+      if (size < 1024) return size + " B";
+      if (size < 1048576) return Math.max(1, Math.round(size / 1024)) + " KB";
+      return (size / 1048576).toFixed(1) + " MB";
+    }
+
+    function fileDate(value) {
+      if (!value) return "";
+      var date = new Date(value);
+      if (isNaN(date.getTime())) return "";
+      return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function stageSelect(file) {
+      var current = file.organization_stage || "";
+      var scope = file.scope === "variant" ? "variant" : "product";
+      return "<select data-file-stage='" + file.link_id + "' data-scope='" + scope + "'><option value=''" + (current ? "" : " selected") + ">Not assigned</option><option value='production'" + (current === "production" ? " selected" : "") + ">Production</option><option value='in_work'" + (current === "in_work" ? " selected" : "") + ">In work</option><option value='archive'" + (current === "archive" ? " selected" : "") + ">Archive</option></select>";
+    }
+
+    function fileCards(files) {
+      return files.map(function (file) {
+        var revision = file.version_number == null ? "No revision" : String(file.version_number);
+        var status = file.status ? " (" + file.status.charAt(0).toUpperCase() + file.status.slice(1).replace("_", " ") + ")" : "";
+        var added = fileDate(file.added_at);
+        var size = fileSize(file.byte_size);
+        var versions = file.version_number == null ? "Versions" : "Versions (" + file.version_number + ")";
+        var facts = "<span>Revision: <strong>" + esc(revision) + esc(status) + "</strong></span>" + (added ? "<span>Added: " + esc(added) + "</span>" : "") + (size ? "<span>Size: " + esc(size) + "</span>" : "") + (file.scope === "variant" ? "<span>Variant file</span>" : "<span>Shared file</span>");
+        return "<article class='mfg-file-card'><div class='mfg-file-card-top'><span class='mfg-file-ico' aria-hidden='true'>✂</span><div><h3><button type='button' class='mfg-text-link' data-file='" + file.id + "' data-version='" + esc(file.version_id || "") + "' data-title='" + esc(file.title || "") + "'>" + esc(file.title || "Untitled") + "</button></h3><div class='mfg-sub'>" + esc(fileKind(file)) + "</div></div><label class='mfg-file-stage'>File stage" + stageSelect(file) + "</label></div><div class='mfg-file-facts'>" + facts + "</div><div class='mfg-file-actions'><label><input type='checkbox' data-pick='" + file.link_id + "' data-scope='" + esc(file.scope || "product") + "' data-version='" + esc(file.version_id || "") + "' /> Select</label><button type='button' data-act='details' data-link='" + file.link_id + "'>File details</button><button type='button' data-act='versions' data-version='" + esc(file.version_id || "") + "'>" + esc(versions) + "</button><button type='button' data-act='dropbox' data-path='" + esc(file.dropbox_path || "") + "'>Dropbox</button><button type='button' data-act='download' data-version='" + esc(file.version_id || "") + "'>Download</button><details class='mfg-menu'><summary aria-label='File actions'>⋯</summary>" + fileMenu(file) + "</details></div><p class='mfg-sub' id='file-detail-" + file.link_id + "' hidden>" + esc(file.dropbox_path || "No Dropbox path") + (file.dropbox_id ? " · " + file.dropbox_id : "") + "</p></article>";
+      }).join("") + (files.length > 1 ? "<div class='mfg-row'><button type='button' data-bulk='production'>Move selected to Production</button><button type='button' data-bulk='in_work'>Move selected to In work</button><button type='button' data-bulk='archive'>Move selected to Archive</button><button type='button' data-bulk='download'>Download selected</button></div>" : "");
+    }
+
+    function fileTable(files) {
+      return "<table class='mfg-table'><thead><tr><th>File name</th><th>Type</th><th>Revision</th><th>Description</th><th></th></tr></thead><tbody>" + files.map(function (file) {
+        var revision = file.version_number == null ? "—" : "v" + file.version_number + (file.status ? " (" + file.status + ")" : "");
+        return "<tr><td><button type='button' class='mfg-text-link' data-file='" + file.id + "' data-version='" + esc(file.version_id || "") + "' data-title='" + esc(file.title || "") + "'>" + esc(file.title || "Untitled") + "</button></td><td>" + esc(fileKind(file)) + "</td><td>" + esc(revision) + "</td><td>" + esc(file.description || "—") + "</td><td><button type='button' data-act='download' data-version='" + esc(file.version_id || "") + "'>↓</button> <details class='mfg-menu'><summary aria-label='File actions'>⋯</summary>" + fileMenu(file) + "</details></td></tr>";
+      }).join("") + "</tbody></table>";
+    }
+
+    function fileRows(files) {
+      return fileCards(files);
     }
 
     function fileMenu(file) {
@@ -447,6 +567,20 @@
       host.querySelectorAll("[data-bulk]").forEach(function (btn) {
         btn.addEventListener("click", function () { runBulk(btn, row, host); });
       });
+      host.querySelectorAll("[data-file-stage]").forEach(function (select) {
+        select.addEventListener("change", function () {
+          if (!select.value) return;
+          api.fetchJson("/mfg/products/" + row.id + "/file-links/" + select.getAttribute("data-file-stage") + "/stage", {
+            method: "PATCH",
+            body: JSON.stringify({ stage: select.value, scope: select.getAttribute("data-scope") || "product" })
+          }).then(function (result) {
+            setStatus(result.warning || "File stage saved for this product. Dropbox was not changed.");
+            renderProduct();
+          }).catch(function (err) { setStatus(err.message); });
+        });
+      });
+      var add = host.querySelector("#prod-add-empty");
+      if (add) add.addEventListener("click", function () { openUpload(row); });
     }
 
     function openFile(btn) {
@@ -504,7 +638,12 @@
         return;
       }
       if (act === "details") {
-        setStatus("File details stay on this product. The stored Dropbox file is not moved when the stage changes.");
+        var box = document.getElementById("file-detail-" + link);
+        if (box) box.hidden = !box.hidden;
+        return;
+      }
+      if (act === "versions") {
+        setStatus(btn.textContent + ". A new version is stored beside the current Dropbox file.");
         return;
       }
       if (act === "version") {
@@ -578,7 +717,24 @@
       var folder = "05 - Cutting/Cut Files";
       var role = state.subjectRole || "other";
       host.hidden = false;
-      host.innerHTML = "<form id='prod-upload-form' class='mfg-row'><p class='mfg-muted'>Destination is the product folder for this subject. New files default to In work. A file with the same name is not overwritten.</p><label>Stage<select name='organization_stage'><option value='in_work' selected>In work</option><option value='production'>Production</option><option value='archive'>Archive</option></select></label><label>Description<input name='description' /></label><label>Files<input name='upload' type='file' multiple required /></label><button type='submit'>Upload</button></form>";
+      var subjects = (state.dashboard && state.dashboard.subjects) || [];
+      var subjectField = "";
+      if (!state.subjectRole && subjects.length) {
+        role = subjects[0].role;
+        folder = subjects[0].folder;
+        subjectField = "<label>Subject<select name='role'>" + subjects.map(function (subject) {
+          return "<option value='" + esc(subject.role) + "' data-folder='" + esc(subject.folder) + "'>" + esc(subject.label) + "</option>";
+        }).join("") + "</select></label>";
+      }
+      host.innerHTML = "<form id='prod-upload-form' class='mfg-row'><p class='mfg-muted'>Destination: " + esc(folder) + ". Stage: In work, unless you change it. A file with the same name is not overwritten.</p>" + subjectField + "<label>Stage<select name='organization_stage'><option value='in_work' selected>In work</option><option value='production'>Production</option><option value='archive'>Archive</option></select></label><label>Description<input name='description' /></label><label>Files<input name='upload' type='file' multiple required /></label><button type='submit' class='mfg-primary'>Upload</button></form>";
+      var roleSelect = host.querySelector("[name='role']");
+      if (roleSelect) roleSelect.addEventListener("change", function () {
+        var option = roleSelect.options[roleSelect.selectedIndex];
+        folder = option.getAttribute("data-folder") || folder;
+        role = roleSelect.value;
+        var note = host.querySelector("p");
+        if (note) note.textContent = "Destination: " + folder + ". Stage: In work, unless you change it. A file with the same name is not overwritten.";
+      });
       api.fetchJson("/mfg/products/" + row.id + "/file-dashboard?stage=production").then(function (data) {
         var match = (data.subjects || []).filter(function (subject) { return subject.role === role; })[0];
         if (match) {
