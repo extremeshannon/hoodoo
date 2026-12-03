@@ -438,7 +438,7 @@
       }
       var subjects = state.dashboard.subjects;
       host.innerHTML = "<form id='prod-edit-form' class='mfg-row'><label>Name<input name='name' value='" + esc(row.name || "") + "' required /></label><label>Description<input name='description' value='" + esc(row.description || "") + "' /></label><label>Notes<input name='notes' value='" + esc(row.notes || "") + "' /></label><fieldset class='mfg-sections'><legend>File sections</legend>" + subjects.map(function (subject) {
-        var on = enabled.indexOf(subject.role) >= 0;
+        var on = enabled.includes(subject.role) || (subject.role === "lightburn" && enabled.includes("cutting"));
         return "<label><input type='checkbox' name='subject' value='" + esc(subject.role) + "'" + (on ? " checked" : "") + " /> " + esc(subject.label) + "</label>";
       }).join("") + "</fieldset><button type='submit' class='mfg-primary'>Save</button></form>";
       document.getElementById("prod-edit-form").addEventListener("submit", function (event) {
@@ -1119,40 +1119,66 @@
       });
     }
 
-    function renderDevelopment(pane, row) {
-      api.fetchJson("/mfg/products/" + row.id + "/development").then(function (dev) {
-        pane.innerHTML = (dev.sections || []).map(function (section) {
-          var items = (section.items || []).map(function (item) {
-            return "<li><span class='mfg-status-" + esc(item.status) + "'>" + esc(item.status) + "</span> " + esc(item.title) + (item.required ? "" : " · optional") + (item.needs_approval ? " · approval" : "") + (item.blocker ? " · " + esc(item.blocker) : "") + " <button type='button' data-req='" + item.id + "' data-status='complete'>Complete</button> <button type='button' data-req='" + item.id + "' data-status='not_applicable'>Not applicable</button> <button type='button' data-req='" + item.id + "' data-status='blocked'>Blocked</button>" + (item.needs_approval && canApprove ? " <button type='button' data-approve='" + item.id + "'>Approve</button>" : "") + "</li>";
+    function renderDevelopment(pane, row, message) {
+      var productPath = "/mfg/products/" + row.id;
+      api.fetchJson(productPath + "/development").then(function (dev) {
+        if (!pane.isConnected) return;
+        var sections = dev.sections || [];
+        pane.innerHTML = "<p role='status'>" + esc(message || "") + "</p>"
+          + (sections.length ? "" : "<p>Enable file sections in Edit product to add their checklist items here.</p>")
+          + sections.map(function (section) {
+            var items = section.items.map(function (item) {
+              var done = ["complete", "approved", "not_applicable"].includes(item.status);
+              var action = "";
+              if (!done && item.needs_approval && canApprove) {
+                action = "<button type='button' data-approve='" + item.id + "'>Approve</button>";
+              } else if (!done && !item.needs_approval) {
+                action = "<button type='button' data-req='" + item.id + "' data-status='complete'>Complete</button>";
+              }
+              var otherActions = " <button type='button' data-req='" + item.id + "' data-status='not_applicable'>Not applicable</button>"
+                + " <button type='button' data-req='" + item.id + "' data-status='blocked'>Blocked</button>";
+              return "<li><span class='mfg-status-" + esc(item.status) + "'>" + esc(item.status.replaceAll("_", " ")) + "</span> "
+                + esc(item.title) + (item.required ? "" : " · optional") + (item.blocker ? " · " + esc(item.blocker) : "")
+                + " " + action + otherActions + "<span role='alert'></span></li>";
+            }).join("");
+            return "<section><h3>" + esc(section.name) + " · " + esc(progressText(section.progress)) + "</h3>"
+              + "<button type='button' data-section='" + esc(section.code) + "'>Mark section not applicable</button><ul>" + items + "</ul></section>";
           }).join("");
-          return "<section><h3>" + esc(section.name) + " · " + esc(progressText(section.progress)) + "</h3><button type='button' data-section='" + esc(section.code) + "'>Mark section not applicable</button><ul>" + items + "</ul></section>";
-        }).join("") + "<p class='mfg-muted'>Not applicable and optional items are left out of the default percentage. A file upload does not approve a requirement.</p>";
-        pane.querySelectorAll("[data-req]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var body = { status: btn.getAttribute("data-status") };
-            if (body.status === "blocked") body.blocker = "Blocked from the product dashboard";
-            api.fetchJson("/mfg/products/" + row.id + "/requirements/" + btn.getAttribute("data-req"), { method: "PATCH", body: JSON.stringify(body) }).then(function () {
-              renderDevelopment(pane, row);
-            }).catch(function (err) { setStatus(err.message); });
-          });
-        });
-        pane.querySelectorAll("[data-approve]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            api.fetchJson("/mfg/products/" + row.id + "/requirements/" + btn.getAttribute("data-approve") + "/approve", { method: "POST" }).then(function () {
-              renderDevelopment(pane, row);
-            }).catch(function (err) { setStatus(err.message); });
-          });
-        });
-        pane.querySelectorAll("[data-section]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            api.fetchJson("/mfg/products/" + row.id + "/sections/" + btn.getAttribute("data-section") + "/not-applicable", { method: "POST" }).then(function () {
-              renderDevelopment(pane, row);
-            }).catch(function (err) { setStatus(err.message); });
+
+        var buttons = pane.querySelectorAll("[data-req], [data-approve], [data-section]");
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            var status = button.getAttribute("data-status");
+            var approval = button.getAttribute("data-approve");
+            var section = button.getAttribute("data-section");
+            var path = section ? "/sections/" + section + "/not-applicable"
+              : "/requirements/" + (approval || button.getAttribute("data-req")) + (approval ? "/approve" : "");
+            var options = { method: "POST" };
+            if (status) {
+              var body = { status: status };
+              if (status === "blocked") body.blocker = "Blocked from the product dashboard";
+              options = { method: "PATCH", body: JSON.stringify(body) };
+            }
+            var feedback = button.parentElement.querySelector("[role='alert']") || pane.querySelector("[role='status']");
+            feedback.textContent = " Saving…";
+            buttons.forEach(function (control) { control.disabled = true; });
+            api.fetchJson(productPath + path, options).then(function () {
+              renderDevelopment(pane, row, approval ? "Requirement approved." : "Checklist updated.");
+              var revisions = document.getElementById("prod-revisions");
+              if (!revisions) return;
+              api.fetchJson(productPath).then(function (saved) {
+                if (!revisions.isConnected) return;
+                state.product = saved;
+                renderRevisions(revisions, saved);
+              }).catch(function (err) { setStatus(err.message); });
+            }).catch(function (err) {
+              feedback.textContent = " " + err.message;
+              buttons.forEach(function (control) { control.disabled = false; });
+            });
           });
         });
       }).catch(function (err) {
-        pane.innerHTML = "<p class='mfg-muted'>Development status is not available on this server yet.</p>";
-        setStatus(err.message);
+        showLoadError(pane, "Could not load checklist. " + err.message, function () { renderDevelopment(pane, row); });
       });
     }
 

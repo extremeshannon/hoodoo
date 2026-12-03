@@ -45,6 +45,7 @@ def test_pattern_library_revisions_and_checklist(client: TestClient):
     )
     assert second.status_code == 201, second.text
     product_id = first.json()["id"]
+    assert client.patch(f"/api/mfg/products/{product_id}", headers=headers, json={"enabled_subjects": ["pattern"]}).status_code == 200
     before = client.get(f"/api/mfg/products/{product_id}/development", headers=headers).json()
     assert _item(before, "pat_master")["status"] == "not_started"
     assert before["pattern_summary"]["pattern_pieces"]["value"] == 0

@@ -37,7 +37,7 @@ from app.mfg.models import (
     MfgVariantFile,
     MfgVariantRetailLink,
 )
-from app.mfg.products import ProductError, _audit, _latest_revision, _open_draft, _product
+from app.mfg.products import SUBJECTS, ProductError, _audit, _latest_revision, _open_draft, _product
 from app.models import Product
 
 LIFECYCLE_STAGES = (
@@ -237,6 +237,44 @@ def progress_percent(rows) -> int | None:
     return int(round(100 * done / len(applicable)))
 
 
+# Map template groups and mixed-process items to the file sections shown on the product.
+CHECKLIST_SUBJECTS = {
+    "specifications": "specification",
+    "patterns": "pattern",
+    "materials": "material",
+    "instructions": "instruction",
+    "prototype": "quality",
+    "bom": "costing",
+    "store": "photograph",
+    "custom": "other",
+}
+ITEM_SUBJECTS = {
+    "pat_cutting": "lightburn",
+    "pat_test_cut": "lightburn",
+    "pat_layouts": "layout",
+    "art_embroidery": "embroidery",
+    "art_thread_sequence": "embroidery",
+    "art_screen": "screen",
+    "art_dyesub": "dyesub",
+    "ins_equipment": "equipment",
+    "store_configurator": "clo3d",
+}
+SUBJECT_LABELS = {code: name for code, name, _folder in SUBJECTS}
+
+
+def _checklist_subject(row: MfgProductRequirement) -> str:
+    if row.section_code == "custom" and row.variant_id is not None:
+        return "variant"
+    return ITEM_SUBJECTS.get(row.item_code, CHECKLIST_SUBJECTS.get(row.section_code, row.section_code))
+
+
+def _enabled_requirements(db: Session, product: MfgProduct) -> list[MfgProductRequirement]:
+    subjects = set(product.enabled_subjects or ())
+    if "cutting" in subjects:
+        subjects.add("lightburn")
+    return [row for row in _requirements(db, product.id) if _checklist_subject(row) in subjects]
+
+
 def _scope(variant_id) -> str:
     return "product" if variant_id is None else str(variant_id)
 
@@ -354,7 +392,7 @@ LISTING_KEYS = {"description", "specifications", "dimensions", "size_chart", "op
 
 def evaluate_auto(db: Session, product: MfgProduct) -> None:
     evidence = _evidence(db, product)
-    rows = [row for row in _requirements(db, product.id) if row.variant_id is None]
+    rows = [row for row in _enabled_requirements(db, product) if row.variant_id is None]
     by_code = {row.item_code: row for row in rows}
     for _pass in range(2):
         for row in rows:
@@ -362,10 +400,9 @@ def evaluate_auto(db: Session, product: MfgProduct) -> None:
                 continue
             if row.status not in {"not_started", "in_progress"}:
                 continue
-            if row.dependency_code:
-                dependency = by_code.get(row.dependency_code)
-                if dependency is None or not _done(dependency):
-                    continue
+            dependency = by_code.get(row.dependency_code)
+            if dependency is not None and not (_done(dependency) or dependency.status == "not_applicable"):
+                continue
             if row.needs_approval:
                 row.status = "awaiting_review"
             else:
@@ -476,8 +513,8 @@ def _guard_dependency(rows, row, target: str) -> None:
     if target not in {"complete", "approved"} or not row.dependency_code:
         return
     dependency = next((item for item in rows if item.scope_key == row.scope_key and item.item_code == row.dependency_code), None)
-    if dependency is None or not (_done(dependency) or dependency.status == "not_applicable"):
-        raise ProductError("A dependency is still open", 409)
+    if dependency is not None and not (_done(dependency) or dependency.status == "not_applicable"):
+        raise ProductError(f"Complete or approve {dependency.title} first.", 409)
 
 
 def _touch_revision(db: Session, product: MfgProduct, actor_id, note: str) -> None:
@@ -499,7 +536,7 @@ def set_requirement_status(db: Session, product_id, requirement_id, payload: dic
             raise ProductError("This requirement stays open until it is approved", 409)
         if status == "blocked" and not (payload.get("blocker") or row.blocker):
             raise ProductError("A blocked requirement needs a blocker description")
-        _guard_dependency(_requirements(db, product_id), row, status)
+        _guard_dependency(_enabled_requirements(db, product), row, status)
         row.status = status
         if status == "complete":
             row.completed_at = datetime.now(timezone.utc)
@@ -531,7 +568,7 @@ def approve_requirement(db: Session, product_id, requirement_id, actor_id) -> Mf
         raise ProductError("This requirement is completed rather than approved", 409)
     if row.status == "not_applicable":
         raise ProductError("A requirement marked not applicable is not approved", 409)
-    _guard_dependency(_requirements(db, product_id), row, "approved")
+    _guard_dependency(_enabled_requirements(db, product), row, "approved")
     row.status = "approved"
     row.approved_at = datetime.now(timezone.utc)
     row.approved_by = actor_id
@@ -546,7 +583,7 @@ def approve_requirement(db: Session, product_id, requirement_id, actor_id) -> Mf
 
 def mark_section_not_applicable(db: Session, product_id, section_code: str, actor_id) -> int:
     product = _product(db, product_id)
-    rows = [row for row in _requirements(db, product_id) if row.section_code == section_code]
+    rows = [row for row in _enabled_requirements(db, product) if _checklist_subject(row) == section_code]
     if not rows:
         raise ProductError("Section not found", 404)
     for row in rows:
@@ -614,7 +651,9 @@ def link_requirement_file(db: Session, product_id, requirement_id, file_id, acto
 
 
 def snapshot_requirements(db: Session, revision: MfgProductRevision) -> None:
-    for row in _requirements(db, revision.product_id):
+    product = _product(db, revision.product_id)
+    revision.snapshot = {**(revision.snapshot or {}), "subject_scoped_checklist": True}
+    for row in _enabled_requirements(db, product):
         db.add(
             MfgRevisionRequirement(
                 revision_id=revision.id,
@@ -633,7 +672,12 @@ def snapshot_requirements(db: Session, revision: MfgProductRevision) -> None:
         )
 
 
-def _gate(rows) -> tuple[bool, str]:
+def _gate(rows, revision: MfgProductRevision) -> tuple[bool, str]:
+    if (revision.snapshot or {}).get("subject_scoped_checklist"):
+        for row in _applicable(rows):
+            if row.milestone in PRODUCTION_MILESTONES and not _done(row):
+                return False, f"Production checklist still needs: {row.title}."
+        return True, ""
     for milestone in PRODUCTION_MILESTONES:
         applicable = [row for row in _applicable(rows) if row.milestone == milestone]
         if not applicable:
@@ -649,9 +693,9 @@ def grant_manufacturing_release(db: Session, product_id, actor_id, notes: str | 
     if revision is None or revision.status != "approved":
         raise ProductError("Approve the current revision before granting a manufacturing release", 409)
     pinned = list(db.scalars(select(MfgRevisionRequirement).where(MfgRevisionRequirement.revision_id == revision.id)).all())
-    if not pinned:
+    if not pinned and not (revision.snapshot or {}).get("subject_scoped_checklist"):
         raise ProductError("This revision has no checklist snapshot", 409)
-    allowed, message = _gate(pinned)
+    allowed, message = _gate(pinned, revision)
     if not allowed:
         raise ProductError(message, 409)
     existing = db.scalar(
@@ -732,12 +776,12 @@ def _manufacturing_ready(db: Session, product_id) -> tuple[bool, MfgProductRevis
     if release is None:
         return False, revision
     pinned = list(db.scalars(select(MfgRevisionRequirement).where(MfgRevisionRequirement.revision_id == revision.id)).all())
-    allowed, _message = _gate(pinned)
+    allowed, _message = _gate(pinned, revision)
     return allowed, revision
 
 
 def _readiness(db: Session, product: MfgProduct) -> dict:
-    rows = _requirements(db, product.id)
+    rows = _enabled_requirements(db, product)
     milestones = {key: _milestone_state(rows, key) for key in MILESTONE_LABELS}
     ready, revision = _manufacturing_ready(db, product.id)
     milestones["manufacturing"] = {
@@ -843,10 +887,11 @@ def _sections(rows) -> list[dict]:
     order = []
     grouped: dict[str, list] = {}
     for row in rows:
-        if row.section_code not in grouped:
-            order.append(row.section_code)
-            grouped[row.section_code] = []
-        grouped[row.section_code].append(row)
+        subject = _checklist_subject(row)
+        if subject not in grouped:
+            order.append(subject)
+            grouped[subject] = []
+        grouped[subject].append(row)
     sections = []
     for code in order:
         items = grouped[code]
@@ -855,7 +900,7 @@ def _sections(rows) -> list[dict]:
         sections.append(
             {
                 "code": code,
-                "name": items[0].section_name,
+                "name": SUBJECT_LABELS[code],
                 "progress": progress_percent(items),
                 "remaining": sum(1 for item in applicable if not _done(item)),
                 "optional_done": sum(1 for item in optional if _done(item)),
@@ -911,7 +956,7 @@ def development_view(db: Session, product_id) -> dict:
     evaluate_auto(db, product)
     db.commit()
     product = _product(db, product_id)
-    rows = _requirements(db, product_id)
+    rows = _enabled_requirements(db, product)
     readiness = _readiness(db, product)
     applicable = _applicable(rows)
     remaining = [row for row in applicable if not _done(row)]
@@ -1001,7 +1046,7 @@ def dashboard(db: Session, filters: dict) -> dict:
     products = list(db.scalars(select(MfgProduct).order_by(MfgProduct.name)).all())
     cards = []
     for product in products:
-        rows = _requirements(db, product.id)
+        rows = _enabled_requirements(db, product)
         readiness = _readiness(db, product)
         applicable = _applicable(rows)
         remaining = [row for row in applicable if not _done(row)]

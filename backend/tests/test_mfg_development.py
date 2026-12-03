@@ -51,7 +51,13 @@ def test_product_development_dashboard(client: TestClient):
     product_id = created.json()["id"]
     assert created.json()["published_to_store"] is False
 
-    dev = client.get(f"/api/mfg/products/{product_id}/development", headers=headers)
+    product_path = f"/api/mfg/products/{product_id}"
+    empty = client.get(product_path + "/development", headers=headers).json()
+    assert empty["sections"] == []
+    enabled = ["specification", "clo3d", "pattern", "lightburn", "material", "artwork", "instruction", "quality", "photograph", "variant", "other"]
+    assert client.patch(product_path, headers=headers, json={"enabled_subjects": enabled}).status_code == 200
+
+    dev = client.get(product_path + "/development", headers=headers)
     assert dev.status_code == 200, dev.text
     body = dev.json()
     assert body["progress"] == 0
@@ -80,7 +86,9 @@ def test_product_development_dashboard(client: TestClient):
     assert section.status_code == 200, section.text
     after_na = client.get(f"/api/mfg/products/{product_id}/development", headers=headers).json()
     assert after_na["remaining"] < before_remaining
-    assert _item(after_na, "art_embroidery")["status"] == "not_applicable"
+    assert _item(after_na, "art_artwork")["status"] == "not_applicable"
+    assert "embroidery" not in {section["code"] for section in after_na["sections"]}
+    assert {item["code"] for section in after_na["sections"] if section["code"] == "lightburn" for item in section["items"]} == {"pat_cutting", "pat_test_cut"}
     assert after_na["progress"] != 100
 
     description = _item(after_na, "spec_description")
@@ -94,6 +102,10 @@ def test_product_development_dashboard(client: TestClient):
         json={"status": "complete"},
     )
     assert rejected.status_code == 409
+
+    dependency_error = client.post(product_path + f"/requirements/{approval['id']}/approve", headers=headers)
+    assert dependency_error.status_code == 409
+    assert "Master design project" in dependency_error.json()["detail"]
 
     uploaded = client.post(
         "/api/mfg/files",
@@ -122,6 +134,12 @@ def test_product_development_dashboard(client: TestClient):
     assert again.status_code == 200, again.text
     preserved = client.get(f"/api/mfg/products/{product_id}/development", headers=headers).json()
     assert _item(preserved, "spec_description")["status"] == "complete"
+    assert client.patch(product_path, headers=headers, json={"enabled_subjects": ["lightburn"]}).status_code == 200
+    scoped = client.get(product_path + "/development", headers=headers).json()
+    assert [section["code"] for section in scoped["sections"]] == ["lightburn"]
+    assert client.patch(product_path, headers=headers, json={"enabled_subjects": enabled}).status_code == 200
+    again_visible = client.get(product_path + "/development", headers=headers).json()
+    assert _item(again_visible, "clo_approval")["status"] == "approved"
 
     custom = client.post(
         f"/api/mfg/products/{product_id}/requirements",
@@ -256,11 +274,20 @@ def test_product_development_dashboard(client: TestClient):
         json={"category_id": category_id, "code": f"PCH-{suffix[:6]}", "name": f"Simple Pouch {suffix}", "product_type": "manufactured", "fulfillment_type": "stocked"},
     )
     assert narrow.status_code == 201, narrow.text
+    narrow_path = f"/api/mfg/products/{narrow.json()['id']}"
+    assert client.patch(narrow_path, headers=headers, json={"enabled_subjects": ["specification"]}).status_code == 200
     narrow_dev = client.get(f"/api/mfg/products/{narrow.json()['id']}/development", headers=headers).json()
     assert [item["code"] for section_row in narrow_dev["sections"] for item in section_row["items"]] == ["bag_description"]
     assert narrow_dev["progress"] == 0
     release_narrow = client.post(f"/api/mfg/products/{narrow.json()['id']}/releases/manufacturing", headers=headers, json={})
     assert release_narrow.status_code == 409
+    requirement = _item(narrow_dev, "bag_description")
+    _set(client, headers, narrow.json()["id"], requirement["id"], "complete")
+    narrow_revision = narrow.json()["revisions"][0]["id"]
+    approved_narrow = client.post(narrow_path + f"/revisions/{narrow_revision}/approve", headers=headers)
+    assert approved_narrow.status_code == 200, approved_narrow.text
+    released_narrow = client.post(narrow_path + "/releases/manufacturing", headers=headers, json={})
+    assert released_narrow.status_code == 200, released_narrow.text
 
     db = SessionLocal()
     try:

@@ -55,6 +55,7 @@ def test_material_and_thread_libraries(client: TestClient):
         json={"category_id": category.json()["id"], "code": f"LIB-{suffix[:6]}", "name": f"Library product {suffix}", "product_type": "manufactured", "fulfillment_type": "made_to_order"},
     )
     assert product.status_code == 201, product.text
+    assert client.patch(f"/api/mfg/products/{product.json()['id']}", headers=headers, json={"enabled_subjects": ["material"]}).status_code == 200
     pattern = client.post(
         "/api/mfg/patterns",
         headers=headers,
