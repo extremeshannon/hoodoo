@@ -1,13 +1,9 @@
 (function () {
-  var base = window.HOODOO_API_BASE || "";
+  var api = window.HoodooApi;
   var methods = null;
   var lastCart = null;
   var saveTimer = null;
   var filling = false;
-
-  function apiUrl(path) {
-    return base + "/api" + path;
-  }
 
   var el = {
     loading: document.getElementById("cart-loading"),
@@ -41,14 +37,6 @@
     rateNote: document.getElementById("cart-rate-note"),
     payNote: document.getElementById("cart-pay-note"),
   };
-
-  function parseErrorDetail(data) {
-    if (!data || typeof data !== "object") return "Request failed";
-    var d = data.detail;
-    if (typeof d === "string") return d;
-    if (Array.isArray(d) && d[0] && d[0].msg) return d[0].msg;
-    return "Request failed";
-  }
 
   function money(n) {
     var s = String(n == null ? "0.00" : n);
@@ -175,26 +163,14 @@
   }
 
   function loadCart() {
-    return fetch(apiUrl("/cart"), { credentials: "same-origin" }).then(function (r) {
-      if (!r.ok) throw new Error("Could not load cart");
-      return r.json();
-    });
+    return api.fetchJson("/cart");
   }
 
   function saveFulfillment() {
     if (filling) return Promise.resolve(lastCart);
-    return fetch(apiUrl("/cart/fulfillment"), {
+    return api.fetchJson("/cart/fulfillment", {
       method: "PATCH",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(fulfillmentPayload()),
-    }).then(function (r) {
-      if (!r.ok) {
-        return r.json().then(function (j) {
-          throw new Error(parseErrorDetail(j));
-        });
-      }
-      return r.json();
     });
   }
 
@@ -287,16 +263,10 @@
   }
 
   function patchQty(itemId, qty, inputEl) {
-    fetch(apiUrl("/cart/items/" + itemId), {
+    api.fetchJson("/cart/items/" + itemId, {
       method: "PATCH",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ quantity: qty }),
     })
-      .then(function (r) {
-        if (!r.ok) return r.json().then(function (j) { throw new Error(parseErrorDetail(j)); });
-        return r.json();
-      })
       .then(function (data) {
         return saveFulfillment().then(function () { return data; });
       })
@@ -308,14 +278,7 @@
   }
 
   function removeLine(itemId) {
-    fetch(apiUrl("/cart/items/" + itemId), {
-      method: "DELETE",
-      credentials: "same-origin",
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error();
-        return r.json();
-      })
+    api.fetchJson("/cart/items/" + itemId, { method: "DELETE" })
       .then(render)
       .catch(function () {
         if (el.feedback) el.feedback.textContent = "Could not remove line.";
@@ -323,9 +286,8 @@
   }
 
   function clearCart() {
-    fetch(apiUrl("/cart"), { method: "DELETE", credentials: "same-origin" })
-      .then(function (r) {
-        if (!r.ok) throw new Error();
+    api.fetchJson("/cart", { method: "DELETE" })
+      .then(function () {
         if (el.feedback) el.feedback.textContent = "Cart cleared.";
         return loadCart();
       })
@@ -364,11 +326,17 @@
     window.location.href = "mailto:shannnon@hoodooak.com?subject=" + encodeURIComponent("Hoodoo — cart quote") + "&body=" + body;
   }
 
+  var savingOrder = false;
+  var orderAttempt = null;
+
   function saveOrderToAccount() {
     if (!window.HoodooApi || !window.HoodooApi.getToken()) {
       window.location.href = "/login?next=" + encodeURIComponent("/cart.html");
       return;
     }
+    if (savingOrder) return;
+    savingOrder = true;
+    if (el.saveOrder) el.saveOrder.disabled = true;
     saveFulfillment()
       .then(function (data) {
         var items = (data && data.items) || [];
@@ -383,22 +351,31 @@
             configuration: line.configuration,
           };
         });
+        var payload = JSON.stringify({
+          lines: lines,
+          customer_note: null,
+          fulfillment: fulfillmentPayload(),
+        });
+        if (!orderAttempt || orderAttempt.payload !== payload) {
+          orderAttempt = { payload: payload, key: window.crypto.randomUUID() };
+        }
         return window.HoodooApi.fetchJson("/orders", {
           method: "POST",
-          body: JSON.stringify({
-            lines: lines,
-            customer_note: null,
-            fulfillment: fulfillmentPayload(),
-          }),
+          headers: { "Idempotency-Key": orderAttempt.key },
+          body: payload,
         });
       })
       .then(function (order) {
         if (!order) return;
+        orderAttempt = null;
         if (el.feedback) el.feedback.textContent = "Order saved.";
         window.location.href = "/order.html?id=" + encodeURIComponent(order.id);
       })
       .catch(function (e) {
         if (el.feedback) el.feedback.textContent = e.message || "Could not save order.";
+      }).finally(function () {
+        savingOrder = false;
+        if (el.saveOrder) el.saveOrder.disabled = false;
       });
   }
 
@@ -458,10 +435,7 @@
     }
 
     Promise.all([
-      fetch(apiUrl("/shipping/methods"), { credentials: "same-origin" }).then(function (r) {
-        if (!r.ok) return {};
-        return r.json();
-      }),
+      api.fetchJson("/shipping/methods").catch(function () { return {}; }),
       loadCart(),
     ])
       .then(function (pair) {
@@ -470,8 +444,8 @@
         fillRegions((el.shipCountry && el.shipCountry.value) || "US");
         render(pair[1]);
       })
-      .catch(function () {
-        if (el.loading) el.loading.textContent = "Cart unavailable. Start the API (e.g. docker compose up) and reload.";
+      .catch(function (err) {
+        if (el.loading) el.loading.textContent = "Could not load your cart. " + err.message;
       });
   }
 

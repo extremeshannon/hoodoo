@@ -74,21 +74,26 @@ def test_shop_catalog_and_order_still_work(client: TestClient):
     assert catalog.status_code == 200
     assert any(item["id"] == "apparel" for item in catalog.json()["categories"])
     customer = _user("customer")
-    created = client.post(
-        "/api/orders",
-        headers=_auth(customer),
-        json={
-            "lines": [
-                {
-                    "product_slug": "tee-premium",
-                    "quantity": 1,
-                    "configuration": {"option_selections": {"size": "m", "color": "black"}, "addon_ids": []},
-                }
-            ],
-            "customer_note": "phase 1 regression",
-            "fulfillment": {"method": "pickup"},
-        },
-    )
+    payload = {
+        "lines": [
+            {
+                "product_slug": "tee-premium",
+                "quantity": 1,
+                "configuration": {"option_selections": {"size": "m", "color": "black"}, "addon_ids": []},
+            }
+        ],
+        "customer_note": "phase 1 regression",
+        "fulfillment": {"method": "pickup"},
+    }
+    headers = {**_auth(customer), "Idempotency-Key": str(uuid4())}
+    created = client.post("/api/orders", headers=headers, json=payload)
+    retry = client.post("/api/orders", headers=headers, json=payload)
+    assert retry.status_code == 201, retry.text
+    assert retry.json()["id"] == created.json()["id"]
+    conflict = client.post("/api/orders", headers=headers, json={**payload, "customer_note": "changed"})
+    assert conflict.status_code == 409, conflict.text
+    orders = client.get("/api/orders", headers=headers)
+    assert [order["id"] for order in orders.json()] == [created.json()["id"]]
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["status"] == "submitted"
