@@ -650,6 +650,7 @@ def _file_out(db: Session, file_row: MfgFile, role: str, inherited: bool, link=N
         "status": None if latest is None else latest.status,
         "byte_size": None if latest is None else latest.byte_size,
         "mime_type": None if latest is None else latest.mime_type,
+        "added_at": None if latest is None or latest.uploaded_at is None else latest.uploaded_at.isoformat(),
         "dropbox_id": None if remote is None else remote.remote_id,
         "dropbox_path": None if remote is None else remote.path,
         "missing": bool(remote and remote.missing) or latest is None,
