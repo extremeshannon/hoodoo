@@ -17,7 +17,32 @@ Unauthenticated GET and POST on that base return 401. Ingest still requires `Aut
 
 `GET /api/v1/forge/monitor` is the live dashboard. A progress sentence stays text. Screenshot URLs require a staff reader.
 
-No command submission route exists.
+`GET /api/v1/forge/connect` requires manufacturing view and returns `forge.connect.v1` with `state` `not_available`. The jobs list is empty. Planned connector names are labeled not operational. This route does not submit a job.
+
+`GET /api/v1/forge/patterns` requires manufacturing view and returns stored pattern code, name, type, status, and stored size names. It does not approve patterns or add sizes.
+
+No command submission route exists. No connector job route exists.
+
+## Draft connector jobs (`forge.connect.jobs.draft.v0`)
+
+This section is a draft for Claude. It is not implemented. Do not send jobs. No connector is operational: CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, nesting, or Wilcom / Forge Stitch. No credential is included. The example token remains `hfm_REPLACE_ME`.
+
+Claude should accept or revise this envelope before any table or write route is added. Connector-specific `job_type` strings stay TBD, including the provisional Wilcom names in `FORGE_STITCH.md`.
+
+Proposed later base, same hosts as today: `/api/v1/forge/jobs`. Auth would reuse the existing bearer credential. Staff session cookies would not submit jobs.
+
+Proposed states, none of which are stored today: `queued`, `acknowledged`, `running`, `cancelled`, `failed`, `completed`.
+
+- **Submit** `POST /api/v1/forge/jobs`. Body: `contract_version` (`forge.connect.jobs.draft.v0`), `connector` (one of the names above), `job_type` (string Claude defines), `idempotency_key`, and `inputs` as references to existing file ids. Do not embed tokens or file bytes.
+- **Retrieve** `GET /api/v1/forge/jobs/{id}`. Returns the stored job, its state, and the last error if one was posted.
+- **Ack** `POST /api/v1/forge/jobs/{id}/ack`. The connector says it accepted the job. This is not progress and not a result.
+- **Progress** `POST /api/v1/forge/jobs/{id}/progress`. Body is a short text message and an optional timestamp. Do not send an invented percent complete.
+- **Cancel** `POST /api/v1/forge/jobs/{id}/cancel`. Allowed only from `queued` or `acknowledged` until Claude says otherwise. A cancel is a request, not proof the desktop application stopped.
+- **Error** object, used by ack, progress, and results: `{"code": "string", "message": "string"}`. No stack traces and no local paths that contain a user profile.
+- **File transfer**. Inputs and results refer to existing manufacturing file ids. A second file store is out of scope. Byte upload limits stay TBD with Claude and must not reuse the screenshot route by accident.
+- **Results** `POST /api/v1/forge/jobs/{id}/result`. Body: `state` `completed` or `failed`, optional `outputs` as existing file ids, and optional `error`. A result does not approve a pattern, change a price, or mark a connector operational.
+
+Until Claude accepts this draft, the only live Connect route is the staff read above.
 
 ## Rate limits and request spacing
 

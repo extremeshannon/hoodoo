@@ -53,7 +53,7 @@
       card("Monitor", '<p class="state">' + label(monitor.state) + "</p><p>" + esc(monitor.note) + "</p>", monitor.href) +
       card("Owner actions", '<p class="state">' + label(owner.state) + "</p><p>Open " + (owner.open_count == null ? "Not reported" : esc(owner.open_count)) + "</p>", "/forge/monitor") +
       card("Administration", "<p>Storefront " + (admin.public_storefront ? "on" : "off") + "</p><p>Live payments " + (admin.live_payments_enabled ? "on" : "off") + "</p><p>Email " + esc(admin.email_delivery) + "</p>", admin.settings_href) +
-      card("Connectors", '<p class="state">' + label(data.connectors.state) + '</p><p class="note">' + esc(data.connectors.note) + "</p>", null) +
+      card("Connectors", '<p class="state">' + label(data.connectors.state) + '</p><p class="note">' + esc(data.connectors.note) + "</p>", data.connectors.href) +
       "</div>";
   }
 

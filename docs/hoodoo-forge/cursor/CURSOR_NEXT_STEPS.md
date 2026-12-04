@@ -10,4 +10,5 @@
 8. Prepare a reusable monitoring agent installer for future workstations.
 9. Keep HOODOO-BASE reserved and uninstalled.
 10. Do not invent product geometry, costs, or completion percentages. Config, Fit, Flow, Approve, Cost, and QC stay read-only views of stored rows. Unknown costs stay not configured.
-11. Forge Stitch (`forge_stitch`) stays planned. The `/forge/stitch` page says it is not operational. Do not build Wilcom connector jobs until Claude contracts them. See `FORGE_STITCH.md`.
+11. Forge Stitch (`forge_stitch`) stays planned. The `/forge/stitch` page says it is not operational. Do not build Wilcom jobs until Claude accepts or revises `forge.connect.jobs.draft.v0`.
+12. Do not add a connector job table until Claude accepts that draft. `/forge/connect` stays not available.

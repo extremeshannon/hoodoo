@@ -46,7 +46,8 @@ Modules without a working screen stay labeled not available. This list is archit
 | Approve | `/forge/approve` | Reads stored revisions and releases. The page does not approve anything. |
 | Cost | `/forge/cost` | Reads stored BOM and cost rows. Unknown amounts stay not configured. |
 | QC | `/forge/qc` | Reads stored inspections. No pass rate is calculated. |
-| Connect | — | Unavailable. No connector is operational. |
+| Connect | `/forge/connect` | Not available. No job table and no operational connector. Draft contract only. |
+| Stored patterns | `/forge/patterns` | Reads stored pattern rows. Does not approve them or add sizes. |
 | **Forge Stitch** | `forge_stitch` at `/forge/stitch` | **Planned only — not operational.** The page says so. No Wilcom jobs. Plan: `FORGE_STITCH.md`. |
 
 Forge Stitch integrates later with Vault, Materials, Equipment, Config, Cost, Flow, Approve, Docs, QC, and Monitor. Future Wilcom connector jobs would use `/api/v1/forge`. Legacy `embroidery.html` / staff decoration tooling may be evaluated later; it is not Forge Stitch complete.

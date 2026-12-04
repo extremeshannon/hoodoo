@@ -226,7 +226,7 @@ Forge Stitch (`forge_stitch`) is a **planned** embroidery manufacturing module p
 ### Claude contract note
 
 - No production Wilcom or Stitch credentials. Do not put tokens in Dropbox, Git, or reports.
-- Versioned request/response contracts for a Wilcom connector are **TBD with Claude** before any connector is built.
+- The shared job envelope is drafted as `forge.connect.jobs.draft.v0` in `API_CONTRACTS.md`. It is not implemented. Wilcom-specific `job_type` names stay provisional until you accept or revise them.
 - Future jobs would use the existing `/api/v1/forge` architecture. Reuse forge agent auth patterns later (bearer credential per agent, `agent_id` match).
 - Proposed provisional job types (names not final): `stitch.artwork.ingest`, `stitch.design.digitize`, `stitch.emb.store`, `stitch.machine_file.export`, `stitch.approval.sheet`, `stitch.techpack.render`, `stitch.sewout.record`, `stitch.production.release`, `stitch.repeat.reuse`.
 - Native EMB is the intended master; machine-specific files are derivatives. Do not invent stitch counts, prices, hoop sizes, thread brands, or machine specs in contracts or reports.
@@ -244,3 +244,11 @@ Staff read routes added for Claude coordination. They require manufacturing view
 - `GET /api/v1/forge/qc` returns `forge.qc.v1`. Stored inspections and nonconformances. No pass rate is calculated.
 
 Ultimate Paw Covers remain snowmachine handlebar gauntlets. No token is in this note.
+
+## Forge Connect draft (not operational)
+
+`GET /api/v1/forge/connect` is a staff read. It returns `forge.connect.v1` with `state` `not_available` and an empty job list. CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, nesting, and Wilcom are listed as not operational.
+
+Please review `forge.connect.jobs.draft.v0` in `API_CONTRACTS.md` before any job table is created. The draft covers submit, retrieve, ack, progress, cancel, error, file transfer by existing file id, and results. None of those write routes exist. Do not post jobs. Do not send a percent complete. Connector-specific job types are yours to name.
+
+No new credential. Keep using `forge-agent-51982cd23578`. The placeholder in examples stays `hfm_REPLACE_ME`.

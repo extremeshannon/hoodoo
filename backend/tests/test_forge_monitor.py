@@ -22,6 +22,7 @@ from app.mfg.models import (
     MfgMaterial,
     MfgMaterialCategory,
     MfgMaterialVariant,
+    MfgPattern,
     MfgProduct,
     MfgProductCategory,
     MfgProductRevision,
@@ -739,3 +740,39 @@ def test_config_flow_cost_and_qc_read_stored_rows(client: TestClient):
     page = client.get("/forge/cost")
     assert page.status_code == 200
     assert "library.js" in page.text
+
+
+def test_connect_stays_unavailable_and_patterns_read_stored_rows(client: TestClient):
+    for path in ("/forge/connect", "/forge/patterns"):
+        signed_out = client.get(path, follow_redirects=False)
+        assert signed_out.status_code == 302
+        assert "login" in signed_out.headers["location"]
+    _customer, customer = _user("customer")
+    assert client.get("/api/v1/forge/connect", headers=_auth(customer)).status_code == 404
+    email, _reader = _user("staff", "mfg_reader")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    suffix = uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        db.add(MfgPattern(code=f"pat-{suffix}", name="Stored draft", pattern_type="master", status="draft"))
+        db.commit()
+    finally:
+        db.close()
+    connect = client.get("/api/v1/forge/connect").json()
+    assert connect["state"] == "not_available"
+    assert connect["schema_version"] == "forge.connect.v1"
+    assert connect["sections"][0]["items"] == []
+    planned = connect["sections"][1]["items"]
+    assert planned
+    assert all("not operational" in item and "no jobs stored" in item for item in planned)
+    assert all("running" not in item for item in planned)
+    patterns = client.get("/api/v1/forge/patterns").json()
+    row = next(item for item in patterns["sections"][0]["items"] if f"pat-{suffix}" in item)
+    assert "draft" in row
+    assert "no stored size names" in row
+    assert "approve" in patterns["note"]
+    home = client.get("/api/v1/forge/home").json()
+    assert home["connectors"]["state"] == "not_available"
+    assert home["connectors"]["href"] == "/forge/connect"
+    assert client.get("/forge/connect").status_code == 200
+    assert client.get("/forge/stitch").status_code == 200

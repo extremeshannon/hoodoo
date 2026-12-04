@@ -958,7 +958,8 @@ def home_summary(db: Session, user: User) -> dict:
             {"id": "forge.config", "name": "Forge Config", "state": "available", "href": "/forge/config", "note": "Stored configurator and product options. No sizes were added."},
             {"id": "forge.fit", "name": "Forge Fit", "state": "available", "href": "/forge/fit", "note": "Stored measurements only. No size chart was added."},
             {"id": "forge.flow", "name": "Forge Flow", "state": "available", "href": "/forge/flow", "note": "Stored orders and work orders. Connectors are not operational."},
-            {"id": "forge.connect", "name": "Forge Connect", "state": "not_available", "href": None},
+            {"id": "forge.connect", "name": "Forge Connect", "state": "not_available", "href": "/forge/connect", "note": "No connector jobs are stored. CLO3D and the other connectors are not operational."},
+            {"id": "forge.patterns", "name": "Stored patterns", "state": "available", "href": "/forge/patterns", "note": "Stored pattern rows. This page does not approve patterns or add sizes."},
             {"id": "forge.approve", "name": "Forge Approve", "state": "available", "href": "/forge/approve", "note": "Stored revisions and releases. This page does not approve anything."},
             {"id": "forge.cost", "name": "Forge Cost", "state": "available", "href": "/forge/cost", "note": "Stored BOM and cost rows. Unknown costs stay not configured."},
             {"id": "forge.qc", "name": "Forge QC", "state": "available", "href": "/forge/qc", "note": "Stored inspections. No pass rate is calculated."},
@@ -1032,8 +1033,9 @@ def home_summary(db: Session, user: User) -> dict:
         },
         "connectors": {
             "state": "not_available",
-            "names": ["CLO3D", "Illustrator", "Photoshop", "InDesign", "Wasatch", "LightBurn", "vision", "nesting"],
-            "note": "These connectors are not operational on the website.",
+            "href": "/forge/connect",
+            "names": ["CLO3D", "Illustrator", "Photoshop", "InDesign", "Wasatch", "LightBurn", "vision", "nesting", "Wilcom"],
+            "note": "These connectors are not operational on the website. No connector jobs are stored.",
         },
     }
 
@@ -1374,6 +1376,52 @@ def qc_summary(db: Session) -> dict:
             _lines("Nonconformances", issues, "No nonconformances are stored."),
         ],
         "/manufacturing#production",
+    )
+
+
+_PLANNED_CONNECTORS = (
+    "CLO3D",
+    "Illustrator",
+    "Photoshop",
+    "InDesign",
+    "Wasatch",
+    "LightBurn",
+    "vision",
+    "nesting",
+    "Wilcom / Forge Stitch",
+)
+
+
+def connect_summary(db: Session) -> dict:
+    """No connector job table exists. Do not invent running jobs."""
+    del db
+    planned = [f"{name} · not operational · no jobs stored" for name in _PLANNED_CONNECTORS]
+    return _library(
+        "forge.connect.v1",
+        "No connector job table exists. Submit, retrieve, ack, progress, cancel, errors, file transfer, and results are a draft for Claude in the Cursor API notes. None of those routes are live.",
+        [
+            _lines("Connector jobs", [], "No connector jobs are stored."),
+            _lines("Planned connectors", planned, "No connectors are listed."),
+        ],
+        None,
+        state="not_available",
+    )
+
+
+def patterns_summary(db: Session) -> dict:
+    """Read stored patterns. Does not approve them or add sizes."""
+    from app.mfg.models import MfgPattern, MfgPatternSize
+
+    items = []
+    for pattern in db.scalars(select(MfgPattern).order_by(MfgPattern.code)).all():
+        sizes = db.scalars(select(MfgPatternSize.name).where(MfgPatternSize.pattern_id == pattern.id).order_by(MfgPatternSize.sort_order, MfgPatternSize.name)).all()
+        size_text = ", ".join(sizes) if sizes else "no stored size names"
+        items.append(f"{pattern.code} {pattern.name} · {pattern.pattern_type} · {pattern.status} · {size_text}")
+    return _library(
+        "forge.patterns.v1",
+        "Stored pattern records only. This page does not approve patterns and does not add sizes or geometry.",
+        [_lines("Patterns", items, "No patterns are stored.")],
+        "/manufacturing#products",
     )
 
 

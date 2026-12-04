@@ -4,7 +4,7 @@
 
 2026-12-04, `127.0.0.1:5437`, not production.
 
-`python -m pytest -q` inside the API image with the development tree mounted: 58 passed on 2026-12-04. The suite covers forge-host login, idempotent alert retries, severity totals, last-known tasks, a second agent that does not replace the HOODOO-NORTH card, staff reads of Vault, Materials, and Equipment, and staff reads of Config, Fit, Flow, Approve, Cost, QC, and the planned Stitch page. A material with no cost stays null. A cost snapshot with null amounts is shown as not configured, not `0.00`. No equipment rows were inserted.
+`python -m pytest -q` inside the API image with the development tree mounted: 59 passed on 2026-12-04 after the Connect draft. The suite covers the earlier monitor and library reads, Config through QC, the planned Stitch page, a Connect response with no jobs, and a stored draft pattern with no size names. A material with no cost stays null. A cost snapshot with null amounts is shown as not configured, not `0.00`. No equipment rows were inserted. No connector job was created.
 
 Covered there, and not claimed as live integration:
 
