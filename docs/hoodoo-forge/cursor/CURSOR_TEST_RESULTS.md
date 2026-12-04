@@ -4,7 +4,7 @@
 
 2026-12-04, `127.0.0.1:5437`, not production.
 
-`python -m pytest -q` inside the API image with the development tree mounted: 56 passed on 2026-12-04 after the monitor corrections. The new cases cover forge-host login, idempotent alert retries, severity totals, last-known tasks, and a second agent that does not replace the HOODOO-NORTH card.
+`python -m pytest -q` inside the API image with the development tree mounted: 57 passed on 2026-12-04. The suite covers forge-host login, idempotent alert retries, severity totals, last-known tasks, a second agent that does not replace the HOODOO-NORTH card, and staff reads of Vault, Materials, and Equipment. Those reads do not insert equipment rows, and a material with no cost stays null.
 
 Covered there, and not claimed as live integration:
 

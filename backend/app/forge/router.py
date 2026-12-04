@@ -222,6 +222,21 @@ def forge_home(db: Annotated[Session, Depends(get_db)], user: Annotated[User, De
     return service.home_summary(db, user)
 
 
+@router.get("/vault")
+def forge_vault(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.vault_summary(db)
+
+
+@router.get("/materials")
+def forge_materials(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.materials_summary(db)
+
+
+@router.get("/equipment")
+def forge_equipment(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.equipment_summary(db)
+
+
 @page_router.get("/forge")
 def forge_home_page():
     return _static("home.html", "text/html")
@@ -235,6 +250,18 @@ def forge_home_script():
 @page_router.get("/forge/home.css")
 def forge_home_style():
     return _static("home.css", "text/css")
+
+
+@page_router.get("/forge/vault")
+@page_router.get("/forge/materials")
+@page_router.get("/forge/equipment")
+def forge_library_page():
+    return _static("library.html", "text/html")
+
+
+@page_router.get("/forge/library.js")
+def forge_library_script():
+    return _static("library.js", "text/javascript")
 
 
 @page_router.get("/forge/agents")

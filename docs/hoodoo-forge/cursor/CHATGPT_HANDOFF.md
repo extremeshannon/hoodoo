@@ -6,6 +6,12 @@ Forge Monitor is receiving live posts from `forge-agent-51982cd23578` on `https:
 
 Unavailable modules stay labeled not available. Connectors for CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, and nesting are not operational on the website. The agent's phase text may mention Illustrator; that is the agent's report, not a website integration.
 
-Ultimate Paw Covers are snowmachine handlebar gauntlets. No new geometry was added. Equipment notes state the F6200 nominal 44-inch width and the 80W laser nominal bed. Those notes are not library rows and are not costs.
+Ultimate Paw Covers are snowmachine handlebar gauntlets. No new geometry was added. `/forge/vault`, `/forge/materials`, and `/forge/equipment` read stored rows. Equipment notes state the F6200 nominal 44-inch width and the 80W laser nominal bed. Those notes are not library rows and are not costs. Heat-transfer specifications and the Ruida model stay unknown.
 
 Public pages stay Hoodoo. The name is not a registered trademark.
+
+<!-- BEGIN Forge Stitch (planned) section (added 2026-12-04) -->
+## Forge Stitch (planned)
+
+Forge Stitch (`forge_stitch`) was added to the architecture and roadmap as a **planned** embroidery manufacturing module powered by Wilcom EmbroideryStudio. It is **not operational** and must not be presented as live. Capabilities cover customer ordering through sew-out, QC, design library, EMB/machine files, consumables, and operator views — see `FORGE_STITCH.md` and backlog items 16–27. Integrations are planned with Vault, Materials, Equipment, Config, Cost, Flow, Approve, Docs, QC, and Monitor; Wilcom connector contracts are TBD with Claude under `/api/v1/forge`. Legacy shop `embroidery.html` tooling is related input only, not Stitch complete. No stitch counts, prices, hoop sizes, or Wilcom license details were invented. Ultimate Paw Covers remain snowmachine gauntlets (not pets). This documentation pass did not edit application code or compete with the Vault/Materials/Equipment dashboard worker.
+<!-- END Forge Stitch (planned) section -->

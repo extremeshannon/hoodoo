@@ -8,12 +8,21 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.database import SessionLocal
 from app.forge import service
 from app.forge.models import ForgeScreenshot
-from app.mfg.models import MfgRole, MfgUserRole
+from app.mfg.equipment_models import MfgEquipment
+from app.mfg.models import (
+    MfgMaterial,
+    MfgMaterialCategory,
+    MfgMaterialVariant,
+    MfgProduct,
+    MfgProductCategory,
+    MfgRole,
+    MfgUserRole,
+)
 from app.models import User
 from app.security import create_access_token, hash_password
 
@@ -589,3 +598,65 @@ def test_missing_task_is_idle_or_unknown(client: TestClient):
     after = client.get("/api/v1/forge/monitor", headers=_auth(reader)).json()
     assert after["current_task"]["state"] == "idle"
     assert after["current_task"]["at"]
+
+
+def test_vault_materials_and_equipment_read_stored_rows(client: TestClient):
+    for path in ("/forge/vault", "/forge/materials", "/forge/equipment"):
+        signed_out = client.get(path, follow_redirects=False)
+        assert signed_out.status_code == 302
+        assert "login" in signed_out.headers["location"]
+    _customer, customer = _user("customer")
+    assert client.get("/api/v1/forge/vault", headers=_auth(customer)).status_code == 404
+    email, _reader = _user("staff", "mfg_reader")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    suffix = uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        before_equipment = int(db.scalar(select(func.count()).select_from(MfgEquipment)) or 0)
+        category = MfgProductCategory(code=f"cat-{suffix}", name="Test category")
+        db.add(category)
+        db.flush()
+        db.add(
+            MfgProduct(
+                category_id=category.id,
+                code=f"prd-{suffix}",
+                name="Staged test product",
+                product_type="manufactured",
+                fulfillment_type="made_to_order",
+                organization_stage="in_work",
+            )
+        )
+        cloth = MfgMaterialCategory(code=f"mat-{suffix}", name="Test cloth")
+        db.add(cloth)
+        db.flush()
+        material = MfgMaterial(category_id=cloth.id, code=f"cloth-{suffix}", name="Unpriced cloth", status="active")
+        db.add(material)
+        db.flush()
+        db.add(MfgMaterialVariant(material_id=material.id, code="plain"))
+        db.commit()
+    finally:
+        db.close()
+    vault = client.get("/api/v1/forge/vault").json()
+    assert vault["stages"]["in_work"] >= 1
+    assert vault["stages"]["production"] + vault["stages"]["in_work"] + vault["stages"]["archive"] + vault["stages"]["unstaged"] == len(vault["products"])
+    staged = next(item for item in vault["products"] if item["code"] == f"prd-{suffix}")
+    assert staged["organization_stage"] == "in_work"
+    assert "path" not in staged
+    materials = client.get("/api/v1/forge/materials").json()
+    assert materials["inventory"] is None
+    cloth_row = next(item for item in materials["items"] if item["code"] == f"cloth-{suffix}")
+    assert cloth_row["variants"][0]["purchase_cost"] is None
+    assert cloth_row["variants"][0]["width"] is None
+    assert cloth_row["variants"][0]["color"] is None
+    equipment = client.get("/api/v1/forge/equipment").json()
+    assert equipment["count"] == len(equipment["items"])
+    assert equipment["count"] == before_equipment
+    assert all(item["name"] != "Epson SureColor F6200" for item in equipment["items"])
+    heat = next(item for item in equipment["stated"] if item["name"] == "Heat transfer")
+    assert heat["known"] is None
+    page = client.get("/forge/vault")
+    assert page.status_code == 200
+    assert "Forge Vault" in page.text or "library.js" in page.text
+    www = client.get("/", headers={"host": "www.hoodooak.com"})
+    assert "Hoodoo Alaska" in www.text
+    assert "HOODOO FORGE" not in www.text

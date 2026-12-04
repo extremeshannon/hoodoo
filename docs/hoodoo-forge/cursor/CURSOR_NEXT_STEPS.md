@@ -9,4 +9,5 @@
 7. Add workstation-aware display so each AI agent, application, and command shows both the client workstation and any remote execution host.
 8. Prepare a reusable monitoring agent installer for future workstations.
 9. Keep HOODOO-BASE reserved and uninstalled.
-10. Do not invent product geometry, costs, or completion percentages.
+10. Do not invent product geometry, costs, or completion percentages. Vault, Materials, and Equipment stay read-only views of stored rows.
+11. Forge Stitch (`forge_stitch`) is documented as a **planned** embroidery module (Wilcom EmbroideryStudio). See `FORGE_STITCH.md` and backlog items 16–27. It is not operational — do not show it as live. Leave Vault/Materials/Equipment dashboard work to the active worker; Stitch implementation waits on those foundations and Claude-contracted Wilcom jobs.

@@ -4,7 +4,7 @@ Updated 2026-12-04.
 
 `www.hoodooak.com` is the Hoodoo Alaska storefront. `forge.hoodooak.com` is the manufacturing host. Both proxy to the same API. On the forge host, `/` redirects to `/forge` after staff sign-in.
 
-`/forge` is the staff home. It reads stored manufacturing counts and the Forge Monitor dashboard. `/forge/monitor` is the phone monitor. `/forge/agents` issues the ingest credential. `/manufacturing` routes are unchanged.
+`/forge` is the staff home. It reads stored manufacturing counts and the Forge Monitor dashboard. `/forge/vault`, `/forge/materials`, and `/forge/equipment` read the existing product, file, material, and equipment records. `/forge/monitor` is the phone monitor. `/forge/agents` issues the ingest credential. `/manufacturing` remains the editor. Production, In Work, and Archive are the stored organization stages.
 
 Modules without a screen are marked not available. There is no second file vault. Production, In Work, and Archive remain the stored organization stages.
 
@@ -28,3 +28,20 @@ Confirmed by the owner on 2026-12-04 and corrected after the assignment change.
 - Alert retries, severity totals, and current-task states are in this branch. Showing where a remote command runs, and a reusable installer, are still open.
 - No multi-computer scheduling, installer, or distributed processing exists yet.
 <!-- END Workstations section -->
+
+<!-- BEGIN Modules section (Forge Stitch planned; added 2026-12-04) -->
+## Modules
+
+Modules without a working screen stay labeled not available. This list is architecture intent, not a live feature matrix.
+
+| Module | Internal id | Status |
+| --- | --- | --- |
+| Forge Monitor | (live ingest under `/api/v1/forge`) | Operational for agent heartbeat/status/events/screenshots |
+| Forge Vault | (planned / in progress on dashboard branch) | Existing product and file pages; no second vault |
+| Materials | (planned / in progress) | Not available until real inventory records exist |
+| Equipment | (planned / in progress) | Not available until library rows exist |
+| Config / Fit / Flow / Connect / Approve / Cost / QC | — | Unavailable until real records support them |
+| **Forge Stitch** | `forge_stitch` | **Planned only — not operational.** Embroidery manufacturing module powered by Wilcom EmbroideryStudio. Plan: `FORGE_STITCH.md`. Do not present as live. |
+
+Forge Stitch integrates later with Vault, Materials, Equipment, Config, Cost, Flow, Approve, Docs, QC, and Monitor. Future Wilcom connector jobs would use `/api/v1/forge`. Legacy `embroidery.html` / staff decoration tooling may be evaluated later; it is not Forge Stitch complete.
+<!-- END Modules section -->

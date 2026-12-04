@@ -7,3 +7,4 @@
 - Stated equipment facts are shown as notes, not as library rows and not as costs.
 - Disposable suite: 56 passed on `127.0.0.1:5437`. Production database was not used for tests.
 - Alert id plus message is now an idempotent retry. Every reported severity is counted. The primary card stays on HOODOO-NORTH, and a task is current, last known, idle, or unknown.
+- Staff pages `/forge/vault`, `/forge/materials`, and `/forge/equipment` read the existing manufacturing records. Missing cost, stock, Ruida model, and heat-transfer specs stay unknown. No equipment rows were inserted.

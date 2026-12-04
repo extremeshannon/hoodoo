@@ -11,6 +11,8 @@ Unauthenticated GET and POST on that base return 401. Ingest still requires `Aut
 
 `GET /api/v1/forge/home` requires manufacturing view and returns `forge.home.v1`. Counts are stored rows. Scheduling and unimplemented modules are `not_available`. Stated equipment facts are notes, not costs.
 
+`GET /api/v1/forge/vault`, `GET /api/v1/forge/materials`, and `GET /api/v1/forge/equipment` require the same manufacturing view. They read existing product, file, material, and equipment rows. Missing cost, stock, model, and heat-transfer values are null. These routes do not create rows.
+
 `GET /api/v1/forge/monitor` is the live dashboard. A progress sentence stays text. Screenshot URLs require a staff reader.
 
 No command submission route exists.

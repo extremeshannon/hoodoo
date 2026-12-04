@@ -951,8 +951,8 @@ def home_summary(db: Session, user: User) -> dict:
         },
         "modules": [
             {"id": "forge.monitor", "name": "Forge Monitor", "state": "available", "href": "/forge/monitor"},
-            {"id": "forge.vault", "name": "Forge Vault", "state": "available", "href": "/manufacturing#files", "note": "Uses the existing product and file pages. There is no second filing system."},
-            {"id": "forge.materials", "name": "Forge Materials", "state": "available", "href": "/manufacturing#materials"},
+            {"id": "forge.vault", "name": "Forge Vault", "state": "available", "href": "/forge/vault", "note": "Uses the existing product and file pages. There is no second filing system."},
+            {"id": "forge.materials", "name": "Forge Materials", "state": "available", "href": "/forge/materials"},
             {"id": "forge.paw", "name": "Forge Paw", "state": "available", "href": "/manufacturing#products", "note": "Ultimate Paw Covers are snowmachine handlebar gauntlets."},
             {"id": "forge.admin", "name": "Agent credential", "state": "available", "href": "/forge/agents"},
             {"id": "forge.config", "name": "Forge Config", "state": "not_available", "href": None},
@@ -990,7 +990,7 @@ def home_summary(db: Session, user: User) -> dict:
                 "state": "recorded" if _count_rows(db, MfgFile) or _count_rows(db, MfgRemoteFile) else "none_recorded",
                 "stored_files": _count_rows(db, MfgFile),
                 "linked_files": _count_rows(db, MfgRemoteFile),
-                "href": "/manufacturing#files",
+                "href": "/forge/vault",
                 "note": "Existing file records. Approved masters are not auto-approved from this page.",
             },
             "development": {
@@ -999,9 +999,9 @@ def home_summary(db: Session, user: User) -> dict:
                 "href": "/manufacturing#products",
                 "note": "Stored requirement statuses. No completion percentage is calculated.",
             },
-            "materials": stored("materials", "/manufacturing#materials", "Material rows already stored. Missing cost or stock stays unknown."),
+            "materials": stored("materials", "/forge/materials", "Material rows already stored. Missing cost or stock stays unknown."),
             "equipment": {
-                **stored("equipment", "/manufacturing#equipment", "Nothing is stored in the equipment library yet." if _count_rows(db, MfgEquipment) == 0 else "Stored equipment rows."),
+                **stored("equipment", "/forge/equipment", "Nothing is stored in the equipment library yet." if _count_rows(db, MfgEquipment) == 0 else "Stored equipment rows."),
                 "stated": [
                     {"name": "Epson SureColor F6200", "known": "Nominal width 44 inches.", "unknown": "Cost, inventory, and calibration are not recorded."},
                     {"name": "Industrial CO2 laser", "known": "Nominal 80W. Bed 1600 × 1000 mm. Automatic feed.", "unknown": "Ruida controller model is unverified. Cost and calibration are not recorded."},
@@ -1034,4 +1034,146 @@ def home_summary(db: Session, user: User) -> dict:
             "names": ["CLO3D", "Illustrator", "Photoshop", "InDesign", "Wasatch", "LightBurn", "vision", "nesting"],
             "note": "These connectors are not operational on the website.",
         },
+    }
+
+
+def _decimal(value: Any) -> str | None:
+    if value is None:
+        return None
+    return format(value, "f")
+
+
+def vault_summary(db: Session) -> dict:
+    """Read existing products and files. Does not create a second filing system."""
+    from app.mfg.models import MfgFile, MfgFileVersion, MfgProduct, MfgProductFile, MfgRemoteFile
+
+    stages = {"production": 0, "in_work": 0, "archive": 0, "unstaged": 0}
+    products = []
+    for product in db.scalars(select(MfgProduct).order_by(MfgProduct.code)).all():
+        stage = product.organization_stage if product.organization_stage in {"production", "in_work", "archive"} else "unstaged"
+        stages[stage] += 1
+        products.append(
+            {
+                "id": str(product.id),
+                "code": product.code,
+                "name": product.name,
+                "organization_stage": product.organization_stage,
+                "href": "/manufacturing#products",
+            }
+        )
+    latest: dict = {}
+    for version in db.scalars(select(MfgFileVersion).order_by(MfgFileVersion.version_number.desc())).all():
+        latest.setdefault(version.file_id, version)
+    linked_versions = {row.file_version_id for row in db.scalars(select(MfgRemoteFile)).all()}
+    links_by_file: dict = {}
+    for link, product in db.execute(
+        select(MfgProductFile, MfgProduct).join(MfgProduct, MfgProduct.id == MfgProductFile.product_id)
+    ).all():
+        links_by_file.setdefault(link.file_id, []).append(
+            {
+                "product_code": product.code,
+                "product_name": product.name,
+                "role": link.role,
+                "organization_stage": link.organization_stage,
+            }
+        )
+    files = []
+    for row in db.scalars(select(MfgFile).order_by(MfgFile.title)).all():
+        version = latest.get(row.id)
+        files.append(
+            {
+                "id": str(row.id),
+                "title": row.title,
+                "filename": None if version is None else version.original_filename,
+                "version_status": None if version is None else version.status,
+                "byte_size": None if version is None else version.byte_size,
+                "remote_linked": False if version is None else version.id in linked_versions,
+                "links": links_by_file.get(row.id, []),
+            }
+        )
+    return {
+        "schema_version": "forge.vault.v1",
+        "note": "Existing product and file records. Production, In Work, and Archive are unchanged. This page does not approve files.",
+        "stages": stages,
+        "products": products,
+        "files": files,
+        "editor_href": "/manufacturing#files",
+    }
+
+
+def materials_summary(db: Session) -> dict:
+    """Read stored materials. Missing cost, size, and stock stay null."""
+    from app.mfg.models import MfgFabricSpec, MfgMaterial, MfgMaterialCategory, MfgMaterialVariant
+
+    items = []
+    for material, category in db.execute(
+        select(MfgMaterial, MfgMaterialCategory)
+        .join(MfgMaterialCategory, MfgMaterialCategory.id == MfgMaterial.category_id)
+        .order_by(MfgMaterial.name)
+    ).all():
+        variants = []
+        for variant in db.scalars(select(MfgMaterialVariant).where(MfgMaterialVariant.material_id == material.id).order_by(MfgMaterialVariant.code)).all():
+            spec = db.get(MfgFabricSpec, variant.id)
+            variants.append(
+                {
+                    "code": variant.code,
+                    "color": variant.color,
+                    "width": _decimal(variant.width),
+                    "width_unit": variant.width_unit,
+                    "supplier_part_number": variant.supplier_part_number,
+                    "content": None if spec is None else spec.content,
+                    "weight": None if spec is None else _decimal(spec.weight),
+                    "weight_unit": None if spec is None else spec.weight_unit,
+                    "purchase_cost": None if spec is None else _decimal(spec.purchase_cost),
+                }
+            )
+        items.append(
+            {
+                "code": material.code,
+                "name": material.name,
+                "status": material.status,
+                "category": category.name,
+                "description": material.description,
+                "variants": variants,
+            }
+        )
+    return {
+        "schema_version": "forge.materials.v1",
+        "count": len(items),
+        "inventory": None,
+        "note": "Stored material rows. Missing cost, size, content, and stock stay unknown.",
+        "items": items,
+        "editor_href": "/manufacturing#materials",
+    }
+
+
+def equipment_summary(db: Session) -> dict:
+    """Read the equipment library. Stated machine facts are notes, not rows."""
+    from app.mfg.equipment_models import MfgEquipment
+
+    items = []
+    for row in db.scalars(select(MfgEquipment).order_by(MfgEquipment.name)).all():
+        items.append(
+            {
+                "code": row.code,
+                "name": row.name,
+                "category": row.category,
+                "manufacturer": row.manufacturer,
+                "model": row.model,
+                "status": row.status,
+                "purchase_cost": _decimal(row.purchase_cost),
+                "notes": row.notes,
+            }
+        )
+    return {
+        "schema_version": "forge.equipment.v1",
+        "count": len(items),
+        "note": "Library rows are only what is stored. Stated facts are not rows and are not costs.",
+        "items": items,
+        "stated": [
+            {"name": "Epson SureColor F6200", "known": "Nominal width 44 inches.", "unknown": "Cost, inventory, and calibration are not recorded."},
+            {"name": "Industrial CO2 laser", "known": "Nominal 80W. Bed 1600 × 1000 mm. Automatic feed.", "unknown": "Ruida controller model is unverified. Cost and calibration are not recorded."},
+            {"name": "Heat transfer", "known": None, "unknown": "Specifications are pending."},
+        ],
+        "editor_href": "/manufacturing#equipment",
     }

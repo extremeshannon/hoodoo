@@ -2,7 +2,7 @@
 
 Updated 2026-12-04.
 
-Forge Monitor and the credential page are live at commit `7e842a3`. This commit adds the staff Forge home. It does not change the www storefront. No nginx or DNS edit. No new migration. Storefront off, live payments off, email sink.
+Forge Monitor, the credential page, the staff home, and the Vault, Materials, and Equipment read pages are in the production checkout. They do not change the www storefront. No nginx or DNS edit. No new migration. Storefront off, live payments off, email sink. `hoodoo_api` is recreated for the library pages. `hoodoo_db` is not.
 
 `hoodoo_db` start time remains 2026-09-04T06:04:38Z. Alembic head `f4c2a8e91b06`.
 
