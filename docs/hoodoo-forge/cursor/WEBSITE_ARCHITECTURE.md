@@ -37,9 +37,9 @@ Modules without a working screen stay labeled not available. This list is archit
 | Module | Internal id | Status |
 | --- | --- | --- |
 | Forge Monitor | (live ingest under `/api/v1/forge`) | Operational for agent heartbeat/status/events/screenshots |
-| Forge Vault | (planned / in progress on dashboard branch) | Existing product and file pages; no second vault |
-| Materials | (planned / in progress) | Not available until real inventory records exist |
-| Equipment | (planned / in progress) | Not available until library rows exist |
+| Forge Vault | `/forge/vault` | Reads existing product and file records. No second vault. |
+| Materials | `/forge/materials` | Reads stored material rows. Missing cost and stock stay unknown. |
+| Equipment | `/forge/equipment` | Reads stored library rows. Stated machine facts are notes, not rows. |
 | Config / Fit / Flow / Connect / Approve / Cost / QC | — | Unavailable until real records support them |
 | **Forge Stitch** | `forge_stitch` | **Planned only — not operational.** Embroidery manufacturing module powered by Wilcom EmbroideryStudio. Plan: `FORGE_STITCH.md`. Do not present as live. |
 

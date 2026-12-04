@@ -4,7 +4,7 @@ Updated 2026-12-04 by Cursor. **Planned module only — not operational.** Do no
 
 | Field | Value |
 | --- | --- |
-| Stable internal id | `forge_stitch` |
+| Stable internal id | `forge_stitch` (website/docs). Dropbox `Modules\\MODULE_REGISTRY.md` may list `forge.stitch` — same planned module. |
 | Display name | Forge Stitch |
 | Dependency | Wilcom EmbroideryStudio (manufacturing workstation) |
 | Website status | Not available / planned |
