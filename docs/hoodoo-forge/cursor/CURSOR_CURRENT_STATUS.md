@@ -10,7 +10,7 @@ Recovery after reboot and hostname change is represented correctly enough for co
 
 HOODOO-NORTH is the existing manufacturing workstation running Claude and Forge Monitor. HOODOO-BASE is reserved as an additional desktop workstation. HOODOO-LAPTOP remains planned only for a later safe rename/restart and should use its own future agent id and credential.
 
-Alert retries with the same id and message are duplicates, including when a status notification and `POST /alerts` disagree on source or severity. Dashboard alert totals map every reported severity into critical, warning, or info. The primary monitor card stays on `forge-agent-51982cd23578`. `current_task` is current, last known, idle, or unknown, and includes a timestamp. These corrections are in the working tree and are not live until the API container is recreated.
+Alert retries with the same id and message are duplicates, including when a status notification and `POST /alerts` disagree on source or severity. Dashboard alert totals map every reported severity into critical, warning, or info. The primary monitor card stays on `forge-agent-51982cd23578`. `current_task` is current, last known, idle, or unknown, and includes a timestamp. These corrections are deployed at `58af664`. Only `hoodoo_api` was recreated. The database container was not recreated.
 
 The staff Forge home is in this commit at `/forge`. On `forge.hoodooak.com`, `/` redirects there after sign-in. `www.hoodooak.com` stays the Hoodoo Alaska storefront. GET `/login` returns the sign-in form on both hosts. HEAD `/login` is 404 on both hosts because that route is GET-only, so the forge Host header is not what broke the status check.
 

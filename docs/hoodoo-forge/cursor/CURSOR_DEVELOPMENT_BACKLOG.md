@@ -2,9 +2,9 @@
 
 Updated 2026-12-04 after the workstation assignment corrections.
 
-1. Done in this branch, pending deploy: one alert row per agent and id. The same message from status notifications and `POST /alerts` is a duplicate retry. A different message remains HTTP 409.
-2. Done in this branch, pending deploy: every alert severity is counted. High maps to critical, warning stays warning, and other reported severities such as normal map to info.
-3. Done in this branch, pending deploy: `current_task` has a timestamp and is current, last known, idle, or unknown. An old task stays last known when a newer agent reports.
+1. Deployed at `58af664`: one alert row per agent and id. The same message from status notifications and `POST /alerts` is a duplicate retry. A different message remains HTTP 409.
+2. Deployed at `58af664`: every alert severity is counted. High maps to critical, warning stays warning, and other reported severities such as normal map to info.
+3. Deployed at `58af664`: `current_task` has a timestamp and is current, last known, idle, or unknown. An old task stays last known when a newer agent reports.
 4. Unchanged and still enforced: heartbeat 3 s, status 10 s, screenshot 2 s, and events, tests, milestones, owner actions, and alerts 1 s per agent per type.
 5. Verify recovery after a full Windows reboot and hostname change on HOODOO-NORTH. Preserve the existing agent identity and credential.
 6. Keep the permanent HOODOO-NORTH agent identity `forge-agent-51982cd23578` and its credential. Do not rotate or replace them for hostname changes.
