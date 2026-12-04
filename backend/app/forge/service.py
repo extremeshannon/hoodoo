@@ -1,0 +1,792 @@
+"""Accept forge.monitor.v1 documents and build the read-only dashboard."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import threading
+import time
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.forge.errors import ForgeReject
+from app.forge.models import (
+    ForgeActionResolution,
+    ForgeAgent,
+    ForgeDocument,
+    ForgeEvent,
+    ForgeNotificationPref,
+    ForgeScreenshot,
+)
+from app.mfg.storage import StorageError, storage_root
+from app.models import User
+
+SCHEMA = "forge.monitor.v1"
+AGENT_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{3,80}$")
+REVISION_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._:-]{0,62})-([0-9]{1,12})$")
+EVENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{7,79}$")
+SHA_RE = re.compile(r"^[a-f0-9]{64}$")
+STORAGE_KEY_RE = re.compile(r"^forge-monitor/[0-9a-f]{32}\.(jpg|png|webp)$")
+IMAGE_KINDS = {"screenshot", "3d", "2d", "artwork"}
+MAX_DOCUMENT_BYTES = 1_000_000
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+FRESH_PAST = timedelta(minutes=15)
+FRESH_FUTURE = timedelta(minutes=2)
+EVENT_PAST = timedelta(days=7)
+SCREENSHOT_STALE = timedelta(seconds=180)
+DEFAULT_OFFLINE_AFTER = 120
+
+_INTERVALS = {
+    "heartbeat": 3,
+    "status": 10,
+    "events": 1,
+    "tests": 1,
+    "milestones": 1,
+    "owner_actions": 1,
+    "notifications": 1,
+    "screenshot": 2,
+}
+_limit_lock = threading.Lock()
+_next_allowed: dict[tuple[str, str], float] = {}
+
+
+def reset_limits() -> None:
+    with _limit_lock:
+        _next_allowed.clear()
+
+
+def _reserve(agent_id: str, kind: str) -> None:
+    wait = _INTERVALS.get(kind, 1)
+    now = time.monotonic()
+    with _limit_lock:
+        key = (agent_id, kind)
+        until = _next_allowed.get(key, 0.0)
+        if now < until:
+            retry = max(1, int(until - now + 0.999))
+            raise ForgeReject(429, "rate_limited", "This report arrived faster than the accepted interval.", retry)
+        _next_allowed[key] = now + wait
+
+
+def _sha(blob: bytes) -> str:
+    return hashlib.sha256(blob).hexdigest()
+
+
+def document_sha(body: dict) -> str:
+    raw = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise ForgeReject(400, "document_too_large", "The document is larger than 1 MB.")
+    return _sha(raw)
+
+
+def parse_revision(value: Any) -> tuple[str, int]:
+    if not isinstance(value, str) or not REVISION_RE.fullmatch(value):
+        raise ForgeReject(400, "invalid_revision", "Revision must look like instance-counter and increase for each new document.")
+    instance, counter = value.rsplit("-", 1)
+    return instance, int(counter)
+
+
+def parse_time(value: Any, field: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise ForgeReject(400, "invalid_timestamp", f"{field} must be an ISO-8601 timestamp.")
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ForgeReject(400, "invalid_timestamp", f"{field} must be an ISO-8601 timestamp.") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+def _require_fresh(when: datetime, *, limit: timedelta) -> None:
+    now = datetime.now(UTC)
+    if when > now + FRESH_FUTURE or now - when > limit:
+        raise ForgeReject(400, "stale_timestamp", "The report timestamp is outside the accepted window.")
+
+
+def _text(value: Any, limit: int) -> str:
+    if value is None:
+        return ""
+    text = str(value).replace("\x00", "").strip()
+    return text[:limit]
+
+
+def _schema(body: dict) -> None:
+    if body.get("schema_version") != SCHEMA:
+        raise ForgeReject(400, "unsupported_schema", "schema_version must be forge.monitor.v1.")
+
+
+def _matching_agent(body: dict, agent: ForgeAgent) -> None:
+    if body.get("agent_id") != agent.agent_id:
+        raise ForgeReject(403, "agent_mismatch", "agent_id does not match this credential.")
+
+
+def issue_token(db: Session, user: User, agent_id: str, name: str) -> dict:
+    agent_id = (agent_id or "").strip()
+    name = _text(name, 120)
+    if not AGENT_ID_RE.fullmatch(agent_id):
+        raise ForgeReject(400, "invalid_agent_id", "agent_id must be 3–80 letters, digits, or . _ : -.")
+    if not name:
+        raise ForgeReject(400, "invalid_name", "Give the computer a display name.")
+    raw = "hfm_" + secrets.token_urlsafe(32)
+    digest = _sha(raw.encode())
+    row = db.scalar(select(ForgeAgent).where(ForgeAgent.agent_id == agent_id))
+    if row is None:
+        row = ForgeAgent(
+            agent_id=agent_id,
+            name=name,
+            token_hash=digest,
+            token_prefix=raw[:12],
+            created_by=user.id,
+        )
+        db.add(row)
+    elif row.revoked_at is None:
+        raise ForgeReject(409, "agent_exists", "This agent already has an active credential. Revoke it before issuing another.")
+    else:
+        row.name = name
+        row.token_hash = digest
+        row.token_prefix = raw[:12]
+        row.revoked_at = None
+        row.created_by = user.id
+    db.commit()
+    return {
+        "agent_id": row.agent_id,
+        "name": row.name,
+        "token": raw,
+        "token_prefix": row.token_prefix,
+        "token_shown_once": True,
+    }
+
+
+def revoke_token(db: Session, agent_id: str) -> dict:
+    row = db.scalar(select(ForgeAgent).where(ForgeAgent.agent_id == agent_id))
+    if row is None:
+        raise ForgeReject(404, "unknown_agent", "No agent is registered with that id.")
+    if row.revoked_at is None:
+        row.revoked_at = datetime.now(UTC)
+        db.commit()
+    return {"agent_id": row.agent_id, "revoked": True}
+
+
+def list_agents(db: Session) -> dict:
+    rows = db.scalars(select(ForgeAgent).order_by(ForgeAgent.created_at)).all()
+    return {
+        "agents": [
+            {
+                "agent_id": row.agent_id,
+                "name": row.name,
+                "token_prefix": row.token_prefix,
+                "revoked": row.revoked_at is not None,
+                "last_seen_at": _iso(row.last_seen_at),
+                "created_at": _iso(row.created_at),
+            }
+            for row in rows
+        ]
+    }
+
+
+def agent_from_token(db: Session, token: str) -> ForgeAgent:
+    if not token.startswith("hfm_"):
+        raise ForgeReject(401, "unauthorized", "An agent credential is required.")
+    row = db.scalar(select(ForgeAgent).where(ForgeAgent.token_hash == _sha(token.encode())))
+    if row is None or row.revoked_at is not None:
+        raise ForgeReject(401, "unauthorized", "This agent credential is unknown or revoked.")
+    return row
+
+
+def touch(db: Session, agent: ForgeAgent) -> None:
+    agent.last_seen_at = datetime.now(UTC)
+
+
+def accept_document(db: Session, agent: ForgeAgent, kind: str, body: dict, *, when: datetime, revision: str) -> dict:
+    _schema(body)
+    _matching_agent(body, agent)
+    instance, counter = parse_revision(revision)
+    digest = document_sha(body)
+    existing = db.scalar(
+        select(ForgeDocument).where(
+            ForgeDocument.agent_pk == agent.id,
+            ForgeDocument.kind == kind,
+            ForgeDocument.revision == revision,
+        )
+    )
+    if existing is not None:
+        if existing.body_sha256 != digest:
+            raise ForgeReject(409, "revision_conflict", "This revision was already used for a different document.")
+        return {"accepted": True, "duplicate": True, "revision": revision}
+    previous = db.scalar(
+        select(ForgeDocument)
+        .where(
+            ForgeDocument.agent_pk == agent.id,
+            ForgeDocument.kind == kind,
+            ForgeDocument.instance == instance,
+        )
+        .order_by(ForgeDocument.counter.desc())
+    )
+    if previous is not None and counter <= previous.counter:
+        raise ForgeReject(409, "revision_not_increasing", "A newer revision from this agent instance is already stored.")
+    _reserve(agent.agent_id, kind)
+    row = ForgeDocument(
+        agent_pk=agent.id,
+        kind=kind,
+        revision=revision,
+        instance=instance,
+        counter=counter,
+        body=body,
+        body_sha256=digest,
+        generated_at=when,
+        publisher=_text(body.get("publisher"), 40) or None,
+        demonstration=bool(body.get("demonstration")),
+    )
+    db.add(row)
+    touch(db, agent)
+    db.flush()
+    return {"accepted": True, "duplicate": False, "revision": revision}
+
+
+def accept_heartbeat(db: Session, agent: ForgeAgent, body: dict) -> dict:
+    when = parse_time(body.get("ts_utc") or body.get("generated_at_utc"), "ts_utc")
+    _require_fresh(when, limit=FRESH_PAST)
+    revision = body.get("revision")
+    if not isinstance(revision, str):
+        raise ForgeReject(400, "invalid_revision", "Heartbeat revision is required.")
+    result = accept_document(db, agent, "heartbeat", body, when=when, revision=revision)
+    if not result["duplicate"]:
+        db.commit()
+    return result
+
+
+def accept_status(db: Session, agent: ForgeAgent, body: dict, idempotency_key: str | None) -> dict:
+    when = parse_time(body.get("generated_at_utc"), "generated_at_utc")
+    _require_fresh(when, limit=FRESH_PAST)
+    revision = body.get("revision")
+    if not isinstance(revision, str):
+        raise ForgeReject(400, "invalid_revision", "Status revision is required.")
+    if idempotency_key and idempotency_key != revision:
+        raise ForgeReject(400, "idempotency_mismatch", "Idempotency-Key must match revision.")
+    result = accept_document(db, agent, "status", body, when=when, revision=revision)
+    if not result["duplicate"]:
+        _capture_embedded(db, agent, body)
+        db.commit()
+    return result
+
+
+def accept_events(db: Session, agent: ForgeAgent, body: dict, default_type: str | None = None) -> dict:
+    _schema(body)
+    _matching_agent(body, agent)
+    events = body.get("events")
+    if not isinstance(events, list) or not events:
+        raise ForgeReject(400, "invalid_events", "events must be a non-empty list.")
+    created = 0
+    duplicates = 0
+    for item in events:
+        if not isinstance(item, dict):
+            raise ForgeReject(400, "invalid_events", "Each event must be an object.")
+        state = _upsert_event(db, agent, item, default_type=default_type)
+        if state == "created":
+            created += 1
+        else:
+            duplicates += 1
+    if created:
+        _reserve(agent.agent_id, "events" if default_type is None else default_type)
+        touch(db, agent)
+    db.commit()
+    return {"accepted": True, "created": created, "duplicates": duplicates}
+
+
+def _capture_embedded(db: Session, agent: ForgeAgent, body: dict) -> None:
+    for item in body.get("owner_actions") or []:
+        if isinstance(item, dict) and item.get("id"):
+            _skip_bad_event(db, agent, {**item, "type": item.get("type") or "action"}, "action")
+    for item in body.get("notifications") or []:
+        if isinstance(item, dict) and item.get("id"):
+            _skip_bad_event(db, agent, item, "alert")
+
+
+def _skip_bad_event(db: Session, agent: ForgeAgent, item: dict, default_type: str) -> None:
+    try:
+        _upsert_event(db, agent, item, default_type=default_type)
+    except ForgeReject:
+        return
+
+
+def _upsert_event(db: Session, agent: ForgeAgent, item: dict, default_type: str | None) -> str:
+    client_id = item.get("id")
+    if not isinstance(client_id, str) or not EVENT_ID_RE.fullmatch(client_id):
+        raise ForgeReject(400, "invalid_event_id", "Each event id must be 8–80 letters, digits, _ or -.")
+    when = None
+    if item.get("ts_utc"):
+        when = parse_time(item.get("ts_utc"), "ts_utc")
+        _require_fresh(when, limit=EVENT_PAST)
+    message = _text(item.get("message"), 500)
+    event_type = _text(item.get("type") or default_type or "activity", 40) or "activity"
+    source = _text(item.get("source") or "claude", 80) or "claude"
+    stored = {
+        "id": client_id,
+        "ts_utc": item.get("ts_utc"),
+        "type": event_type,
+        "source": source,
+        "message": message,
+        "session_id": _text(item.get("session_id"), 80) or None,
+    }
+    digest = document_sha(stored)
+    existing = db.scalar(
+        select(ForgeEvent).where(ForgeEvent.agent_pk == agent.id, ForgeEvent.client_id == client_id)
+    )
+    if existing is not None:
+        if existing.body_sha256 != digest:
+            raise ForgeReject(409, "event_conflict", "This event id was already used for a different event.")
+        return "duplicate"
+    db.add(
+        ForgeEvent(
+            agent_pk=agent.id,
+            client_id=client_id,
+            session_id=stored["session_id"],
+            ts_utc=when,
+            event_type=event_type,
+            source=source,
+            message=message,
+            body=stored,
+            body_sha256=digest,
+        )
+    )
+    if event_type in {"owner_action_done", "action_done"}:
+        _resolve(db, agent, client_id, origin="agent", user=None)
+    return "created"
+
+
+def _resolve(db: Session, agent: ForgeAgent, client_id: str, *, origin: str, user: User | None) -> None:
+    row = db.scalar(
+        select(ForgeActionResolution).where(
+            ForgeActionResolution.agent_pk == agent.id,
+            ForgeActionResolution.client_id == client_id,
+        )
+    )
+    if row is None:
+        db.add(
+            ForgeActionResolution(
+                agent_pk=agent.id,
+                client_id=client_id,
+                state="resolved",
+                resolved_by=None if user is None else user.id,
+                origin=origin,
+            )
+        )
+    else:
+        row.state = "resolved"
+        row.origin = origin
+        row.resolved_by = None if user is None else user.id
+        row.resolved_at = datetime.now(UTC)
+
+
+def resolve_owner_action(db: Session, user: User, client_id: str) -> dict:
+    if not EVENT_ID_RE.fullmatch(client_id or ""):
+        raise ForgeReject(400, "invalid_event_id", "Unknown owner action.")
+    event = db.scalar(select(ForgeEvent).where(ForgeEvent.client_id == client_id))
+    if event is None or event.event_type not in {"action", "owner", "owner_action"}:
+        raise ForgeReject(404, "unknown_action", "That owner action has not been reported.")
+    agent = db.get(ForgeAgent, event.agent_pk)
+    if agent is None:
+        raise ForgeReject(404, "unknown_action", "That owner action has not been reported.")
+    _resolve(db, agent, client_id, origin="staff", user=user)
+    db.commit()
+    return {"id": client_id, "state": "resolved", "origin": "staff"}
+
+
+def save_pref(db: Session, user: User, in_app: bool) -> dict:
+    row = db.get(ForgeNotificationPref, user.id)
+    if row is None:
+        row = ForgeNotificationPref(user_id=user.id, in_app=in_app)
+        db.add(row)
+    else:
+        row.in_app = in_app
+        row.updated_at = datetime.now(UTC)
+    db.commit()
+    return {"in_app": row.in_app, "push_available": False}
+
+
+def pref_for(db: Session, user: User) -> dict:
+    row = db.get(ForgeNotificationPref, user.id)
+    return {"in_app": True if row is None else row.in_app, "push_available": False}
+
+
+def _image_type(blob: bytes) -> tuple[str, str]:
+    if blob.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg", "jpg"
+    if blob.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png", "png"
+    if len(blob) >= 12 and blob.startswith(b"RIFF") and blob[8:12] == b"WEBP":
+        return "image/webp", "webp"
+    raise ForgeReject(400, "unsupported_image", "Screenshots must be JPEG, PNG, or WebP.")
+
+
+def save_screenshot(
+    db: Session,
+    agent: ForgeAgent,
+    *,
+    blob: bytes,
+    kind: str,
+    app_name: str,
+    captured_at_utc: str,
+    source: str,
+    sha256: str,
+) -> dict:
+    if kind not in IMAGE_KINDS:
+        raise ForgeReject(400, "invalid_kind", "kind must be screenshot, 3d, 2d, or artwork.")
+    if not SHA_RE.fullmatch(sha256 or ""):
+        raise ForgeReject(400, "invalid_sha256", "sha256 must be 64 lowercase hex characters.")
+    if len(blob) > MAX_IMAGE_BYTES:
+        raise ForgeReject(400, "image_too_large", "Screenshots must be 8 MB or smaller.")
+    content_type, ext = _image_type(blob)
+    actual = _sha(blob)
+    if actual != sha256:
+        raise ForgeReject(400, "sha256_mismatch", "sha256 does not match the image bytes.")
+    when = parse_time(captured_at_utc, "captured_at_utc")
+    _require_fresh(when, limit=EVENT_PAST)
+    existing = db.scalar(
+        select(ForgeScreenshot).where(ForgeScreenshot.agent_pk == agent.id, ForgeScreenshot.sha256 == sha256)
+    )
+    if existing is not None:
+        return {"accepted": True, "duplicate": True, "id": str(existing.id)}
+    _reserve(agent.agent_id, "screenshot")
+    try:
+        root = storage_root(get_settings().mfg_storage_root)
+    except StorageError as exc:
+        raise ForgeReject(exc.status_code, "storage_unavailable", str(exc)) from exc
+    key = f"forge-monitor/{uuid.uuid4().hex}.{ext}"
+    path = _screenshot_path(root, key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".part")
+    temporary.write_bytes(blob)
+    os.replace(temporary, path)
+    try:
+        os.chmod(path, 0o640)
+    except OSError:
+        pass
+    row = ForgeScreenshot(
+        agent_pk=agent.id,
+        kind=kind,
+        app_name=_text(app_name, 80),
+        captured_at=when,
+        source=_text(source, 120),
+        sha256=sha256,
+        storage_key=key,
+        content_type=content_type,
+        byte_size=len(blob),
+    )
+    db.add(row)
+    touch(db, agent)
+    db.commit()
+    return {"accepted": True, "duplicate": False, "id": str(row.id)}
+
+
+def screenshot_file(db: Session, shot_id: str) -> tuple[Path, str]:
+    try:
+        parsed = uuid.UUID(shot_id)
+    except ValueError as exc:
+        raise ForgeReject(404, "unknown_screenshot", "That screenshot has not been reported.") from exc
+    row = db.get(ForgeScreenshot, parsed)
+    if row is None:
+        raise ForgeReject(404, "unknown_screenshot", "That screenshot has not been reported.")
+    try:
+        root = storage_root(get_settings().mfg_storage_root)
+    except StorageError as exc:
+        raise ForgeReject(exc.status_code, "storage_unavailable", str(exc)) from exc
+    return _screenshot_path(root, row.storage_key), row.content_type
+
+
+def _screenshot_path(root: Path, key: str) -> Path:
+    if not STORAGE_KEY_RE.fullmatch(key or ""):
+        raise ForgeReject(400, "invalid_storage_key", "Invalid screenshot location.")
+    root = root.resolve()
+    path = (root / key).resolve()
+    try:
+        path.relative_to(root / "forge-monitor")
+    except ValueError as exc:
+        raise ForgeReject(400, "invalid_storage_key", "Invalid screenshot location.") from exc
+    return path
+
+
+def _iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _age(value: datetime | None, now: datetime) -> int | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return max(0, int((now - value.astimezone(UTC)).total_seconds()))
+
+
+def _latest_document(db: Session, kind: str) -> ForgeDocument | None:
+    return db.scalar(select(ForgeDocument).where(ForgeDocument.kind == kind).order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()))
+
+
+def _number(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(value)
+
+
+def _count_block(value: Any) -> dict:
+    if not isinstance(value, dict):
+        return {"state": "not_reported", "passed": None, "failed": None, "running": None, "total": None}
+    present = {key: _number(value.get(key)) for key in ("passed", "failed", "running") if key in value and _number(value.get(key)) is not None}
+    if not present:
+        return {"state": "not_reported", "passed": None, "failed": None, "running": None, "total": None}
+    total = sum(present.values())
+    return {
+        "state": "reported",
+        "passed": present.get("passed"),
+        "failed": present.get("failed"),
+        "running": present.get("running"),
+        "total": total,
+    }
+
+
+def _progress(value: Any) -> int | None:
+    if isinstance(value, dict):
+        value = value.get("percent")
+    number = _number(value)
+    if number is None:
+        return None
+    return max(0, min(100, number))
+
+
+def dashboard(db: Session, user: User) -> dict:
+    now = datetime.now(UTC)
+    status = _latest_document(db, "status")
+    heartbeat = _latest_document(db, "heartbeat")
+    body = status.body if status is not None else {}
+    development = body.get("development") if isinstance(body.get("development"), dict) else {}
+    stamp = status.generated_at if status is not None else None
+    if heartbeat is not None and heartbeat.generated_at is not None and (stamp is None or heartbeat.generated_at > stamp):
+        beat_stamp = heartbeat.generated_at
+    else:
+        beat_stamp = stamp
+    offline_after = DEFAULT_OFFLINE_AFTER
+    reported_after = _number((heartbeat.body or {}).get("offline_if_older_than_s")) if heartbeat is not None else None
+    if reported_after is None:
+        reported_after = _number(body.get("offline_after_s"))
+    if reported_after is not None and reported_after > 0:
+        offline_after = reported_after
+    age = _age(beat_stamp, now)
+    if age is None:
+        connection_state = "not_reported"
+    elif age <= offline_after:
+        connection_state = "online"
+    else:
+        connection_state = "stale"
+    publisher = status.publisher if status is not None else None
+    demonstration = bool(status.demonstration) if status is not None else False
+    tests = _count_block(development.get("tests") if "tests" in development else None)
+    operation = body.get("operation")
+    progress_text = _text(body.get("progress"), 240) if isinstance(body.get("progress"), str) else None
+    if isinstance(operation, str):
+        operation_view = {"state": "reported", "application": _text(development.get("application"), 80) or None, "summary": _text(operation, 240), "detail": _text(development.get("next_operation"), 240), "progress": _progress(body.get("progress")), "progress_text": progress_text}
+    elif isinstance(operation, dict):
+        operation_view = {
+            "state": "reported",
+            "application": _text(operation.get("application") or operation.get("app") or development.get("application"), 80) or None,
+            "summary": _text(operation.get("summary") or operation.get("task") or operation.get("name"), 240),
+            "detail": _text(operation.get("detail") or development.get("next_operation"), 400),
+            "progress": _progress(operation.get("progress") if "progress" in operation else body.get("progress")),
+            "progress_text": progress_text,
+        }
+    elif status is None:
+        operation_view = {"state": "not_reported", "application": None, "summary": "", "detail": "", "progress": None, "progress_text": None}
+    else:
+        operation_view = {
+            "state": "reported" if progress_text or development.get("task") else "not_reported",
+            "application": _text(development.get("application"), 80) or None,
+            "summary": progress_text or _text(development.get("task"), 240),
+            "detail": _text(development.get("next_operation"), 240),
+            "progress": None,
+            "progress_text": progress_text,
+        }
+    applications = _list_state(body, "applications")
+    if applications["state"] == "reported":
+        applications["items"] = [_application(item) for item in applications["items"] if isinstance(item, dict)]
+    roadmap = _roadmap(body, development)
+    owner = _owner_actions(db, body, status.agent_pk if status is not None else None)
+    alerts = _alerts(body)
+    shots = db.scalars(select(ForgeScreenshot).order_by(ForgeScreenshot.captured_at.desc().nullslast()).limit(24)).all()
+    events = db.scalars(select(ForgeEvent).order_by(ForgeEvent.ts_utc.desc().nullslast(), ForgeEvent.received_at.desc()).limit(80)).all()
+    uptime = _number((heartbeat.body or {}).get("uptime_s")) if heartbeat is not None else None
+    if uptime is None:
+        uptime = _number(body.get("monitor_uptime_s"))
+    return {
+        "schema_version": "forge.monitor.dashboard.v1",
+        "reported": status is not None or heartbeat is not None,
+        "connection": {
+            "state": connection_state,
+            "generated_at_utc": _iso(beat_stamp),
+            "age_seconds": age,
+            "offline_after_seconds": offline_after if age is not None else None,
+            "publisher": publisher,
+            "reported_state": _text(body.get("computer_state"), 40) or None,
+            "agent_id": None if status is None and heartbeat is None else (status.body.get("agent_id") if status is not None else heartbeat.body.get("agent_id")),
+            "session_id": _text(body.get("session_id") or development.get("session") or development.get("session_id"), 80) or None,
+            "demonstration": demonstration,
+            "uptime_seconds": uptime,
+        },
+        "phase": _text(development.get("phase"), 80) or None,
+        "milestone": _text(development.get("milestone"), 120) or None,
+        "task": _text(development.get("task"), 240) or None,
+        "operation": operation_view,
+        "tests": tests,
+        "applications": applications,
+        "bridges": _list_state(body, "bridges"),
+        "events": [
+            {
+                "id": row.client_id,
+                "ts_utc": _iso(row.ts_utc),
+                "type": row.event_type,
+                "source": row.source,
+                "message": row.message,
+            }
+            for row in events
+        ],
+        "screenshots": [
+            {
+                "id": str(row.id),
+                "kind": row.kind,
+                "app": row.app_name,
+                "captured_at_utc": _iso(row.captured_at),
+                "age_seconds": _age(row.captured_at, now),
+                "stale": (_age(row.captured_at, now) or 0) > int(SCREENSHOT_STALE.total_seconds()),
+                "source": row.source,
+                "url": f"/api/v1/forge/screenshots/{row.id}",
+            }
+            for row in shots
+        ],
+        "owner_actions": owner,
+        "alerts": alerts,
+        "roadmap": roadmap,
+        "commands": {"pull_enabled": False, "items": []},
+        "notifications": pref_for(db, user),
+    }
+
+
+def _list_state(body: dict, key: str) -> dict:
+    if key not in body or body.get(key) is None:
+        return {"state": "not_reported", "items": []}
+    items = body.get(key)
+    if not isinstance(items, list):
+        return {"state": "not_reported", "items": []}
+    return {"state": "reported", "items": items}
+
+
+def _application(item: dict) -> dict:
+    return {
+        "id": _text(item.get("id"), 80),
+        "name": _text(item.get("name") or item.get("id"), 80) or "Unnamed",
+        "module": _text(item.get("module"), 80),
+        "state": _text(item.get("state"), 80) or "not reported",
+        "detail": _text(item.get("detail"), 160),
+    }
+
+
+def _roadmap(body: dict, development: dict) -> dict:
+    phases = body.get("roadmap")
+    plan = development.get("plan") if isinstance(development.get("plan"), list) else None
+    if plan is None and isinstance(development.get("remaining_tasks"), list):
+        plan = development.get("remaining_tasks")
+    if not isinstance(phases, list) and plan is None and not development:
+        return {"state": "not_reported", "phases": [], "plan": []}
+    clean_phases = []
+    if isinstance(phases, list):
+        for item in phases:
+            if not isinstance(item, dict):
+                continue
+            clean_phases.append(
+                {
+                    "name": _text(item.get("name") or item.get("phase"), 80) or "Unnamed",
+                    "status": _text(item.get("status"), 40) or "not reported",
+                    "progress": _progress(item.get("progress")),
+                }
+            )
+    return {
+        "state": "reported" if clean_phases or plan is not None or development else "not_reported",
+        "phases": clean_phases,
+        "plan": [_text(item, 160) for item in plan] if plan is not None else [],
+        "phase": _text(development.get("phase"), 80) or None,
+        "milestone": _text(development.get("milestone"), 120) or None,
+    }
+
+
+def _owner_actions(db: Session, body: dict, agent_pk) -> dict:
+    if "owner_actions" not in body or body.get("owner_actions") is None:
+        return {"state": "not_reported", "open_count": None, "items": []}
+    raw = body.get("owner_actions")
+    if not isinstance(raw, list):
+        return {"state": "not_reported", "open_count": None, "items": []}
+    resolutions = {}
+    if agent_pk is not None:
+        for row in db.scalars(select(ForgeActionResolution).where(ForgeActionResolution.agent_pk == agent_pk)).all():
+            resolutions[row.client_id] = row
+    items = []
+    open_count = 0
+    for item in raw:
+        if isinstance(item, str):
+            item = {"message": item}
+        if not isinstance(item, dict):
+            continue
+        client_id = _text(item.get("id"), 80)
+        resolution = resolutions.get(client_id)
+        agent_done = _text(item.get("state") or item.get("type"), 40) in {"done", "resolved", "owner_action_done"}
+        resolved = agent_done or (resolution is not None and resolution.state == "resolved")
+        if not resolved:
+            open_count += 1
+        items.append(
+            {
+                "id": client_id or None,
+                "message": _text(item.get("message") or item.get("action"), 500) or "Owner action",
+                "state": "resolved" if resolved else "open",
+                "origin": None if resolution is None else resolution.origin,
+            }
+        )
+    return {"state": "reported", "open_count": open_count, "items": items}
+
+
+def _alerts(body: dict) -> dict:
+    if not any(key in body for key in ("notifications", "warnings", "errors")):
+        return {"state": "not_reported", "critical": None, "warning": None, "info": None, "items": []}
+    items = []
+    for item in body.get("notifications") or []:
+        if isinstance(item, dict):
+            items.append(
+                {
+                    "id": _text(item.get("id"), 80) or None,
+                    "severity": _text(item.get("severity") or item.get("type"), 20).lower() or "info",
+                    "message": _text(item.get("message"), 500),
+                    "ts_utc": item.get("ts_utc") if isinstance(item.get("ts_utc"), str) else None,
+                }
+            )
+    for item in body.get("warnings") or []:
+        items.append({"id": None, "severity": "warning", "message": _text(item, 500), "ts_utc": None})
+    for item in body.get("errors") or []:
+        items.append({"id": None, "severity": "critical", "message": _text(item, 500), "ts_utc": None})
+    return {
+        "state": "reported",
+        "critical": sum(1 for item in items if item["severity"] in {"critical", "error"}),
+        "warning": sum(1 for item in items if item["severity"] == "warning"),
+        "info": sum(1 for item in items if item["severity"] in {"info", "milestone", "heartbeat"}),
+        "items": items[:40],
+    }

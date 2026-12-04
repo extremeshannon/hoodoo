@@ -54,6 +54,9 @@ from app.routers import (
     shipping,
     shop_quote,
 )
+from app.forge.router import page_router as forge_page_router
+from app.forge.router import router as forge_router
+from app.forge.errors import ForgeReject, forge_error_response
 from app.site_guide import router as site_guide_router
 from app.seed import seed_if_empty
 from app.staff_pages import is_customer_auth_path, is_staff_only_path, login_redirect_url
@@ -108,6 +111,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Hoodoo Alaska API", lifespan=lifespan)
+app.add_exception_handler(ForgeReject, forge_error_response)
 
 _settings = get_settings()
 
@@ -163,6 +167,7 @@ async def no_cache_configurator(request, call_next):
         or path.startswith("/admin/")
         or path.startswith("/api/health")
         or path.startswith("/manufacturing")
+        or path.startswith("/forge")
         or path.startswith("/js/admin-configurator.js")
         or path in ("/configurator.html", "/configurator.js", "/configurator.css", "/cart.html", "/cart.js")
     ):
@@ -201,6 +206,8 @@ app.include_router(mfg_commerce.router, prefix="/api")
 app.include_router(mfg_configurator.router, prefix="/api")
 app.include_router(mfg_dropbox.router, prefix="/api")
 app.include_router(mfg.page_router)
+app.include_router(forge_router, prefix="/api")
+app.include_router(forge_page_router)
 app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
 

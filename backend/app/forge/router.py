@@ -1,0 +1,237 @@
+"""Forge Monitor HTTP contract. Agents push reports. Staff only read them."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
+from fastapi.security import OAuth2PasswordBearer
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import session_user
+from app.forge import service
+from app.forge.errors import ForgeReject
+from app.forge.models import ForgeAgent
+from app.mfg.deps import permission_codes, user_can
+from app.models import User
+from app.security import decode_token
+
+router = APIRouter(prefix="/v1/forge", tags=["forge-monitor"])
+page_router = APIRouter(tags=["forge-monitor-pages"])
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
+TPL = Path(__file__).resolve().parents[1] / "templates" / "forge"
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+class AgentIn(BaseModel):
+    agent_id: str
+    name: str
+
+
+class PrefIn(BaseModel):
+    in_app: bool = True
+
+
+def _bearer_user(db: Session, token: str | None) -> User | None:
+    if not token or token.startswith("hfm_"):
+        return None
+    payload = decode_token(token)
+    if not payload or "sub" not in payload:
+        return None
+    try:
+        user_id = UUID(payload["sub"])
+    except (ValueError, TypeError):
+        return None
+    user = db.get(User, user_id)
+    if user is None or not user.is_active or payload.get("cv", 0) != user.credential_version:
+        return None
+    return user
+
+
+def _staff(db: Session, request: Request, token: str | None, code: str) -> User:
+    user = _bearer_user(db, token) or session_user(db, request.session)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    if user.role not in ("staff", "admin"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    if not user_can(permission_codes(db, user.id), code):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return user
+
+
+def reader(
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+) -> User:
+    return _staff(db, request, token, "mfg.view")
+
+
+def editor(
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+) -> User:
+    return _staff(db, request, token, "mfg.admin")
+
+
+def agent_credential(request: Request, db: Annotated[Session, Depends(get_db)]) -> ForgeAgent:
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("bearer "):
+        raise ForgeReject(401, "unauthorized", "An agent credential is required.")
+    return service.agent_from_token(db, header[7:].strip())
+
+
+def _body(request_body: dict) -> dict:
+    if not isinstance(request_body, dict):
+        raise ForgeReject(400, "invalid_document", "The body must be a JSON object.")
+    return request_body
+
+
+@router.post("/agents")
+def create_agent(body: AgentIn, db: Session = Depends(get_db), user: User = Depends(editor)):
+    return service.issue_token(db, user, body.agent_id, body.name)
+
+
+@router.get("/agents")
+def get_agents(db: Session = Depends(get_db), user: User = Depends(editor)):
+    return service.list_agents(db)
+
+
+@router.post("/agents/{agent_id}/revoke")
+def revoke_agent(agent_id: str, db: Session = Depends(get_db), user: User = Depends(editor)):
+    return service.revoke_token(db, agent_id)
+
+
+@router.get("/monitor")
+def monitor(db: Session = Depends(get_db), user: User = Depends(reader)):
+    return service.dashboard(db, user)
+
+
+@router.get("/screenshots/{shot_id}")
+def screenshot(shot_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    path, media = service.screenshot_file(db, shot_id)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=media, headers=NO_STORE)
+
+
+@router.post("/owner-actions/{client_id}/resolve")
+def resolve_action(client_id: str, db: Session = Depends(get_db), user: User = Depends(editor)):
+    return service.resolve_owner_action(db, user, client_id)
+
+
+@router.get("/notifications/preferences")
+def get_pref(db: Session = Depends(get_db), user: User = Depends(reader)):
+    return service.pref_for(db, user)
+
+
+@router.post("/notifications/preferences")
+def set_pref(body: PrefIn, db: Session = Depends(get_db), user: User = Depends(reader)):
+    return service.save_pref(db, user, body.in_app)
+
+
+async def _json(request: Request) -> dict:
+    return _body(await request.json())
+
+
+@router.post("/agents/heartbeat")
+async def heartbeat(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_heartbeat(db, agent, await _json(request))
+
+
+@router.post("/status")
+async def status_report(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_status(db, agent, await _json(request), request.headers.get("idempotency-key"))
+
+
+@router.post("/events")
+async def events(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_events(db, agent, await _json(request))
+
+
+@router.post("/tests")
+async def tests(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_events(db, agent, await _json(request), default_type="test")
+
+
+@router.post("/milestones")
+async def milestones(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_events(db, agent, await _json(request), default_type="milestone")
+
+
+@router.post("/owner-actions")
+async def owner_actions(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_events(db, agent, await _json(request), default_type="action")
+
+
+@router.post("/alerts")
+async def alerts(request: Request, db: Session = Depends(get_db), agent: ForgeAgent = Depends(agent_credential)):
+    return service.accept_events(db, agent, await _json(request), default_type="alert")
+
+
+@router.get("/commands")
+def commands(agent: ForgeAgent = Depends(agent_credential)):
+    return {"pull_enabled": False, "commands": [], "agent_id": agent.agent_id}
+
+
+@router.post("/screenshots")
+def screenshots(
+    db: Annotated[Session, Depends(get_db)],
+    agent: Annotated[ForgeAgent, Depends(agent_credential)],
+    image: Annotated[UploadFile, File()],
+    kind: Annotated[str, Form()],
+    captured_at_utc: Annotated[str, Form()],
+    sha256: Annotated[str, Form()],
+    app: Annotated[str, Form()] = "",
+    source: Annotated[str, Form()] = "",
+):
+    blob = image.file.read(service.MAX_IMAGE_BYTES + 1)
+    return service.save_screenshot(
+        db,
+        agent,
+        blob=blob,
+        kind=kind,
+        app_name=app,
+        captured_at_utc=captured_at_utc,
+        source=source,
+        sha256=sha256,
+    )
+
+
+def _static(name: str, media: str):
+    path = TPL / name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=media, headers=NO_STORE)
+
+
+@page_router.get("/forge/monitor")
+@page_router.get("/manufacturing/monitor")
+def monitor_page():
+    return _static("monitor.html", "text/html")
+
+
+@page_router.get("/forge/monitor/app.js")
+def monitor_script():
+    return _static("monitor.js", "text/javascript")
+
+
+@page_router.get("/forge/monitor/app.css")
+def monitor_style():
+    return _static("monitor.css", "text/css")
+
+
+@page_router.get("/forge/monitor/sw.js")
+def monitor_worker():
+    return _static("sw.js", "text/javascript")
+
+
+@page_router.get("/forge/monitor/manifest.webmanifest")
+def monitor_manifest():
+    return _static("manifest.webmanifest", "application/manifest+json")

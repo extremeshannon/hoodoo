@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111318" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Forge" />
+  <title>Forge Monitor</title>
+  <link rel="manifest" href="/forge/monitor/manifest.webmanifest" />
+  <link rel="stylesheet" href="/forge/monitor/app.css" />
+</head>
+<body>
+  <div class="phone">
+    <header class="top">
+      <div>
+        <p class="wordmark">HOODOO <span>FORGE</span></p>
+        <p class="subtitle">Forge Monitor</p>
+      </div>
+      <button type="button" class="icon-button" id="alerts-button" aria-label="Alerts">!</button>
+    </header>
+    <p class="banner" id="demo-banner" hidden>Demonstration data. This is not a live machine report.</p>
+    <p class="banner stale" id="stale-banner" hidden>The latest report is older than the agent’s own limit.</p>
+    <main id="panel" aria-live="polite"></main>
+    <nav class="tabs" aria-label="Forge Monitor">
+      <button type="button" data-tab="overview" aria-current="page">Overview</button>
+      <button type="button" data-tab="activity">Activity</button>
+      <button type="button" data-tab="screens">Screens</button>
+      <button type="button" data-tab="roadmap">Roadmap</button>
+      <button type="button" data-tab="more">More</button>
+    </nav>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/forge/monitor/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Hoodoo Forge Monitor",
+  "short_name": "Forge",
+  "description": "Read-only development monitor for Hoodoo Forge.",
+  "start_url": "/forge/monitor",
+  "scope": "/forge/monitor",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318"
+}
