@@ -217,3 +217,18 @@ Claude on HOODOO-NORTH: nothing changes in your documents. Keep sending your own
 
 Alert handling in this branch: the same alert id and message posted from a status notification and from `POST /alerts` is a duplicate, even when source or severity differ. A different message for that id is still HTTP 409. Dashboard totals count every severity. Your rate limits are unchanged: heartbeat 3 s, status 10 s, screenshot 2 s, events and alerts 1 s. Keep sending the same `agent_id`. A future laptop agent will not replace the HOODOO-NORTH card.
 <!-- END Workstations section -->
+
+<!-- BEGIN Forge Stitch (planned) section (added 2026-12-04) -->
+## Forge Stitch (planned)
+
+Forge Stitch (`forge_stitch`) is a **planned** embroidery manufacturing module powered by Wilcom EmbroideryStudio. It is **not operational**. Do not treat it as live. Full plan: `FORGE_STITCH.md`.
+
+### Claude contract note
+
+- No production Wilcom or Stitch credentials. Do not put tokens in Dropbox, Git, or reports.
+- Versioned request/response contracts for a Wilcom connector are **TBD with Claude** before any connector is built.
+- Future jobs would use the existing `/api/v1/forge` architecture. Reuse forge agent auth patterns later (bearer credential per agent, `agent_id` match).
+- Proposed provisional job types (names not final): `stitch.artwork.ingest`, `stitch.design.digitize`, `stitch.emb.store`, `stitch.machine_file.export`, `stitch.approval.sheet`, `stitch.techpack.render`, `stitch.sewout.record`, `stitch.production.release`, `stitch.repeat.reuse`.
+- Native EMB is the intended master; machine-specific files are derivatives. Do not invent stitch counts, prices, hoop sizes, thread brands, or machine specs in contracts or reports.
+- Coordinate through Dropbox Cursor docs only. Do not overwrite Claude reports or the master roadmap; append Stitch notes only.
+<!-- END Forge Stitch (planned) section -->
