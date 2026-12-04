@@ -14,11 +14,11 @@ Safety defaults
 * The report holds only: git branch, task sentence, last test counts, last
   commit SHA, and UTC timestamps. No source code, no file contents, no diffs,
   no commit messages, no environment, no paths beyond the repo folder name.
-* Heartbeat and status are NOT posted by default. The server dashboard
-  currently picks the newest status/heartbeat across all agents, so a second
-  agent posting them would take over the Hoodoo Base card. Events and tests
-  are posted by default. Use --channels to add heartbeat,status only after the
-  dashboard is made per-agent (see docs/hoodoo-forge/cursor/HOODOO_LAPTOP_PLAN.md).
+* Heartbeat and status are NOT posted by default. The server keeps
+  forge-agent-51982cd23578 as the primary card, but this reporter still
+  waits for an explicit --allow-status-takeover before sending heartbeat
+  or status. Events and tests are the default channels. See
+  docs/hoodoo-forge/cursor/HOODOO_LAPTOP_PLAN.md.
 * The script refuses the Hoodoo Base and legacy agent ids.
 
 Rate limits (per agent id, per type, enforced by the server)

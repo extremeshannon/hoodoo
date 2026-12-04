@@ -24,7 +24,7 @@ Confirmed by the owner on 2026-12-04 and corrected after the assignment change.
 - One credential per registered workstation. Each credential is revocable on its own at `https://forge.hoodooak.com/forge/agents`.
 - The agent id is fixed when the credential is created and is never changed. The display name is a separate server-side label (`forge_agents.name`). The agent's own reports confirm their own `computer` field and never overwrite that display label.
 - The agent's reports carry a `computer` field. The server stores it inside the report and does not show it on the phone monitor.
-- The monitor reads the newest status and heartbeat across all agents. It is not per-agent yet, so a second reporting workstation needs a small dashboard change before it posts heartbeat or status. Details: `HOODOO_LAPTOP_PLAN.md`.
-- Coordination backlog: fix duplicate alerts and 409s, count every alert severity correctly, add current-task timestamps and explicit task states, show where AI clients and remote commands are running, and prepare a reusable future installer.
+- The primary monitor card stays on HOODOO-NORTH (`forge-agent-51982cd23578`) when that agent is active. Other agents are separate workstation rows. Details: `HOODOO_LAPTOP_PLAN.md`.
+- Alert retries, severity totals, and current-task states are in this branch. Showing where a remote command runs, and a reusable installer, are still open.
 - No multi-computer scheduling, installer, or distributed processing exists yet.
 <!-- END Workstations section -->

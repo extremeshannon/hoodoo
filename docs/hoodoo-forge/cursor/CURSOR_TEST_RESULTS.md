@@ -4,7 +4,7 @@
 
 2026-12-04, `127.0.0.1:5437`, not production.
 
-`python -m pytest -q` inside the API image with the development tree mounted: 52 passed.
+`python -m pytest -q` inside the API image with the development tree mounted: 56 passed on 2026-12-04 after the monitor corrections. The new cases cover forge-host login, idempotent alert retries, severity totals, last-known tasks, and a second agent that does not replace the HOODOO-NORTH card.
 
 Covered there, and not claimed as live integration:
 

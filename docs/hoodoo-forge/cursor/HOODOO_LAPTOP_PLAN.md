@@ -91,18 +91,11 @@ Example heartbeat body, for later (`POST /agents/heartbeat`):
 }
 ```
 
-## Known gap: the dashboard is not per-agent
+## Dashboard
 
-`dashboard()` in `backend/app/forge/service.py` takes the newest status and newest heartbeat across all agents. `GET /monitor` has no agent filter, and the monitor page does not show the computer name. If the laptop posted status or heartbeat today, it would take over the "Development computer" card and the HOODOO-NORTH data would flip with it. Events and tests only add rows to the shared activity feed, labelled by `source`.
+The primary card stays on `forge-agent-51982cd23578` when that agent is active. A later HOODOO-LAPTOP status or heartbeat is a separate `workstations` row and does not replace the HOODOO-NORTH card. Activity rows include the agent name.
 
-Small code change needed before laptop heartbeat and status go live (not made here):
-
-1. In `dashboard()`, select status and heartbeat per agent. Join `forge_agents` and return a list of workstations, each with `agent_id`, `name`, connection state, age, and its own current task and tests.
-2. Show `ForgeAgent.name` as the card title in `monitor.js`, one card per active agent.
-3. Show the agent name next to each activity event (join on `agent_pk`) so HOODOO-NORTH and HOODOO-LAPTOP events are distinguishable.
-4. Add `name` to the agents page list so the owner can see which credential is which.
-
-The reporter refuses heartbeat and status unless `--allow-status-takeover` is given, so the gap cannot be hit by accident.
+The reporter still refuses heartbeat and status unless `--allow-status-takeover` is given. Leave that default until this build is deployed and the owner has created the laptop credential. Events and tests remain the first live channels.
 
 ## Out of scope
 

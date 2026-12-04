@@ -5,4 +5,5 @@
 - Confirmed live posts from `forge-agent-51982cd23578`. No second credential was created and none was revoked.
 - Added the staff Forge home. It links to Forge Monitor and the existing manufacturing pages. Modules without a working screen stay not available.
 - Stated equipment facts are shown as notes, not as library rows and not as costs.
-- Disposable suite: 52 passed on `127.0.0.1:5437`. Production database was not used for tests.
+- Disposable suite: 56 passed on `127.0.0.1:5437`. Production database was not used for tests.
+- Alert id plus message is now an idempotent retry. Every reported severity is counted. The primary card stays on HOODOO-NORTH, and a task is current, last known, idle, or unknown.

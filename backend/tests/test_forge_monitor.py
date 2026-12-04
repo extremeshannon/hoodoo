@@ -471,3 +471,121 @@ def test_forge_home_is_staff_only_and_honest(client: TestClient):
     assert any(item["name"] == "Epson SureColor F6200" for item in body["sections"]["equipment"]["stated"])
     _customer, customer = _user("customer")
     assert client.get("/api/v1/forge/home", headers=_auth(customer)).status_code == 404
+
+
+def test_forge_host_serves_the_login_form(client: TestClient):
+    forge = client.get("/login", headers={"host": "forge.hoodooak.com"})
+    www = client.get("/login", headers={"host": "www.hoodooak.com"})
+    assert forge.status_code == 200
+    assert www.status_code == 200
+    assert "Sign in" in forge.text
+    assert "Sign in" in www.text
+
+
+def test_alert_retry_is_idempotent_and_every_severity_counts(client: TestClient):
+    _email, reader = _user("staff", "mfg_reader")
+    token = _agent(client, "forge-agent-51982cd23578")
+    status = _status(
+        "forge-agent-51982cd23578",
+        "insta-1",
+        notifications=[
+            {"id": "alert0001", "ts_utc": _stamp(), "type": "warning", "severity": "high", "message": "Laser door is open"},
+            {"id": "alert0002", "severity": "normal", "message": "Shift note"},
+            {"id": "alert0003", "severity": "warning", "message": "Low thread"},
+        ],
+        development={"task": "Watch the bridge", "task_started": _stamp()},
+    )
+    posted = client.post("/api/v1/forge/status", headers={"Authorization": f"Bearer {token}"}, json=status)
+    assert posted.status_code == 200, posted.text
+    service.reset_limits()
+    replay = client.post(
+        "/api/v1/forge/alerts",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "schema_version": "forge.monitor.v1",
+            "agent_id": "forge-agent-51982cd23578",
+            "events": [
+                {
+                    "id": "alert0001",
+                    "ts_utc": _stamp(),
+                    "type": "alert",
+                    "source": "forge.monitor",
+                    "session_id": "sess-9",
+                    "severity": "high",
+                    "message": "Laser door is open",
+                }
+            ],
+        },
+    )
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["created"] == 0
+    assert replay.json()["duplicates"] == 1
+    changed = client.post(
+        "/api/v1/forge/alerts",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "schema_version": "forge.monitor.v1",
+            "agent_id": "forge-agent-51982cd23578",
+            "events": [{"id": "alert0001", "ts_utc": _stamp(), "message": "A different alert"}],
+        },
+    )
+    assert changed.status_code == 409
+    view = client.get("/api/v1/forge/monitor", headers=_auth(reader)).json()
+    assert view["alerts"]["critical"] == 1
+    assert view["alerts"]["warning"] == 1
+    assert view["alerts"]["info"] == 1
+    assert view["alerts"]["critical"] + view["alerts"]["warning"] + view["alerts"]["info"] == len(view["alerts"]["items"])
+    assert view["current_task"]["state"] == "current"
+    assert view["current_task"]["at"]
+
+
+def test_primary_card_stays_on_north_and_old_tasks_are_labeled(client: TestClient):
+    _email, reader = _user("staff", "mfg_reader")
+    north = _agent(client, "forge-agent-51982cd23578")
+    _admin_email, admin = _user("admin", "mfg_admin")
+    laptop = client.post(
+        "/api/v1/forge/agents",
+        headers=_auth(admin),
+        json={"agent_id": "forge-agent-hoodoo-laptop", "name": "HOODOO-LAPTOP"},
+    )
+    assert laptop.status_code == 200, laptop.text
+    laptop_token = laptop.json()["token"]
+    north_status = _status(
+        "forge-agent-51982cd23578",
+        "north-1",
+        development={"task": "Waiting for the credential", "task_started": _stamp(-10)},
+    )
+    assert client.post("/api/v1/forge/status", headers={"Authorization": f"Bearer {north}"}, json=north_status).status_code == 200
+    service.reset_limits()
+    laptop_status = _status(
+        "forge-agent-hoodoo-laptop",
+        "lap-1",
+        development={"task": "Laptop took over", "task_started": _stamp()},
+    )
+    assert client.post("/api/v1/forge/status", headers={"Authorization": f"Bearer {laptop_token}"}, json=laptop_status).status_code == 200
+    view = client.get("/api/v1/forge/monitor", headers=_auth(reader)).json()
+    assert view["connection"]["agent_id"] == "forge-agent-51982cd23578"
+    assert view["current_task"]["state"] == "last_known"
+    assert view["current_task"]["text"] == "Waiting for the credential"
+    assert view["task"] == "Waiting for the credential"
+    primary = [row for row in view["workstations"] if row["primary"]]
+    assert len(primary) == 1
+    assert primary[0]["agent_id"] == "forge-agent-51982cd23578"
+    laptop_row = next(row for row in view["workstations"] if row["agent_id"] == "forge-agent-hoodoo-laptop")
+    assert laptop_row["primary"] is False
+    assert laptop_row["name"] == "HOODOO-LAPTOP"
+    assert laptop_row["task"]["text"] == "Laptop took over"
+    assert laptop_row["task"]["state"] == "current"
+
+
+def test_missing_task_is_idle_or_unknown(client: TestClient):
+    _email, reader = _user("staff", "mfg_reader")
+    token = _agent(client, "win-dev-01")
+    before = client.get("/api/v1/forge/monitor", headers=_auth(reader)).json()
+    assert before["current_task"]["state"] == "unknown"
+    assert before["current_task"]["text"] is None
+    quiet = _status("win-dev-01", "quiet-1", development={"task": ""}, operation=None, progress=None)
+    assert client.post("/api/v1/forge/status", headers={"Authorization": f"Bearer {token}"}, json=quiet).status_code == 200
+    after = client.get("/api/v1/forge/monitor", headers=_auth(reader)).json()
+    assert after["current_task"]["state"] == "idle"
+    assert after["current_task"]["at"]

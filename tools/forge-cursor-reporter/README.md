@@ -5,7 +5,7 @@ Standalone, standard-library Python. Reports Cursor activity metadata for HOODOO
 - Dry-run by default. `--live` is required to send anything.
 - Credential only from `FORGE_AGENT_TOKEN` or the file named by `FORGE_AGENT_TOKEN_FILE` (outside git, mode 600). The token is never printed.
 - Default agent id `forge-agent-hoodoo-laptop`. Hoodoo Base ids are refused.
-- Default channels are `events,tests`. Heartbeat and status need `--allow-status-takeover` because the dashboard is not per-agent yet.
+- Default channels are `events,tests`. Heartbeat and status still need `--allow-status-takeover` until this build is deployed and the owner creates the laptop credential. The primary card stays on HOODOO-NORTH.
 - Sends branch, task sentence, test counts, last commit SHA, and UTC times. No code, files, diffs, or secrets.
 
 ```

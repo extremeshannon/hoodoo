@@ -2,10 +2,10 @@
 
 Updated 2026-12-04 after the workstation assignment corrections.
 
-1. Fix duplicate alert submissions and HTTP 409 conflicts. Keep one authoritative alert ingestion path and preserve idempotent retries.
-2. Correct alert severity normalization and dashboard totals so every alert is counted.
-3. Correct stale current-task reporting with a task timestamp and explicit current, last known, idle, and unknown states.
-4. Keep the actual API rate limits documented and enforced in the shared contract: heartbeat 3 s, status 10 s, screenshot 2 s, and events 1 s per agent per type.
+1. Done in this branch, pending deploy: one alert row per agent and id. The same message from status notifications and `POST /alerts` is a duplicate retry. A different message remains HTTP 409.
+2. Done in this branch, pending deploy: every alert severity is counted. High maps to critical, warning stays warning, and other reported severities such as normal map to info.
+3. Done in this branch, pending deploy: `current_task` has a timestamp and is current, last known, idle, or unknown. An old task stays last known when a newer agent reports.
+4. Unchanged and still enforced: heartbeat 3 s, status 10 s, screenshot 2 s, and events, tests, milestones, owner actions, and alerts 1 s per agent per type.
 5. Verify recovery after a full Windows reboot and hostname change on HOODOO-NORTH. Preserve the existing agent identity and credential.
 6. Keep the permanent HOODOO-NORTH agent identity `forge-agent-51982cd23578` and its credential. Do not rotate or replace them for hostname changes.
 7. Complete the independent HOODOO-LAPTOP monitoring agent and Cursor activity reporter without posting heartbeat or status until the dashboard is per-agent.

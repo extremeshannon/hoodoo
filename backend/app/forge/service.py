@@ -31,6 +31,7 @@ from app.mfg.storage import StorageError, storage_root
 from app.models import User
 
 SCHEMA = "forge.monitor.v1"
+PRIMARY_AGENT_ID = "forge-agent-51982cd23578"
 AGENT_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{3,80}$")
 REVISION_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._:-]{0,62})-([0-9]{1,12})$")
 EVENT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{7,79}$")
@@ -53,6 +54,7 @@ _INTERVALS = {
     "milestones": 1,
     "owner_actions": 1,
     "notifications": 1,
+    "alert": 1,
     "screenshot": 2,
 }
 _limit_lock = threading.Lock()
@@ -330,7 +332,13 @@ def _upsert_event(db: Session, agent: ForgeAgent, item: dict, default_type: str 
         when = parse_time(item.get("ts_utc"), "ts_utc")
         _require_fresh(when, limit=EVENT_PAST)
     message = _text(item.get("message"), 500)
-    event_type = _text(item.get("type") or default_type or "activity", 40) or "activity"
+    alert = default_type == "alert"
+    if alert:
+        event_type = "alert"
+        severity = _normalize_severity(item.get("severity") or item.get("type"))
+    else:
+        event_type = _text(item.get("type") or default_type or "activity", 40) or "activity"
+        severity = None
     source = _text(item.get("source") or "claude", 80) or "claude"
     stored = {
         "id": client_id,
@@ -340,11 +348,16 @@ def _upsert_event(db: Session, agent: ForgeAgent, item: dict, default_type: str 
         "message": message,
         "session_id": _text(item.get("session_id"), 80) or None,
     }
+    if severity is not None:
+        stored["severity"] = severity
     digest = document_sha(stored)
     existing = db.scalar(
         select(ForgeEvent).where(ForgeEvent.agent_pk == agent.id, ForgeEvent.client_id == client_id)
     )
     if existing is not None:
+        # Status notifications and POST /alerts share one id. The same message is a retry.
+        if alert and existing.message == message:
+            return "duplicate"
         if existing.body_sha256 != digest:
             raise ForgeReject(409, "event_conflict", "This event id was already used for a different event.")
         return "duplicate"
@@ -534,8 +547,97 @@ def _age(value: datetime | None, now: datetime) -> int | None:
     return max(0, int((now - value.astimezone(UTC)).total_seconds()))
 
 
-def _latest_document(db: Session, kind: str) -> ForgeDocument | None:
-    return db.scalar(select(ForgeDocument).where(ForgeDocument.kind == kind).order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()))
+def _latest_document(db: Session, kind: str, agent_pk: uuid.UUID | None = None) -> ForgeDocument | None:
+    stmt = select(ForgeDocument).where(ForgeDocument.kind == kind)
+    if agent_pk is not None:
+        stmt = stmt.where(ForgeDocument.agent_pk == agent_pk)
+    return db.scalar(stmt.order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()))
+
+
+def _primary_agent(db: Session) -> ForgeAgent | None:
+    agents = list(db.scalars(select(ForgeAgent).order_by(ForgeAgent.created_at.asc())).all())
+    active = [agent for agent in agents if agent.revoked_at is None]
+    for agent in active:
+        if agent.agent_id == PRIMARY_AGENT_ID:
+            return agent
+    for agent in active:
+        if _latest_document(db, "status", agent.id) is not None or _latest_document(db, "heartbeat", agent.id) is not None:
+            return agent
+    return active[0] if active else None
+
+
+def _freshness(status: ForgeDocument | None, heartbeat: ForgeDocument | None, body: dict, now: datetime) -> tuple[datetime | None, int, int | None, str]:
+    stamp = status.generated_at if status is not None else None
+    if heartbeat is not None and heartbeat.generated_at is not None and (stamp is None or heartbeat.generated_at > stamp):
+        beat_stamp = heartbeat.generated_at
+    else:
+        beat_stamp = stamp
+    offline_after = DEFAULT_OFFLINE_AFTER
+    reported_after = _number((heartbeat.body or {}).get("offline_if_older_than_s")) if heartbeat is not None else None
+    if reported_after is None:
+        reported_after = _number(body.get("offline_after_s"))
+    if reported_after is not None and reported_after > 0:
+        offline_after = int(reported_after)
+    age = _age(beat_stamp, now)
+    if age is None:
+        connection_state = "not_reported"
+    elif age <= offline_after:
+        connection_state = "online"
+    else:
+        connection_state = "stale"
+    return beat_stamp, offline_after, age, connection_state
+
+
+def _parse_optional_time(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return parse_time(value, "task_time")
+    except ForgeReject:
+        return None
+
+
+def _current_task(body: dict, development: dict, status: ForgeDocument | None, connection_state: str, now: datetime, offline_after: int) -> dict:
+    text = _text(development.get("task"), 240) or None
+    operation = body.get("operation")
+    has_operation = (isinstance(operation, str) and bool(operation.strip())) or isinstance(operation, dict)
+    if status is None and not text:
+        return {"state": "unknown", "text": None, "at": None}
+    stamp = _parse_optional_time(development.get("task_started")) or _parse_optional_time(development.get("updated"))
+    if stamp is None and status is not None:
+        stamp = status.generated_at
+    at = _iso(stamp)
+    if not text and not has_operation:
+        return {"state": "idle", "text": None, "at": at}
+    age = _age(stamp, now)
+    stale = connection_state == "stale" or (age is not None and age > offline_after)
+    return {"state": "last_known" if stale else "current", "text": text, "at": at}
+
+
+def _workstation(db: Session, agent: ForgeAgent, now: datetime, primary_id: uuid.UUID | None) -> dict:
+    status = _latest_document(db, "status", agent.id)
+    heartbeat = _latest_document(db, "heartbeat", agent.id)
+    body = status.body if status is not None else {}
+    development = body.get("development") if isinstance(body.get("development"), dict) else {}
+    beat_stamp, _offline_after, age, connection_state = _freshness(status, heartbeat, body, now)
+    return {
+        "agent_id": agent.agent_id,
+        "name": agent.name,
+        "primary": agent.id == primary_id,
+        "connection_state": connection_state,
+        "generated_at_utc": _iso(beat_stamp),
+        "age_seconds": age,
+        "task": _current_task(body, development, status, connection_state, now, _offline_after),
+    }
+
+
+def _normalize_severity(value: Any) -> str:
+    text = _text(value, 40).lower()
+    if text in {"critical", "error", "fatal", "severe", "high"}:
+        return "critical"
+    if text in {"warning", "warn", "medium"}:
+        return "warning"
+    return "info"
 
 
 def _number(value: Any) -> int | None:
@@ -571,28 +673,12 @@ def _progress(value: Any) -> int | None:
 
 def dashboard(db: Session, user: User) -> dict:
     now = datetime.now(UTC)
-    status = _latest_document(db, "status")
-    heartbeat = _latest_document(db, "heartbeat")
+    primary = _primary_agent(db)
+    status = _latest_document(db, "status", None if primary is None else primary.id)
+    heartbeat = _latest_document(db, "heartbeat", None if primary is None else primary.id)
     body = status.body if status is not None else {}
     development = body.get("development") if isinstance(body.get("development"), dict) else {}
-    stamp = status.generated_at if status is not None else None
-    if heartbeat is not None and heartbeat.generated_at is not None and (stamp is None or heartbeat.generated_at > stamp):
-        beat_stamp = heartbeat.generated_at
-    else:
-        beat_stamp = stamp
-    offline_after = DEFAULT_OFFLINE_AFTER
-    reported_after = _number((heartbeat.body or {}).get("offline_if_older_than_s")) if heartbeat is not None else None
-    if reported_after is None:
-        reported_after = _number(body.get("offline_after_s"))
-    if reported_after is not None and reported_after > 0:
-        offline_after = reported_after
-    age = _age(beat_stamp, now)
-    if age is None:
-        connection_state = "not_reported"
-    elif age <= offline_after:
-        connection_state = "online"
-    else:
-        connection_state = "stale"
+    beat_stamp, offline_after, age, connection_state = _freshness(status, heartbeat, body, now)
     publisher = status.publisher if status is not None else None
     demonstration = bool(status.demonstration) if status is not None else False
     tests = _count_block(development.get("tests") if "tests" in development else None)
@@ -626,8 +712,18 @@ def dashboard(db: Session, user: User) -> dict:
     roadmap = _roadmap(body, development)
     owner = _owner_actions(db, body, status.agent_pk if status is not None else None)
     alerts = _alerts(body)
-    shots = db.scalars(select(ForgeScreenshot).order_by(ForgeScreenshot.captured_at.desc().nullslast()).limit(24)).all()
-    events = db.scalars(select(ForgeEvent).order_by(ForgeEvent.ts_utc.desc().nullslast(), ForgeEvent.received_at.desc()).limit(80)).all()
+    shot_query = select(ForgeScreenshot)
+    if primary is not None:
+        shot_query = shot_query.where(ForgeScreenshot.agent_pk == primary.id)
+    shots = db.scalars(shot_query.order_by(ForgeScreenshot.captured_at.desc().nullslast()).limit(24)).all()
+    event_rows = db.execute(
+        select(ForgeEvent, ForgeAgent)
+        .join(ForgeAgent, ForgeEvent.agent_pk == ForgeAgent.id)
+        .order_by(ForgeEvent.ts_utc.desc().nullslast(), ForgeEvent.received_at.desc())
+        .limit(80)
+    ).all()
+    current_task = _current_task(body, development, status, connection_state, now, offline_after)
+    workstations = [_workstation(db, agent, now, primary.id if primary is not None else None) for agent in db.scalars(select(ForgeAgent).where(ForgeAgent.revoked_at.is_(None)).order_by(ForgeAgent.created_at.asc())).all()]
     uptime = _number((heartbeat.body or {}).get("uptime_s")) if heartbeat is not None else None
     if uptime is None:
         uptime = _number(body.get("monitor_uptime_s"))
@@ -641,14 +737,17 @@ def dashboard(db: Session, user: User) -> dict:
             "offline_after_seconds": offline_after if age is not None else None,
             "publisher": publisher,
             "reported_state": _text(body.get("computer_state"), 40) or None,
-            "agent_id": None if status is None and heartbeat is None else (status.body.get("agent_id") if status is not None else heartbeat.body.get("agent_id")),
+            "agent_id": None if primary is None else primary.agent_id,
+            "workstation_name": None if primary is None else primary.name,
             "session_id": _text(body.get("session_id") or development.get("session") or development.get("session_id"), 80) or None,
             "demonstration": demonstration,
             "uptime_seconds": uptime,
         },
         "phase": _text(development.get("phase"), 80) or None,
         "milestone": _text(development.get("milestone"), 120) or None,
-        "task": _text(development.get("task"), 240) or None,
+        "task": current_task["text"],
+        "current_task": current_task,
+        "workstations": workstations,
         "operation": operation_view,
         "tests": tests,
         "applications": applications,
@@ -660,8 +759,10 @@ def dashboard(db: Session, user: User) -> dict:
                 "type": row.event_type,
                 "source": row.source,
                 "message": row.message,
+                "agent_id": agent.agent_id,
+                "agent_name": agent.name,
             }
-            for row in events
+            for row, agent in event_rows
         ],
         "screenshots": [
             {
@@ -770,24 +871,29 @@ def _alerts(body: dict) -> dict:
         return {"state": "not_reported", "critical": None, "warning": None, "info": None, "items": []}
     items = []
     for item in body.get("notifications") or []:
+        if isinstance(item, str):
+            items.append({"id": None, "severity": "info", "reported_severity": None, "message": _text(item, 500), "ts_utc": None})
+            continue
         if isinstance(item, dict):
+            reported = _text(item.get("severity") or item.get("type"), 40).lower() or None
             items.append(
                 {
                     "id": _text(item.get("id"), 80) or None,
-                    "severity": _text(item.get("severity") or item.get("type"), 20).lower() or "info",
+                    "severity": _normalize_severity(reported),
+                    "reported_severity": reported,
                     "message": _text(item.get("message"), 500),
                     "ts_utc": item.get("ts_utc") if isinstance(item.get("ts_utc"), str) else None,
                 }
             )
     for item in body.get("warnings") or []:
-        items.append({"id": None, "severity": "warning", "message": _text(item, 500), "ts_utc": None})
+        items.append({"id": None, "severity": "warning", "reported_severity": "warning", "message": _text(item, 500), "ts_utc": None})
     for item in body.get("errors") or []:
-        items.append({"id": None, "severity": "critical", "message": _text(item, 500), "ts_utc": None})
+        items.append({"id": None, "severity": "critical", "reported_severity": "error", "message": _text(item, 500), "ts_utc": None})
     return {
         "state": "reported",
-        "critical": sum(1 for item in items if item["severity"] in {"critical", "error"}),
+        "critical": sum(1 for item in items if item["severity"] == "critical"),
         "warning": sum(1 for item in items if item["severity"] == "warning"),
-        "info": sum(1 for item in items if item["severity"] in {"info", "milestone", "heartbeat"}),
+        "info": sum(1 for item in items if item["severity"] == "info"),
         "items": items[:40],
     }
 

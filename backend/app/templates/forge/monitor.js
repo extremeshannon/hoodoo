@@ -101,6 +101,18 @@
     if (connection.reported_state) {
       label += " · agent said " + esc(connection.reported_state);
     }
+    var task = data.current_task || {};
+    var taskLabel = { current: "Current", last_known: "Last known", idle: "Idle", unknown: "Unknown" }[task.state] || "Unknown";
+    var alerts = data.alerts || {};
+    var alertTotal = alerts.state === "reported" ? (alerts.critical || 0) + (alerts.warning || 0) + (alerts.info || 0) : null;
+    var stations = data.workstations || [];
+    var stationHtml = stations.length < 2 ? "" : (
+      '<section class="card"><h2>Workstations</h2>' + stations.map(function (station) {
+        var stationTask = station.task || {};
+        var stationLabel = { current: "Current", last_known: "Last known", idle: "Idle", unknown: "Unknown" }[stationTask.state] || "Unknown";
+        return "<p><b>" + esc(station.name) + "</b> · " + esc(station.connection_state) + (station.primary ? " · primary" : "") + "<br><span class=\"muted\">" + esc(stationLabel) + " · " + when(stationTask.at) + " · " + shown(stationTask.text) + "</span></p>";
+      }).join("") + "</section>"
+    );
     var apps = (data.applications && data.applications.items) || [];
     var appState = data.applications && data.applications.state;
     var appHtml = appState !== "reported"
@@ -111,13 +123,16 @@
           }).join("")
         : '<p class="empty">No applications in the latest report.</p>';
     return (
-      '<section class="card"><div class="row"><h2>Development computer</h2><b class="' + klass + '">' + label + "</b></div>" +
+      '<section class="card"><div class="row"><h2>' + esc(connection.workstation_name || "Development computer") + '</h2><b class="' + klass + '">' + label + "</b></div>" +
       "<p>Last report " + when(connection.generated_at_utc) + " · " + age(connection.age_seconds) + "</p>" +
       "<p class=\"muted\">Session " + shown(connection.session_id) + " · Uptime " + clock(connection.uptime_seconds) + "</p></section>" +
-      '<section class="card"><h2>Current operation</h2><p>' + shown(operation.application) + "</p><p>" + shown(operation.summary) + "</p>" + progress + "</section>" +
+      '<section class="card"><h2>Current operation</h2><p>' + shown(operation.application) + "</p><p>" + shown(operation.summary) + "</p>" + progress +
+      '<p class="muted">Task ' + esc(taskLabel) + " · " + when(task.at) + "</p><p>" + shown(task.text) + "</p></section>" +
       '<section class="tiles">' +
       tile("Tests passed", tests.passed, "ok") + tile("Tests failed", tests.failed, "bad") + tile("Owner actions", actions.open_count, "") +
+      tile("Alerts", alertTotal, alertTotal ? "bad" : "") +
       "</section>" +
+      stationHtml +
       '<section class="card"><h2>Active applications</h2>' + appHtml + "</section>"
     );
   }
@@ -131,7 +146,7 @@
     if (!data.reported) return '<section class="card"><h2>Activity</h2><p class="empty">No events have been reported.</p></section>';
     if (!events.length) return '<section class="card"><h2>Activity</h2><p class="empty">The agent has not sent an activity event.</p></section>';
     return '<section class="card"><h2>Activity</h2>' + events.map(function (item) {
-      return '<div class="event"><span><b>' + esc(item.message || item.type) + '</b><br><span class="muted">' + esc(item.type) + " · " + esc(item.source) + "</span></span><span class=\"muted\">" + when(item.ts_utc) + "</span></div>";
+      return '<div class="event"><span><b>' + esc(item.message || item.type) + '</b><br><span class="muted">' + esc(item.agent_name || item.source) + " · " + esc(item.type) + "</span></span><span class=\"muted\">" + when(item.ts_utc) + "</span></div>";
     }).join("") + "</section>";
   }
 

@@ -215,5 +215,5 @@ One credential per registered workstation, revocable individually. Do not reuse 
 
 Claude on HOODOO-NORTH: nothing changes in your documents. Keep sending your own `agent_id`. The display name shown to staff is set on the server and is not overwritten by your `computer` field. Coordinate API changes through Dropbox docs only.
 
-Shared backlog for coordination: keep one authoritative alert ingestion path with idempotent retries, count every alert severity in dashboard totals, add task timestamps with explicit current / last known / idle / unknown states, show where AI clients and remote commands are running, and prepare a reusable installer for future workstations.
+Alert handling in this branch: the same alert id and message posted from a status notification and from `POST /alerts` is a duplicate, even when source or severity differ. A different message for that id is still HTTP 409. Dashboard totals count every severity. Your rate limits are unchanged: heartbeat 3 s, status 10 s, screenshot 2 s, events and alerts 1 s. Keep sending the same `agent_id`. A future laptop agent will not replace the HOODOO-NORTH card.
 <!-- END Workstations section -->
