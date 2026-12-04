@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -13,6 +14,9 @@ from sqlalchemy import func, select, text
 from app.database import SessionLocal
 from app.forge import service
 from app.forge.models import ForgeScreenshot
+from app.mfg.business_models import MfgCustomer
+from app.mfg.configurator_models import MfgConfigProduct, MfgMeasurement
+from app.mfg.costing_models import MfgBom, MfgBomRevision, MfgCostSnapshot
 from app.mfg.equipment_models import MfgEquipment
 from app.mfg.models import (
     MfgMaterial,
@@ -20,6 +24,7 @@ from app.mfg.models import (
     MfgMaterialVariant,
     MfgProduct,
     MfgProductCategory,
+    MfgProductRevision,
     MfgRole,
     MfgUserRole,
 )
@@ -472,7 +477,8 @@ def test_forge_home_is_staff_only_and_honest(client: TestClient):
     assert body["connectors"]["state"] == "not_available"
     names = {item["id"]: item["state"] for item in body["modules"]}
     assert names["forge.monitor"] == "available"
-    assert names["forge.cost"] == "not_available"
+    assert names["forge.cost"] == "available"
+    assert names["forge.stitch"] == "not_available"
     assert names["forge.connect"] == "not_available"
     stated = " ".join(item["unknown"] or "" for item in body["sections"]["equipment"]["stated"])
     assert "unverified" in stated
@@ -660,3 +666,76 @@ def test_vault_materials_and_equipment_read_stored_rows(client: TestClient):
     www = client.get("/", headers={"host": "www.hoodooak.com"})
     assert "Hoodoo Alaska" in www.text
     assert "HOODOO FORGE" not in www.text
+
+
+def test_config_flow_cost_and_qc_read_stored_rows(client: TestClient):
+    paths = ("/forge/config", "/forge/fit", "/forge/flow", "/forge/approve", "/forge/cost", "/forge/qc", "/forge/stitch")
+    for path in paths:
+        signed_out = client.get(path, follow_redirects=False)
+        assert signed_out.status_code == 302
+        assert "login" in signed_out.headers["location"]
+    _customer, customer = _user("customer")
+    assert client.get("/api/v1/forge/cost", headers=_auth(customer)).status_code == 404
+    email, _reader = _user("staff", "mfg_reader")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    suffix = uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        category = MfgProductCategory(code=f"cfg-{suffix}", name="Config category")
+        db.add(category)
+        db.flush()
+        product = MfgProduct(
+            category_id=category.id,
+            code=f"cfg-{suffix}",
+            name="Configurable gauntlet",
+            product_type="manufactured",
+            fulfillment_type="made_to_order",
+        )
+        db.add(product)
+        db.flush()
+        db.add(MfgConfigProduct(product_id=product.id, mode="quote_only", published=False, base_price=None))
+        buyer = MfgCustomer(kind="individual", name=f"Fit {suffix}")
+        db.add(buyer)
+        db.flush()
+        db.add(MfgMeasurement(customer_id=buyer.id, name=f"Hands {suffix}", payload={"cuff": None}))
+        db.add(MfgProductRevision(product_id=product.id, revision_number=1, status="draft"))
+        bom = MfgBom(product_id=product.id, name=f"BOM {suffix}")
+        db.add(bom)
+        db.flush()
+        revision = MfgBomRevision(bom_id=bom.id, revision=1, status="draft")
+        db.add(revision)
+        db.flush()
+        db.add(
+            MfgCostSnapshot(
+                product_id=product.id,
+                bom_revision_id=revision.id,
+                batch_qty=Decimal("1"),
+                material_cost=None,
+                labor_cost=None,
+                setup_cost=None,
+                unit_cost=None,
+                cost_state="unknown",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    config = client.get("/api/v1/forge/config").json()
+    assert any(f"cfg-{suffix}" in item and "base price not configured" in item for item in config["sections"][0]["items"])
+    assert "gauntlets" in config["note"]
+    fit = client.get("/api/v1/forge/fit").json()
+    assert any(f"Hands {suffix}" in item and "cuff: unknown" in item for item in fit["sections"][0]["items"])
+    cost = client.get("/api/v1/forge/cost").json()
+    snapshot = next(item for item in cost["sections"][2]["items"] if f"cfg-{suffix}" in item)
+    assert "unit not configured" in snapshot
+    assert "0.00" not in snapshot
+    approve = client.get("/api/v1/forge/approve").json()
+    assert any(f"cfg-{suffix}" in item and "not approved" in item for item in approve["sections"][0]["items"])
+    stitch = client.get("/api/v1/forge/stitch").json()
+    assert stitch["state"] == "not_available"
+    assert stitch["sections"][0]["items"] == []
+    flow = client.get("/api/v1/forge/flow").json()
+    assert "not operational" in flow["note"]
+    page = client.get("/forge/cost")
+    assert page.status_code == 200
+    assert "library.js" in page.text

@@ -1,6 +1,10 @@
 (function () {
   var kind = location.pathname.replace(/\/+$/, "").split("/").pop();
-  var titles = { vault: "Forge Vault", materials: "Forge Materials", equipment: "Forge Equipment" };
+  var titles = {
+    vault: "Forge Vault", materials: "Forge Materials", equipment: "Forge Equipment",
+    config: "Forge Config", fit: "Forge Fit", flow: "Forge Flow", approve: "Forge Approve",
+    cost: "Forge Cost", qc: "Forge QC", stitch: "Forge Stitch"
+  };
 
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
@@ -48,6 +52,17 @@
       '<p><a href="' + esc(data.editor_href) + '">Open the existing materials page</a></p>';
   }
 
+  function listed(data) {
+    var sections = (data.sections || []).map(function (section) {
+      var items = (section.items || []).map(function (item) {
+        return "<li>" + esc(item) + "</li>";
+      }).join("") || "<li>" + esc(section.empty) + "</li>";
+      return '<section class="card"><h2>' + esc(section.title) + "</h2><ul>" + items + "</ul></section>";
+    }).join("");
+    var editor = data.editor_href ? '<p><a href="' + esc(data.editor_href) + '">Open the existing manufacturing page</a></p>' : "";
+    return '<p class="note">' + esc(data.note) + "</p>" + sections + editor;
+  }
+
   function equipment(data) {
     var items = (data.items || []).map(function (item) {
       return "<li><strong>" + esc(item.name) + "</strong> " + esc(item.code) + " · model " + unknown(item.model) + " · cost " + unknown(item.purchase_cost) + "</li>";
@@ -76,7 +91,8 @@
     var data = await response.json();
     if (kind === "materials") panel.innerHTML = materials(data);
     else if (kind === "equipment") panel.innerHTML = equipment(data);
-    else panel.innerHTML = vault(data);
+    else if (kind === "vault") panel.innerHTML = vault(data);
+    else panel.innerHTML = listed(data);
   }
 
   load();

@@ -13,6 +13,8 @@ Unauthenticated GET and POST on that base return 401. Ingest still requires `Aut
 
 `GET /api/v1/forge/vault`, `GET /api/v1/forge/materials`, and `GET /api/v1/forge/equipment` require the same manufacturing view. They read existing product, file, material, and equipment rows. Missing cost, stock, model, and heat-transfer values are null. These routes do not create rows.
 
+`GET /api/v1/forge/config`, `/fit`, `/flow`, `/approve`, `/cost`, and `/qc` require the same manufacturing view. They return stored configurator options, measurements, orders, revisions, BOM and cost snapshots, and inspections. A null money field is the words `not configured` in the text, never `0`. `GET /api/v1/forge/stitch` returns `state: not_available`. These routes do not create rows, approve revisions, or start a connector.
+
 `GET /api/v1/forge/monitor` is the live dashboard. A progress sentence stays text. Screenshot URLs require a staff reader.
 
 No command submission route exists.

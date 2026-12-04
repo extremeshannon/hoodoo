@@ -231,4 +231,16 @@ Forge Stitch (`forge_stitch`) is a **planned** embroidery manufacturing module p
 - Proposed provisional job types (names not final): `stitch.artwork.ingest`, `stitch.design.digitize`, `stitch.emb.store`, `stitch.machine_file.export`, `stitch.approval.sheet`, `stitch.techpack.render`, `stitch.sewout.record`, `stitch.production.release`, `stitch.repeat.reuse`.
 - Native EMB is the intended master; machine-specific files are derivatives. Do not invent stitch counts, prices, hoop sizes, thread brands, or machine specs in contracts or reports.
 - Coordinate through Dropbox Cursor docs only. Do not overwrite Claude reports or the master roadmap; append Stitch notes only.
+- Staff `GET /api/v1/forge/stitch` returns `forge.stitch.v1` with `state` `not_available`. It is a navigation note, not a connector. Do not send Wilcom jobs yet.
 <!-- END Forge Stitch (planned) section -->
+
+Staff read routes added for Claude coordination. They require manufacturing view and do not accept agent writes.
+
+- `GET /api/v1/forge/config` returns `forge.config.v1`. Stored configurator products and product options. A missing base price is the words `not configured`.
+- `GET /api/v1/forge/fit` returns `forge.fit.v1`. Stored measurements. An empty value stays unknown. No size chart was added.
+- `GET /api/v1/forge/flow` returns `forge.flow.v1`. Stored shop orders, sales orders, work orders, and work centers. Connectors are not operational.
+- `GET /api/v1/forge/approve` returns `forge.approve.v1`. Stored revisions, releases, and revision-pinned checklist rows. The route does not approve anything.
+- `GET /api/v1/forge/cost` returns `forge.cost.v1`. Stored BOM rows and cost snapshots. Null amounts stay `not configured`, never zero.
+- `GET /api/v1/forge/qc` returns `forge.qc.v1`. Stored inspections and nonconformances. No pass rate is calculated.
+
+Ultimate Paw Covers remain snowmachine handlebar gauntlets. No token is in this note.

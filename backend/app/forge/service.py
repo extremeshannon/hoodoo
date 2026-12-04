@@ -955,13 +955,14 @@ def home_summary(db: Session, user: User) -> dict:
             {"id": "forge.materials", "name": "Forge Materials", "state": "available", "href": "/forge/materials"},
             {"id": "forge.paw", "name": "Forge Paw", "state": "available", "href": "/manufacturing#products", "note": "Ultimate Paw Covers are snowmachine handlebar gauntlets."},
             {"id": "forge.admin", "name": "Agent credential", "state": "available", "href": "/forge/agents"},
-            {"id": "forge.config", "name": "Forge Config", "state": "not_available", "href": None},
-            {"id": "forge.fit", "name": "Forge Fit", "state": "not_available", "href": None},
-            {"id": "forge.flow", "name": "Forge Flow", "state": "not_available", "href": None},
+            {"id": "forge.config", "name": "Forge Config", "state": "available", "href": "/forge/config", "note": "Stored configurator and product options. No sizes were added."},
+            {"id": "forge.fit", "name": "Forge Fit", "state": "available", "href": "/forge/fit", "note": "Stored measurements only. No size chart was added."},
+            {"id": "forge.flow", "name": "Forge Flow", "state": "available", "href": "/forge/flow", "note": "Stored orders and work orders. Connectors are not operational."},
             {"id": "forge.connect", "name": "Forge Connect", "state": "not_available", "href": None},
-            {"id": "forge.approve", "name": "Forge Approve", "state": "not_available", "href": None},
-            {"id": "forge.cost", "name": "Forge Cost", "state": "not_available", "href": None},
-            {"id": "forge.qc", "name": "Forge QC", "state": "not_available", "href": None},
+            {"id": "forge.approve", "name": "Forge Approve", "state": "available", "href": "/forge/approve", "note": "Stored revisions and releases. This page does not approve anything."},
+            {"id": "forge.cost", "name": "Forge Cost", "state": "available", "href": "/forge/cost", "note": "Stored BOM and cost rows. Unknown costs stay not configured."},
+            {"id": "forge.qc", "name": "Forge QC", "state": "available", "href": "/forge/qc", "note": "Stored inspections. No pass rate is calculated."},
+            {"id": "forge.stitch", "name": "Forge Stitch", "state": "not_available", "href": "/forge/stitch", "note": "Planned embroidery module. No Wilcom connector is operational."},
         ],
         "sections": {
             "orders": {
@@ -1177,3 +1178,212 @@ def equipment_summary(db: Session) -> dict:
         ],
         "editor_href": "/manufacturing#equipment",
     }
+
+
+def _library(schema: str, note: str, sections: list[dict], editor_href: str | None, state: str | None = None) -> dict:
+    recorded = any(section["items"] for section in sections)
+    return {
+        "schema_version": schema,
+        "note": note,
+        "state": state or ("recorded" if recorded else "none_recorded"),
+        "sections": sections,
+        "editor_href": editor_href,
+    }
+
+
+def _lines(title: str, items: list[str], empty: str) -> dict:
+    return {"title": title, "items": items, "empty": empty}
+
+
+def _configured(value: Any) -> str:
+    shown = _decimal(value)
+    return "not configured" if shown is None else shown
+
+
+def config_summary(db: Session) -> dict:
+    """Read stored configurator and product options. Does not add sizes or patterns."""
+    from app.mfg.configurator_models import MfgConfigOption, MfgConfigProduct
+    from app.mfg.models import MfgProduct, MfgProductOption, MfgProductOptionValue
+
+    configs = []
+    for config, product in db.execute(
+        select(MfgConfigProduct, MfgProduct).join(MfgProduct, MfgProduct.id == MfgConfigProduct.product_id).order_by(MfgProduct.code)
+    ).all():
+        option_count = len(db.scalars(select(MfgConfigOption).where(MfgConfigOption.config_id == config.id)).all())
+        configs.append(
+            f"{product.code} {product.name} · mode {config.mode} · published {'yes' if config.published else 'no'} · base price {_configured(config.base_price)} · stored options {option_count}"
+        )
+    options = []
+    for option, product in db.execute(
+        select(MfgProductOption, MfgProduct).join(MfgProduct, MfgProduct.id == MfgProductOption.product_id).order_by(MfgProduct.code, MfgProductOption.sort_order)
+    ).all():
+        labels = [row.label for row in db.scalars(select(MfgProductOptionValue).where(MfgProductOptionValue.option_id == option.id).order_by(MfgProductOptionValue.sort_order)).all()]
+        options.append(f"{product.code} {option.name}: {', '.join(labels) if labels else 'No values stored'}")
+    return _library(
+        "forge.config.v1",
+        "Stored configurator and product options. No sizes, geometry, or patterns were added. Ultimate Paw Covers are snowmachine handlebar gauntlets.",
+        [
+            _lines("Configurator products", configs, "No configurator products are stored."),
+            _lines("Product options", options, "No product options are stored."),
+        ],
+        "/manufacturing#products",
+    )
+
+
+def fit_summary(db: Session) -> dict:
+    """Read stored measurements. Missing values stay unknown."""
+    from app.mfg.configurator_models import MfgMeasurement
+
+    items = []
+    for row in db.scalars(select(MfgMeasurement).order_by(MfgMeasurement.name)).all():
+        payload = row.payload if isinstance(row.payload, dict) else {}
+        if not payload:
+            detail = "No stored measurements"
+        else:
+            parts = []
+            for key, value in list(payload.items())[:12]:
+                parts.append(f"{key}: unknown" if value is None or value == "" else f"{key}: {value}")
+            detail = "; ".join(parts)
+        items.append(f"{row.name} · {detail}")
+    return _library(
+        "forge.fit.v1",
+        "Stored measurement records only. No size chart or garment geometry was added.",
+        [_lines("Measurements", items, "No measurements are stored.")],
+        "/manufacturing#products",
+    )
+
+
+def flow_summary(db: Session) -> dict:
+    """Read stored orders and work orders. Does not claim a connector is running."""
+    from app.mfg.models import MfgProduct
+    from app.mfg.sales_models import MfgSalesOrder
+    from app.mfg.work_order_models import MfgWorkCenter, MfgWorkOrder
+    from app.models import Order
+
+    shop_orders = _count_rows(db, Order)
+    sales = [f"{row.number} · {row.status} · {row.fulfillment}" for row in db.scalars(select(MfgSalesOrder).order_by(MfgSalesOrder.number)).all()]
+    work = []
+    for order, product in db.execute(
+        select(MfgWorkOrder, MfgProduct).join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id).order_by(MfgWorkOrder.number)
+    ).all():
+        work.append(f"{order.number} · {product.code} · {order.status} · quantity {_decimal(order.quantity)}")
+    centers = [f"{row.code} {row.name} · {row.status}" for row in db.scalars(select(MfgWorkCenter).order_by(MfgWorkCenter.code)).all()]
+    shop_line = [] if shop_orders == 0 else [f"Shop orders stored: {shop_orders}"]
+    return _library(
+        "forge.flow.v1",
+        "Stored shop orders, sales orders, and work orders. CLO3D, Illustrator, and the other connectors are not operational.",
+        [
+            _lines("Shop orders", shop_line, "No shop orders are stored."),
+            _lines("Sales orders", sales, "No manufacturing sales orders are stored."),
+            _lines("Work orders", work, "No work orders are stored."),
+            _lines("Work centers", centers, "No work centers are stored."),
+        ],
+        "/manufacturing#production",
+    )
+
+
+def approve_summary(db: Session) -> dict:
+    """Read revision-bound approvals. Does not approve anything."""
+    from app.mfg.models import MfgProduct, MfgProductRelease, MfgProductRevision, MfgRevisionRequirement
+
+    revisions = []
+    for revision, product in db.execute(
+        select(MfgProductRevision, MfgProduct).join(MfgProduct, MfgProduct.id == MfgProductRevision.product_id).order_by(MfgProduct.code, MfgProductRevision.revision_number)
+    ).all():
+        approved = "not approved" if revision.approved_at is None else _iso(revision.approved_at)
+        revisions.append(f"{product.code} revision {revision.revision_number} · {revision.status} · {approved}")
+    releases = []
+    for release, product, revision in db.execute(
+        select(MfgProductRelease, MfgProduct, MfgProductRevision)
+        .join(MfgProduct, MfgProduct.id == MfgProductRelease.product_id)
+        .join(MfgProductRevision, MfgProductRevision.id == MfgProductRelease.revision_id)
+        .order_by(MfgProductRelease.approved_at.desc())
+    ).all():
+        releases.append(f"{product.code} revision {revision.revision_number} · released {_iso(release.approved_at)}")
+    pinned = [f"{row.item_code} {row.title} · {row.status}" for row in db.scalars(select(MfgRevisionRequirement).order_by(MfgRevisionRequirement.item_code).limit(40)).all()]
+    return _library(
+        "forge.approve.v1",
+        "Stored product revisions, releases, and the checklist pinned to a revision. This page does not approve anything.",
+        [
+            _lines("Revisions", revisions, "No product revisions are stored."),
+            _lines("Releases", releases, "No releases are stored."),
+            _lines("Pinned requirements", pinned, "No revision-bound requirements are stored."),
+        ],
+        "/manufacturing#products",
+    )
+
+
+def cost_summary(db: Session) -> dict:
+    """Read BOM and cost rows. A missing amount stays not configured."""
+    from app.mfg.costing_models import MfgBom, MfgBomLine, MfgBomRevision, MfgCostSnapshot, MfgLaborRate
+    from app.mfg.models import MfgProduct
+
+    boms = []
+    for bom, product in db.execute(select(MfgBom, MfgProduct).join(MfgProduct, MfgProduct.id == MfgBom.product_id).order_by(MfgProduct.code)).all():
+        boms.append(f"{product.code} {bom.name}")
+    lines = []
+    for line, revision, bom in db.execute(
+        select(MfgBomLine, MfgBomRevision, MfgBom).join(MfgBomRevision, MfgBomRevision.id == MfgBomLine.revision_id).join(MfgBom, MfgBom.id == MfgBomRevision.bom_id)
+    ).all():
+        lines.append(f"{bom.name} revision {revision.revision} · {line.description} · quantity {_decimal(line.quantity)} · {line.role}")
+    snapshots = []
+    for snap, product in db.execute(
+        select(MfgCostSnapshot, MfgProduct).join(MfgProduct, MfgProduct.id == MfgCostSnapshot.product_id).order_by(MfgCostSnapshot.calculated_at.desc())
+    ).all():
+        snapshots.append(
+            f"{product.code} · {snap.cost_state} · material {_configured(snap.material_cost)} · labor {_configured(snap.labor_cost)} · unit {_configured(snap.unit_cost)}"
+        )
+    rates = [f"{row.name} · hourly {_configured(row.hourly_rate)}" for row in db.scalars(select(MfgLaborRate).order_by(MfgLaborRate.code)).all()]
+    return _library(
+        "forge.cost.v1",
+        "Stored bills of materials and cost snapshots. Unknown costs stay not configured and are not zero.",
+        [
+            _lines("Bills of materials", boms, "No bills of materials are stored."),
+            _lines("BOM lines", lines, "No BOM lines are stored."),
+            _lines("Cost snapshots", snapshots, "No cost snapshots are stored."),
+            _lines("Labor rates", rates, "No labor rates are stored."),
+        ],
+        "/manufacturing#products",
+    )
+
+
+def qc_summary(db: Session) -> dict:
+    """Read inspections and nonconformances. Does not calculate a pass rate."""
+    from app.mfg.models import MfgProduct
+    from app.mfg.work_order_models import MfgInspection, MfgNonconformance, MfgWorkOrder
+
+    inspections = []
+    for row, order in db.execute(
+        select(MfgInspection, MfgWorkOrder).join(MfgWorkOrder, MfgWorkOrder.id == MfgInspection.work_order_id).order_by(MfgWorkOrder.number, MfgInspection.seq)
+    ).all():
+        tolerance = "unknown" if not row.tolerance else row.tolerance
+        inspections.append(f"{order.number} {row.name} · {row.result} · tolerance {tolerance}")
+    issues = []
+    for row, order, product in db.execute(
+        select(MfgNonconformance, MfgWorkOrder, MfgProduct)
+        .join(MfgWorkOrder, MfgWorkOrder.id == MfgNonconformance.work_order_id)
+        .join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id)
+        .order_by(MfgWorkOrder.number)
+    ).all():
+        issues.append(f"{order.number} {product.code} · {row.disposition} · quantity {_decimal(row.quantity)}")
+    return _library(
+        "forge.qc.v1",
+        "Stored inspections and nonconformances. No pass rate or tolerance was calculated.",
+        [
+            _lines("Inspections", inspections, "No inspections are stored."),
+            _lines("Nonconformances", issues, "No nonconformances are stored."),
+        ],
+        "/manufacturing#production",
+    )
+
+
+def stitch_summary(db: Session) -> dict:
+    """Planned module. No Wilcom jobs and no invented stitch data."""
+    del db
+    return _library(
+        "forge.stitch.v1",
+        "Forge Stitch is planned only. Wilcom EmbroideryStudio is not connected. No stitch counts, prices, hoop sizes, or thread brands are stored.",
+        [_lines("Connector jobs", [], "No Wilcom connector jobs exist.")],
+        None,
+        state="not_available",
+    )

@@ -15,7 +15,7 @@ Updated 2026-12-04 after the workstation assignment corrections.
 11. Coordinate API changes with Claude through Dropbox docs only. Do not create competing workers or edit the dashboard worker's application code in this branch.
 12. The equipment page reads stored library rows and keeps the stated printer and laser facts as notes. Do not insert those notes as rows unless the owner asks. Ruida model and heat-transfer specs stay unknown.
 13. Forge Vault reads the existing product and file records at `/forge/vault`. Do not add a second filing system. Materials reads stored rows at `/forge/materials`. Missing cost and stock stay unknown.
-14. Forge Config, Fit, Flow, Connect, Approve, Cost, and QC stay unavailable until real records support them.
+14. Config, Fit, Flow, Approve, Cost, and QC read stored rows. Forge Connect stays unavailable. Forge Stitch stays planned at `/forge/stitch`.
 15. A physical iPhone install of the monitor was not done from the server.
 
 <!-- BEGIN Forge Stitch (planned) section (added 2026-12-04) -->

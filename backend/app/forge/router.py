@@ -237,6 +237,41 @@ def forge_equipment(db: Annotated[Session, Depends(get_db)], _: Annotated[User, 
     return service.equipment_summary(db)
 
 
+@router.get("/config")
+def forge_config(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.config_summary(db)
+
+
+@router.get("/fit")
+def forge_fit(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.fit_summary(db)
+
+
+@router.get("/flow")
+def forge_flow(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.flow_summary(db)
+
+
+@router.get("/approve")
+def forge_approve(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.approve_summary(db)
+
+
+@router.get("/cost")
+def forge_cost(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.cost_summary(db)
+
+
+@router.get("/qc")
+def forge_qc(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.qc_summary(db)
+
+
+@router.get("/stitch")
+def forge_stitch(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.stitch_summary(db)
+
+
 @page_router.get("/forge")
 def forge_home_page():
     return _static("home.html", "text/html")
@@ -255,6 +290,13 @@ def forge_home_style():
 @page_router.get("/forge/vault")
 @page_router.get("/forge/materials")
 @page_router.get("/forge/equipment")
+@page_router.get("/forge/config")
+@page_router.get("/forge/fit")
+@page_router.get("/forge/flow")
+@page_router.get("/forge/approve")
+@page_router.get("/forge/cost")
+@page_router.get("/forge/qc")
+@page_router.get("/forge/stitch")
 def forge_library_page():
     return _static("library.html", "text/html")
 

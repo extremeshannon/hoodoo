@@ -21,7 +21,7 @@
     var mods = (data.modules || []).map(function (mod) {
       var inner = '<p class="state">' + label(mod.state) + "</p><strong>" + esc(mod.name) + "</strong>";
       if (mod.note) inner += '<p class="note">' + esc(mod.note) + "</p>";
-      if (mod.href && mod.state === "available") return '<a class="mod" href="' + esc(mod.href) + '">' + inner + "</a>";
+      if (mod.href) return '<a class="mod" href="' + esc(mod.href) + '">' + inner + "</a>";
       return '<div class="mod off">' + inner + "</div>";
     }).join("");
     var s = data.sections;

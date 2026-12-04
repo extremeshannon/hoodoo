@@ -4,7 +4,7 @@ Updated 2026-12-04.
 
 `www.hoodooak.com` is the Hoodoo Alaska storefront. `forge.hoodooak.com` is the manufacturing host. Both proxy to the same API. On the forge host, `/` redirects to `/forge` after staff sign-in.
 
-`/forge` is the staff home. It reads stored manufacturing counts and the Forge Monitor dashboard. `/forge/vault`, `/forge/materials`, and `/forge/equipment` read the existing product, file, material, and equipment records. `/forge/monitor` is the phone monitor. `/forge/agents` issues the ingest credential. `/manufacturing` remains the editor. Production, In Work, and Archive are the stored organization stages.
+`/forge` is the staff home. It reads stored manufacturing counts and the Forge Monitor dashboard. `/forge/vault`, `/forge/materials`, `/forge/equipment`, `/forge/config`, `/forge/fit`, `/forge/flow`, `/forge/approve`, `/forge/cost`, and `/forge/qc` read existing records. `/forge/stitch` is planned only. `/forge/monitor` is the phone monitor. `/forge/agents` issues the ingest credential. `/manufacturing` remains the editor. Production, In Work, and Archive are the stored organization stages.
 
 Modules without a screen are marked not available. There is no second file vault. Production, In Work, and Archive remain the stored organization stages.
 
@@ -40,8 +40,14 @@ Modules without a working screen stay labeled not available. This list is archit
 | Forge Vault | `/forge/vault` | Reads existing product and file records. No second vault. |
 | Materials | `/forge/materials` | Reads stored material rows. Missing cost and stock stay unknown. |
 | Equipment | `/forge/equipment` | Reads stored library rows. Stated machine facts are notes, not rows. |
-| Config / Fit / Flow / Connect / Approve / Cost / QC | — | Unavailable until real records support them |
-| **Forge Stitch** | `forge_stitch` | **Planned only — not operational.** Embroidery manufacturing module powered by Wilcom EmbroideryStudio. Plan: `FORGE_STITCH.md`. Do not present as live. |
+| Config | `/forge/config` | Reads stored configurator and product options. Missing base price stays not configured. |
+| Fit | `/forge/fit` | Reads stored measurements. Empty values stay unknown. No size chart was added. |
+| Flow | `/forge/flow` | Reads stored orders and work orders. Connectors are not operational. |
+| Approve | `/forge/approve` | Reads stored revisions and releases. The page does not approve anything. |
+| Cost | `/forge/cost` | Reads stored BOM and cost rows. Unknown amounts stay not configured. |
+| QC | `/forge/qc` | Reads stored inspections. No pass rate is calculated. |
+| Connect | — | Unavailable. No connector is operational. |
+| **Forge Stitch** | `forge_stitch` at `/forge/stitch` | **Planned only — not operational.** The page says so. No Wilcom jobs. Plan: `FORGE_STITCH.md`. |
 
 Forge Stitch integrates later with Vault, Materials, Equipment, Config, Cost, Flow, Approve, Docs, QC, and Monitor. Future Wilcom connector jobs would use `/api/v1/forge`. Legacy `embroidery.html` / staff decoration tooling may be evaluated later; it is not Forge Stitch complete.
 <!-- END Modules section -->
