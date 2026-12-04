@@ -396,3 +396,45 @@ def test_screenshot_size_limit(client: TestClient, monkeypatch: pytest.MonkeyPat
     )
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "image_too_large"
+
+
+def test_owner_issues_the_waiting_agent_once(client: TestClient):
+    assert client.get("/api/v1/forge").status_code == 401
+    assert client.post("/api/v1/forge").status_code == 401
+    assert client.get("/api/v1/forge/").status_code == 401
+    assert client.get("/forge/agents", follow_redirects=False).status_code == 302
+    _reader_email, reader = _user("staff", "mfg_reader")
+    denied = client.post(
+        "/api/v1/forge/agents",
+        headers=_auth(reader),
+        json={"agent_id": "forge-agent-51982cd23578", "name": "Claude Windows monitor"},
+    )
+    assert denied.status_code == 404
+    email, _admin = _user("admin", "mfg_admin")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    page = client.get("/forge/agents")
+    assert page.status_code == 200
+    assert "forge-agent-51982cd23578" in page.text
+    assert "shown once" in page.text
+    created = client.post("/api/v1/forge/agents", json={"agent_id": "forge-agent-51982cd23578", "name": "Claude Windows monitor"})
+    assert created.status_code == 200, created.text
+    token = created.json()["token"]
+    assert token.startswith("hfm_")
+    assert created.json()["token_shown_once"] is True
+    listed = client.get("/api/v1/forge/agents")
+    assert token not in listed.text
+    assert "forge-agent-51982cd23578" in listed.text
+    again = client.post("/api/v1/forge/agents", json={"agent_id": "forge-agent-51982cd23578", "name": "Claude Windows monitor"})
+    assert again.status_code == 409
+    beat = {
+        "schema_version": "forge.monitor.v1",
+        "agent_id": "forge-agent-51982cd23578",
+        "ts_utc": _stamp(),
+        "uptime_s": 1,
+        "publish_every_s": 30,
+        "offline_if_older_than_s": 120,
+        "revision": "beat-1",
+    }
+    assert client.post("/api/v1/forge/agents/heartbeat", headers={"Authorization": f"Bearer {token}"}, json=beat).status_code == 200
+    assert client.post("/api/v1/forge/agents/forge-agent-51982cd23578/revoke").status_code == 200
+    assert client.post("/api/v1/forge/agents/heartbeat", headers={"Authorization": f"Bearer {token}"}, json=beat).status_code == 401

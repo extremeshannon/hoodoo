@@ -1,0 +1,13 @@
+:root { --bg: #111318; --card: #1b1e26; --orange: #f97316; --muted: #8fc0c5; --text: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", sans-serif; }
+main { width: min(640px, calc(100% - 32px)); margin: 32px auto; }
+.wordmark { letter-spacing: 0.14em; font-weight: 700; }
+.wordmark span, button, a { color: var(--orange); }
+h1 { font-size: 28px; margin: 8px 0; }
+.muted { color: var(--muted); }
+form, section, #list { background: var(--card); border-radius: 14px; padding: 16px; margin: 16px 0; }
+label { display: block; margin: 0 0 12px; }
+input, textarea { width: 100%; margin-top: 4px; background: #111318; color: var(--text); border: 1px solid #2a2e38; border-radius: 8px; padding: 10px; }
+button { background: var(--orange); color: #111318; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; }
+.row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; }

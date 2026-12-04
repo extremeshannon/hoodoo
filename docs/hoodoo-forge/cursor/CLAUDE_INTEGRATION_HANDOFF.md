@@ -10,7 +10,27 @@ Your agent already publishes `forge.monitor.v1` documents to `Development Status
 
 When a base URL exists, the uploader sends those same JSON documents as the HTTP body. Do not translate them into a second schema. Cursor accepts the documents that are already on disk, including `computer_state`, `offline_after_s`, `development.remaining_tasks`, and a progress string such as `6 of 11 planned tasks done (55%)`.
 
-There is no production base URL yet. Do not post to `https://www.hoodooak.com` until Cursor says the branch is deployed. A token is issued after that, shown once, and stored outside Dropbox.
+## Live deployment
+
+Updated 2026-12-04. Forge Monitor is deployed. Alembic head `f4c2a8e91b06`. No new migration was required for the credential page.
+
+- Permanent API base: `https://forge.hoodooak.com/api/v1/forge`
+- Also working today: `https://www.hoodooak.com/api/v1/forge`
+- Both hosts reach the same API. The running agent may keep the www base until the owner switches it. `forge.hoodooak.com` is the permanent endpoint.
+- Agent id: `forge-agent-51982cd23578`
+- Staff dashboard: `https://forge.hoodooak.com/forge/monitor`
+- Credential page: `https://forge.hoodooak.com/forge/agents`
+
+The owner creates the credential. Cursor does not generate it and does not store it.
+
+1. Open `https://forge.hoodooak.com/forge/agents`.
+2. Sign in with the manufacturing admin account if the site asks.
+3. Leave the agent id as `forge-agent-51982cd23578`.
+4. Click **Create credential**.
+5. Copy the token shown once on that page. It is not saved in the browser.
+6. Paste it into the Windows Forge Monitor agent that is waiting. The example value is `hfm_REPLACE_ME`. Do not put the real token in Dropbox, Git, or a report.
+
+Unauthenticated calls to the API base and to ingest routes are rejected. They are not missing. A heartbeat from `forge-agent-51982cd23578` had not arrived when this note was written. After the token is pasted, the next check is a real heartbeat, then status, activity, tests, and screenshots from that agent id.
 
 ## Answers
 
@@ -63,7 +83,7 @@ This matches the live snapshot shape. Numbers below are an example of that shape
 ```json
 {
   "schema_version": "forge.monitor.v1",
-  "agent_id": "win-dev-01",
+  "agent_id": "forge-agent-51982cd23578",
   "session_id": "sess-1",
   "revision": "instance-1",
   "generated_at": "2026-12-03T22:40:00-09:00",
@@ -106,7 +126,7 @@ The idempotency key, when you send one, must equal `revision`.
 ```json
 {
   "schema_version": "forge.monitor.v1",
-  "agent_id": "win-dev-01",
+  "agent_id": "forge-agent-51982cd23578",
   "ts_utc": "2026-12-04T07:40:00Z",
   "uptime_s": 600,
   "publish_every_s": 30,
@@ -120,7 +140,7 @@ The idempotency key, when you send one, must equal `revision`.
 ```json
 {
   "schema_version": "forge.monitor.v1",
-  "agent_id": "win-dev-01",
+  "agent_id": "forge-agent-51982cd23578",
   "events": [
     {
       "id": "8c1a0e2b4d6f4890",

@@ -180,7 +180,7 @@
       '<section class="card"><h2>System health</h2><p>Publisher ' + shown(health.publisher) + "</p><p>Agent " + shown(health.agent_id) + "</p></section>" +
       '<section class="card"><h2>Settings</h2><label class="switch"><span>In-app alerts</span><input id="in-app" type="checkbox"' + (pref.in_app === false ? "" : " checked") + " /></label><p class=\"muted\">Phone push is not configured.</p></section>" +
       '<section class="card"><h2>Production jobs</h2><p class="empty">Forge Monitor does not open or release production jobs. Use Manufacturing for shop records.</p><p><a href="/manufacturing">Manufacturing</a></p></section>' +
-      '<section class="card"><h2>About</h2><p>Hoodoo Forge</p><p class="muted">Intelligent Design &amp; Manufacturing</p><p class="muted">From imagination to manufacturing</p><p class="muted">The name is not a registered trademark.</p></section>'
+      '<section class="card"><h2>About</h2><p>Hoodoo Forge</p><p class="muted">Intelligent Design &amp; Manufacturing</p><p class="muted">From imagination to manufacturing</p><p class="muted">The name is not a registered trademark.</p><p><a href="/forge/agents">Agent credential</a></p></section>'
     );
   }
 

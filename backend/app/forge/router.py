@@ -93,6 +93,12 @@ def _body(request_body: dict) -> dict:
     return request_body
 
 
+@router.api_route("", methods=["GET", "POST"])
+@router.api_route("/", methods=["GET", "POST"])
+def forge_base():
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+
+
 @router.post("/agents")
 def create_agent(body: AgentIn, db: Session = Depends(get_db), user: User = Depends(editor)):
     return service.issue_token(db, user, body.agent_id, body.name)
@@ -209,6 +215,21 @@ def _static(name: str, media: str):
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Not found")
     return FileResponse(path, media_type=media, headers=NO_STORE)
+
+
+@page_router.get("/forge/agents")
+def agent_credential_page():
+    return _static("agents.html", "text/html")
+
+
+@page_router.get("/forge/agents/app.js")
+def agent_credential_script():
+    return _static("agents.js", "text/javascript")
+
+
+@page_router.get("/forge/agents/app.css")
+def agent_credential_style():
+    return _static("agents.css", "text/css")
 
 
 @page_router.get("/forge/monitor")

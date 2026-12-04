@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111318" />
+  <title>Forge agent credential</title>
+  <link rel="stylesheet" href="/forge/agents/app.css" />
+</head>
+<body>
+  <main>
+    <p class="wordmark">HOODOO <span>FORGE</span></p>
+    <h1>Agent credential</h1>
+    <p class="muted">This creates the ingest credential for Claude's Forge Monitor agent. It can post reports only. It is shown once and can be revoked.</p>
+    <form id="issue">
+      <label>Agent id <input id="agent-id" name="agent_id" value="forge-agent-51982cd23578" autocomplete="off" required /></label>
+      <label>Name <input id="agent-name" name="name" value="Claude Windows monitor" autocomplete="off" required /></label>
+      <button type="submit">Create credential</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="once" hidden>
+      <h2>Copy this token now</h2>
+      <p class="muted">This is the only time it is shown. It is not saved in this browser.</p>
+      <textarea id="token" readonly rows="3"></textarea>
+      <button type="button" id="copy">Copy</button>
+    </section>
+    <h2>Existing agents</h2>
+    <div id="list"></div>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/forge/agents/app.js"></script>
+</body>
+</html>
