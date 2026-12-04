@@ -790,3 +790,142 @@ def _alerts(body: dict) -> dict:
         "info": sum(1 for item in items if item["severity"] in {"info", "milestone", "heartbeat"}),
         "items": items[:40],
     }
+
+
+def _count_rows(db: Session, model) -> int:
+    from sqlalchemy import func
+
+    return int(db.scalar(select(func.count()).select_from(model)) or 0)
+
+
+def home_summary(db: Session, user: User) -> dict:
+    """Staff home. Counts come from stored rows. Missing modules stay unavailable."""
+    from sqlalchemy import func
+
+    from app.mfg.equipment_models import MfgEquipment
+    from app.mfg.models import MfgFile, MfgProduct, MfgRemoteFile
+    from app.mfg.sales_models import MfgSalesOrder
+    from app.mfg.setup import implementation_center
+    from app.mfg.work_order_models import MfgWorkOrder
+    from app.models import Order, Product
+
+    center = implementation_center(db)
+    by_key = {row["key"]: row for row in center["sections"]}
+    stages = {"production": 0, "in_work": 0, "archive": 0}
+    unstaged = 0
+    for stage, total in db.execute(select(MfgProduct.organization_stage, func.count()).group_by(MfgProduct.organization_stage)).all():
+        if stage in stages:
+            stages[stage] = int(total)
+        else:
+            unstaged += int(total)
+    work_orders = [
+        {"status": str(status), "count": int(total)}
+        for status, total in db.execute(select(MfgWorkOrder.status, func.count()).group_by(MfgWorkOrder.status)).all()
+    ]
+    monitor = dashboard(db, user)
+    services = center["services"]
+    requirements = center["checklist"]["by_status"]
+
+    def stored(key: str, href: str, note: str) -> dict:
+        row = by_key.get(key) or {}
+        count = row.get("count")
+        if count is None:
+            return {"state": "not_available", "count": None, "href": href, "note": note}
+        return {"state": "recorded" if count else "none_recorded", "count": int(count), "href": href, "note": note}
+
+    shop_orders = _count_rows(db, Order)
+    sales_orders = _count_rows(db, MfgSalesOrder)
+    return {
+        "schema_version": "forge.home.v1",
+        "brand": {
+            "name": "Hoodoo Forge",
+            "descriptor": "Intelligent Design & Manufacturing",
+            "tagline": "From imagination to manufacturing",
+            "registered_trademark": False,
+        },
+        "modules": [
+            {"id": "forge.monitor", "name": "Forge Monitor", "state": "available", "href": "/forge/monitor"},
+            {"id": "forge.vault", "name": "Forge Vault", "state": "available", "href": "/manufacturing#files", "note": "Uses the existing product and file pages. There is no second filing system."},
+            {"id": "forge.materials", "name": "Forge Materials", "state": "available", "href": "/manufacturing#materials"},
+            {"id": "forge.paw", "name": "Forge Paw", "state": "available", "href": "/manufacturing#products", "note": "Ultimate Paw Covers are snowmachine handlebar gauntlets."},
+            {"id": "forge.admin", "name": "Agent credential", "state": "available", "href": "/forge/agents"},
+            {"id": "forge.config", "name": "Forge Config", "state": "not_available", "href": None},
+            {"id": "forge.fit", "name": "Forge Fit", "state": "not_available", "href": None},
+            {"id": "forge.flow", "name": "Forge Flow", "state": "not_available", "href": None},
+            {"id": "forge.connect", "name": "Forge Connect", "state": "not_available", "href": None},
+            {"id": "forge.approve", "name": "Forge Approve", "state": "not_available", "href": None},
+            {"id": "forge.cost", "name": "Forge Cost", "state": "not_available", "href": None},
+            {"id": "forge.qc", "name": "Forge QC", "state": "not_available", "href": None},
+        ],
+        "sections": {
+            "orders": {
+                "state": "recorded" if shop_orders or sales_orders else "none_recorded",
+                "shop_orders": shop_orders,
+                "sales_orders": sales_orders,
+                "href": "/manufacturing#sales",
+                "note": "Stored shop orders and manufacturing sales orders.",
+            },
+            "production": {
+                "state": "recorded" if sum(stages.values()) or work_orders else "none_recorded",
+                "work_orders": work_orders,
+                "organization": stages,
+                "unstaged_products": unstaged,
+                "href": "/manufacturing#products",
+                "note": "Production, In Work, and Archive are the stored organization stages.",
+            },
+            "products": {
+                "state": "recorded",
+                "shop_products": _count_rows(db, Product),
+                "manufacturing_products": int((by_key.get("products") or {}).get("count") or 0),
+                "href": "/manufacturing#products",
+                "note": "Shop products and manufacturing products stay separate. No geometry was added.",
+            },
+            "files": {
+                "state": "recorded" if _count_rows(db, MfgFile) or _count_rows(db, MfgRemoteFile) else "none_recorded",
+                "stored_files": _count_rows(db, MfgFile),
+                "linked_files": _count_rows(db, MfgRemoteFile),
+                "href": "/manufacturing#files",
+                "note": "Existing file records. Approved masters are not auto-approved from this page.",
+            },
+            "development": {
+                "state": "recorded" if requirements else "none_recorded",
+                "requirements_by_status": requirements,
+                "href": "/manufacturing#products",
+                "note": "Stored requirement statuses. No completion percentage is calculated.",
+            },
+            "materials": stored("materials", "/manufacturing#materials", "Material rows already stored. Missing cost or stock stays unknown."),
+            "equipment": {
+                **stored("equipment", "/manufacturing#equipment", "Nothing is stored in the equipment library yet." if _count_rows(db, MfgEquipment) == 0 else "Stored equipment rows."),
+                "stated": [
+                    {"name": "Epson SureColor F6200", "known": "Nominal width 44 inches.", "unknown": "Cost, inventory, and calibration are not recorded."},
+                    {"name": "Industrial CO2 laser", "known": "Nominal 80W. Bed 1600 × 1000 mm. Automatic feed.", "unknown": "Ruida controller model is unverified. Cost and calibration are not recorded."},
+                    {"name": "Heat transfer", "known": None, "unknown": "Specifications are pending."},
+                ],
+            },
+            "approvals": stored("releases", "/manufacturing#products", "Product releases already stored. This page does not approve anything."),
+            "quality": stored("quality", "/manufacturing#production", "Inspection rows already stored. No tolerances were added."),
+            "scheduling": {"state": "not_available", "count": None, "href": None, "note": "No scheduling records are stored."},
+        },
+        "monitoring": {
+            "state": monitor["connection"]["state"],
+            "publisher": monitor["connection"]["publisher"],
+            "demonstration": monitor["connection"]["demonstration"],
+            "age_seconds": monitor["connection"]["age_seconds"],
+            "agent_id": monitor["connection"]["agent_id"],
+            "href": "/forge/monitor",
+            "note": "Shows only what an agent has posted.",
+        },
+        "owner_actions": monitor["owner_actions"],
+        "administration": {
+            "public_storefront": services["public_storefront"],
+            "live_payments_enabled": services["live_payments_enabled"],
+            "email_delivery": services["email_delivery"],
+            "settings_href": "/manufacturing#settings",
+            "credential_href": "/forge/agents",
+        },
+        "connectors": {
+            "state": "not_available",
+            "names": ["CLO3D", "Illustrator", "Photoshop", "InDesign", "Wasatch", "LightBurn", "vision", "nesting"],
+            "note": "These connectors are not operational on the website.",
+        },
+    }

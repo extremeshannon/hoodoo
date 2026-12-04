@@ -59,7 +59,7 @@ from app.forge.router import router as forge_router
 from app.forge.errors import ForgeReject, forge_error_response
 from app.site_guide import router as site_guide_router
 from app.seed import seed_if_empty
-from app.staff_pages import is_customer_auth_path, is_staff_only_path, login_redirect_url
+from app.staff_pages import forge_host, is_customer_auth_path, is_staff_only_path, login_redirect_url
 
 
 def resolve_repo_root(settings) -> Path:
@@ -132,7 +132,7 @@ def _session_role(session: dict) -> str | None:
 async def staff_only_shop_pages(request, call_next):
     path = request.url.path
     session = request.scope.get("session") or {}
-    staff_path = is_staff_only_path(path)
+    staff_path = is_staff_only_path(path, request.headers.get("host"))
     customer_path = is_customer_auth_path(path)
     role = None
     if (staff_path or customer_path or path == "/api/guide/chat") and session.get("uid"):
@@ -296,7 +296,10 @@ def _attach_static():
     # Explicit home page so we never use StaticFiles(html=True), which serves index.html
     # for *any* missing path (e.g. /api/health) if that mount handles the request first.
     @app.get("/")
-    def serve_index():
+    @app.get("/index.html")
+    def serve_index(request: Request):
+        if forge_host(request.headers.get("host")):
+            return RedirectResponse("/forge", status_code=302)
         return FileResponse(root / "index.html")
 
     app.mount("/", StaticFiles(directory=str(root), html=False), name="site")

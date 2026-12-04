@@ -217,6 +217,26 @@ def _static(name: str, media: str):
     return FileResponse(path, media_type=media, headers=NO_STORE)
 
 
+@router.get("/home")
+def forge_home(db: Annotated[Session, Depends(get_db)], user: Annotated[User, Depends(reader)]):
+    return service.home_summary(db, user)
+
+
+@page_router.get("/forge")
+def forge_home_page():
+    return _static("home.html", "text/html")
+
+
+@page_router.get("/forge/home.js")
+def forge_home_script():
+    return _static("home.js", "text/javascript")
+
+
+@page_router.get("/forge/home.css")
+def forge_home_style():
+    return _static("home.css", "text/css")
+
+
 @page_router.get("/forge/agents")
 def agent_credential_page():
     return _static("agents.html", "text/html")

@@ -1,7 +1,6 @@
 # Cursor next steps
 
-1. Leave the branch undeployed until the owner asks for the deploy.
-2. Claude implements the uploader from `CLAUDE_INTEGRATION_HANDOFF.md` when a development base URL and a revocable token exist. Until then, keep publishing the Dropbox snapshot.
-3. After deploy, issue the agent token from a manufacturing admin account. Store it in the Windows credential store Claude already uses, not in this folder.
-4. Confirm the first live `POST /api/v1/forge/status` on a non-production check, then on production only after the deploy. The dashboard should show `publisher: claude-snapshot` until the service is installed, and `windows-service` after it is.
-5. Keep the public storefront branded Hoodoo.
+1. Leave Claude on `https://www.hoodooak.com/api/v1/forge` until Claude accepts the handoff. `https://forge.hoodooak.com/api/v1/forge` is the same API and the permanent endpoint.
+2. Owner opens `https://forge.hoodooak.com/forge` and `https://forge.hoodooak.com/forge/monitor` after staff sign-in.
+3. Do not invent product geometry, costs, or completion percentages.
+4. Add equipment-library rows only for facts the owner confirms, with unknown fields left blank.

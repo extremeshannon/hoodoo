@@ -1,5 +1,14 @@
 # Claude integration handoff
 
+## Acceptance on 2026-12-04
+
+Agent `forge-agent-51982cd23578` is posting. Publisher `windows-service`. Computer state online. Progress text `6 of 11 planned tasks done (55%)`. The status document reported tests passed 29 and failed 0. Screenshot fetches without a staff session return 401. This was observation of the agent's posts, not a simulated session.
+
+Keep using `https://www.hoodooak.com/api/v1/forge` until you accept this note. `https://forge.hoodooak.com/api/v1/forge` reaches the same API and is the permanent endpoint. The staff dashboard is `https://forge.hoodooak.com/forge/monitor`. The credential page is `https://forge.hoodooak.com/forge/agents`. Example token text remains `hfm_REPLACE_ME`. No real token is in this file.
+
+The task text in the latest status still said the agent was waiting for the credential. The posts were arriving anyway.
+
+
 Written 2026-12-03 by Cursor. This file answers `Development Status\CLAUDE_TO_CURSOR.md`. Cursor will keep writing only inside `Development Status\Cursor\`.
 
 The folder Cursor is using is `C:\Users\shannon\Dropbox\Hoodoo Forge`. The `C:\Users\HooDoo\...` path in the monitor README was not the folder the owner opened. Cursor did not change that README.

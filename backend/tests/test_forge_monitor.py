@@ -438,3 +438,36 @@ def test_owner_issues_the_waiting_agent_once(client: TestClient):
     assert client.post("/api/v1/forge/agents/heartbeat", headers={"Authorization": f"Bearer {token}"}, json=beat).status_code == 200
     assert client.post("/api/v1/forge/agents/forge-agent-51982cd23578/revoke").status_code == 200
     assert client.post("/api/v1/forge/agents/heartbeat", headers={"Authorization": f"Bearer {token}"}, json=beat).status_code == 401
+
+
+def test_forge_home_is_staff_only_and_honest(client: TestClient):
+    forge = {"host": "forge.hoodooak.com"}
+    signed_out = client.get("/", headers=forge, follow_redirects=False)
+    assert signed_out.status_code == 302
+    assert "login" in signed_out.headers["location"]
+    www = client.get("/", headers={"host": "www.hoodooak.com"})
+    assert www.status_code == 200
+    assert "Hoodoo Alaska" in www.text
+    assert "HOODOO FORGE" not in www.text
+    email, _token = _user("staff", "mfg_reader")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    page = client.get("/forge")
+    assert page.status_code == 200
+    assert "HOODOO" in page.text
+    home = client.get("/", headers=forge, follow_redirects=False)
+    assert home.status_code == 302
+    assert home.headers["location"] == "/forge"
+    body = client.get("/api/v1/forge/home").json()
+    assert body["sections"]["scheduling"]["state"] == "not_available"
+    assert body["sections"]["scheduling"]["count"] is None
+    assert body["connectors"]["state"] == "not_available"
+    names = {item["id"]: item["state"] for item in body["modules"]}
+    assert names["forge.monitor"] == "available"
+    assert names["forge.cost"] == "not_available"
+    assert names["forge.connect"] == "not_available"
+    stated = " ".join(item["unknown"] or "" for item in body["sections"]["equipment"]["stated"])
+    assert "unverified" in stated
+    assert "pending" in stated
+    assert any(item["name"] == "Epson SureColor F6200" for item in body["sections"]["equipment"]["stated"])
+    _customer, customer = _user("customer")
+    assert client.get("/api/v1/forge/home", headers=_auth(customer)).status_code == 404

@@ -1,0 +1,18 @@
+:root { --bg: #111318; --card: #1b1e26; --orange: #f97316; --muted: #8fc0c5; --text: #fff; --line: #2a2e38; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 "Segoe UI", sans-serif; }
+.top, main { width: min(980px, calc(100% - 24px)); margin: 0 auto; }
+.top { display: flex; justify-content: space-between; gap: 12px; align-items: end; padding: 20px 0 4px; }
+.wordmark { margin: 0; letter-spacing: 0.12em; font-weight: 700; }
+.wordmark span, a { color: var(--orange); }
+.subtitle, .muted, .note { color: var(--muted); }
+.subtitle { margin: 4px 0 0; }
+.links { display: flex; gap: 12px; }
+.nav, .grid { display: grid; gap: 10px; }
+.nav { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 14px; }
+.grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); padding-bottom: 28px; }
+.card, .mod { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.mod.off { opacity: 0.72; }
+h2 { margin: 0 0 6px; font-size: 15px; }
+.state { color: var(--orange); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+ul { margin: 6px 0 0; padding-left: 16px; }

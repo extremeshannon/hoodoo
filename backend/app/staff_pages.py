@@ -52,7 +52,14 @@ def is_customer_auth_path(path: str) -> bool:
     return _matches(path, CUSTOMER_AUTH_PREFIXES)
 
 
-def is_staff_only_path(path: str) -> bool:
+def forge_host(host: str | None) -> bool:
+    name = (host or "").split(":")[0].strip().lower().rstrip(".")
+    return name == "forge.hoodooak.com"
+
+
+def is_staff_only_path(path: str, host: str | None = None) -> bool:
+    if forge_host(host) and path in {"/", "/index.html"}:
+        return True
     if path.startswith("/manufacturing") or path.startswith("/forge"):
         return True
     if path.startswith("/api/"):
