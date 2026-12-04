@@ -201,3 +201,19 @@ The script refuses any host other than localhost unless `FORGE_ALLOW_REMOTE=1`. 
 ## Out of scope
 
 The agent does not touch DNS, deployment, payments, email, customer records, or the storefront. It does not accept inbound connections. Cursor will not place source, databases, or credentials in Dropbox.
+
+<!-- BEGIN Workstations section (added 2026-12-04) -->
+## Workstations
+
+Confirmed by the owner on 2026-12-04 and corrected after the assignment change.
+
+- HOODOO-NORTH: existing manufacturing workstation running Claude and Forge Monitor. Agent `forge-agent-51982cd23578`. Keep its agent id and credential. Do not rotate it for a hostname change. After the reboot, the same agent id came back online and both the server display label and latest agent-reported `computer` value say `HOODOO-NORTH`.
+- HOODOO-LAPTOP: Cursor and website development. Planned separate agent id `forge-agent-hoodoo-laptop`, with its own credential that the owner creates on `https://forge.hoodooak.com/forge/agents`. Cursor does not create it. No restart yet. Plan: `HOODOO_LAPTOP_PLAN.md`.
+- HOODOO-BASE: reserved additional desktop workstation. Not registered. No credential. No monitoring software installed.
+
+One credential per registered workstation, revocable individually. Do not reuse one token on two computers. Same `forge.monitor.v1` contract and the same rate limits for each agent id: heartbeat 3 s, status 10 s, screenshot 2 s, events 1 s.
+
+Claude on HOODOO-NORTH: nothing changes in your documents. Keep sending your own `agent_id`. The display name shown to staff is set on the server and is not overwritten by your `computer` field. Coordinate API changes through Dropbox docs only.
+
+Shared backlog for coordination: keep one authoritative alert ingestion path with idempotent retries, count every alert severity in dashboard totals, add task timestamps with explicit current / last known / idle / unknown states, show where AI clients and remote commands are running, and prepare a reusable installer for future workstations.
+<!-- END Workstations section -->

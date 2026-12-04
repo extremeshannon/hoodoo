@@ -2,10 +2,16 @@
 
 Updated 2026-12-04.
 
-Forge Monitor is deployed. Agent `forge-agent-51982cd23578` is posting to `https://www.hoodooak.com/api/v1/forge`. The latest observed status used publisher `windows-service`, `computer_state` online, and was not marked demonstration. Progress text was `6 of 11 planned tasks done (55%)`. Development tests in that document were passed 29 and failed 0. Two JPEG screenshots were stored and are not on a public URL.
+Forge Monitor is deployed. Agent `forge-agent-51982cd23578` remains the live manufacturing workstation agent posting to `https://www.hoodooak.com/api/v1/forge`. The same agent identity and credential persisted through the Windows reboot and rename. The server-side display label on that row is now `HOODOO-NORTH`.
 
-The agent's own task text still said it was waiting for the credential. The posts themselves are arriving.
+After the reboot, that same agent id came back online with publisher `windows-service`, `computer_state` `online`, and fresh heartbeat and status posts. The latest observed report says `computer: HOODOO-NORTH`, which now matches the corrected owner assignment. The agent reports confirm their own `computer` field; they do not overwrite the server-side display label.
 
-The staff Forge home is in this commit at `/forge`. On `forge.hoodooak.com`, `/` redirects there after sign-in. `www.hoodooak.com` stays the Hoodoo Alaska storefront.
+Recovery after reboot and hostname change is represented correctly enough for continuity: the posting gap was brief, the same agent id resumed, and the dashboard returns to fresh/online once a new heartbeat arrives. With the current 120-second offline threshold, a shorter reboot gap may never render as stale.
+
+HOODOO-NORTH is the existing manufacturing workstation running Claude and Forge Monitor. HOODOO-BASE is reserved as an additional desktop workstation. HOODOO-LAPTOP remains planned only for a later safe rename/restart and should use its own future agent id and credential.
+
+The current-task text is still stale and needs a timestamp plus explicit current / last known / idle / unknown semantics in application code. Duplicate alert submission handling, alert severity normalization, and per-workstation display are still backlog items.
+
+The staff Forge home is in this commit at `/forge`. On `forge.hoodooak.com`, `/` redirects there after sign-in. `www.hoodooak.com` stays the Hoodoo Alaska storefront. GET `/login` returns the sign-in form on both hosts. HEAD `/login` is 404 on both hosts because that route is GET-only, so the forge Host header is not what broke the status check.
 
 No token is recorded in this file.
