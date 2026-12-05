@@ -31,7 +31,13 @@ from app.forge.cursor_execution import (  # noqa: E402
     classify_exit,
     collect_readonly_facts,
     command_argv,
+    deterministic_report,
+    format_scratch_report,
     may_launch,
+    observe_acceptance,
+    run_scratch_tests,
+    workspace_manifest,
+    operation_category,
     profile_decision,
     profile_for_operation,
     security_prompt,
@@ -115,6 +121,7 @@ def write_activity(record: dict) -> None:
             "running": record.get("stage") in {"launching", "initialized", "running"},
             "session_id": record.get("session_id") or None,
             "exit_code": record.get("exit_code"),
+            "category": record.get("category"),
         },
     )
 
@@ -127,6 +134,13 @@ def finalize(record: dict, exit_code: int | None) -> dict:
     started = float(record.get("started_epoch") or time.time())
     record.update(outcome)
     record["duration_s"] = outcome.get("duration_ms") and round(int(outcome["duration_ms"]) / 1000, 3) or round(time.time() - started, 3)
+    if record.get("category") == "acceptance":
+        record["observation"] = observe_acceptance(
+            str(record.get("cwd") or ""),
+            str(record.get("result_text") or ""),
+            record.get("baseline") if isinstance(record.get("baseline"), dict) else None,
+        )
+        record["checksums"] = record["observation"]["checksums"]
     record["running"] = False
     record["result_published"] = False
     write_json(RUNS / f"{assignment_id}.json", record)
@@ -205,7 +219,43 @@ def start_one(path: Path) -> None:
         if reason == "historical_evidence":
             path.unlink(missing_ok=True)
         return
-    profile = str(request.get("profile") or profile_for_operation(str(request.get("operation") or "read_only")))
+    operation = str(request.get("operation") or "read_only")
+    category = operation_category(operation)
+    if category == "deterministic":
+        workspace = str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-dev")
+        scratch = run_scratch_tests(workspace) if operation == "scratch_test" else None
+        report = format_scratch_report(scratch) if scratch else deterministic_report(operation, workspace, read_json(SESSION))
+        exit_code = int(scratch["exit_code"]) if scratch else 0
+        started = time.time()
+        record = {
+            "id": assignment_id,
+            "model": None,
+            "category": "deterministic",
+            "operation": operation,
+            "stage": "completed" if exit_code == 0 else "failed",
+            "cwd": workspace,
+            "result_text": report,
+            "failure_reason": "" if exit_code == 0 else report,
+            "exit_code": exit_code,
+            "stdout": None if scratch is None else scratch["stdout"],
+            "stderr": None if scratch is None else scratch["stderr"],
+            "duration_s": None if scratch is None else scratch["duration_s"],
+            "counts": None if scratch is None else scratch["counts"],
+            "checksums": None if scratch is None else scratch["checksums"],
+            "unexecuted_scratch_files": None if scratch is None else scratch.get("unexecuted_scratch_files"),
+            "running": False,
+            "result_published": False,
+            "usage": None,
+            "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
+            "started_epoch": started,
+        }
+        write_json(RUNS / f"{assignment_id}.json", record)
+        write_activity(record)
+        DONE.mkdir(parents=True, exist_ok=True)
+        path.replace(DONE / path.name)
+        log(f"completed {assignment_id} deterministic exit={exit_code}")
+        return
+    profile = str(request.get("profile") or profile_for_operation(operation))
     approved, profile_reason = profile_decision(profile, deployment_approved=bool(limits.get("owner_approved_deployment")))
     if not approved:
         record = {
@@ -224,9 +274,15 @@ def start_one(path: Path) -> None:
         path.replace(DONE / path.name)
         log(f"failed {assignment_id} {profile_reason}")
         return
-    workspace = str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-p17")
+    workspace = str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-dev")
     facts = collect_readonly_facts(workspace)
-    prompt = security_prompt(assignment_id, str(request.get("prompt") or request.get("text") or ""), facts)
+    prompt = security_prompt(
+        assignment_id,
+        str(request.get("prompt") or request.get("text") or ""),
+        facts,
+        workspace=workspace,
+        profile=profile,
+    )
     grok_argv = command_argv(GROK, prompt, profile=profile, workspace=workspace)
     command = [
         "sudo",
@@ -240,6 +296,9 @@ def start_one(path: Path) -> None:
         "LOGNAME=forge-cursor",
         "PATH=/home/forge-cursor/.local/bin:/usr/bin:/bin",
         "LANG=C.UTF-8",
+        "GIT_CONFIG_COUNT=1",
+        "GIT_CONFIG_KEY_0=safe.directory",
+        "GIT_CONFIG_VALUE_0=/home/ubuntu/projects/hoodoo-dev",
         "timeout",
         "-k",
         "20",
@@ -259,6 +318,7 @@ def start_one(path: Path) -> None:
         "pid": process.pid,
         "model": "composer-2.5",
         "profile": profile,
+        "category": category,
         "cwd": workspace,
         "sandbox": "strict",
         "permission_mode": "dontAsk",
@@ -271,6 +331,7 @@ def start_one(path: Path) -> None:
         "running": True,
         "result_published": False,
         "exit_code": None,
+        "baseline": workspace_manifest(workspace) if category == "acceptance" else None,
     }
     write_json(RUNS / f"{assignment_id}.json", record)
     write_activity(record)

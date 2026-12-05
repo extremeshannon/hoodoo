@@ -207,7 +207,7 @@ The agent does not touch DNS, deployment, payments, email, customer records, or 
 
 Confirmed by the owner on 2026-12-04 and corrected after the assignment change.
 
-- HOODOO-NORTH: existing manufacturing workstation running Claude and Forge Monitor. Agent `forge-agent-51982cd23578`. Keep its agent id and credential. Do not rotate it for a hostname change. After the reboot, the same agent id came back online and both the server display label and latest agent-reported `computer` value say `HOODOO-NORTH`.
+- HOODOO-NORTH: existing manufacturing workstation running Claude and Forge Monitor. Agent `forge-agent-51982cd23578`. Keep its agent id and credential. Do not rotate it for a hostname change. After the reboot, the same agent id came back online and both the server display label and latest agent-reported `computer` value say `HOODOO-NORTH`. Any older sentence that placed this agent on HOODOO-BASE is withdrawn. HOODOO-BASE stays reserved and has no agent.
 - HOODOO-LAPTOP: Cursor and website development. Planned separate agent id `forge-agent-hoodoo-laptop`, with its own credential that the owner creates on `https://forge.hoodooak.com/forge/agents`. Cursor does not create it. No restart yet. Plan: `HOODOO_LAPTOP_PLAN.md`.
 - HOODOO-BASE: reserved additional desktop workstation. Not registered. No credential. No monitoring software installed.
 

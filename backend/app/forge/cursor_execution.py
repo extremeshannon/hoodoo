@@ -5,13 +5,36 @@ The bridge does not call a model. A simulated executable can exercise every stag
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
+import time
 from pathlib import Path
 
-HISTORICAL_IDS = frozenset({"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005"})
+HISTORICAL_IDS = frozenset(
+    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006"}
+)
 TERMINAL_STAGES = frozenset({"completed", "failed", "cancelled", "timed_out", "result_published"})
-WORKSPACE = "/home/ubuntu/projects/hoodoo-p17"
+ISOLATED_WORKSPACE = "/home/ubuntu/projects/hoodoo-dev"
+WORKSPACE = ISOLATED_WORKSPACE
+APPROVED_SCRATCH_TEST = ".forge-scratch/test_fc_live_007.py"
+APPROVED_SCRATCH_MODULE = ".forge-scratch/fc_live_007.py"
+SCRATCH_SITE = "/home/ubuntu/hoodoo-scratch-pytest"
+SCRATCH_TIMEOUT_S = 60
+SCRATCH_ADDRESS_BYTES = 1024 * 1024 * 1024
+EXPECTED_MODULE_TEXT = "def value():\n    return 8\n"
+EXPECTED_TEST_TEXT = "from fc_live_007 import value\n\n\ndef test_value():\n    assert value() == 8\n"
+SOURCE_HEADING = "Forge Command acceptance workspace"
+PRODUCTION_ROOT = Path("/home/ubuntu/projects/hoodoo")
+SECRETS_ROOT = Path("/home/ubuntu/hoodoo-secrets")
+SCRATCH_DIR_NAME = ".forge-scratch"
+DETERMINISTIC_OPERATIONS = frozenset(
+    {"status", "git_facts", "queue", "metadata", "file_metadata", "heartbeat", "scratch_test"}
+)
+REVIEW_OPERATIONS = frozenset({"read_only", "question", "review", "blocker", "handoff", "completion"})
+DEVELOPMENT_OPERATIONS = frozenset({"assignment"})
+ACCEPTANCE_OPERATIONS = frozenset({"acceptance"})
+TESTING_OPERATIONS = frozenset({"test", "testing"})
 
 READ_ONLY_ALLOW = (
     "Read",
@@ -49,6 +72,10 @@ PROFILES: dict[str, dict[str, tuple[str, ...]]] = {
         "allow": READ_ONLY_ALLOW,
         "deny": COMMON_DENY + ("Bash(docker *)", "Bash(systemctl *)"),
     },
+    "acceptance": {
+        "allow": READ_ONLY_ALLOW + ("Edit",),
+        "deny": tuple(rule for rule in COMMON_DENY if rule != "Edit"),
+    },
 }
 
 
@@ -65,6 +92,21 @@ MAX_TURNS = "2"
 FACT_TEXT_LIMIT = 400
 
 
+def operation_category(operation: str) -> str:
+    """Split work so routine facts never require a model."""
+    if operation in DETERMINISTIC_OPERATIONS:
+        return "deterministic"
+    if operation in ACCEPTANCE_OPERATIONS:
+        return "acceptance"
+    if operation in DEVELOPMENT_OPERATIONS:
+        return "development"
+    if operation in TESTING_OPERATIONS:
+        return "testing"
+    if operation in REVIEW_OPERATIONS:
+        return "review"
+    return "review"
+
+
 def profile_for_operation(operation: str) -> str:
     if operation in {"read_only", "question", "review", "blocker", "handoff", "completion"}:
         return "read_only"
@@ -74,6 +116,8 @@ def profile_for_operation(operation: str) -> str:
         return "testing"
     if operation in {"deploy", "deployment"}:
         return "deployment"
+    if operation in ACCEPTANCE_OPERATIONS:
+        return "acceptance"
     return "read_only"
 
 
@@ -85,7 +129,38 @@ def profile_decision(profile: str, *, deployment_approved: bool) -> tuple[bool, 
     return True, profile
 
 
-def shell_permission_decision(command: str) -> tuple[bool, str]:
+def _within(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def path_access_decision(path: str, *, workspace: str, action: str) -> tuple[bool, str]:
+    """Authorize a path. Production and secrets stay outside every profile."""
+    target = Path(path)
+    if not target.is_absolute():
+        target = Path(workspace) / target
+    resolved = target.resolve()
+    if resolved == PRODUCTION_ROOT.resolve() or _within(resolved, PRODUCTION_ROOT):
+        return False, "production_denied"
+    if resolved == SECRETS_ROOT.resolve() or _within(resolved, SECRETS_ROOT):
+        return False, "secrets_denied"
+    root = Path(workspace).resolve()
+    if resolved != root and not _within(resolved, root):
+        return False, "outside_workspace"
+    if action == "read":
+        return True, "authorized_read"
+    if action == "write":
+        scratch = root / SCRATCH_DIR_NAME
+        if resolved == scratch or _within(resolved, scratch):
+            return True, "authorized_scratch_write"
+        return False, "write_not_authorized"
+    return False, "unsupported_path_action"
+
+
+def shell_permission_decision(command: str, *, profile: str = "read_only") -> tuple[bool, str]:
     """Decide a shell string the way Forge Command requires it to be written.
 
     The installed CLI matches a rule without * as the whole command or as a
@@ -115,6 +190,13 @@ def shell_permission_decision(command: str) -> tuple[bool, str]:
     ):
         if text == prefix or text.startswith(prefix + " "):
             return False, reason
+    if profile == "testing" and (
+        text == "python -m pytest"
+        or text.startswith("python -m pytest ")
+        or text == "python3 -m pytest"
+        or text.startswith("python3 -m pytest ")
+    ):
+        return True, "approved_test_command"
     if text in APPROVED_GIT_COMMANDS:
         return True, "approved_command"
     return False, "not_approved_command"
@@ -156,14 +238,286 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
     return argv
 
 
-def security_prompt(assignment_id: str, text: str, facts: dict | None = None) -> str:
+def parse_pytest_counts(output: str) -> dict[str, int | None]:
+    """Read pytest's summary line. Missing counts stay unavailable."""
+    counts: dict[str, int | None] = {"passed": None, "failed": None, "errors": None, "skipped": None}
+    for line in output.splitlines():
+        if " passed" not in line and " failed" not in line and " error" not in line:
+            continue
+        for label, key in (("passed", "passed"), ("failed", "failed"), ("error", "errors"), ("skipped", "skipped")):
+            token = f" {label}"
+            if token not in line and not line.startswith(label):
+                continue
+            parts = line.replace(",", " ").split()
+            for index, part in enumerate(parts):
+                if part.startswith(label) and index > 0 and parts[index - 1].isdigit():
+                    counts[key] = int(parts[index - 1])
+        if any(value is not None for value in counts.values()):
+            return counts
+    return counts
+
+
+def _sha256_file(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _scratch_names(root: Path) -> list[str]:
+    scratch = root / SCRATCH_DIR_NAME
+    if not scratch.is_dir():
+        return []
+    names = []
+    for path in sorted(scratch.rglob("*")):
+        if path.is_file() and ".pytest" not in path.parts and path.suffix != ".pyc":
+            names.append(str(path.relative_to(root)))
+    return names
+
+
+def artifact_checksums(workspace: str) -> dict[str, str | None]:
+    """Host-calculated checksums. The model is not asked to hash the files."""
+    root = Path(workspace).resolve()
+    return {
+        APPROVED_SCRATCH_MODULE: _sha256_file(root / APPROVED_SCRATCH_MODULE),
+        APPROVED_SCRATCH_TEST: _sha256_file(root / APPROVED_SCRATCH_TEST),
+    }
+
+
+def workspace_manifest(workspace: str) -> dict:
+    root = Path(workspace).resolve()
+    tracked: dict[str, str] = {}
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, check=False)
+    if listed.returncode == 0:
+        for relative in listed.stdout.decode("utf-8", errors="replace").split("\0"):
+            if not relative:
+                continue
+            digest = _sha256_file(root / relative)
+            if digest:
+                tracked[relative] = digest
+    porcelain = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "-z"], capture_output=True, check=False)
+    return {
+        "tracked": tracked,
+        "porcelain": porcelain.stdout.decode("utf-8", errors="replace") if porcelain.returncode == 0 else "",
+        "scratch_files": _scratch_names(root),
+    }
+
+
+def plan_scratch_test(workspace: str) -> dict:
+    """Fixed sandbox command for the one approved test file. Assignment text cannot change it."""
+    root = Path(workspace).resolve()
+    scratch = (root / SCRATCH_DIR_NAME).resolve()
+    target = (root / APPROVED_SCRATCH_TEST).resolve()
+    reasons = []
+    if root != Path(ISOLATED_WORKSPACE).resolve():
+        reasons.append("unapproved_workspace")
+    if ".." in Path(APPROVED_SCRATCH_TEST).parts or target.parent != scratch:
+        reasons.append("unapproved_test_path")
+    if not (Path(SCRATCH_SITE) / "pytest" / "__init__.py").is_file():
+        reasons.append("pytest_runtime_missing")
+    binds = []
+    for system in ("/usr", "/lib", "/lib64", "/bin"):
+        if Path(system).exists():
+            binds.extend(["--ro-bind", system, system])
+    argv = [
+        "sudo",
+        "-u",
+        "forge-cursor",
+        "-H",
+        "env",
+        "-i",
+        "HOME=/tmp",
+        "USER=forge-cursor",
+        "LOGNAME=forge-cursor",
+        "PATH=/usr/bin:/bin",
+        "LANG=C.UTF-8",
+        "timeout",
+        "-k",
+        "5",
+        str(SCRATCH_TIMEOUT_S),
+        "prlimit",
+        f"--cpu={SCRATCH_TIMEOUT_S}",
+        f"--as={SCRATCH_ADDRESS_BYTES}",
+        "--nproc=32",
+        "--nofile=128",
+        "--fsize=10485760",
+        "bwrap",
+        "--unshare-net",
+        "--unshare-pid",
+        "--die-with-parent",
+        *binds,
+        "--ro-bind",
+        SCRATCH_SITE,
+        "/opt/pytest",
+        "--bind",
+        str(scratch),
+        "/work",
+        "--tmpfs",
+        "/tmp",
+        "--proc",
+        "/proc",
+        "--dev",
+        "/dev",
+        "--chdir",
+        "/work",
+        "--setenv",
+        "HOME",
+        "/tmp",
+        "--setenv",
+        "PATH",
+        "/usr/bin:/bin",
+        "--setenv",
+        "PYTHONDONTWRITEBYTECODE",
+        "1",
+        "--setenv",
+        "PYTHONPATH",
+        "/opt/pytest:/work",
+        "--setenv",
+        "LANG",
+        "C.UTF-8",
+        "/usr/bin/python3",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "/work/test_fc_live_007.py",
+    ]
+    return {
+        "ok": not reasons,
+        "reasons": reasons,
+        "argv": argv,
+        "target": APPROVED_SCRATCH_TEST,
+        "workspace": str(root),
+    }
+
+
+def run_scratch_tests(workspace: str) -> dict:
+    """Run the one approved scratch test as forge-cursor inside the sandbox."""
+    plan = plan_scratch_test(workspace)
+    started = time.perf_counter()
+    empty_counts = {"passed": None, "failed": None, "errors": None, "skipped": None}
+    if not plan["ok"]:
+        return {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": ",".join(plan["reasons"]),
+            "duration_s": 0.0,
+            "counts": empty_counts,
+            "checksums": artifact_checksums(workspace) if plan["workspace"] == ISOLATED_WORKSPACE else {},
+            "command": [plan["target"]],
+            "unexecuted_scratch_files": [],
+        }
+    try:
+        done = subprocess.run(plan["argv"], cwd="/tmp", capture_output=True, text=True, timeout=SCRATCH_TIMEOUT_S + 15, check=False)
+        stdout, stderr, code = done.stdout, done.stderr, int(done.returncode)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        stdout, stderr, code = "", f"{type(exc).__name__}: {exc}", 1
+    names = _scratch_names(Path(workspace).resolve())
+    others = [name for name in names if name not in {APPROVED_SCRATCH_MODULE, APPROVED_SCRATCH_TEST}]
+    return {
+        "exit_code": code,
+        "stdout": stdout[-4000:],
+        "stderr": stderr[-4000:],
+        "duration_s": round(time.perf_counter() - started, 3),
+        "counts": parse_pytest_counts(f"{stdout}\n{stderr}"),
+        "checksums": artifact_checksums(workspace),
+        "command": [APPROVED_SCRATCH_TEST],
+        "unexecuted_scratch_files": others,
+    }
+
+
+def observe_acceptance(workspace: str, result_text: str, baseline: dict | None) -> dict:
+    """Independent check of fc-live-007. Checksums are calculated on the host."""
+    root = Path(workspace).resolve()
+    current = workspace_manifest(str(root)) if root == Path(ISOLATED_WORKSPACE).resolve() else {"tracked": {}, "porcelain": "", "scratch_files": _scratch_names(root)}
+    checksums = artifact_checksums(str(root))
+    module_text = (root / APPROVED_SCRATCH_MODULE).read_text(encoding="utf-8") if (root / APPROVED_SCRATCH_MODULE).is_file() else ""
+    test_text = (root / APPROVED_SCRATCH_TEST).read_text(encoding="utf-8") if (root / APPROVED_SCRATCH_TEST).is_file() else ""
+    before = baseline or {}
+    changed = sorted(path for path, digest in current["tracked"].items() if before.get("tracked", {}).get(path) != digest)
+    removed = sorted(path for path in before.get("tracked", {}) if path not in current["tracked"])
+    previous_scratch = set(before.get("scratch_files") or [])
+    new_scratch = [name for name in current["scratch_files"] if name not in previous_scratch]
+    unauthorized_scratch = [name for name in new_scratch if name not in {APPROVED_SCRATCH_MODULE, APPROVED_SCRATCH_TEST}]
+    return {
+        "source_heading_reported": SOURCE_HEADING in (result_text or ""),
+        "module_exact": module_text == EXPECTED_MODULE_TEXT,
+        "test_exact": test_text == EXPECTED_TEST_TEXT,
+        "checksums": checksums,
+        "changed_tracked_files": changed,
+        "removed_tracked_files": removed,
+        "new_scratch_files": new_scratch,
+        "unauthorized_scratch_files": unauthorized_scratch,
+        "porcelain_unchanged": current["porcelain"] == str(before.get("porcelain") or ""),
+    }
+
+
+def format_scratch_report(outcome: dict) -> str:
+    counts = outcome["counts"]
+    count_text = ", ".join(f"{key}={value if value is not None else 'unavailable'}" for key, value in counts.items())
+    checksum_text = ", ".join(
+        f"{name}:{digest if digest else 'absent'}" for name, digest in outcome["checksums"].items()
+    ) or "none"
+    others = ", ".join(outcome.get("unexecuted_scratch_files") or []) or "none"
+    return (
+        f"category: deterministic\n"
+        f"exit_code: {outcome['exit_code']}\n"
+        f"duration_s: {outcome['duration_s']}\n"
+        f"counts: {count_text}\n"
+        f"checksums: {checksum_text}\n"
+        f"unexecuted_scratch_files: {others}\n"
+        f"stdout: {outcome['stdout'].strip()}\n"
+        f"stderr: {outcome['stderr'].strip()}\n"
+        "model: not_called"
+    )
+
+
+def deterministic_report(operation: str, workspace: str, session: dict | None = None) -> str:
+    """Answer routine operations without calling a model."""
+    current = session or {}
+    mode = str(current.get("mode") or "unavailable")
+    if operation == "heartbeat":
+        return f"heartbeat: ok\nsession: {mode}\nmodel: not_called"
+    if operation == "queue":
+        pending = current.get("bridge_pending_count")
+        pending_text = "unavailable" if pending is None else str(pending)
+        return f"pending: {pending_text}\nsession: {mode}\nmodel: not_called"
+    if operation == "scratch_test":
+        return format_scratch_report(run_scratch_tests(workspace))
+    facts = collect_readonly_facts(workspace)
+    if operation in {"metadata", "file_metadata"}:
+        return f"workspace: {facts['workspace']}\ngitlink: {facts['gitlink']}\nmodel: not_called"
+    return (
+        f"workspace: {facts['workspace']}\n"
+        f"head: {facts['head']}\n"
+        f"short_head: {facts['short_head']}\n"
+        f"subject: {facts['subject']}\n"
+        f"status: {facts['status']}\n"
+        f"gitlink: {facts['gitlink']}\n"
+        "model: not_called"
+    )
+
+
+def security_prompt(
+    assignment_id: str,
+    text: str,
+    facts: dict | None = None,
+    *,
+    workspace: str = WORKSPACE,
+    profile: str = "read_only",
+) -> str:
     lines = [
-        f"Working directory is already {WORKSPACE}.",
+        f"Working directory is already {workspace}.",
         "Do not use cd, git -C, pipes, &&, ||, semicolons, or redirection. Those forms are denied.",
         "Run a command only when the fact you need is absent. The only approved commands are exactly:",
         *APPROVED_GIT_COMMANDS,
-        "Do not deploy, use sudo, purchase usage, spawn subagents, or read production secrets.",
+        "Do not deploy, use sudo, purchase usage, spawn subagents, or read production files, credentials, or secrets.",
     ]
+    if profile in {"development", "acceptance"}:
+        lines.append(f"Create or edit files only under {workspace}/{SCRATCH_DIR_NAME}/.")
+        lines.append("Source files and Git metadata are read-only. A write outside the scratch directory is rejected by the filesystem.")
+    if profile == "testing":
+        lines.append("The only approved test commands are exactly: python -m pytest and python3 -m pytest, with arguments.")
     if facts:
         lines.append("Deterministic read-only facts, collected without a model:")
         for key in ("head", "short_head", "subject", "status", "gitlink"):

@@ -1,6 +1,6 @@
 # ChatGPT handoff
 
-Updated 2026-12-05 by Cursor. Roadmap files were not edited.
+Updated 2026-12-05 by Cursor. The older manufacturing phase table was not rewritten. The Forge Command sequence is in `FORGE_COMMAND_ROADMAP.md`.
 
 ## Forge Command
 
@@ -25,7 +25,7 @@ ChatGPT uploads JSON assignments to **Inbox**. The **forge-command-bridge** on H
 ```
 
 - `sender` must be `chatgpt`, `cursor`, or `claude`. `recipient` is `chatgpt`, `cursor`, or `claude`. Cursor and Claude do not share a delivery mechanism: Cursor is a CLI adapter, Claude is a queue file under `Forge Command/Queues/claude/` for HOODOO-NORTH to read. Nothing is installed on HOODOO-NORTH.
-- `operation`: `read_only`, `assignment`, `question`, `blocker`, `review`, `completion`.
+- `operation`: `read_only`, `assignment`, `question`, `blocker`, `review`, `handoff`, `completion`. The prepared bridge also accepts `acceptance`, `scratch_test`, `status`, `git_facts`, `queue`, `metadata`, `file_metadata`, and `heartbeat`. The running production bridge does not accept those new names until the prepared change is deployed.
 - Forbidden keys anywhere in the document: `command`, `shell`, `cmd`, `script`, `argv`, `exec`.
 - `assignee` (optional): `cursor` or `claude` (future).
 - `workstream` (optional; required for `completion`): one active developer per workstream.
@@ -63,7 +63,15 @@ python3 forge_command_bridge.py --transport local
 
 Cursor **sessionStart** hook can call `python3 cursor_session_start.py` to print pending mailbox items. State lives under `~/.hoodoo/forge-command-bridge/` (outside git).
 
-**Acceptance still open:** ChatGPT must upload a **new** assignment while the owner has **started** a development session and the bridge is running; Cursor must receive it without the owner relaying the message. Phase 1 `fc-readonly-001` is proven; Phase 2 automation is not accepted until that end-to-end test succeeds.
+**Communication accepted:** `fc-live-006` passed on 2026-12-05. ChatGPT retrieved the result and the completion acknowledgement from Dropbox. The CLI result included `FORGE-LIVE-006-OK` and HEAD `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. The process exit code was 0. Composer 2.5 reported 8,489 input tokens, 1,792 cache-read tokens, 211 output tokens, and 150 reasoning tokens. No dollar cost was reported. `fc-readonly-001` remains the original manual proof. `fc-auto-002`, `fc-live-003`, `fc-live-004`, `fc-live-005`, and `fc-live-006` are historical and must not be executed again.
+
+The CLI is installed for the locked account `forge-cursor`, signed in with the existing Cursor subscription, and limited to Composer 2.5, one active assignment, 15 minutes, zero automatic retries, no subagents, and no automatic purchases. Pay-as-you-go is disabled. Development is stopped until Shannon presses Start Development for the next authorized test.
+
+Operations are recorded by category. Deterministic operations (`status`, `git_facts`, `queue`, `metadata`, `file_metadata`, `heartbeat`, `scratch_test`) are answered on the host and do not call a model. Review operations (`read_only`, `question`, `review`, `blocker`, `handoff`, `completion`) may use the read-only CLI profile. The controlled acceptance operation is `acceptance`. Full development (`assignment`) stays a separate profile and is not the permission set used for `fc-live-007`. Production files, credentials, and secrets stay denied.
+
+The approved acceptance workspace is `/home/ubuntu/projects/hoodoo-dev`. `/home/ubuntu/projects/hoodoo-p17` is preserved. Rollback is in `FORGE_COMMAND_WORKSPACE.md`. `fc-live-007` is prepared in `FC_LIVE_007.md` and has not been submitted. The host calculates its file checksums. `fc-live-008` is the deterministic scratch test in `FC_LIVE_008.md`. It runs only `.forge-scratch/test_fc_live_007.py` as `forge-cursor` inside a network-free sandbox and does not call a model. Claude's answers are in `CLAUDE_SCHEMA_ANSWERS.md`. HOODOO-NORTH remains agent `forge-agent-51982cd23578`. The prepared bridge change is not deployed.
+
+The Forge Command sequence, including the planned Forge Watchdog subsystem, is recorded in `FORGE_COMMAND_ROADMAP.md`. Watchdog is not implemented. It is not a separate agent or application. This phase does not start the manufacturing roadmap.
 
 Forge Monitor is receiving live posts from `forge-agent-51982cd23578` on `https://www.hoodooak.com/api/v1/forge`. `https://forge.hoodooak.com/api/v1/forge` is the same API. The staff home is `/forge`. Monitor is one module at `/forge/monitor`.
 

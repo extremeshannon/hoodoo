@@ -32,6 +32,7 @@ function render(session) {
   document.getElementById("pending-count").textContent = String(session.bridge_pending_count ?? 0);
   const execution = session.cursor_execution || {};
   document.getElementById("exec-id").textContent = execution.assignment_id || "none";
+  document.getElementById("exec-category").textContent = execution.category || "not reported";
   document.getElementById("exec-stage").textContent = execution.stage || "not reported";
   document.getElementById("exec-elapsed").textContent = execution.elapsed_s == null ? "not reported" : String(execution.elapsed_s) + " s";
   document.getElementById("exec-activity").textContent = execution.last_activity || "not reported";

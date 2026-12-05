@@ -18,9 +18,11 @@ ALLOWED_OPERATIONS = frozenset(
         "review",
         "handoff",
         "completion",
+        "acceptance",
+        "scratch_test",
     }
 )
-LOCK_OPERATIONS = frozenset({"assignment", "question", "blocker", "review", "handoff"})
+LOCK_OPERATIONS = frozenset({"assignment", "question", "blocker", "review", "handoff", "acceptance"})
 ALLOWED_ASSIGNEES = frozenset({"cursor", "claude"})
 ALLOWED_RECIPIENTS = frozenset({"chatgpt", "cursor", "claude"})
 KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{8,80}$")

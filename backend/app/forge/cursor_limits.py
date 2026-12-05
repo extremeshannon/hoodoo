@@ -13,7 +13,9 @@ LIMITS_PATH = Path(
         "/home/ubuntu/hoodoo-secrets/forge-command/cursor-cli.json",
     )
 )
-HISTORICAL_IDS = frozenset({"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005"})
+HISTORICAL_IDS = frozenset(
+    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006"}
+)
 SCRUBBED_ENV_KEYS = (
     "PATH",
     "HOME",
@@ -33,7 +35,7 @@ class CursorLimits:
     max_retries: int = 0
     max_active: int = 1
     historical_ids: frozenset[str] = HISTORICAL_IDS
-    workspace: str = "/home/ubuntu/projects/hoodoo-p17"
+    workspace: str = "/home/ubuntu/projects/hoodoo-dev"
     run_as: str = "forge-cursor"
     auto_purchase: bool = False
 
@@ -52,7 +54,7 @@ class CursorLimits:
             max_retries=max(0, int(data.get("max_retries") or 0)),
             max_active=1,
             historical_ids=frozenset(historical),
-            workspace=str(data.get("workspace") or "/home/ubuntu/projects/hoodoo-p17"),
+            workspace=str(data.get("workspace") or "/home/ubuntu/projects/hoodoo-dev"),
             run_as=str(data.get("run_as") or "forge-cursor"),
             auto_purchase=False,
         )

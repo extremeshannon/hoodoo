@@ -1,5 +1,13 @@
 # Cursor current status
 
+## Forge Command — 2026-12-05 05:15 UTC
+
+`fc-live-006` passed through Dropbox without a relayed assignment. Forge Command is stopped. Pending mailbox count is 0. No Cursor model process is running. Pay-as-you-go is disabled.
+
+Forge Monitor remains the existing HOODOO-NORTH agent `forge-agent-51982cd23578` plus the HOODOO-FORGE CLI alert agent. Routine Git facts, queue checks, file metadata, and heartbeats are deterministic and do not call a model. No Watchdog process was added. The manufacturing roadmap was not started. Production was not deployed for this phase.
+
+The acceptance workspace is `/home/ubuntu/projects/hoodoo-dev`. `/home/ubuntu/projects/hoodoo-p17` is preserved. Production code is still `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. A limited Forge Command deployment is prepared and has not been executed. `fc-live-007` and `fc-live-008` are prepared and have not been submitted. The running production bridge does not yet accept the new operation names.
+
 Updated 2026-12-04.
 
 Forge Monitor is deployed. Agent `forge-agent-51982cd23578` remains the live manufacturing workstation agent posting to `https://www.hoodooak.com/api/v1/forge`. The same agent identity and credential persisted through the Windows reboot and rename. The server-side display label on that row is now `HOODOO-NORTH`.

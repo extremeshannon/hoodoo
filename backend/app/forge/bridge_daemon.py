@@ -317,7 +317,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             state["tracked"][message.id]["reason"] = reason
             log(f"cursor cli not started {message.id} {reason}")
         else:
-            from app.forge.cursor_execution import profile_for_operation
+            from app.forge.cursor_execution import operation_category, profile_for_operation
 
             write_launch_request(
                 LAUNCH_DIR,
@@ -328,6 +328,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "max_retries": 0,
                     "workspace": limits.workspace,
                     "operation": message.operation,
+                    "category": operation_category(message.operation),
                     "profile": profile_for_operation(message.operation),
                     "text": message.text,
                 },
@@ -437,6 +438,7 @@ def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, A
     meta["session_id"] = record.get("session_id") or None
     meta["duration_s"] = record.get("duration_s")
     meta["usage"] = record.get("usage") if isinstance(record.get("usage"), dict) else None
+    meta["category"] = str(record.get("category") or meta.get("category") or "")
     if not meta.get("api_published"):
         status, _body = http_json(
             "POST",
@@ -469,6 +471,13 @@ def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, A
                     "session_id": record.get("session_id") or None,
                     "duration_s": record.get("duration_s"),
                     "usage": meta.get("usage"),
+                    "category": meta.get("category") or None,
+                    "counts": record.get("counts"),
+                    "checksums": record.get("checksums"),
+                    "observation": record.get("observation"),
+                    "unexecuted_scratch_files": record.get("unexecuted_scratch_files"),
+                    "stdout": record.get("stdout"),
+                    "stderr": record.get("stderr"),
                     "retry": False,
                 },
             )
@@ -492,7 +501,8 @@ def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, A
             log(f"dropbox result failed {key}")
             return
     if not meta.get("monitor_published"):
-        status = publish_monitor_alert(key, f"{key} {stage}. {answer}", stage)
+        category = meta.get("category") or "unspecified"
+        status = publish_monitor_alert(key, f"{key} {stage}. category={category}. {answer}", stage)
         if status not in {200, 201}:
             log(f"monitor result failed {key} {status}")
             return

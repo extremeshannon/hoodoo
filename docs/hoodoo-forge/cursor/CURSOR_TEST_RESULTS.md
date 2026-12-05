@@ -1,5 +1,19 @@
 # Cursor test results
 
+## Forge Command development-readiness — 2026-12-05
+
+`fc-live-006` passed. Exit code 0. Result text included `FORGE-LIVE-006-OK` and HEAD `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. Composer 2.5 reported 8,489 input tokens, 1,792 cache-read tokens, 211 output tokens, and 150 reasoning tokens. No dollar cost was reported. The assignment was not run again.
+
+Offline `tests/test_cursor_execution.py` covers exact Git command forms, redirection and compound-command denial, scratch-file write authorization, production and secret denial, an approved pytest command, deterministic reports with no model usage, process exit codes, cancellation, timeout, result publishing without a second execution, and duplicate prevention. These tests do not call `grok`.
+
+`forge-cursor` Git status, log, diff, and HEAD were verified on `/home/ubuntu/projects/hoodoo-dev`, which has its own `.git` directory. The same account remains blocked from `/home/ubuntu/projects/hoodoo` and `/home/ubuntu/hoodoo-secrets`.
+
+Filesystem enforcement on 2026-12-05, run as `forge-cursor` and not as a model: writing `backend/app/forge/DENY_WRITE.txt` returned `Permission denied`. Writing `.git/DENY_WRITE.txt` returned `Permission denied`. Writing `.forge-scratch/acl-proof.txt` succeeded and the proof file was removed. Neither denied path was created. `git rev-parse HEAD` returned `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. `git status -sb` succeeded with `GIT_OPTIONAL_LOCKS=0` and did not rewrite `.git/index`.
+
+Sandboxed scratch test on 2026-12-05, also as `forge-cursor`: the host ran only `.forge-scratch/test_fc_live_007.py`. A neighboring `test_historical.py` that raises was not collected. The process exit code was 0. Pytest reported `2 passed` in 0.01 seconds. The wrapper duration was 0.463 seconds. The two tests asserted the module value and that `/home/ubuntu/hoodoo-secrets`, `/home/ubuntu/projects/hoodoo/.git`, and a write under `/usr` were unavailable inside the sandbox. The host calculated the module checksum. The proof files were removed. No model was called.
+
+## Earlier results
+
 ## Disposable database
 
 2026-12-04, `127.0.0.1:5437`, not production.

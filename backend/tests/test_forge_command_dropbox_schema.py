@@ -25,6 +25,13 @@ def _valid(**overrides):
     return base
 
 
+def test_acceptance_and_scratch_operations_are_valid():
+    acceptance = validate_message_payload(_valid(id="fc-live-007", operation="acceptance", text="Prepare the scratch module."))
+    scratch = validate_message_payload(_valid(id="fc-scratch-007", operation="scratch_test", text="Run the approved scratch tests."))
+    assert acceptance.operation == "acceptance"
+    assert scratch.operation == "scratch_test"
+
+
 def test_valid_read_only_payload():
     msg = validate_message_payload(_valid())
     assert msg.id == "fc-readonly-001"

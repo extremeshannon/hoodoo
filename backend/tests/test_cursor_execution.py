@@ -5,11 +5,21 @@ import subprocess
 from pathlib import Path
 
 from app.forge.cursor_execution import (
+    EXPECTED_MODULE_TEXT,
+    EXPECTED_TEST_TEXT,
+    ISOLATED_WORKSPACE,
+    SOURCE_HEADING,
     WORKSPACE,
     classify_exit,
     collect_readonly_facts,
     command_argv,
+    deterministic_report,
     may_launch,
+    observe_acceptance,
+    operation_category,
+    parse_pytest_counts,
+    path_access_decision,
+    plan_scratch_test,
     profile_decision,
     publish_attempt,
     security_prompt,
@@ -157,3 +167,95 @@ def test_shell_forms_and_readonly_facts(tmp_path: Path):
     facts = collect_readonly_facts(str(linked))
     assert facts["gitlink"] == "gitdir: /outside/the/sandbox"
     assert facts["head"].startswith("unavailable:")
+
+
+def test_development_readiness_controls(tmp_path: Path):
+    assert operation_category("git_facts") == "deterministic"
+    assert operation_category("heartbeat") == "deterministic"
+    assert operation_category("review") == "review"
+    assert operation_category("assignment") == "development"
+    assert operation_category("acceptance") == "acceptance"
+    assert operation_category("scratch_test") == "deterministic"
+    assert operation_category("testing") == "testing"
+    counts = parse_pytest_counts("2 passed, 1 failed in 0.04s")
+    assert counts["passed"] == 2 and counts["failed"] == 1
+    assert parse_pytest_counts("no summary")["passed"] is None
+    report = deterministic_report("heartbeat", str(tmp_path), {"mode": "stopped", "bridge_pending_count": 0})
+    assert "model: not_called" in report
+    assert "input_tokens" not in report
+    allowed, reason = shell_permission_decision("python -m pytest tests/test_cursor_execution.py", profile="testing")
+    assert allowed is True and reason == "approved_test_command"
+    assert shell_permission_decision("python -m pytest tests/test_cursor_execution.py")[1] == "not_approved_command"
+    workspace = "/home/ubuntu/projects/hoodoo-dev"
+    readable, read_reason = path_access_decision(f"{workspace}/backend/app/forge/cursor_execution.py", workspace=workspace, action="read")
+    assert readable is True and read_reason == "authorized_read"
+    scratch, scratch_reason = path_access_decision(f"{workspace}/.forge-scratch/note.txt", workspace=workspace, action="write")
+    assert scratch is True and scratch_reason == "authorized_scratch_write"
+    edited, edit_reason = path_access_decision(f"{workspace}/.forge-scratch/note.txt", workspace=workspace, action="write")
+    assert edited is True and edit_reason == "authorized_scratch_write"
+    product_write, product_reason = path_access_decision(f"{workspace}/backend/app/main.py", workspace=workspace, action="write")
+    assert product_write is False and product_reason == "write_not_authorized"
+    production, production_reason = path_access_decision("/home/ubuntu/projects/hoodoo/backend/app/main.py", workspace=workspace, action="read")
+    assert production is False and production_reason == "production_denied"
+    secret, secret_reason = path_access_decision("/home/ubuntu/hoodoo-secrets/forge-command/cursor-cli.json", workspace=workspace, action="read")
+    assert secret is False and secret_reason == "secrets_denied"
+    outside, outside_reason = path_access_decision("/tmp/other.txt", workspace=str(tmp_path), action="read")
+    assert outside is False and outside_reason == "outside_workspace"
+    disposable = tmp_path / ".forge-scratch"
+    disposable.mkdir()
+    target = disposable / "note.txt"
+    assert path_access_decision(str(target), workspace=str(tmp_path), action="write")[0] is True
+    target.write_text("first\n", encoding="utf-8")
+    target.write_text("edited\n", encoding="utf-8")
+    assert target.read_text(encoding="utf-8") == "edited\n"
+    timed = classify_exit(124, "", "timed out")
+    assert timed["stage"] == "timed_out" and timed["exit_code"] == 124
+    cancelled = classify_exit(0, json.dumps({"stopReason": "cancelled", "is_error": True}), "")
+    assert cancelled["stage"] == "cancelled" and cancelled["exit_code"] == 0
+    failed = classify_exit(2, "", "broke")
+    assert failed["exit_code"] == 2 and failed["stage"] == "failed"
+    published, executed_again = publish_attempt(False, True)
+    assert published is True and executed_again is False
+    duplicate, duplicate_reason = may_launch(
+        session_running=True,
+        limits_ok=True,
+        assignment_id="fc-next",
+        historical_ids=set(),
+        already_recorded=True,
+        active_running=False,
+    )
+    assert duplicate is False and duplicate_reason == "duplicate_execution"
+    historical, historical_reason = may_launch(
+        session_running=True,
+        limits_ok=True,
+        assignment_id="fc-live-006",
+        historical_ids={"fc-live-006"},
+        already_recorded=False,
+        active_running=False,
+    )
+    assert historical is False and historical_reason == "historical_evidence"
+    prompt = security_prompt("fc-next", "Edit the scratch file.", profile="development", workspace=workspace)
+    assert ".forge-scratch/" in prompt
+    acceptance = command_argv("grok", "Write only in scratch.", profile="acceptance", workspace=workspace)
+    assert "bypassPermissions" not in acceptance
+    assert "--sandbox" in acceptance and "strict" in acceptance
+    refused = plan_scratch_test(str(tmp_path))
+    assert refused["ok"] is False and "unapproved_workspace" in refused["reasons"]
+    approved = plan_scratch_test(ISOLATED_WORKSPACE)
+    joined = " ".join(approved["argv"])
+    assert approved["target"] == ".forge-scratch/test_fc_live_007.py"
+    assert "/work/test_fc_live_007.py" in approved["argv"]
+    assert "--unshare-net" in approved["argv"] and "forge-cursor" in approved["argv"]
+    assert "/home/ubuntu/hoodoo-secrets" not in joined
+    assert "/home/ubuntu/projects/hoodoo/" not in joined
+    (disposable / "fc_live_007.py").write_text(EXPECTED_MODULE_TEXT, encoding="utf-8")
+    (disposable / "test_fc_live_007.py").write_text(EXPECTED_TEST_TEXT, encoding="utf-8")
+    (disposable / "test_old.py").write_text("def test_old():\n    raise AssertionError('historical')\n", encoding="utf-8")
+    seen = observe_acceptance(
+        str(tmp_path),
+        f"{SOURCE_HEADING}\nFORGE-LIVE-007-OK",
+        {"tracked": {}, "porcelain": "", "scratch_files": []},
+    )
+    assert seen["module_exact"] and seen["test_exact"] and seen["source_heading_reported"]
+    assert seen["checksums"][".forge-scratch/fc_live_007.py"]
+    assert ".forge-scratch/test_old.py" in seen["unauthorized_scratch_files"]
