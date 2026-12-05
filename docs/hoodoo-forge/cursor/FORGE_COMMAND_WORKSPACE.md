@@ -35,10 +35,8 @@ Production `/home/ubuntu/projects/hoodoo` and `/home/ubuntu/hoodoo-secrets` rema
 
 The acceptance ACL on `hoodoo-dev` can stay in place during rollback. Restoring write access on the source is a separate decision and is not part of returning the pointer to p17.
 
-## Prepared deployment, not executed
+## Deployed
 
-Production remains `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. No deployment commit has been created. The prepared change is the Forge Command working tree only. Ignored cache files are excluded. There is no Alembic migration. The database head is `c7e2a1b04d90`.
+Production is `07c42573386f686e202260a007d3641cdaa03065`. Only `hoodoo_api` was recreated. There was no Alembic migration. The database head is `c7e2a1b04d90`. The limits file is outside git and its workspace is `/home/ubuntu/projects/hoodoo-dev`.
 
-A later approved deployment would commit the listed Forge Command files, fast-forward `/home/ubuntu/projects/hoodoo` to that commit, and recreate only `hoodoo_api`. The limits file is outside git. Its workspace is already `/home/ubuntu/projects/hoodoo-dev`.
-
-Rollback of that future deploy: fast-forward is not reversible by another fast-forward. Reset the production checkout to `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6` only with Shannon's approval, recreate `hoodoo_api` from that tree, and leave both development checkouts in place. To return the acceptance pointer without touching production, set the limits workspace back to `/home/ubuntu/projects/hoodoo-p17` and restart only the idle runner. The database backup for this preparation is generation `HAK-20261204T204854`.
+Rollback: reset the production checkout to `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`, recreate only `hoodoo_api`, and leave both development checkouts in place. To return the acceptance pointer without touching production, set the limits workspace back to `/home/ubuntu/projects/hoodoo-p17` and restart only the idle runner. The verified backup is generation `HAK-20261204T204854`.

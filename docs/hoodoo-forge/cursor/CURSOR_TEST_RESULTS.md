@@ -10,6 +10,8 @@ Offline `tests/test_cursor_execution.py` covers exact Git command forms, redirec
 
 Filesystem enforcement on 2026-12-05, run as `forge-cursor` and not as a model: writing `backend/app/forge/DENY_WRITE.txt` returned `Permission denied`. Writing `.git/DENY_WRITE.txt` returned `Permission denied`. Writing `.forge-scratch/acl-proof.txt` succeeded and the proof file was removed. Neither denied path was created. `git rev-parse HEAD` returned `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. `git status -sb` succeeded with `GIT_OPTIONAL_LOCKS=0` and did not rewrite `.git/index`.
 
+The Forge Command regression suite passed 44 tests before deployment of `07c42573386f686e202260a007d3641cdaa03065`. After the API recreate, the homepage returned 200, staff routes returned 302, and unauthenticated API routes returned 401. Alembic head stayed `c7e2a1b04d90`. Product and inventory counts stayed 14, 14, and 0.
+
 Sandboxed scratch test on 2026-12-05, also as `forge-cursor`: the host ran only `.forge-scratch/test_fc_live_007.py`. A neighboring `test_historical.py` that raises was not collected. The process exit code was 0. Pytest reported `2 passed` in 0.01 seconds. The wrapper duration was 0.463 seconds. The two tests asserted the module value and that `/home/ubuntu/hoodoo-secrets`, `/home/ubuntu/projects/hoodoo/.git`, and a write under `/usr` were unavailable inside the sandbox. The host calculated the module checksum. The proof files were removed. No model was called.
 
 ## Earlier results

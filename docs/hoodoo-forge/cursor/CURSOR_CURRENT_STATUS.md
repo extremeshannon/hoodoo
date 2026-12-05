@@ -6,7 +6,7 @@
 
 Forge Monitor remains the existing HOODOO-NORTH agent `forge-agent-51982cd23578` plus the HOODOO-FORGE CLI alert agent. Routine Git facts, queue checks, file metadata, and heartbeats are deterministic and do not call a model. No Watchdog process was added. The manufacturing roadmap was not started. Production was not deployed for this phase.
 
-The acceptance workspace is `/home/ubuntu/projects/hoodoo-dev`. `/home/ubuntu/projects/hoodoo-p17` is preserved. Production code is still `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6`. A limited Forge Command deployment is prepared and has not been executed. `fc-live-007` and `fc-live-008` are prepared and have not been submitted. The running production bridge does not yet accept the new operation names.
+Deployed at `07c42573386f686e202260a007d3641cdaa03065` on 2026-12-05. Only `hoodoo_api` was recreated. The acceptance workspace is `/home/ubuntu/projects/hoodoo-dev`. `/home/ubuntu/projects/hoodoo-p17` is preserved. Alembic head remains `c7e2a1b04d90`. Products remain 14, manufacturing products remain 14, and inventory items and work orders remain 0. The site returned 200, the staff pages returned 302, and unauthenticated API calls returned 401. Forge Command is stopped. `fc-live-007` and `fc-live-008` have not been submitted. Backup generation `HAK-20261204T204854` is verified. Rollback returns production to `ad8ef4d8bd72b05ded2daed5f2c8504ff9afcdc6` and recreates only `hoodoo_api`.
 
 Updated 2026-12-04.
 
