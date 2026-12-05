@@ -38,6 +38,23 @@ function render(session) {
   document.getElementById("exec-activity").textContent = execution.last_activity || "not reported";
   document.getElementById("exec-result").textContent = execution.result || "not reported";
   document.getElementById("exec-failure").textContent = execution.failure_reason || "none";
+  const developers = document.getElementById("developers");
+  developers.style.whiteSpace = "pre-wrap";
+  const cards = Array.isArray(session.developers) ? session.developers : [];
+  developers.textContent = cards.length
+    ? cards.map((card) => [
+        card.id,
+        card.presence || "offline",
+        card.activity || "idle",
+        card.enabled ? "enabled" : "disabled",
+        "assignment " + (card.current_assignment || "none"),
+        "progress " + (card.progress || "not reported"),
+        "heartbeat " + (card.last_heartbeat || "not reported"),
+        "result " + (card.last_result || "not reported"),
+        "error " + (card.error || "none"),
+        "pending " + ((card.pending || []).join(", ") || "none"),
+      ].join(" · ")).join("\n")
+    : "not reported";
   document.getElementById("enable-chatgpt").checked = !!session.enable_chatgpt;
   document.getElementById("enable-cursor").checked = !!session.enable_cursor;
   document.getElementById("enable-claude").checked = !!session.enable_claude;

@@ -359,7 +359,15 @@ def main() -> None:
     )
     announced = False
     while True:
-        reconcile()
+        active = reconcile()
+        write_json(
+            ROOT / "cursor-heartbeat.json",
+            {
+                "id": "cursor",
+                "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "state": "working" if active else "idle",
+            },
+        )
         running = session_running()
         if not running:
             if not announced:

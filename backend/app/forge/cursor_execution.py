@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 HISTORICAL_IDS = frozenset(
-    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006", "fc-live-007"}
+    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006", "fc-live-007", "fc-live-009", "fc-live-010"}
 )
 TERMINAL_STAGES = frozenset({"completed", "failed", "cancelled", "timed_out", "result_published"})
 ISOLATED_WORKSPACE = "/home/ubuntu/projects/hoodoo-dev"

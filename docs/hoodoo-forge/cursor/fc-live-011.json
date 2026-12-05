@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-011",
+  "sender": "chatgpt",
+  "recipient": "claude",
+  "operation": "heartbeat",
+  "text": "Register Claude on HOODOO-NORTH. Write /Hoodoo Forge/Forge Command/Queues/claude/heartbeat.json with schema forge.command.heartbeat.v1, id claude, workstation HOODOO-NORTH, agent forge-agent-51982cd23578, a UTC at timestamp, and state idle. Do not call a model. Do not include a shell command."
+}

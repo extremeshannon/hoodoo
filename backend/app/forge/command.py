@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -172,7 +173,30 @@ def get_bridge_session(_: User = Depends(staff_user)):
     payload = session.to_dict()
     from app.forge.cursor_execution import load_activity
 
-    payload["cursor_execution"] = load_activity(session_file_path().parent / "cursor-activity.json")
+    root = session_file_path().parent
+    activity = load_activity(root / "cursor-activity.json")
+    payload["cursor_execution"] = activity
+    from app.forge.developer_status import developer_cards, load_heartbeat
+
+    tracked: dict = {}
+    queues: dict = {}
+    state_path = root / "bridge-state.json"
+    if state_path.is_file():
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            state = {}
+        if isinstance(state, dict):
+            tracked = state.get("tracked") if isinstance(state.get("tracked"), dict) else {}
+            queues = state.get("queues") if isinstance(state.get("queues"), dict) else {}
+    payload["developers"] = developer_cards(
+        session=payload,
+        activity=activity,
+        queues=queues,
+        tracked=tracked,
+        cursor_heartbeat=load_heartbeat(root / "cursor-heartbeat.json"),
+        claude_heartbeat=load_heartbeat(root / "claude-heartbeat.json"),
+    )
     return payload
 
 

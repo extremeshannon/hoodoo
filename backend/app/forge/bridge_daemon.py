@@ -21,6 +21,7 @@ from typing import Any
 
 from app.database import SessionLocal
 from app.forge.adapters import plan_delivery
+from app.forge.command_lifecycle import finished_assignment, without_queued
 from app.forge.cursor_delivery import cursor_cli_available, key_available
 from app.forge.cursor_limits import CursorLimits, allow_cursor_run, host_status, write_launch_request
 from app.forge.participants import public_roster
@@ -400,7 +401,7 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             continue
         stage = str(record.get("stage") or record.get("phase") or "")
         if stage in {"completed", "failed", "cancelled", "timed_out"}:
-            publish_terminal(client, meta, key, record)
+            publish_terminal(client, state, meta, key, record)
             continue
         if stage in {"launching", "initialized", "running"} and meta.get("stage") != stage:
             meta["stage"] = stage
@@ -426,9 +427,21 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             log(f"cursor {stage} {key}")
 
 
-def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
+def release_completed_queue(client, state: dict[str, Any], key: str, meta: dict[str, Any]) -> None:
+    """Remove a finished assignment from every recipient queue."""
+    state["queues"] = without_queued(state.get("queues") or {}, key)
+    recipient = str(meta.get("recipient") or meta.get("assignee") or "cursor")
+    queue = "claude" if recipient == "claude" else "cursor"
+    try:
+        client.rpc("files/delete_v2", {"path": f"{ROOT}/Queues/{queue}/{key}.json"})
+    except Exception:
+        log(f"queue file already absent {key}")
+
+
+def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
     stage = str(record.get("stage") or "failed")
     answer = str(record.get("result_text") or record.get("failure_reason") or stage)[:4000]
+    meta["completed_at"] = meta.get("completed_at") or utc_now()
     meta["stage"] = stage
     meta["dispatched"] = False
     meta["running"] = False
@@ -509,6 +522,23 @@ def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, A
         meta["monitor_published"] = True
     meta["result_published"] = True
     meta["stage"] = "result_published"
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{key}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": key,
+            "source": meta.get("source"),
+            "stage": stage,
+            "dispatched": False,
+            "running": False,
+            "reason": stage,
+            "invocation_id": meta.get("invocation_id") or None,
+            "exit_code": record.get("exit_code"),
+        },
+    )
+    release_completed_queue(client, state, key, meta)
     log(f"result published {key} {stage}")
 
 
@@ -659,9 +689,9 @@ def correct_uninvoked(client, state: dict[str, Any]) -> None:
     """Registration is not dispatch. Rewrite acknowledgments that claimed otherwise."""
     historical = CursorLimits.load().historical_ids
     for key, meta in state.get("tracked", {}).items():
-        if key in historical:
+        if key in historical or finished_assignment(meta):
             continue
-        if meta.get("invocation_id") or meta.get("completed_at"):
+        if meta.get("invocation_id"):
             continue
         if meta.get("reason") in {"launch_requested", "cursor_cli_started"}:
             continue

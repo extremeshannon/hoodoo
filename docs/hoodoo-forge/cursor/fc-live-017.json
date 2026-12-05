@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-017",
+  "sender": "chatgpt",
+  "recipient": "cursor",
+  "operation": "question",
+  "text": "Verify pause, stop, duplicate prevention, and restart recovery without calling a model. A stopped session must not launch. An existing run record is duplicate_execution. fc-live-007, fc-live-009, and fc-live-010 remain historical. End the result with FORGE-LIVE-017-OK."
+}

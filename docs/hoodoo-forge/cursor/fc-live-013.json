@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-013",
+  "sender": "chatgpt",
+  "recipient": "claude",
+  "operation": "assignment",
+  "text": "Create the artifact /Hoodoo Forge/Forge Command/Artifacts/fc-live-013.txt whose exact bytes are the characters hoodoo-north followed by one newline. Do not calculate the checksum. Do not include a shell command."
+}

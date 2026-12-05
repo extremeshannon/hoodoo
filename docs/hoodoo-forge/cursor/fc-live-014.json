@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-014",
+  "sender": "cursor",
+  "recipient": "claude",
+  "operation": "handoff",
+  "text": "Read the Forge Command shared contract. Acknowledge this handoff from Cursor. End the result with FORGE-LIVE-014-OK. Do not include a shell command."
+}

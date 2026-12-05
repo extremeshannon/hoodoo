@@ -20,6 +20,7 @@ ALLOWED_OPERATIONS = frozenset(
         "completion",
         "acceptance",
         "scratch_test",
+        "heartbeat",
     }
 )
 LOCK_OPERATIONS = frozenset({"assignment", "question", "blocker", "review", "handoff", "acceptance"})

@@ -1,0 +1,10 @@
+{
+  "id": "fc-live-016-cursor",
+  "sender": "chatgpt",
+  "recipient": "cursor",
+  "operation": "read_only",
+  "depends_on": [
+    "fc-live-016-claude"
+  ],
+  "text": "After fc-live-016-claude has a result, report its completion and end with FORGE-LIVE-016-OK. Do not start before that result exists. Do not use Shell."
+}

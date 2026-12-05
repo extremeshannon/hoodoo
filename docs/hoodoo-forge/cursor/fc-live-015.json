@@ -1,0 +1,10 @@
+{
+  "id": "fc-live-015",
+  "sender": "claude",
+  "recipient": "cursor",
+  "operation": "handoff",
+  "depends_on": [
+    "fc-live-014"
+  ],
+  "text": "Read docs/hoodoo-forge/cursor/FORGE_COMMAND_CLAUDE_CONTRACT.md and include the heading Forge Command shared contract in the result. End the result with FORGE-LIVE-015-OK. Use the read-only profile. Do not use Shell."
+}

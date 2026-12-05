@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-016-claude",
+  "sender": "chatgpt",
+  "recipient": "claude",
+  "operation": "read_only",
+  "text": "Confirm the Claude queue is /Hoodoo Forge/Forge Command/Queues/claude/. End the result with FORGE-LIVE-016-CLAUDE-OK. Do not include a shell command."
+}
