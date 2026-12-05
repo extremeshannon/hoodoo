@@ -13,7 +13,7 @@ LIMITS_PATH = Path(
         "/home/ubuntu/hoodoo-secrets/forge-command/cursor-cli.json",
     )
 )
-HISTORICAL_IDS = frozenset({"fc-auto-002", "fc-live-003"})
+HISTORICAL_IDS = frozenset({"fc-auto-002", "fc-live-003", "fc-live-004"})
 SCRUBBED_ENV_KEYS = (
     "PATH",
     "HOME",

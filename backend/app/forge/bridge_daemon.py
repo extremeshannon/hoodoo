@@ -307,7 +307,9 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         active = sum(
             1
             for meta in state.get("tracked", {}).values()
-            if meta.get("stage") == "dispatched" and not meta.get("completed_at")
+            if meta.get("stage") in {"launching", "initialized", "running", "dispatched"}
+            and not meta.get("completed_at")
+            and not meta.get("result_published")
         )
         allowed, reason = allow_cursor_run(limits, message.id, active)
         state["tracked"][message.id]["dispatched"] = False
@@ -315,12 +317,8 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             state["tracked"][message.id]["reason"] = reason
             log(f"cursor cli not started {message.id} {reason}")
         else:
-            prompt = (
-                f"Forge Command assignment {message.id}. Operation: {message.operation}. "
-                "Do not spawn subagents. Do not deploy. Do not purchase usage. "
-                "Do not access production secrets. Use the development checkout only.\n\n"
-                f"{message.text}"
-            )
+            from app.forge.cursor_execution import profile_for_operation
+
             write_launch_request(
                 LAUNCH_DIR,
                 {
@@ -329,7 +327,9 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "timeout_s": min(limits.timeout_s, 900),
                     "max_retries": 0,
                     "workspace": limits.workspace,
-                    "prompt": prompt,
+                    "operation": message.operation,
+                    "profile": profile_for_operation(message.operation),
+                    "text": message.text,
                 },
             )
             state["tracked"][message.id]["stage"] = "queued"
@@ -384,7 +384,7 @@ def sync_results(client, state: dict[str, Any], token: str) -> int:
 
 
 def observe_host_runs(client, state: dict[str, Any]) -> None:
-    """A process id is a launch. Dispatch is recorded only after initialization."""
+    """Mirror the host record. An exited process is never left dispatched."""
     if not RUN_DIR.is_dir():
         return
     for path in RUN_DIR.glob("*.json"):
@@ -396,11 +396,109 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
         meta = state.get("tracked", {}).get(key)
         if not meta:
             continue
-        phase = str(record.get("phase") or "")
-        if phase == "startup_failed":
-            publish_startup_failure(client, meta, key, record)
-        elif phase == "initialized" and not meta.get("agent_initialized"):
-            publish_initialized(client, meta, key, record)
+        stage = str(record.get("stage") or record.get("phase") or "")
+        if stage in {"completed", "failed", "cancelled", "timed_out"}:
+            publish_terminal(client, meta, key, record)
+            continue
+        if stage in {"launching", "initialized", "running"} and meta.get("stage") != stage:
+            meta["stage"] = stage
+            meta["dispatched"] = True
+            meta["invocation_id"] = str(record.get("pid") or "")
+            meta["reason"] = stage
+            meta["running"] = True
+            upload_json(
+                client,
+                "Acknowledged",
+                f"{key}-ack.json",
+                {
+                    "schema": "forge.command.ack.v1",
+                    "id": key,
+                    "source": meta.get("source"),
+                    "stage": stage,
+                    "dispatched": True,
+                    "running": True,
+                    "invocation_id": meta["invocation_id"],
+                    "reason": stage,
+                },
+            )
+            log(f"cursor {stage} {key}")
+
+
+def publish_terminal(client, meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
+    stage = str(record.get("stage") or "failed")
+    answer = str(record.get("result_text") or record.get("failure_reason") or stage)[:4000]
+    meta["stage"] = stage
+    meta["dispatched"] = False
+    meta["running"] = False
+    meta["invocation_id"] = str(record.get("pid") or meta.get("invocation_id") or "")
+    meta["reason"] = str(record.get("failure_reason") or record.get("stop_reason") or stage)
+    meta["exit_code"] = record.get("exit_code")
+    meta["session_id"] = record.get("session_id") or None
+    meta["duration_s"] = record.get("duration_s")
+    meta["usage"] = record.get("usage") if isinstance(record.get("usage"), dict) else None
+    if not meta.get("api_published"):
+        status, _body = http_json(
+            "POST",
+            f"/assignments/{urllib.parse.quote(key)}/result",
+            read_token(),
+            {"result": answer},
+        )
+        if status in {200, 201}:
+            meta["api_published"] = True
+        elif status == 409:
+            meta["api_published"] = True
+            log(f"result already stored {key}")
+        else:
+            log(f"result publish failed {key} {status}")
+            return
+    folder = "Results" if stage == "completed" else "Errors"
+    if not meta.get("dropbox_published"):
+        try:
+            upload_json(
+                client,
+                folder,
+                f"{key}.json",
+                {
+                    "schema": "forge.command.result.v1" if stage == "completed" else "forge.command.error.v1",
+                    "id": key,
+                    "stage": stage,
+                    "result": answer,
+                    "exit_code": record.get("exit_code"),
+                    "stop_reason": record.get("stop_reason"),
+                    "session_id": record.get("session_id") or None,
+                    "duration_s": record.get("duration_s"),
+                    "usage": meta.get("usage"),
+                    "retry": False,
+                },
+            )
+            upload_json(
+                client,
+                "Acknowledged",
+                f"{key}-ack.json",
+                {
+                    "schema": "forge.command.ack.v1",
+                    "id": key,
+                    "source": meta.get("source"),
+                    "stage": stage,
+                    "dispatched": False,
+                    "running": False,
+                    "reason": meta["reason"],
+                    "invocation_id": meta["invocation_id"],
+                },
+            )
+            meta["dropbox_published"] = True
+        except Exception:
+            log(f"dropbox result failed {key}")
+            return
+    if not meta.get("monitor_published"):
+        status = publish_monitor_alert(key, f"{key} {stage}. {answer}", stage)
+        if status not in {200, 201}:
+            log(f"monitor result failed {key} {status}")
+            return
+        meta["monitor_published"] = True
+    meta["result_published"] = True
+    meta["stage"] = "result_published"
+    log(f"result published {key} {stage}")
 
 
 def publish_startup_failure(client, meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
@@ -491,7 +589,7 @@ def publish_initialized(client, meta: dict[str, Any], key: str, record: dict[str
     log(f"cursor agent initialized {key} pid={pid}")
 
 
-def publish_monitor_alert(key: str, message: str) -> None:
+def publish_monitor_alert(key: str, message: str, stage: str = "failed") -> int:
     token_path = Path(
         os.environ.get(
             "FORGE_MONITOR_TOKEN_FILE",
@@ -511,7 +609,7 @@ def publish_monitor_alert(key: str, message: str) -> None:
             "agent_id": "forge-agent-hoodoo-forge",
             "events": [
                 {
-                    "id": f"{key}-startup-failed",
+                    "id": f"{key}-{stage}"[:80],
                     "type": "alert",
                     "severity": "warning",
                     "source": "forge-cursor",
@@ -522,6 +620,7 @@ def publish_monitor_alert(key: str, message: str) -> None:
         },
     )
     log(f"monitor alert {key} status={status}")
+    return status
 
 
 def http_json_url(method: str, url: str, token: str, body: dict | None = None) -> tuple[int, Any]:
@@ -598,10 +697,17 @@ def publish_status(client, session: dict[str, Any], pending: int) -> None:
             "cursor_cli": cursor_cli_available() or host_status(HOST_STATUS_PATH)["installed"],
             "cursor_subscription": host_status(HOST_STATUS_PATH)["authenticated"],
             "cursor_execution_enabled": CursorLimits.load().enabled,
+            "cursor_execution": load_cursor_activity(),
             "cursor_api_key": key_available(),
             "participants": public_roster(),
         },
     )
+
+
+def load_cursor_activity() -> dict | None:
+    from app.forge.cursor_execution import load_activity
+
+    return load_activity(STATE_PATH.parent / "cursor-activity.json")
 
 
 def hold_lock():

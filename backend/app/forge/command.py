@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.forge.command_session_store import load_session, save_session
+from app.forge.command_session_store import load_session, save_session, session_file_path
 from app.forge.models import ForgeCommandAssignment
 from app.forge.router import _staff
 from app.models import User
@@ -169,7 +169,11 @@ def get_bridge_session(_: User = Depends(staff_user)):
     session = load_session()
     session.apply_expiration()
     save_session(session)
-    return session.to_dict()
+    payload = session.to_dict()
+    from app.forge.cursor_execution import load_activity
+
+    payload["cursor_execution"] = load_activity(session_file_path().parent / "cursor-activity.json")
+    return payload
 
 
 @router.put("/bridge/session")

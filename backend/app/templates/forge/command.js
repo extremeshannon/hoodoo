@@ -30,6 +30,13 @@ function render(session) {
   document.getElementById("display-status").textContent = session.display_status || session.mode || "stopped";
   document.getElementById("bridge-seen").textContent = session.bridge_last_seen_at || "not reported";
   document.getElementById("pending-count").textContent = String(session.bridge_pending_count ?? 0);
+  const execution = session.cursor_execution || {};
+  document.getElementById("exec-id").textContent = execution.assignment_id || "none";
+  document.getElementById("exec-stage").textContent = execution.stage || "not reported";
+  document.getElementById("exec-elapsed").textContent = execution.elapsed_s == null ? "not reported" : String(execution.elapsed_s) + " s";
+  document.getElementById("exec-activity").textContent = execution.last_activity || "not reported";
+  document.getElementById("exec-result").textContent = execution.result || "not reported";
+  document.getElementById("exec-failure").textContent = execution.failure_reason || "none";
   document.getElementById("enable-chatgpt").checked = !!session.enable_chatgpt;
   document.getElementById("enable-cursor").checked = !!session.enable_cursor;
   document.getElementById("enable-claude").checked = !!session.enable_claude;

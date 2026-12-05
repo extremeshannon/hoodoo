@@ -1,13 +1,14 @@
 """Host runner for one Cursor CLI assignment.
 
-It does not call a model while Forge Command is stopped. It never buys usage,
-never retries, and never starts a second assignment.
+It does not call a model while Forge Command is stopped. It watches a process
+until that process exits, and it never retries an assignment.
 """
 
 from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -18,8 +19,21 @@ LAUNCH = ROOT / "cursor-launch"
 DONE = ROOT / "cursor-launch-done"
 RUNS = ROOT / "cursor-runs"
 LOG = ROOT / "cursor-runner.log"
+ACTIVITY = ROOT / "cursor-activity.json"
 GROK = "/home/forge-cursor/.local/bin/grok"
-HISTORICAL = {"fc-auto-002", "fc-live-003"}
+BACKEND = Path(__file__).resolve().parents[2] / "backend"
+sys.path.insert(0, str(BACKEND))
+
+from app.forge.cursor_execution import (  # noqa: E402
+    HISTORICAL_IDS,
+    TERMINAL_STAGES,
+    classify_exit,
+    command_argv,
+    may_launch,
+    profile_decision,
+    profile_for_operation,
+    security_prompt,
+)
 
 
 def log(message: str) -> None:
@@ -28,54 +42,150 @@ def log(message: str) -> None:
         handle.write(message.rstrip() + "\n")
 
 
-def session_running() -> bool:
+def read_json(path: Path) -> dict:
     try:
-        data = json.loads(SESSION.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return False
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def session_running() -> bool:
+    data = read_json(SESSION)
     return data.get("display_status") == "running" and data.get("mode") == "running"
 
 
-def limits_allow() -> bool:
-    try:
-        data = json.loads(LIMITS.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return False
+def limits_data() -> dict:
+    return read_json(LIMITS)
+
+
+def limits_ok(data: dict) -> bool:
     return (
         data.get("enabled") is True
         and data.get("model") == "composer-2.5"
         and data.get("auto_purchase") is False
         and int(data.get("max_retries") or 0) == 0
-        and int(data.get("timeout_s") or 0) <= 900
+        and int(data.get("timeout_s") or 900) <= 900
         and int(data.get("max_active") or 1) <= 1
     )
 
 
-def active_cli() -> bool:
-    result = subprocess.run(["pgrep", "-u", "forge-cursor", "-x", "grok"], capture_output=True, text=True)
+def historical_ids(data: dict) -> set[str]:
+    return set(HISTORICAL_IDS) | {str(item) for item in data.get("historical_ids") or []}
+
+
+def pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    result = subprocess.run(["ps", "-p", str(pid)], capture_output=True)
     return result.returncode == 0
 
 
+def write_activity(record: dict) -> None:
+    started = record.get("started_epoch") or time.time()
+    elapsed = int(time.time() - float(started))
+    write_json(
+        ACTIVITY,
+        {
+            "assignment_id": record.get("id"),
+            "stage": record.get("stage"),
+            "elapsed_s": record.get("duration_s") if record.get("stage") in TERMINAL_STAGES else elapsed,
+            "last_activity": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "result": record.get("result_text") if record.get("stage") == "completed" else None,
+            "failure_reason": record.get("failure_reason") or None,
+            "pid": record.get("pid"),
+            "running": record.get("stage") in {"launching", "initialized", "running"},
+            "session_id": record.get("session_id") or None,
+            "exit_code": record.get("exit_code"),
+        },
+    )
+
+
+def finalize(record: dict, exit_code: int | None) -> dict:
+    assignment_id = str(record.get("id") or "")
+    stdout = (RUNS / f"{assignment_id}.out").read_text(encoding="utf-8", errors="replace") if (RUNS / f"{assignment_id}.out").exists() else ""
+    stderr = (RUNS / f"{assignment_id}.err").read_text(encoding="utf-8", errors="replace") if (RUNS / f"{assignment_id}.err").exists() else ""
+    outcome = classify_exit(exit_code, stdout, stderr)
+    started = float(record.get("started_epoch") or time.time())
+    record.update(outcome)
+    record["duration_s"] = outcome.get("duration_ms") and round(int(outcome["duration_ms"]) / 1000, 3) or round(time.time() - started, 3)
+    record["running"] = False
+    record["result_published"] = False
+    write_json(RUNS / f"{assignment_id}.json", record)
+    write_activity(record)
+    log(f"{record['stage']} {assignment_id} exit={exit_code}")
+    return record
+
+
+def reconcile() -> bool:
+    """Update records for processes that already exited. Never starts a new one."""
+    active = False
+    if not RUNS.is_dir():
+        return False
+    for path in RUNS.glob("*.json"):
+        record = read_json(path)
+        stage = str(record.get("stage") or record.get("phase") or "")
+        if stage in TERMINAL_STAGES or stage == "result_published":
+            continue
+        pid = int(record.get("pid") or 0)
+        if pid and pid_alive(pid):
+            record["stage"] = "running" if stage in {"initialized", "running", "launching"} else stage or "running"
+            record["running"] = True
+            write_json(path, record)
+            write_activity(record)
+            active = True
+            continue
+        if pid or stage in {"launching", "initialized", "running"}:
+            finalize(record, record.get("exit_code"))
+    return active
+
+
 def start_one(path: Path) -> None:
-    request = json.loads(path.read_text(encoding="utf-8"))
+    request = read_json(path)
     assignment_id = str(request.get("id") or "")
-    if assignment_id in HISTORICAL or "fc-auto-002" in set(request.get("historical_ids") or []):
-        log(f"skip historical {assignment_id}")
-        path.unlink(missing_ok=True)
+    limits = limits_data()
+    recorded = (RUNS / f"{assignment_id}.json").exists()
+    allowed, reason = may_launch(
+        session_running=session_running(),
+        limits_ok=limits_ok(limits),
+        assignment_id=assignment_id,
+        historical_ids=historical_ids(limits),
+        already_recorded=recorded,
+        active_running=reconcile(),
+    )
+    if not allowed:
+        log(f"hold {assignment_id} {reason}")
+        if reason == "historical_evidence":
+            path.unlink(missing_ok=True)
         return
-    if not session_running() or not limits_allow() or active_cli():
-        log(f"hold {assignment_id}")
+    profile = str(request.get("profile") or profile_for_operation(str(request.get("operation") or "read_only")))
+    approved, profile_reason = profile_decision(profile, deployment_approved=bool(limits.get("owner_approved_deployment")))
+    if not approved:
+        record = {
+            "id": assignment_id,
+            "stage": "failed",
+            "failure_reason": profile_reason,
+            "result_text": profile_reason,
+            "exit_code": 1,
+            "running": False,
+            "result_published": False,
+            "started_epoch": time.time(),
+        }
+        write_json(RUNS / f"{assignment_id}.json", record)
+        write_activity(record)
+        DONE.mkdir(parents=True, exist_ok=True)
+        path.replace(DONE / path.name)
+        log(f"failed {assignment_id} {profile_reason}")
         return
-    if request.get("model") != "composer-2.5":
-        log(f"refuse model {assignment_id}")
-        return
-    env = {
-        "HOME": "/home/forge-cursor",
-        "USER": "forge-cursor",
-        "LOGNAME": "forge-cursor",
-        "PATH": "/home/forge-cursor/.local/bin:/usr/bin:/bin",
-        "LANG": "C.UTF-8",
-    }
+    prompt = security_prompt(assignment_id, str(request.get("prompt") or request.get("text") or ""))
+    grok_argv = command_argv(GROK, prompt, profile=profile, workspace=str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-p17"))
     command = [
         "sudo",
         "-u",
@@ -91,78 +201,50 @@ def start_one(path: Path) -> None:
         "timeout",
         "-k",
         "20",
-        "900",
-        GROK,
-        "--no-subagents",
-        "--no-memory",
-        "-p",
-        str(request.get("prompt") or ""),
-        "--model",
-        "composer-2.5",
-        "--output-format",
-        "json",
-        "--permission-mode",
-        "dontAsk",
-        "--sandbox",
-        "strict",
-        "--cwd",
-        "/home/ubuntu/projects/hoodoo-p17",
+        str(min(int(limits.get("timeout_s") or 900), 900)),
+        *grok_argv,
     ]
     RUNS.mkdir(parents=True, exist_ok=True)
     stdout_path = RUNS / f"{assignment_id}.out"
     stderr_path = RUNS / f"{assignment_id}.err"
+    started = time.time()
     with stdout_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
-        process = subprocess.Popen(
-            command,
-            env=env,
-            cwd="/home/ubuntu/projects/hoodoo-p17",
-            stdout=stdout,
-            stderr=stderr,
-        )
-        try:
-            exit_code = process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            exit_code = None
-    error = ""
-    if stderr_path.exists():
-        error = stderr_path.read_text(encoding="utf-8", errors="replace")[-500:]
-    initialized = exit_code is None and "Refusing to start" not in error
+        process = subprocess.Popen(command, cwd="/home/ubuntu/projects/hoodoo-p17", stdout=stdout, stderr=stderr, start_new_session=True)
     record = {
         "id": assignment_id,
         "pid": process.pid,
         "model": "composer-2.5",
-        "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "process_launched": True,
-        "agent_initialized": initialized,
-        "phase": "initialized" if initialized else "startup_failed",
-        "exit_code": exit_code,
-        "error": error.strip(),
+        "profile": profile,
+        "stage": "launching",
+        "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
+        "started_epoch": started,
+        "running": True,
+        "result_published": False,
     }
-    (RUNS / f"{assignment_id}.json").write_text(json.dumps(record), encoding="utf-8")
+    write_json(RUNS / f"{assignment_id}.json", record)
+    write_activity(record)
     DONE.mkdir(parents=True, exist_ok=True)
     path.replace(DONE / path.name)
-    log(f"{record['phase']} {assignment_id} pid={process.pid}")
+    log(f"launching {assignment_id} pid={process.pid} profile={profile}")
 
 
 def main() -> None:
     LAUNCH.mkdir(parents=True, exist_ok=True)
     announced = False
     while True:
+        reconcile()
         running = session_running()
         if not running:
             if not announced:
                 log("idle; development is stopped")
                 announced = True
-            time.sleep(5)
+            time.sleep(2)
             continue
         announced = False
-        if not limits_allow() or active_cli():
-            time.sleep(5)
-            continue
         requests = sorted(LAUNCH.glob("*.json"))
         if requests:
             start_one(requests[0])
-        time.sleep(5)
+        time.sleep(2)
 
 
 if __name__ == "__main__":
