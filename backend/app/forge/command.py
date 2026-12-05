@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.forge.command_session_store import load_session, save_session
 from app.forge.models import ForgeCommandAssignment
 from app.forge.router import _staff
 from app.models import User
@@ -61,6 +62,27 @@ def staff_user(
     token: str | None = Depends(oauth2_scheme),
 ) -> User:
     return _staff(db, request, token, "mfg.view")
+
+
+def admin_user(
+    request: Request,
+    db: Session = Depends(get_db),
+    token: str | None = Depends(oauth2_scheme),
+) -> User:
+    return _staff(db, request, token, "mfg.admin")
+
+
+class SessionConfigIn(BaseModel):
+    poll_interval_s: int | None = Field(default=None, ge=5, le=3600)
+    session_duration_s: int | None = Field(default=None, ge=60, le=86400)
+    enable_chatgpt: bool | None = None
+    enable_cursor: bool | None = None
+    enable_claude: bool | None = None
+
+
+class BridgeHeartbeatIn(BaseModel):
+    pending_count: int = Field(default=0, ge=0, le=10000)
+    cleared_check_now: bool = False
 
 
 @router.post("/assignments", status_code=status.HTTP_201_CREATED)
@@ -140,3 +162,63 @@ def submit_result(
         db.commit()
         db.refresh(row)
     return _out(row)
+
+
+@router.get("/bridge/session")
+def get_bridge_session(_: User = Depends(staff_user)):
+    session = load_session()
+    session.apply_expiration()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.put("/bridge/session")
+def update_bridge_session(body: SessionConfigIn, _: User = Depends(admin_user)):
+    session = load_session()
+    session.merge_config(body.model_dump(exclude_none=True))
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/session/start")
+def start_bridge_session(_: User = Depends(admin_user)):
+    session = load_session()
+    session.start()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/session/pause")
+def pause_bridge_session(_: User = Depends(admin_user)):
+    session = load_session()
+    session.pause()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/session/stop")
+def stop_bridge_session(_: User = Depends(admin_user)):
+    session = load_session()
+    session.stop()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/session/check-now")
+def check_now_bridge_session(_: User = Depends(admin_user)):
+    session = load_session()
+    session.request_check_now()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/heartbeat")
+def bridge_heartbeat(body: BridgeHeartbeatIn, _: User = Depends(staff_user)):
+    session = load_session()
+    session.apply_expiration()
+    session.bridge_last_seen_at = datetime.now(UTC).replace(microsecond=0).isoformat()
+    session.bridge_pending_count = body.pending_count
+    if body.cleared_check_now:
+        session.consume_check_now()
+    save_session(session)
+    return session.to_dict()

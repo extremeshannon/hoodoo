@@ -120,7 +120,7 @@ def _status(agent_id: str, revision: str, **extra) -> dict:
 def test_migration_is_head(client: TestClient):
     db = SessionLocal()
     try:
-        assert db.execute(text("SELECT version_num FROM alembic_version")).scalar() == "f4c2a8e91b06"
+        assert db.execute(text("SELECT version_num FROM alembic_version")).scalar() == "c7e2a1b04d90"
     finally:
         db.close()
 

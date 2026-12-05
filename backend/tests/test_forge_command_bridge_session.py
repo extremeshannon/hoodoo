@@ -1,0 +1,152 @@
+"""Forge Command owner session controls (no AI, no Dropbox)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+
+from app.forge.bridge_session import DEFAULT_SESSION_DURATION_S, DevelopmentSession
+from app.forge.command_session_store import load_session, save_session
+from app.security import create_access_token, hash_password
+
+
+def test_session_defaults_and_expiration():
+    session = DevelopmentSession.defaults()
+    assert session.mode == "stopped"
+    assert session.automated_communication is False
+    assert session.poll_interval_s == 30
+    assert session.session_duration_s == DEFAULT_SESSION_DURATION_S
+    assert session.poll_inbox_allowed() is False
+
+    started_at = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    session.start(started_at)
+    assert session.poll_inbox_allowed(started_at) is True
+    assert session.dispatch_allowed(started_at) is True
+
+    session.expires_at = (started_at + timedelta(hours=4)).isoformat()
+    assert session.apply_expiration(started_at + timedelta(hours=5)) is True
+    assert session.mode == "expired"
+    assert session.poll_inbox_allowed() is False
+
+
+def test_pause_stop_and_check_now():
+    session = DevelopmentSession.defaults()
+    session.start()
+    session.pause()
+    assert session.mode == "paused"
+    assert session.dispatch_allowed() is False
+    assert session.accept_new_ai_assignment() is False
+
+    session.request_check_now()
+    assert session.single_inbox_scan_allowed() is True
+
+    session.stop()
+    assert session.mode == "stopped"
+    assert session.check_now_pending is False
+
+
+def test_bridge_daemon_does_not_call_a_model():
+    from app.forge.bridge_daemon import should_dispatch, should_scan_inbox
+    from pathlib import Path
+    import app.forge.bridge_daemon as daemon
+
+    text = Path(daemon.__file__).read_text(encoding="utf-8")
+    assert "openai" not in text.lower()
+    assert "subprocess" not in text
+    stopped = {"enable_chatgpt": True, "poll_inbox_allowed": False, "check_now_pending": False, "dispatch_allowed": False}
+    assert should_scan_inbox(stopped) is False
+    assert should_dispatch(stopped) is False
+    check = dict(stopped, check_now_pending=True)
+    assert should_scan_inbox(check) is True
+    assert should_dispatch(check) is False
+    running = {"enable_chatgpt": True, "poll_inbox_allowed": True, "check_now_pending": False, "dispatch_allowed": True, "enable_cursor": True}
+    assert should_scan_inbox(running) is True
+    assert should_dispatch(running) is True
+
+
+def test_assignee_switches():
+    session = DevelopmentSession.defaults()
+    session.start()
+    session.enable_cursor = False
+    assert session.assignee_enabled("cursor") is False
+    assert session.assignee_enabled("claude") is True
+
+
+def test_restart_loads_stopped_not_running(monkeypatch, tmp_path):
+    monkeypatch.setattr("app.forge.command_session_store.session_file_path", lambda: tmp_path / "session.json")
+    saved = DevelopmentSession.defaults()
+    saved.stop()
+    save_session(saved)
+
+    loaded = load_session()
+    assert loaded.mode == "stopped"
+    assert loaded.poll_inbox_allowed() is False
+
+
+def _staff_token(client: TestClient, *, mfg: str) -> str:
+    from sqlalchemy import select
+
+    from app.database import SessionLocal
+    from app.mfg.models import MfgRole, MfgUserRole
+    from app.models import User
+
+    db = SessionLocal()
+    try:
+        email = f"fc-{uuid4().hex[:8]}@example.com"
+        user = User(
+            email=email,
+            username=email.split("@")[0][:24],
+            hashed_password=hash_password("test-pass-123"),
+            role="admin" if mfg == "mfg_admin" else "staff",
+            full_name="Forge Command",
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        role = db.scalar(select(MfgRole).where(MfgRole.code == mfg))
+        assert role is not None
+        db.add(MfgUserRole(user_id=user.id, role_id=role.id))
+        db.commit()
+        return create_access_token(user.id, {"cv": int(user.credential_version or 0)})
+    finally:
+        db.close()
+
+
+def test_session_api_start_pause_stop(client: TestClient, monkeypatch, tmp_path):
+    monkeypatch.setattr("app.forge.command_session_store.session_file_path", lambda: tmp_path / "session.json")
+
+    reader = {"Authorization": f"Bearer {_staff_token(client, mfg='mfg_reader')}"}
+    admin = {"Authorization": f"Bearer {_staff_token(client, mfg='mfg_admin')}"}
+
+    initial = client.get("/api/v1/forge/command/bridge/session", headers=reader)
+    assert initial.status_code == 200
+    assert initial.json()["display_status"] == "stopped"
+
+    denied = client.post("/api/v1/forge/command/bridge/session/start", headers=reader)
+    assert denied.status_code == 404
+
+    started = client.post("/api/v1/forge/command/bridge/session/start", headers=admin)
+    assert started.status_code == 200
+    body = started.json()
+    assert body["display_status"] == "running"
+    assert body["poll_inbox_allowed"] is True
+
+    paused = client.post("/api/v1/forge/command/bridge/session/pause", headers=admin)
+    assert paused.json()["display_status"] == "paused"
+    assert paused.json()["poll_inbox_allowed"] is False
+
+    check = client.post("/api/v1/forge/command/bridge/session/check-now", headers=admin)
+    assert check.json()["check_now_pending"] is True
+
+    stopped = client.post("/api/v1/forge/command/bridge/session/stop", headers=admin)
+    assert stopped.json()["display_status"] == "stopped"
+
+    heartbeat = client.post(
+        "/api/v1/forge/command/bridge/heartbeat",
+        headers=reader,
+        json={"pending_count": 2, "cleared_check_now": True},
+    )
+    assert heartbeat.status_code == 200
+    assert heartbeat.json()["bridge_pending_count"] == 2

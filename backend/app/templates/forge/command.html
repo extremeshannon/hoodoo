@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#111318" />
+  <title>Forge Command control</title>
+  <link rel="stylesheet" href="/forge/command/app.css" />
+</head>
+<body>
+  <main>
+    <p class="wordmark">HOODOO <span>FORGE</span></p>
+    <h1>Forge Command</h1>
+    <p class="muted">Owner session controls. Polling is deterministic and does not use an AI model. Forge Monitor stays independent.</p>
+    <section id="status-card">
+      <div class="row"><span>Status</span><strong id="display-status">not reported</strong></div>
+      <div class="row"><span>Bridge seen</span><span id="bridge-seen">not reported</span></div>
+      <div class="row"><span>Pending mailbox</span><span id="pending-count">0</span></div>
+    </section>
+    <section class="actions">
+      <button type="button" id="btn-start">Start development</button>
+      <button type="button" id="btn-pause" class="secondary">Pause</button>
+      <button type="button" id="btn-stop" class="secondary">Stop</button>
+      <button type="button" id="btn-check" class="secondary">Check now</button>
+    </section>
+    <section>
+      <h2>Channels</h2>
+      <label><input type="checkbox" id="enable-chatgpt" /> ChatGPT (Dropbox Inbox)</label>
+      <label><input type="checkbox" id="enable-cursor" /> Cursor</label>
+      <label><input type="checkbox" id="enable-claude" /> Claude</label>
+      <label>Poll interval (seconds) <input id="poll-interval" type="number" min="5" max="3600" /></label>
+      <label>Session duration (hours) <input id="session-hours" type="number" min="1" max="24" step="0.5" /></label>
+      <button type="button" id="btn-save">Save settings</button>
+    </section>
+    <p id="message" role="status"></p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/forge/command/app.js"></script>
+</body>
+</html>

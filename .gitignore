@@ -17,3 +17,9 @@ __pycache__/
 /mfg-storage/
 /hoodoo-secrets/
 *.hbak
+
+# Forge Command bridge local state (tokens and mailbox live outside git)
+.hoodoo/forge-command-bridge/
+tools/forge-command-bridge/**/outbox/
+tools/forge-command-bridge/**/outbox-done/
+tools/forge-command-bridge/**/outbox-failed/

@@ -330,6 +330,21 @@ def forge_library_script():
     return _static("library.js", "text/javascript")
 
 
+@page_router.get("/forge/command")
+def forge_command_control_page():
+    return _static("command.html", "text/html")
+
+
+@page_router.get("/forge/command/app.js")
+def forge_command_control_script():
+    return _static("command.js", "text/javascript")
+
+
+@page_router.get("/forge/command/app.css")
+def forge_command_control_style():
+    return _static("command.css", "text/css")
+
+
 @page_router.get("/forge/agents")
 def agent_credential_page():
     return _static("agents.html", "text/html")

@@ -1,0 +1,18 @@
+:root { --bg: #111318; --card: #1b1e26; --orange: #f97316; --muted: #8fc0c5; --text: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", sans-serif; }
+main { width: min(640px, calc(100% - 32px)); margin: 24px auto 48px; }
+.wordmark { letter-spacing: 0.14em; font-weight: 700; }
+.wordmark span, #display-status { color: var(--orange); }
+h1 { font-size: 26px; margin: 8px 0; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: 14px; }
+section { background: var(--card); border-radius: 14px; padding: 16px; margin: 16px 0; }
+.row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 6px 0; }
+label { display: block; margin: 0 0 12px; }
+input[type="number"] { width: 100%; margin-top: 4px; background: #111318; color: var(--text); border: 1px solid #2a2e38; border-radius: 8px; padding: 10px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { background: var(--orange); color: #111318; border: 0; border-radius: 10px; padding: 14px 12px; font-weight: 700; font-size: 15px; min-height: 48px; }
+button.secondary { background: #2a2e38; color: var(--text); }
+#btn-check { grid-column: span 2; }
+#message { min-height: 1.5em; color: var(--muted); }
