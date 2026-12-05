@@ -263,7 +263,23 @@ def order_detail(db: Session, order_id) -> dict:
     if order is None:
         raise SalesError("Sales order not found", 404)
     lines = list(db.scalars(select(MfgSalesOrderLine).where(MfgSalesOrderLine.sales_order_id == order.id)).all())
-    return {"id": order.id, "number": order.number, "lines": [{"id": line.id, "quantity": str(line.quantity), "unit_price": str(line.unit_price), "reserved": line.reserved, "qty_invoiced": str(line.qty_invoiced)} for line in lines]}
+    return {
+        "id": order.id,
+        "number": order.number,
+        "status": order.status,
+        "fulfillment": order.fulfillment,
+        "lines": [
+            {
+                "id": line.id,
+                "description": line.description,
+                "quantity": str(line.quantity),
+                "unit_price": str(line.unit_price),
+                "reserved": line.reserved,
+                "qty_invoiced": str(line.qty_invoiced),
+            }
+            for line in lines
+        ],
+    }
 
 
 def create_invoice(db: Session, payload: dict) -> MfgInvoice:

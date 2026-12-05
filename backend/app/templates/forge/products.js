@@ -239,9 +239,16 @@
       (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p><p><a class="hf-btn" href="?tab=overview#recorded-actions">Add variant</a></p></section>';
   }
 
-  function materials(row) {
+  function materials(row, boms) {
+    var bills = (boms || []).map(function (bom) {
+      var lines = (bom.lines || []).map(function (line) {
+        return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · " + esc(line.role) + "</li>";
+      }).join("");
+      return "<section><h3>" + esc(bom.name) + "</h3><p>Revision " + esc(bom.revision) + " · " + esc(bom.status) + "</p>" + (lines ? "<ul>" + lines + "</ul>" : '<p class="hf-empty">This bill has no lines.</p>') +
+        '<form class="hf-actions bom-line"><input type="hidden" name="bom_id" value="' + esc(bom.id) + '"><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1" required></label><label>Component product <select name="component_product_id"><option value="">None</option></select></label><button type="submit">Add bill line</button></form></section>';
+    }).join("");
     return header(row) + tabs(row, "materials") +
-      '<section class="hf-panel"><h2>Materials, thread, and colors</h2><p>' + esc(row.name) + "</p><p class=\"hf-note\">No product material assignment, thread, colorway, supplier, or cost is stored on this record. Unknown cost stays unknown. Inventory stock is separate and is not shown as an assignment.</p><p><a class=\"hf-btn\" href=\"/forge/materials\">Open the materials library</a> <a class=\"hf-btn\" href=\"/forge/cost\">Open stored costs</a></p><button type=\"button\" disabled>Save selections · Not available</button></section>";
+      '<section class="hf-panel"><h2>Materials, thread, and colors</h2><p>' + esc(row.name) + '</p><div id="bom-result">' + (boms ? (bills || '<p class="hf-empty">No bill of materials is stored.</p>') : '<p class="hf-empty">The bill of materials is not available to this account.</p>') + '</div><p class="hf-note">A bill line needs a stored component product or a stored inventory item. This form uses a component product. Thread, colorway, supplier, and cost are not stored on the product. Unknown cost stays unknown. Inventory stock is separate.</p><p><a class="hf-btn" href="?tab=overview#recorded-actions">Create a bill</a> <a class="hf-btn" href="/forge/materials">Open the materials library</a> <a class="hf-btn" href="/forge/cost">Open stored costs</a></p><button type="button" disabled>Save color selections · Not available</button></section>';
   }
 
   function files(row) {
@@ -359,6 +366,34 @@
     });
   }
 
+  function bindBomLines(row) {
+    var note = document.getElementById("bom-result");
+    HoodooShell.api("/api/mfg/products?include_archived=false").then(function (products) {
+      var options = (products || []).filter(function (product) { return String(product.id) !== String(row.id); }).map(function (product) {
+        return '<option value="' + esc(product.id) + '">' + esc(product.code) + " · " + esc(product.name) + "</option>";
+      }).join("");
+      main.querySelectorAll("select[name=component_product_id]").forEach(function (select) {
+        select.insertAdjacentHTML("beforeend", options);
+      });
+    }).catch(function () {});
+    main.querySelectorAll(".bom-line").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!form.component_product_id.value) {
+          note.insertAdjacentHTML("afterbegin", '<p class="hf-error">Choose a stored component product. An inventory item is not selected on this form.</p>');
+          return;
+        }
+        HoodooShell.send("/api/mfg/costing/boms/" + form.bom_id.value + "/lines", { body: JSON.stringify({ description: form.description.value, quantity: form.quantity.value, component_product_id: form.component_product_id.value, role: "material" }) }).then(function (result) {
+          if (!result.ok) {
+            note.insertAdjacentHTML("afterbegin", '<p class="hf-error">' + esc(result.status + " " + HoodooShell.detail(result.body)) + "</p>");
+            return;
+          }
+          location.reload();
+        });
+      });
+    });
+  }
+
   function bindViews() {
     main.querySelectorAll("[data-view]").forEach(function (button) {
       button.addEventListener("click", function () {
@@ -410,7 +445,15 @@
   function renderProduct(row) {
     var tab = params().get("tab") || "overview";
     if (tab === "variants") main.innerHTML = variants(row);
-    else if (tab === "materials") main.innerHTML = materials(row);
+    else if (tab === "materials") {
+      HoodooShell.api("/api/mfg/costing/products/" + encodeURIComponent(row.id) + "/boms").then(function (payload) {
+        main.innerHTML = materials(row, payload.boms || []);
+        bindBomLines(row);
+      }).catch(function () {
+        main.innerHTML = materials(row, null);
+      });
+      return;
+    }
     else if (tab === "files") main.innerHTML = files(row);
     else if (tab === "config") {
       HoodooShell.api("/api/mfg/configurator/products/" + encodeURIComponent(row.id)).then(function (ready) {

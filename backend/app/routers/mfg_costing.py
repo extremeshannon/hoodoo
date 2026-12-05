@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.mfg.costing import CostingError, add_line, availability, calculate, create_bom, create_labor_rate, price_preview
+from app.mfg.costing import CostingError, add_line, availability, calculate, create_bom, create_labor_rate, list_boms, price_preview
 from app.mfg.deps import require_mfg
 from app.models import User
 
@@ -95,6 +95,14 @@ def post_calculate(bom_id: UUID, body: CalcIn, db: Session = Depends(get_db), _:
 def get_availability(bom_id: UUID, batch_qty: str = "1", db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.costs"))):
     try:
         return availability(db, bom_id, batch_qty)
+    except CostingError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/products/{product_id}/boms")
+def get_boms(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.costs"))):
+    try:
+        return {"boms": list_boms(db, product_id)}
     except CostingError as exc:
         raise _http(exc) from exc
 

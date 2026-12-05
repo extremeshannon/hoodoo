@@ -26,6 +26,20 @@ def _qty(value) -> Decimal:
     return Decimal(str(value))
 
 
+def list_boms(db: Session, product_id) -> list[dict]:
+    if db.get(MfgProduct, product_id) is None:
+        raise CostingError("Product not found", 404)
+    rows = []
+    for bom in db.scalars(select(MfgBom).where(MfgBom.product_id == product_id).order_by(MfgBom.name)).all():
+        revision = db.scalar(select(MfgBomRevision).where(MfgBomRevision.bom_id == bom.id).order_by(MfgBomRevision.revision.desc()))
+        lines = []
+        if revision is not None:
+            for line in db.scalars(select(MfgBomLine).where(MfgBomLine.revision_id == revision.id)).all():
+                lines.append({"id": line.id, "description": line.description, "quantity": str(line.quantity), "role": line.role})
+        rows.append({"id": bom.id, "name": bom.name, "revision": None if revision is None else revision.revision, "status": None if revision is None else revision.status, "lines": lines})
+    return rows
+
+
 def create_bom(db: Session, payload: dict) -> MfgBom:
     if db.get(MfgProduct, payload.get("product_id")) is None:
         raise CostingError("Product not found", 404)

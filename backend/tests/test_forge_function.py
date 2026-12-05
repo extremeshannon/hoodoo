@@ -100,13 +100,29 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     draft = client.get(f"/api/mfg/sales/quotes/{artwork.json()['id']}", headers=headers)
     assert draft.json()["status"] == "draft"
     assert draft.json()["lines"][0]["description"] == "TEST artwork line"
+    stored = client.get(f"/api/mfg/sales/orders/{converted.json()['id']}", headers=headers)
+    assert stored.status_code == 200, stored.text
+    assert stored.json()["lines"][0]["description"] == "TEST line"
+    bills = client.get(f"/api/mfg/costing/products/{product_id}/boms", headers=headers)
+    assert bills.status_code == 200, bills.text
+    assert bills.json()["boms"][0]["name"] == "TEST bill"
+    assert bills.json()["boms"][0]["lines"] == []
+    circular = client.post(
+        f"/api/mfg/costing/boms/{bom.json()['id']}/lines",
+        headers=headers,
+        json={"description": "TEST self", "quantity": "1", "component_product_id": product_id},
+    )
+    assert circular.status_code == 409
     orders_page = client.get("/forge/orders.js", headers=headers)
     assert "Create draft quote" in orders_page.text
     assert "does not attach a file" in orders_page.text
+    assert "does not store a variant reference" in orders_page.text
+    assert "workspace-order" in orders_page.text
     assert "Create accepted quote order" not in orders_page.text
     products_page = client.get("/forge/products.js", headers=headers)
     assert "Create options configuration" in products_page.text
     assert "No 3D model is stored" in products_page.text
+    assert "/boms" in products_page.text
     production_page = client.get("/forge/production.js", headers=headers)
     assert "/operations" in production_page.text
     assert "No schedule, capacity, or dependency records are stored." in production_page.text

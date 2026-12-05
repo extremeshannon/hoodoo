@@ -21,7 +21,11 @@
   function render(flow, approvals) {
     var body = "";
     if (tab === "workspace") {
-      body = '<section class="hf-panel"><h2>Order workspace</h2><p class="hf-note">No order is selected. Stored sales orders are listed below. Lines, sizing, BOM, shipping, and financial detail are not included in this list.</p>' + section(flow, "Sales orders") + '<p><a href="/manufacturing#sales">Open the existing sales tools</a></p></section>';
+      var sales = (flow.records && flow.records.sales_orders) || [];
+      var orderOptions = sales.length
+        ? sales.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.number) + " · " + esc(row.status) + " · " + esc(row.fulfillment) + "</option>"; }).join("")
+        : '<option value="">No sales orders are stored</option>';
+      body = '<section class="hf-panel"><h2>Order workspace</h2><p class="hf-note">Stored sales-order lines are listed for the selected order. Sizing, shipping, and a customer proof are not on this record.</p><label>Order <select id="workspace-order">' + orderOptions + '</select></label><div id="order-lines"><p class="hf-empty">No order is selected.</p></div></section>';
     } else if (tab === "approvals") {
       body = '<section class="hf-panel"><h2>Staff approvals</h2><p class="hf-note">' + esc(approvals.note) + "</p>" + section(approvals, "Revisions") + section(approvals, "Releases") + '<p>This page does not approve or release a revision.</p></section>';
     } else if (tab === "customer") {
@@ -30,9 +34,9 @@
       body = '<div class="hf-grid main"><section class="hf-panel"><h2>Sales orders</h2>' + section(flow, "Sales orders") + '</section><section class="hf-panel"><h2>Shop orders</h2>' + section(flow, "Shop orders") + "</section></div>";
     }
     main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a></header>' + tabs() + body +
-      '<section class="hf-panel" id="create-order"><h2>Create order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. The quote stays a draft until you accept it. Accepting does not send email. An artwork line is a description and a price. It does not attach a file. A customer proof revision is not stored.</p>' +
+      '<section class="hf-panel" id="create-order"><h2>Create order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. The quote stays a draft until you accept it. Accepting does not send email. An artwork line is a description and a price. It does not attach a file. Choosing a variant copies its SKU into the line description. The quote does not store a variant reference. A customer proof revision is not stored.</p>' +
       '<form id="quote-draft" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Notes <input name="notes"></label><button class="primary" type="submit">Create draft quote</button></form>' +
-      '<form id="quote-line" class="hf-actions"><label>Kind <select name="kind"><option>product</option><option>custom</option><option>artwork</option><option>material</option><option>labor</option><option>setup</option></select></label><label>Product <select name="product_id"><option value="">No stored product</option></select></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button type="submit" disabled>Add line</button></form>' +
+      '<form id="quote-line" class="hf-actions"><label>Kind <select name="kind"><option>product</option><option>custom</option><option>artwork</option><option>material</option><option>labor</option><option>setup</option></select></label><label>Product <select name="product_id"><option value="">No stored product</option></select></label><label>Variant <select name="variant_id"><option value="">No variant</option></select></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button type="submit" disabled>Add line</button></form>' +
       '<div id="quote-lines"><p class="hf-empty">No draft lines yet.</p></div>' +
       '<form id="quote-accept" class="hf-actions"><button class="primary" type="submit" disabled>Accept and create order</button></form></section>';
     var draftId = null;
@@ -57,13 +61,50 @@
     HoodooShell.api("/api/mfg/products?include_archived=false").then(function (products) {
       productSelect.insertAdjacentHTML("beforeend", (products || []).map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.code) + " · " + esc(row.name) + "</option>"; }).join(""));
     }).catch(function () {});
-    productSelect.addEventListener("change", function () {
-      var chosen = productSelect.options[productSelect.selectedIndex];
+    var variantSelect = document.querySelector("#quote-line select[name=variant_id]");
+    function applyLineText() {
+      var product = productSelect.options[productSelect.selectedIndex];
+      var variant = variantSelect.options[variantSelect.selectedIndex];
       var line = document.querySelector("#quote-line input[name=description]");
+      if (!line) return;
+      var text = productSelect.value ? product.textContent : "";
+      if (variantSelect.value) text = text + " · " + variant.textContent;
+      if (text) line.value = text;
+    }
+    productSelect.addEventListener("change", function () {
       var kind = document.querySelector("#quote-line select[name=kind]");
-      if (productSelect.value && line && !line.value) line.value = chosen.textContent;
       if (productSelect.value && kind && kind.value === "custom") kind.value = "product";
+      variantSelect.innerHTML = '<option value="">No variant</option>';
+      if (!productSelect.value) { applyLineText(); return; }
+      HoodooShell.api("/api/mfg/products/" + encodeURIComponent(productSelect.value)).then(function (product) {
+        variantSelect.innerHTML = '<option value="">No variant</option>' + (product.variants || []).map(function (variant) {
+          return '<option value="' + esc(variant.id) + '">' + esc(variant.sku || "No SKU") + "</option>";
+        }).join("");
+        applyLineText();
+      }).catch(function () {
+        variantSelect.innerHTML = '<option value="">Variants are not available</option>';
+        applyLineText();
+      });
     });
+    variantSelect.addEventListener("change", applyLineText);
+    var workspace = document.getElementById("workspace-order");
+    function showOrder(orderId) {
+      var box = document.getElementById("order-lines");
+      if (!box) return;
+      if (!orderId) { box.innerHTML = '<p class="hf-empty">No sales orders are stored.</p>'; return; }
+      HoodooShell.api("/api/mfg/sales/orders/" + encodeURIComponent(orderId)).then(function (order) {
+        var lines = order.lines || [];
+        box.innerHTML = "<p>" + esc(order.number) + " · " + esc(order.status) + " · " + esc(order.fulfillment) + "</p>" + (lines.length
+          ? "<ul>" + lines.map(function (line) { return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · unit price " + esc(line.unit_price) + "</li>"; }).join("") + "</ul>"
+          : '<p class="hf-empty">This order has no lines.</p>');
+      }).catch(function () {
+        box.innerHTML = '<p class="hf-error">This order is not available to this account.</p>';
+      });
+    }
+    if (workspace) {
+      workspace.addEventListener("change", function () { showOrder(workspace.value); });
+      showOrder(workspace.value);
+    }
     document.getElementById("quote-draft").addEventListener("submit", function (event) {
       event.preventDefault();
       if (!event.target.customer_id.value) { note.textContent = "A stored customer is required."; return; }
