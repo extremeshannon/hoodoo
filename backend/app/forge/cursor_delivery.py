@@ -59,16 +59,41 @@ def key_available(path: Path | None = None) -> bool:
     return target.is_file() and target.stat().st_size > 0
 
 
-def start_cursor_cli(prompt: str, *, cwd: str, key_file: Path, agent_bin: str) -> subprocess.Popen[str]:
-    """Start one headless Cursor agent and return without waiting for it to finish."""
-    key = key_file.read_text(encoding="utf-8").strip()
-    env = os.environ.copy()
-    env["CURSOR_API_KEY"] = key
+def start_cursor_cli(
+    prompt: str,
+    *,
+    cwd: str,
+    agent_bin: str,
+    env: dict[str, str],
+    model: str,
+    timeout_s: int,
+) -> subprocess.Popen[str]:
+    """Start one headless Grok Build session with a scrubbed environment.
+
+    Authentication is the forge-cursor login session. An XAI_API_KEY is not passed,
+    because that path is billed as separate Grok API usage.
+    """
+    if "XAI_API_KEY" in env or "CURSOR_API_KEY" in env:
+        raise RuntimeError("Refusing to start the CLI with an API key in the environment")
     return subprocess.Popen(
-        [agent_bin, "-p", "--output-format", "text", prompt],
+        [
+            agent_bin,
+            "--no-auto-update",
+            "-p",
+            prompt,
+            "--model",
+            model,
+            "--output-format",
+            "json",
+            "--permission-mode",
+            "dontAsk",
+            "--sandbox",
+            "strict",
+        ],
         cwd=cwd,
         env=env,
         text=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
     )

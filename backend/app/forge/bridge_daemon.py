@@ -20,11 +20,7 @@ from typing import Any
 
 from app.database import SessionLocal
 from app.forge.adapters import plan_delivery
-from app.forge.cursor_delivery import (
-    cursor_cli_available,
-    key_available,
-    start_cursor_cli,
-)
+from app.forge.cursor_delivery import cursor_cli_available, key_available
 from app.forge.participants import public_roster
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
@@ -301,32 +297,18 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             },
         )
     if decision.invoke_cursor:
-        process = start_cursor_cli(
-            f"Forge Command assignment {message.id}. Read the Forge Command API record and do not spawn subagents.",
-            cwd="/app",
-            key_file=Path(os.environ.get("FORGE_COMMAND_CURSOR_API_KEY_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/cursor-api.key")),
-            agent_bin=os.environ.get("FORGE_COMMAND_AGENT_BIN", "agent"),
+        from app.forge.cursor_limits import CursorLimits, allow_cursor_run
+
+        limits = CursorLimits.load()
+        active = sum(
+            1
+            for meta in state.get("tracked", {}).values()
+            if meta.get("stage") == "dispatched" and not meta.get("completed_at")
         )
-        state["tracked"][message.id]["stage"] = "dispatched"
-        state["tracked"][message.id]["dispatched"] = True
-        state["tracked"][message.id]["invocation_id"] = str(process.pid)
-        state["tracked"][message.id]["reason"] = "cursor_cli_started"
-        upload_json(
-            client,
-            "Acknowledged",
-            f"{message.id}-ack.json",
-            {
-                "schema": "forge.command.ack.v1",
-                "id": message.id,
-                "source": name,
-                "api_status": (registered or {}).get("status"),
-                "stage": "dispatched",
-                "dispatched": True,
-                "invocation_id": str(process.pid),
-                "reason": "cursor_cli_started",
-            },
-        )
-        log(f"cursor cli started {message.id} pid={process.pid}")
+        allowed, reason = allow_cursor_run(limits, message.id, active)
+        state["tracked"][message.id]["dispatched"] = False
+        state["tracked"][message.id]["reason"] = reason if not allowed else "waiting_for_owner_enable"
+        log(f"cursor cli not started {message.id} {state['tracked'][message.id]['reason']}")
     try:
         client.rpc(
             "files/move_v2",

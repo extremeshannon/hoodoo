@@ -161,7 +161,24 @@ def test_dispatch_requires_a_real_cursor_process(tmp_path):
         cli_present=True,
     )
     assert ready.invoke is True
-    process = start_cursor_cli("assignment fc-test", cwd=str(tmp_path), key_file=key, agent_bin=str(agent))
+    from app.forge.cursor_limits import allow_cursor_run, scrubbed_environment, CursorLimits
+
+    refused, reason = allow_cursor_run(CursorLimits(), "fc-auto-002", 0)
+    assert refused is False
+    assert reason == "historical_evidence"
+    disabled, why = allow_cursor_run(CursorLimits(enabled=False), "fc-new-readonly", 0)
+    assert disabled is False and why == "cursor_cli_disabled_by_owner"
+    env = scrubbed_environment(str(tmp_path), "/usr/bin")
+    assert "DATABASE_URL" not in env
+    assert "XAI_API_KEY" not in env
+    process = start_cursor_cli(
+        "assignment fc-test",
+        cwd=str(tmp_path),
+        agent_bin=str(agent),
+        env=env,
+        model="composer-2.5",
+        timeout_s=60,
+    )
     process.wait(timeout=5)
     assert flag.exists()
     assert process.returncode == 0
