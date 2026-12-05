@@ -66,3 +66,47 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     converted = client.post(f"/api/mfg/sales/quotes/{quote.json()['id']}/convert", headers=headers)
     assert converted.status_code == 201, converted.text
     assert converted.json()["number"].startswith("SO")
+    listed_products = client.get("/api/mfg/products", headers=headers)
+    assert listed_products.status_code == 200, listed_products.text
+    listed_row = [row for row in listed_products.json() if row["id"] == product_id][0]
+    assert listed_row["variant_count"] >= 1
+    ready = client.get(f"/api/mfg/configurator/products/{product_id}", headers=headers)
+    assert ready.status_code == 200, ready.text
+    assert ready.json()["state"] == "not_configured"
+    assert ready.json()["model_stored"] is False
+    config = client.post("/api/mfg/configurator", headers=headers, json={"product_id": product_id, "mode": "options"})
+    assert config.status_code == 201, config.text
+    option = client.post(f"/api/mfg/configurator/{config.json()['id']}/options", headers=headers, json={"code": f"CFG{suffix[:4]}", "name": "TEST config option", "price_delta": "0"})
+    assert option.status_code == 201, option.text
+    ready = client.get(f"/api/mfg/configurator/products/{product_id}", headers=headers)
+    assert ready.json()["id"] == config.json()["id"]
+    assert ready.json()["options"][0]["name"] == "TEST config option"
+    assert "uri" not in ready.text
+    operation = client.post(f"/api/mfg/production/orders/{order.json()['id']}/operations", headers=headers, json={"name": "TEST cut"})
+    assert operation.status_code == 201, operation.text
+    operations = client.get(f"/api/mfg/production/orders/{order.json()['id']}/operations", headers=headers)
+    assert operations.status_code == 200, operations.text
+    assert operations.json()["operations"][0]["position"] == 1
+    assert operations.json()["operations"][0]["status"] == "ready"
+    started = client.post(f"/api/mfg/production/operations/{operation.json()['id']}", headers=headers, json={"status": "in_progress"})
+    assert started.status_code == 200, started.text
+    artwork = client.post("/api/mfg/sales/quotes", headers=headers, json={"customer_id": customer.json()["id"], "notes": "TEST artwork draft"})
+    artwork_line = client.post(
+        f"/api/mfg/sales/quotes/{artwork.json()['id']}/lines",
+        headers=headers,
+        json={"kind": "artwork", "description": "TEST artwork line", "quantity": "1", "unit_price": "5.00"},
+    )
+    assert artwork_line.status_code == 201, artwork_line.text
+    draft = client.get(f"/api/mfg/sales/quotes/{artwork.json()['id']}", headers=headers)
+    assert draft.json()["status"] == "draft"
+    assert draft.json()["lines"][0]["description"] == "TEST artwork line"
+    orders_page = client.get("/forge/orders.js", headers=headers)
+    assert "Create draft quote" in orders_page.text
+    assert "does not attach a file" in orders_page.text
+    assert "Create accepted quote order" not in orders_page.text
+    products_page = client.get("/forge/products.js", headers=headers)
+    assert "Create options configuration" in products_page.text
+    assert "No 3D model is stored" in products_page.text
+    production_page = client.get("/forge/production.js", headers=headers)
+    assert "/operations" in production_page.text
+    assert "No schedule, capacity, or dependency records are stored." in production_page.text

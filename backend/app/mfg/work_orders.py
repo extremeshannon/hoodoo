@@ -91,6 +91,25 @@ def set_status(db: Session, order_id, status: str, reason: str | None) -> MfgWor
     return row
 
 
+def list_operations(db: Session, order_id) -> list[dict]:
+    order = db.get(MfgWorkOrder, order_id)
+    if order is None:
+        raise WorkOrderError("Work order not found", 404)
+    rows = list(db.scalars(select(MfgWorkOperation).where(MfgWorkOperation.work_order_id == order.id).order_by(MfgWorkOperation.position)).all())
+    return [
+        {
+            "id": row.id,
+            "position": row.position,
+            "name": row.name,
+            "status": row.status,
+            "work_center_id": row.work_center_id,
+            "completed_qty": str(row.completed_qty),
+            "rejected_qty": str(row.rejected_qty),
+        }
+        for row in rows
+    ]
+
+
 def add_operation(db: Session, order_id, payload: dict) -> MfgWorkOperation:
     order = db.get(MfgWorkOrder, order_id)
     if order is None:

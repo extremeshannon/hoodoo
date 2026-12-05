@@ -92,9 +92,11 @@
     }).join("");
     var body = slice.map(function (row) {
       var href = "/forge/products/" + encodeURIComponent(row.id);
+      var category = categories.filter(function (item) { return String(item.id) === String(row.category_id); })[0];
+      var variants = row.variant_count == null ? "Not reported" : String(row.variant_count);
       return '<tr data-id="' + esc(row.id) + '"' + (String(row.id) === selected ? ' class="selected"' : "") + ">" +
-        '<td><a href="' + href + '">' + esc(row.name) + "</a><br><span class=\"hf-note\">" + esc(row.code) + "</span></td>" +
-        "<td>" + esc(stageName(row.organization_stage)) + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
+        '<td><a href="' + href + '">' + esc(row.name) + "</a></td>" +
+        "<td>" + esc(row.code) + "</td><td>" + esc(category ? category.name : "Not recorded") + "</td><td>" + esc(variants) + "</td><td>" + chip("Not recorded", "na") + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
         '<td><a class="hf-btn" href="' + href + '">Open</a></td></tr>';
     }).join("");
     var chips = ["production", "in_work", "archive", "unstaged", "all"].map(function (key) {
@@ -119,8 +121,8 @@
       '<label>Material <select disabled title="Material is not a product-list filter"><option>Not available</option></select></label>' +
       '<label><input id="archived" type="checkbox"' + (query.get("include_archived") === "1" ? " checked" : "") + "> Include archived</label>" +
       '<button type="button" id="clear">Clear filters</button></div>' +
-      '<div class="hf-split"><section class="hf-panel"><div class="hf-table-wrap"><table><thead><tr><th><button type="button" data-sort="name">Product</button></th><th><button type="button" data-sort="organization_stage">Stage</button></th><th><button type="button" data-sort="manufacturing_status">Status</button></th><th><button type="button" data-sort="updated_at">Updated</button></th><th>Open</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="5">No products match these filters.</td></tr>') +
+      '<div class="hf-split"><section class="hf-panel"><div class="hf-table-wrap"><table><thead><tr><th><button type="button" data-sort="name">Product</button></th><th><button type="button" data-sort="code">SKU</button></th><th>Category</th><th><button type="button" data-sort="variant_count">Variants</button></th><th>Inventory</th><th><button type="button" data-sort="manufacturing_status">Status</button></th><th><button type="button" data-sort="updated_at">Updated</button></th><th>Open</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="8">No products match these filters.</td></tr>') +
       '</tbody></table></div><p class="hf-note">Showing ' + (visible.length ? ((page - 1) * pageSize + 1) + "–" + Math.min(page * pageSize, visible.length) : "0") + " of " + visible.length + "</p>" +
       '<div class="hf-actions"><button type="button" id="prev"' + (page <= 1 ? " disabled" : "") + '>Previous</button><span>Page ' + page + " of " + pages + '</span><button type="button" id="next"' + (page >= pages ? " disabled" : "") + ">Next</button></div></section>" +
       '<aside class="hf-panel" id="preview"><p class="hf-muted">Loading the selected product.</p></aside></div>';
@@ -272,15 +274,27 @@
   }
 
   function configurator(row, ready) {
-    var state = !ready ? "Not reported" : ready.state === "not_configured" ? "Not configured" : esc(ready.state);
+    var state = !ready ? "Not reported" : ready.state === "not_configured" ? "Not configured" : esc(ready.mode || ready.state);
     var views = ["Front", "Back", "Left", "Right", "Detail"].map(function (name) {
       return '<button type="button" data-view="' + name + '" aria-pressed="false">' + name + "</button>";
     }).join("");
+    var options = ((ready && ready.options) || []).map(function (option) {
+      return "<li>" + esc(option.code) + " · " + esc(option.name) + "</li>";
+    }).join("");
+    var setup = ready && ready.id
+      ? '<form id="config-option" class="hf-actions"><label>Option code <input name="code" required></label><label>Option name <input name="name" required></label><label>Price change <input name="price_delta" value="0"></label><button type="submit">Add configurator option</button></form>' +
+        '<form id="config-design" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Design name <input name="name" required></label><button type="submit">Save design</button></form>' +
+        '<p class="hf-note">A saved design does not consume inventory, send email, or publish the configurator. Price change 0 is stored as zero. Leave it only when there is no price difference.</p>'
+      : '<form id="config-create" class="hf-actions"><button class="primary" type="submit">Create options configuration</button></form><p class="hf-note">This creates an unpublished options configuration. It does not store a base price and it does not load a model.</p>';
+    var model = ready && ready.model_stored
+      ? "A model reference is stored. This screen does not load it. The website asset contract remains the identity for a future Ultimate Paw Covers model."
+      : "No 3D model is stored for this product.";
     return header(row) + tabs(row, "config") +
-      '<section class="hf-panel"><h2>3D configurator</h2><p>Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p><p>Stored product options: " + ((row.options || []).map(function (option) { return esc(option.name); }).join(", ") || "none") + ".</p>" +
-      '<div class="hf-preview" id="view-label">No 3D model is stored for this product.</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
-      '<p class="hf-note" id="view-note">Choose a named view. The control does not load a model.</p>' +
-      '<div class="hf-actions"><button type="button" disabled>Save draft · Not available without a stored configuration and customer</button><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button><button type="button" disabled>Create order · Not available</button></div>' +
+      '<section class="hf-panel"><h2>3D configurator</h2><p id="config-result">Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p>" +
+      (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") +
+      '<div class="hf-preview" id="view-label">' + model + '</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
+      '<p class="hf-note" id="view-note">Choose a named view. The control does not load a model.</p>' + setup +
+      '<div class="hf-actions"><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button></div>' +
       "<p class=\"hf-note\">" + (gauntlet(row) ? "This product uses its own options. The jersey shown in the approved artwork is not applied here." : "Options come from this product. No garment options are invented.") + "</p></section>";
   }
 
@@ -350,7 +364,45 @@
       button.addEventListener("click", function () {
         main.querySelectorAll("[data-view]").forEach(function (other) { other.setAttribute("aria-pressed", "false"); });
         button.setAttribute("aria-pressed", "true");
-        document.getElementById("view-note").textContent = "Named view: " + button.getAttribute("data-view") + ". No model is stored.";
+        document.getElementById("view-note").textContent = "Named view: " + button.getAttribute("data-view") + ". No model is loaded.";
+      });
+    });
+  }
+
+  function bindConfigurator(row, ready) {
+    bindViews();
+    var note = document.getElementById("config-result");
+    var create = document.getElementById("config-create");
+    if (create) {
+      create.addEventListener("submit", function (event) {
+        event.preventDefault();
+        HoodooShell.send("/api/mfg/configurator", { body: JSON.stringify({ product_id: row.id, mode: "options" }) }).then(function (result) {
+          if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+          location.reload();
+        });
+      });
+      return;
+    }
+    var customers = document.querySelector("#config-design select[name=customer_id]");
+    HoodooShell.api("/api/mfg/sales/customers").then(function (payload) {
+      var rows = payload.customers || [];
+      customers.innerHTML = rows.length ? rows.map(function (item) { return '<option value="' + esc(item.id) + '">' + esc(item.name) + "</option>"; }).join("") : '<option value="">No customers are stored</option>';
+    }).catch(function () {
+      customers.innerHTML = '<option value="">Customer list is not available to this account</option>';
+    });
+    document.getElementById("config-option").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/configurator/" + ready.id + "/options", { body: JSON.stringify({ code: event.target.code.value, name: event.target.name.value, price_delta: event.target.price_delta.value || "0" }) }).then(function (result) {
+        if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+        location.reload();
+      });
+    });
+    document.getElementById("config-design").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!event.target.customer_id.value) { note.textContent = "A stored customer is required before a design can be saved."; return; }
+      var optionIds = (ready.options || []).map(function (option) { return option.id; });
+      HoodooShell.send("/api/mfg/configurator/designs", { body: JSON.stringify({ config_id: ready.id, customer_id: event.target.customer_id.value, name: event.target.name.value, option_ids: optionIds }) }).then(function (result) {
+        note.textContent = result.ok ? "Design saved. Inventory was not consumed." : (result.status + " " + HoodooShell.detail(result.body));
       });
     });
   }
@@ -363,7 +415,7 @@
     else if (tab === "config") {
       HoodooShell.api("/api/mfg/configurator/products/" + encodeURIComponent(row.id)).then(function (ready) {
         main.innerHTML = configurator(row, ready);
-        bindViews();
+        bindConfigurator(row, ready);
       }).catch(function () {
         main.innerHTML = configurator(row, null);
         bindViews();

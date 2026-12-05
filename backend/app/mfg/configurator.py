@@ -216,6 +216,17 @@ def publish(db: Session, config_id) -> MfgConfigProduct:
 def readiness(db: Session, product_id) -> dict:
     config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
     if config is None:
-        return {"state": "not_configured", "published": False, "assets": 0}
+        return {"state": "not_configured", "id": None, "published": False, "assets": 0, "options": [], "model_stored": False}
     assets = list(db.scalars(select(MfgConfigAsset).where(MfgConfigAsset.config_id == config.id)).all())
-    return {"state": "value", "mode": config.mode, "published": config.published, "assets": len(assets), "missing_assets": sum(1 for asset in assets if asset.status == "missing")}
+    options = list(db.scalars(select(MfgConfigOption).where(MfgConfigOption.config_id == config.id).order_by(MfgConfigOption.code)).all())
+    model_stored = any(asset.kind in {"glb", "gltf"} and asset.uri and asset.status != "missing" for asset in assets)
+    return {
+        "state": "value",
+        "id": config.id,
+        "mode": config.mode,
+        "published": config.published,
+        "assets": len(assets),
+        "missing_assets": sum(1 for asset in assets if asset.status == "missing"),
+        "options": [{"id": option.id, "code": option.code, "name": option.name} for option in options],
+        "model_stored": model_stored,
+    }

@@ -19,6 +19,7 @@ from app.mfg.work_orders import (
     inspect,
     issue_material,
     list_centers,
+    list_operations,
     order_cost,
     post_output,
     record_labor,
@@ -119,6 +120,14 @@ def post_status(order_id: UUID, body: StatusIn, db: Session = Depends(get_db), _
     except WorkOrderError as exc:
         raise _http(exc) from exc
     return {"id": row.id, "status": row.status}
+
+
+@router.get("/orders/{order_id}/operations")
+def get_operations(order_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.production"))):
+    try:
+        return {"operations": list_operations(db, order_id)}
+    except WorkOrderError as exc:
+        raise _http(exc) from exc
 
 
 @router.post("/orders/{order_id}/operations", status_code=201)

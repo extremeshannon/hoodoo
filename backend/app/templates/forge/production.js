@@ -22,11 +22,11 @@
     }).join("") + "</nav>";
   }
 
-  function render(flow) {
+  function render(flow, products, centers, items) {
     var body = "";
     if (tab === "work") body = '<section class="hf-panel"><h2>Work orders</h2>' + section(flow, "Work orders") + '<p class="hf-note">Status, inspection, routing, and finished-goods actions are in the records section. A status the service refuses is shown and is not saved.</p></section>';
     else if (tab === "schedule") body = unavailable("Scheduling", "No schedule, capacity, or dependency records are stored.");
-    else if (tab === "floor") body = '<section class="hf-panel"><h2>Shop floor</h2>' + section(flow, "Work centers") + '<p class="hf-note">Start, pause, complete, and barcode actions are not available on this screen.</p></section>';
+    else if (tab === "floor") body = '<section class="hf-panel"><h2>Shop floor</h2>' + section(flow, "Work centers") + '<p class="hf-note">Load a work order to start, pause, or complete a stored operation. Completing an operation does not complete the work order, assign a person, or scan a barcode. No person assignment is stored.</p><form id="work-floor" class="hf-actions"><label>Work order <select name="order_id"></select></label><button type="button" id="load-ops">Load operations</button></form><div id="op-list"><p class="hf-empty">No operations are loaded.</p></div></section>';
     else if (tab === "routing") body = '<section class="hf-panel"><h2>Routing</h2><p class="hf-note">A draft route and its operation sequence can be stored below. Approving a route is still done by the existing service. No Gantt or capacity chart is stored.</p></section>';
     else if (tab === "goods") body = '<section class="hf-panel"><h2>Finished goods</h2><p class="hf-note">Receipt stays refused until the work order is completed and an inspection has passed. No shipment handoff is stored.</p></section>';
     else body = '<div class="hf-grid main"><section class="hf-panel"><h2>Work orders</h2>' + section(flow, "Work orders") + '</section><section class="hf-panel"><h2>Work centers</h2>' + section(flow, "Work centers") + "</section></div>";
@@ -37,16 +37,31 @@
     main.innerHTML = '<p class="hf-crumb">Production</p><header class="hf-head"><div><h1>Production</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#production">Existing production tools</a></header>' + tabs() + body +
       '<section class="hf-panel"><h2>Work order records</h2>' + (listed ? "<ul>" + listed + "</ul>" : '<p class="hf-empty">No work orders are stored.</p>') +
       '<p class="hf-note" id="production-result">Completion still requires a passed inspection. Missing materials are not invented.</p>' +
-      '<form id="new-work" class="hf-actions"><label>Product id <input name="product_id" required></label><label>Quantity <input name="quantity" value="1"></label><label>Origin <select name="origin"><option>prototype</option><option>replenishment</option><option>sample</option><option>rework</option><option>sales_order</option></select></label><button type="submit">Create work order</button></form>' +
-      '<form id="work-status" class="hf-actions"><label>Work order id <input name="order_id" required></label><label>Status <select name="status"><option>awaiting_approval</option><option>awaiting_materials</option><option>ready</option><option>in_progress</option><option>on_hold</option><option>awaiting_inspection</option><option>completed</option><option>rework</option><option>closed</option><option>cancelled</option></select></label><button type="submit">Change status</button></form>' +
+      '<form id="new-work" class="hf-actions"><label>Product <select name="product_id" required></select></label><label>Quantity <input name="quantity" value="1"></label><label>Origin <select name="origin"><option>prototype</option><option>replenishment</option><option>sample</option><option>rework</option><option>sales_order</option></select></label><button type="submit">Create work order</button></form>' +
+      '<form id="work-status" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Status <select name="status"><option>awaiting_approval</option><option>awaiting_materials</option><option>ready</option><option>in_progress</option><option>on_hold</option><option>awaiting_inspection</option><option>completed</option><option>rework</option><option>closed</option><option>cancelled</option></select></label><button type="submit">Change status</button></form>' +
       '<form id="work-center" class="hf-actions"><label>Center code <input name="code" required></label><label>Name <input name="name" required></label><button type="submit">Add work center</button></form>' +
-      '<form id="work-operation" class="hf-actions"><label>Work order id <input name="order_id" required></label><label>Operation <input name="name" required></label><button type="submit">Add operation</button></form>' +
-      '<form id="work-reserve" class="hf-actions"><label>Work order id <input name="order_id" required></label><label>Inventory item id <input name="item_id" required></label><label>Quantity <input name="quantity" required></label><button type="submit">Reserve material</button></form>' +
-      '<form id="work-inspect" class="hf-actions"><label>Work order id <input name="order_id" required></label><label>Result <select name="result"><option>pass</option><option>fail</option></select></label><button type="submit">Record inspection</button></form>' +
-      '<form id="work-route" class="hf-actions"><label>Product id <input name="product_id" required></label><label>Route name <input name="name" value="Manufacturing route"></label><button type="submit">Create draft route</button></form>' +
+      '<form id="work-operation" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Work center <select name="work_center_id"><option value="">No work center</option></select></label><label>Operation <input name="name" required></label><button type="submit">Add operation</button></form>' +
+      '<form id="work-reserve" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Inventory item <select name="item_id" required></select></label><label>Quantity <input name="quantity" required></label><button type="submit">Reserve material</button></form>' +
+      '<form id="work-inspect" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Result <select name="result"><option>pass</option><option>fail</option></select></label><button type="submit">Record inspection</button></form>' +
+      '<form id="work-route" class="hf-actions"><label>Product <select name="product_id" required></select></label><label>Route name <input name="name" value="Manufacturing route"></label><button type="submit">Create draft route</button></form>' +
       '<form id="route-step" class="hf-actions"><label>Route id <input name="route_id" required></label><label>Operation <input name="name" required></label><button type="submit">Add route operation</button></form>' +
-      '<form id="work-output" class="hf-actions"><label>Work order id <input name="order_id" required></label><label>Finished item id <input name="item_id" required></label><label>Quantity <input name="quantity" value="1"></label><button type="submit">Receive finished goods</button></form>' +
+      '<form id="work-output" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Finished item <select name="item_id" required></select></label><label>Quantity <input name="quantity" value="1"></label><button type="submit">Receive finished goods</button></form>' +
       '<p class="hf-note">Completed status is refused until an inspection passes. Customer approval is not a manufacturing release. A manufacturing release is requested from the product workspace and is refused while the revision, checklist, or file versions are missing.</p></section>';
+    var productOptions = (products || []).length
+      ? products.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.code) + " · " + esc(row.name) + "</option>"; }).join("")
+      : '<option value="">No products are stored</option>';
+    var orderOptions = records.length
+      ? records.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.number) + " · " + esc(row.status) + "</option>"; }).join("")
+      : '<option value="">No work orders are stored</option>';
+    var centerOptions = '<option value="">No work center</option>' + (centers || []).map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.code) + "</option>"; }).join("");
+    var itemOptions = (items || []).length
+      ? items.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.code) + " · " + esc(row.name) + "</option>"; }).join("")
+      : '<option value="">No inventory items are stored</option>';
+    main.querySelectorAll("select[name=product_id]").forEach(function (select) { select.innerHTML = productOptions; });
+    main.querySelectorAll("select[name=order_id]").forEach(function (select) { select.innerHTML = orderOptions; });
+    var centerSelect = document.querySelector("#work-operation select[name=work_center_id]");
+    if (centerSelect) centerSelect.innerHTML = centerOptions;
+    main.querySelectorAll("select[name=item_id]").forEach(function (select) { select.innerHTML = itemOptions; });
     function productionResult(result) {
       document.getElementById("production-result").textContent = result.ok ? ((result.body.number || result.body.id || "Saved") + (result.body.status ? " · " + result.body.status : "")) : (result.status + " " + HoodooShell.detail(result.body));
     }
@@ -64,7 +79,7 @@
     });
     document.getElementById("work-operation").addEventListener("submit", function (event) {
       event.preventDefault();
-      HoodooShell.send("/api/mfg/production/orders/" + event.target.order_id.value + "/operations", { body: JSON.stringify({ name: event.target.name.value }) }).then(productionResult);
+      HoodooShell.send("/api/mfg/production/orders/" + event.target.order_id.value + "/operations", { body: JSON.stringify({ name: event.target.name.value, work_center_id: event.target.work_center_id.value || null }) }).then(productionResult);
     });
     document.getElementById("work-reserve").addEventListener("submit", function (event) {
       event.preventDefault();
@@ -86,9 +101,47 @@
       event.preventDefault();
       HoodooShell.send("/api/mfg/production/orders/" + event.target.order_id.value + "/output", { body: JSON.stringify({ item_id: event.target.item_id.value, quantity: event.target.quantity.value }) }).then(productionResult);
     });
+    var loadOps = document.getElementById("load-ops");
+    if (loadOps) {
+      loadOps.addEventListener("click", function () {
+        var orderId = document.querySelector("#work-floor select[name=order_id]").value;
+        var list = document.getElementById("op-list");
+        if (!orderId) { list.innerHTML = '<p class="hf-empty">No work order is stored.</p>'; return; }
+        HoodooShell.api("/api/mfg/production/orders/" + encodeURIComponent(orderId) + "/operations").then(function (payload) {
+          var operations = payload.operations || [];
+          if (!operations.length) { list.innerHTML = '<p class="hf-empty">This work order has no operations.</p>'; return; }
+          var next = { ready: ["in_progress"], in_progress: ["paused", "complete"], paused: ["in_progress"] };
+          list.innerHTML = operations.map(function (operation) {
+            var choices = next[operation.status] || [];
+            var controls = choices.length
+              ? '<form class="hf-actions op-status"><input type="hidden" name="operation_id" value="' + esc(operation.id) + '"><label>Next <select name="status">' + choices.map(function (status) { return "<option>" + status + "</option>"; }).join("") + '</select></label><button type="submit">Update operation</button></form>'
+              : "<p>No further operation change is stored for this status.</p>";
+            return "<section><h3>" + esc(operation.position) + ". " + esc(operation.name) + "</h3><p>" + esc(operation.status) + "</p>" + controls + "</section>";
+          }).join("");
+          list.querySelectorAll(".op-status").forEach(function (form) {
+            form.addEventListener("submit", function (event) {
+              event.preventDefault();
+              HoodooShell.send("/api/mfg/production/operations/" + form.operation_id.value, { body: JSON.stringify({ status: form.status.value, completed_qty: "0", rejected_qty: "0" }) }).then(function (result) {
+                document.getElementById("production-result").textContent = result.ok ? "Operation " + result.body.status : (result.status + " " + HoodooShell.detail(result.body));
+                if (result.ok) loadOps.click();
+              });
+            });
+          });
+        }).catch(function () {
+          list.innerHTML = '<p class="hf-error">Operations are not available to this account.</p>';
+        });
+      });
+    }
   }
 
-  HoodooShell.api("/api/v1/forge/flow").then(render).catch(function (error) {
+  Promise.all([
+    HoodooShell.api("/api/v1/forge/flow"),
+    HoodooShell.api("/api/mfg/products?include_archived=false").catch(function () { return []; }),
+    HoodooShell.api("/api/mfg/production/centers").catch(function () { return { centers: [] }; }),
+    HoodooShell.api("/api/mfg/inventory/items").catch(function () { return { items: [] }; })
+  ]).then(function (rows) {
+    render(rows[0], rows[1], (rows[2] && rows[2].centers) || [], (rows[3] && rows[3].items) || []);
+  }).catch(function (error) {
     if (error.message === "unauthorized") return;
     main.innerHTML = '<p class="hf-error">Production is not available to this account.</p>';
   });

@@ -30,9 +30,24 @@
       body = '<div class="hf-grid main"><section class="hf-panel"><h2>Sales orders</h2>' + section(flow, "Sales orders") + '</section><section class="hf-panel"><h2>Shop orders</h2>' + section(flow, "Shop orders") + "</section></div>";
     }
     main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a></header>' + tabs() + body +
-      '<section class="hf-panel"><h2>Staff order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. A staff quote becomes an order only after it is accepted. This is not the full create-order wizard.</p><form id="staff-order" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Product <select name="product_id"><option value="">Custom line</option></select></label><label>Line <input name="description" required></label><label>Notes <input name="notes"></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button class="primary" type="submit">Create accepted quote order</button></form></section>';
-    var customerSelect = document.querySelector("#staff-order select[name=customer_id]");
-    var productSelect = document.querySelector("#staff-order select[name=product_id]");
+      '<section class="hf-panel" id="create-order"><h2>Create order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. The quote stays a draft until you accept it. Accepting does not send email. An artwork line is a description and a price. It does not attach a file. A customer proof revision is not stored.</p>' +
+      '<form id="quote-draft" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Notes <input name="notes"></label><button class="primary" type="submit">Create draft quote</button></form>' +
+      '<form id="quote-line" class="hf-actions"><label>Kind <select name="kind"><option>product</option><option>custom</option><option>artwork</option><option>material</option><option>labor</option><option>setup</option></select></label><label>Product <select name="product_id"><option value="">No stored product</option></select></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button type="submit" disabled>Add line</button></form>' +
+      '<div id="quote-lines"><p class="hf-empty">No draft lines yet.</p></div>' +
+      '<form id="quote-accept" class="hf-actions"><button class="primary" type="submit" disabled>Accept and create order</button></form></section>';
+    var draftId = null;
+    var note = document.getElementById("order-result");
+    var customerSelect = document.querySelector("#quote-draft select[name=customer_id]");
+    var productSelect = document.querySelector("#quote-line select[name=product_id]");
+    var lineButton = document.querySelector("#quote-line button");
+    var acceptButton = document.querySelector("#quote-accept button");
+    function showLines(lines) {
+      var current = (lines || []).filter(function (line) { return true; });
+      document.getElementById("quote-lines").innerHTML = current.length
+        ? "<ul>" + current.map(function (line) { return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · unit price " + esc(line.unit_price) + "</li>"; }).join("") + "</ul>"
+        : '<p class="hf-empty">No draft lines yet.</p>';
+      acceptButton.disabled = !current.length;
+    }
     HoodooShell.api("/api/mfg/sales/customers").then(function (payload) {
       var rows = payload.customers || [];
       customerSelect.innerHTML = rows.length ? rows.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.name) + "</option>"; }).join("") : '<option value="">No customers are stored</option>';
@@ -44,23 +59,42 @@
     }).catch(function () {});
     productSelect.addEventListener("change", function () {
       var chosen = productSelect.options[productSelect.selectedIndex];
-      var line = document.querySelector("#staff-order input[name=description]");
+      var line = document.querySelector("#quote-line input[name=description]");
+      var kind = document.querySelector("#quote-line select[name=kind]");
       if (productSelect.value && line && !line.value) line.value = chosen.textContent;
+      if (productSelect.value && kind && kind.value === "custom") kind.value = "product";
     });
-    document.getElementById("staff-order").addEventListener("submit", function (event) {
+    document.getElementById("quote-draft").addEventListener("submit", function (event) {
       event.preventDefault();
-      var form = event.target;
-      var note = document.getElementById("order-result");
-      HoodooShell.send("/api/mfg/sales/quotes", { body: JSON.stringify({ customer_id: form.customer_id.value, notes: form.notes.value }) }).then(function (quote) {
+      if (!event.target.customer_id.value) { note.textContent = "A stored customer is required."; return; }
+      HoodooShell.send("/api/mfg/sales/quotes", { body: JSON.stringify({ customer_id: event.target.customer_id.value, notes: event.target.notes.value }) }).then(function (quote) {
         if (!quote.ok) { note.textContent = quote.status + " " + HoodooShell.detail(quote.body); return; }
-        return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/lines", { body: JSON.stringify({ description: form.description.value, quantity: form.quantity.value, unit_price: form.unit_price.value, kind: "custom" }) }).then(function (line) {
-          if (!line.ok) { note.textContent = line.status + " " + HoodooShell.detail(line.body); return; }
-          return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/status", { body: JSON.stringify({ status: "accepted" }) }).then(function (status) {
-            if (!status.ok) { note.textContent = status.status + " " + HoodooShell.detail(status.body); return; }
-            return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/convert", { body: "{}" }).then(function (order) {
-              note.textContent = order.ok ? order.body.number + " created" : (order.status + " " + HoodooShell.detail(order.body));
-            });
-          });
+        draftId = quote.body.id;
+        lineButton.disabled = false;
+        note.textContent = quote.body.number + " is a draft. Add a line before accepting it.";
+      });
+    });
+    document.getElementById("quote-line").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!draftId) { note.textContent = "Create a draft quote before adding a line."; return; }
+      var form = event.target;
+      HoodooShell.send("/api/mfg/sales/quotes/" + draftId + "/lines", { body: JSON.stringify({ kind: form.kind.value, description: form.description.value, quantity: form.quantity.value, unit_price: form.unit_price.value }) }).then(function (line) {
+        if (!line.ok) { note.textContent = line.status + " " + HoodooShell.detail(line.body); return; }
+        return HoodooShell.api("/api/mfg/sales/quotes/" + draftId).then(function (quote) {
+          showLines(quote.lines || []);
+          note.textContent = "Line added. The quote is still a draft.";
+          form.description.value = "";
+        });
+      });
+    });
+    document.getElementById("quote-accept").addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!draftId) { note.textContent = "Create a draft quote first."; return; }
+      HoodooShell.send("/api/mfg/sales/quotes/" + draftId + "/status", { body: JSON.stringify({ status: "accepted" }) }).then(function (status) {
+        if (!status.ok) { note.textContent = status.status + " " + HoodooShell.detail(status.body); return; }
+        return HoodooShell.send("/api/mfg/sales/quotes/" + draftId + "/convert", { body: "{}" }).then(function (order) {
+          note.textContent = order.ok ? order.body.number + " created. No payment was taken." : (order.status + " " + HoodooShell.detail(order.body));
+          if (order.ok) acceptButton.disabled = true;
         });
       });
     });

@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -415,7 +415,22 @@ def get_products(
         rows = search_products(db, q, category_id, status, manufacturing_status, include_archived)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Unknown category") from exc
-    return [_product_out(db, row) for row in rows]
+    ids = [row.id for row in rows]
+    counts = {}
+    if ids:
+        counts = dict(
+            db.execute(
+                select(MfgProductVariant.product_id, func.count())
+                .where(MfgProductVariant.product_id.in_(ids))
+                .group_by(MfgProductVariant.product_id)
+            ).all()
+        )
+    listed = []
+    for row in rows:
+        body = _product_out(db, row)
+        body["variant_count"] = int(counts.get(row.id, 0))
+        listed.append(body)
+    return listed
 
 
 @router.post("", status_code=201)
