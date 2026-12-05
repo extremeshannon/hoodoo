@@ -829,3 +829,28 @@ def test_suppliers_and_requirements_read_stored_rows(client: TestClient):
     assert "0%" not in requirements["note"]
     home = client.get("/api/v1/forge/home").json()
     assert home["sections"]["development"]["href"] == "/forge/requirements"
+
+
+def test_package_001_pages_stay_staff_only(client: TestClient):
+    for path in ("/forge", "/forge/products", "/forge/products/not-a-record", "/forge/materials", "/forge/shell.js", "/forge/products.js"):
+        assert client.get(path, follow_redirects=False).status_code == 302
+    email, _token = _user("staff", "mfg_reader")
+    signed = client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"})
+    assert signed.status_code == 200
+    home = client.get("/forge")
+    assert home.status_code == 200
+    assert "hf-main" in home.text
+    assert "Manufacturing Dashboard" in home.text
+    products = client.get("/forge/products")
+    assert products.status_code == 200
+    assert "Loading products" in products.text
+    workspace = client.get("/forge/products/not-a-record")
+    assert workspace.status_code == 200
+    assert "products.js" in workspace.text
+    shell = client.get("/forge/shell.js")
+    assert "Dashboard" in shell.text
+    assert "Not staged" not in shell.text
+    library = client.get("/forge/materials")
+    assert "hf-main" in library.text
+    store = client.get("/")
+    assert "HOODOO FORGE" not in store.text

@@ -1,0 +1,319 @@
+(function () {
+  var esc = HoodooShell.esc;
+  HoodooShell.activate("products");
+  var main = document.getElementById("hf-main");
+  var parts = location.pathname.replace(/\/+$/, "").split("/");
+  var productId = parts.length > 3 ? parts[3] : "";
+  var page = 1;
+  var pageSize = 8;
+  var selected = "";
+  var rows = [];
+  var categories = [];
+  var summary = null;
+  var sortKey = "name";
+  var sortDir = 1;
+
+  function params() {
+    return new URLSearchParams(location.search);
+  }
+
+  function chip(text, tone) {
+    return '<span class="chip ' + (tone || "na") + '">' + esc(text) + "</span>";
+  }
+
+  function when(value) {
+    if (!value) return "Not recorded";
+    return esc(String(value).slice(0, 10)) + " UTC";
+  }
+
+  function statusChip(row) {
+    var status = row.manufacturing_status || row.status || "Not recorded";
+    var tone = row.status === "archived" ? "na" : "ok";
+    return chip(status, tone);
+  }
+
+  function stageName(value) {
+    if (value === "production") return "Production";
+    if (value === "in_work") return "In Work";
+    if (value === "archive") return "Archive";
+    return "Not staged";
+  }
+
+  function gauntlet(row) {
+    var text = ((row.name || "") + " " + (row.code || "") + " " + (row.product_type || "")).toLowerCase();
+    return text.indexOf("paw") >= 0 || text.indexOf("gauntlet") >= 0 || text.indexOf("upc") >= 0;
+  }
+
+  function fail(message) {
+    main.innerHTML = '<p class="hf-error">' + esc(message) + "</p>";
+  }
+
+  function compare(a, b) {
+    var left = a[sortKey] || "";
+    var right = b[sortKey] || "";
+    return String(left).localeCompare(String(right)) * sortDir;
+  }
+
+  function filtered() {
+    var query = params();
+    var q = (query.get("q") || "").toLowerCase();
+    var category = query.get("category_id") || "";
+    var status = query.get("manufacturing_status") || "";
+    var organization = query.get("organization") || "production";
+    return rows.filter(function (row) {
+      if (q && (row.name + " " + row.code).toLowerCase().indexOf(q) < 0) return false;
+      if (category && String(row.category_id) !== category) return false;
+      if (status && row.manufacturing_status !== status) return false;
+      if (organization === "all") return true;
+      if (organization === "unstaged") return !row.organization_stage;
+      return row.organization_stage === organization;
+    }).sort(compare);
+  }
+
+  function setQuery(key, value) {
+    var query = params();
+    if (!value || value === "all" && key !== "organization") query.delete(key);
+    else query.set(key, value);
+    if (key !== "page") page = 1;
+    history.replaceState(null, "", location.pathname + "?" + query.toString());
+    renderList();
+  }
+
+  function renderList() {
+    var query = params();
+    var organization = query.get("organization") || "production";
+    var visible = filtered();
+    var pages = Math.max(1, Math.ceil(visible.length / pageSize));
+    if (page > pages) page = pages;
+    var slice = visible.slice((page - 1) * pageSize, page * pageSize);
+    if (!selected && slice[0]) selected = String(slice[0].id);
+    var cats = categories.map(function (cat) {
+      return '<option value="' + esc(cat.id) + '"' + (query.get("category_id") === String(cat.id) ? " selected" : "") + ">" + esc(cat.name) + "</option>";
+    }).join("");
+    var body = slice.map(function (row) {
+      var href = "/forge/products/" + encodeURIComponent(row.id);
+      return '<tr data-id="' + esc(row.id) + '"' + (String(row.id) === selected ? ' class="selected"' : "") + ">" +
+        '<td><a href="' + href + '">' + esc(row.name) + "</a><br><span class=\"hf-note\">" + esc(row.code) + "</span></td>" +
+        "<td>" + esc(stageName(row.organization_stage)) + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
+        '<td><a class="hf-btn" href="' + href + '">Open</a></td></tr>';
+    }).join("");
+    var chips = ["production", "in_work", "archive", "unstaged", "all"].map(function (key) {
+      var label = { production: "Production", in_work: "In Work", archive: "Archive", unstaged: "Not staged", all: "All" }[key];
+      var total = rows.filter(function (row) {
+        if (key === "all") return true;
+        if (key === "unstaged") return !row.organization_stage;
+        return row.organization_stage === key;
+      }).length;
+      return '<button type="button" class="' + (organization === key ? "primary" : "") + '" data-org="' + key + '">' + label + " (" + total + ")</button>";
+    }).join("");
+    main.innerHTML =
+      '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1><p class="hf-note">Manufacturing product library. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
+      '<div class="hf-actions"><a class="hf-btn primary" href="/manufacturing#products">New product</a><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button><a class="hf-btn" href="/manufacturing#products">Templates</a></div></header>' +
+      '<div class="hf-cards"><section class="hf-card"><h2>Products</h2><p class="hf-stat">' + esc(summary ? summary.products : "…") + '</p></section><section class="hf-card"><h2>Variants</h2><p class="hf-stat">' + esc(summary ? summary.variants : "…") + '</p></section><section class="hf-card"><h2>Categories</h2><p class="hf-stat">' + esc(summary ? summary.categories : "…") + '</p></section><section class="hf-card"><h2>Archived</h2><p class="hf-note">Hidden unless Include archived is on. The summary excludes archived products.</p></section></div>' +
+      '<div class="hf-filters">' + chips +
+      '<label>Status <select id="status"><option value="">All</option>' + ["development", "ready", "on_hold", "discontinued"].map(function (item) {
+        return '<option' + (query.get("manufacturing_status") === item ? " selected" : "") + ">" + item + "</option>";
+      }).join("") + '</select></label>' +
+      '<label>Category <select id="category"><option value="">All</option>' + cats + '</select></label>' +
+      '<label>Material <select disabled title="Material is not a product-list filter"><option>Not available</option></select></label>' +
+      '<label><input id="archived" type="checkbox"' + (query.get("include_archived") === "1" ? " checked" : "") + "> Include archived</label>" +
+      '<button type="button" id="clear">Clear filters</button></div>' +
+      '<div class="hf-split"><section class="hf-panel"><div class="hf-table-wrap"><table><thead><tr><th><button type="button" data-sort="name">Product</button></th><th><button type="button" data-sort="organization_stage">Stage</button></th><th><button type="button" data-sort="manufacturing_status">Status</button></th><th><button type="button" data-sort="updated_at">Updated</button></th><th>Open</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="5">No products match these filters.</td></tr>') +
+      '</tbody></table></div><p class="hf-note">Showing ' + (visible.length ? ((page - 1) * pageSize + 1) + "–" + Math.min(page * pageSize, visible.length) : "0") + " of " + visible.length + "</p>" +
+      '<div class="hf-actions"><button type="button" id="prev"' + (page <= 1 ? " disabled" : "") + '>Previous</button><span>Page ' + page + " of " + pages + '</span><button type="button" id="next"' + (page >= pages ? " disabled" : "") + ">Next</button></div></section>" +
+      '<aside class="hf-panel" id="preview"><p class="hf-muted">Loading the selected product.</p></aside></div>';
+    document.getElementById("hf-q").value = query.get("q") || "";
+    bindList();
+    loadPreview();
+  }
+
+  function bindList() {
+    main.querySelectorAll("[data-org]").forEach(function (button) {
+      button.addEventListener("click", function () { setQuery("organization", button.getAttribute("data-org")); });
+    });
+    main.querySelector("#status").addEventListener("change", function () { setQuery("manufacturing_status", this.value); });
+    main.querySelector("#category").addEventListener("change", function () { setQuery("category_id", this.value); });
+    main.querySelector("#archived").addEventListener("change", function () {
+      var query = params();
+      if (this.checked) query.set("include_archived", "1");
+      else query.delete("include_archived");
+      location.search = query.toString();
+    });
+    main.querySelector("#clear").addEventListener("click", function () { location.href = "/forge/products?organization=all"; });
+    main.querySelector("#prev").addEventListener("click", function () { page -= 1; renderList(); });
+    main.querySelector("#next").addEventListener("click", function () { page += 1; renderList(); });
+    main.querySelectorAll("[data-sort]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var key = button.getAttribute("data-sort");
+        sortDir = sortKey === key ? -sortDir : 1;
+        sortKey = key;
+        renderList();
+      });
+    });
+    main.querySelectorAll("tr[data-id]").forEach(function (row) {
+      row.addEventListener("click", function (event) {
+        if (event.target.closest("a")) return;
+        selected = row.getAttribute("data-id");
+        renderList();
+      });
+    });
+  }
+
+  function loadPreview() {
+    var box = document.getElementById("preview");
+    if (!box || !selected) {
+      if (box) box.innerHTML = '<p class="hf-empty">No product is selected.</p>';
+      return;
+    }
+    HoodooShell.api("/api/mfg/products/" + encodeURIComponent(selected)).then(function (row) {
+      var variants = (row.variants || []).length;
+      var files = ((row.files || {}).effective || (row.files || {}).shared || []).length;
+      box.innerHTML = '<div class="hf-preview">No preview image is stored.</div><h2>' + esc(row.name) + "</h2><p>" + esc(row.code) + " · " + statusChip(row) + "</p><p>" + esc(row.description || "No description is stored.") + "</p><p>Variants " + variants + ". Files " + files + ".</p><p>Inventory, price, and lead time are not recorded on this product.</p>" +
+        '<p><a class="hf-btn primary" href="/forge/products/' + encodeURIComponent(row.id) + '">Open product</a></p>';
+    }).catch(function () {
+      box.innerHTML = '<p class="hf-error">The selected product could not be loaded.</p>';
+    });
+  }
+
+  function tabs(row, current) {
+    var items = [
+      ["overview", "Overview"],
+      ["variants", "Variants & Sizing"],
+      ["materials", "Materials & Colors"],
+      ["files", "Files & Artwork"],
+      ["config", "3D Configurator"]
+    ];
+    return '<nav class="hf-tabs" aria-label="Product sections">' + items.map(function (item) {
+      return '<a class="hf-btn' + (item[0] === current ? " active" : "") + '" href="/forge/products/' + encodeURIComponent(row.id) + "?tab=" + item[0] + '">' + item[1] + "</a>";
+    }).join("") + "</nav>";
+  }
+
+  function header(row) {
+    var revision = (row.revisions || [])[0];
+    return '<p class="hf-crumb"><a href="/forge/products">Products</a> · ' + esc(row.name) + '</p><header class="hf-head"><div><div class="hf-product-title"><h1>' + esc(row.name) + '</h1>' + statusChip(row) + '</div><p class="hf-note">' + esc(row.code) + ' · ' + stageName(row.organization_stage) + ' · Updated ' + when(row.updated_at) + (revision ? ' · Revision ' + esc(revision.revision_number) + ' is ' + esc(revision.status) : ' · No product revision is stored') + '</p></div>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/forge/products">Back to products</a><a class="hf-btn primary" href="/manufacturing#products">Edit product</a><button type="button" disabled>Duplicate · Not available</button></div></header>';
+  }
+
+  function overview(row) {
+    var variants = row.variants || [];
+    var files = ((row.files || {}).shared || []);
+    return header(row) + tabs(row, "overview") +
+      '<div class="hf-split"><section class="hf-panel"><div class="hf-preview">No product image is stored.</div><h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p><p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
+      '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p></section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p><p>Create work order and add to order are not available from this screen.</p></section></div></div>";
+  }
+
+  function variants(row) {
+    var body = (row.variants || []).map(function (variant) {
+      var options = (variant.options || []).map(function (option) { return esc(option.option) + ": " + esc(option.value); }).join(", ") || "No options stored";
+      return "<tr><td>" + esc(variant.sku || "No SKU") + "</td><td>" + esc(variant.description || "No description") + "</td><td>" + options + "</td><td>" + chip(variant.active ? "Active" : "Inactive", variant.active ? "ok" : "na") + "</td><td>" + chip("Not recorded", "na") + "</td></tr>";
+    }).join("");
+    var sizing = gauntlet(row)
+      ? "Ultimate Paw Covers are snowmachine handlebar gauntlets. Garment sizes are not applied. No gauntlet measurements are stored on this record."
+      : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
+    return header(row) + tabs(row, "variants") +
+      '<section class="hf-panel"><h2>Variants</h2><div class="hf-table-wrap"><table><thead><tr><th>SKU</th><th>Description</th><th>Options</th><th>Status</th><th>Inventory / price</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p><p><button type="button" disabled>Add variant · Use the manufacturing product editor</button></p></section>';
+  }
+
+  function materials(row) {
+    return header(row) + tabs(row, "materials") +
+      '<section class="hf-panel"><h2>Materials, thread, and colors</h2><p>' + esc(row.name) + "</p><p class=\"hf-note\">No product material assignment, thread, colorway, supplier, or cost is stored on this record. Unknown cost stays unknown. Inventory stock is separate and is not shown as an assignment.</p><p><a class=\"hf-btn\" href=\"/forge/materials\">Open the materials library</a> <a class=\"hf-btn\" href=\"/forge/cost\">Open stored costs</a></p><button type=\"button\" disabled>Save selections · Not available</button></section>";
+  }
+
+  function files(row) {
+    var list = ((row.files || {}).effective || (row.files || {}).shared || []);
+    var groups = {};
+    list.forEach(function (file) {
+      var role = file.role || "unassigned";
+      groups[role] = groups[role] || [];
+      groups[role].push(file);
+    });
+    var roles = Object.keys(groups).sort();
+    var tree = roles.map(function (role) {
+      return "<li><strong>" + esc(role) + "</strong> (" + groups[role].length + ")<ul>" + groups[role].map(function (file) {
+        var name = esc(file.title || "Untitled");
+        var link = file.version_id && !file.missing
+          ? '<a href="/api/mfg/file-versions/' + encodeURIComponent(file.version_id) + '/content">' + name + "</a>"
+          : name;
+        return "<li>" + link + " · file status " + esc(file.status || "Not recorded") + " · stage " + esc(file.organization_stage || "Not staged") + (file.missing ? " · file missing" : "") + "</li>";
+      }).join("") + "</ul></li>";
+    }).join("");
+    var revisions = (row.revisions || []).map(function (revision) {
+      return "<li>Revision " + esc(revision.revision_number) + " · " + esc(revision.status) + " · " + when(revision.created_at) + "</li>";
+    }).join("") || "<li>No product revision is stored.</li>";
+    return header(row) + tabs(row, "files") +
+      '<div class="hf-split"><section class="hf-panel"><h2>Files</h2>' + (tree ? "<ul>" + tree + "</ul>" : '<p class="hf-empty">No files are linked to this product.</p>') +
+      '<p class="hf-note">A filename opens the authorized download for that stored version. Product revision and file status stay separate. Connector applications are not operational.</p></section>' +
+      '<section class="hf-panel"><h2>Product revisions</h2><ul>' + revisions + "</ul><p class=\"hf-note\">This list does not approve or release the product.</p></section></div>";
+  }
+
+  function configurator(row, ready) {
+    var state = !ready ? "Not reported" : ready.state === "not_configured" ? "Not configured" : esc(ready.state);
+    var views = ["Front", "Back", "Left", "Right", "Detail"].map(function (name) {
+      return '<button type="button" data-view="' + name + '" aria-pressed="false">' + name + "</button>";
+    }).join("");
+    return header(row) + tabs(row, "config") +
+      '<section class="hf-panel"><h2>3D configurator</h2><p>Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p>" +
+      '<div class="hf-preview" id="view-label">No 3D model is stored for this product.</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
+      '<p class="hf-note" id="view-note">Choose a named view. The control does not load a model.</p>' +
+      '<div class="hf-actions"><button type="button" disabled>Save draft · Not available without a stored configuration and customer</button><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button><button type="button" disabled>Create order · Not available</button></div>' +
+      "<p class=\"hf-note\">" + (gauntlet(row) ? "This product uses its own options. The jersey shown in the approved artwork is not applied here." : "Options come from this product. No garment options are invented.") + "</p></section>";
+  }
+
+  function bindViews() {
+    main.querySelectorAll("[data-view]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        main.querySelectorAll("[data-view]").forEach(function (other) { other.setAttribute("aria-pressed", "false"); });
+        button.setAttribute("aria-pressed", "true");
+        document.getElementById("view-note").textContent = "Named view: " + button.getAttribute("data-view") + ". No model is stored.";
+      });
+    });
+  }
+
+  function renderProduct(row) {
+    var tab = params().get("tab") || "overview";
+    if (tab === "variants") main.innerHTML = variants(row);
+    else if (tab === "materials") main.innerHTML = materials(row);
+    else if (tab === "files") main.innerHTML = files(row);
+    else if (tab === "config") {
+      HoodooShell.api("/api/mfg/configurator/products/" + encodeURIComponent(row.id)).then(function (ready) {
+        main.innerHTML = configurator(row, ready);
+        bindViews();
+      }).catch(function () {
+        main.innerHTML = configurator(row, null);
+        bindViews();
+      });
+      return;
+    } else main.innerHTML = overview(row);
+  }
+
+  window.addEventListener("hf-search", function (event) {
+    if (productId) return;
+    event.preventDefault();
+    setQuery("q", event.detail.q);
+  });
+
+  if (!productId) {
+    var archived = params().get("include_archived") === "1";
+    Promise.all([
+      HoodooShell.api("/api/mfg/products?include_archived=" + (archived ? "true" : "false")),
+      HoodooShell.api("/api/mfg/products/categories"),
+      HoodooShell.api("/api/mfg/products/summary")
+    ]).then(function (result) {
+      rows = result[0];
+      categories = result[1];
+      summary = result[2];
+      renderList();
+    }).catch(function (error) {
+      if (error.message === "unauthorized") return;
+      fail(error.status === 403 ? "Products are not available to this account." : "Products could not be loaded.");
+    });
+    return;
+  }
+
+  HoodooShell.api("/api/mfg/products/" + encodeURIComponent(productId)).then(renderProduct).catch(function (error) {
+    if (error.message === "unauthorized") return;
+    fail(error.status === 404 ? "Product not found." : "This product is not available to this account.");
+  });
+})();

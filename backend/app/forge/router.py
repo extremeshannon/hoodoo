@@ -330,6 +330,36 @@ def forge_library_script():
     return _static("library.js", "text/javascript")
 
 
+@page_router.get("/forge/shell.css")
+def forge_shell_style():
+    return _static("shell.css", "text/css")
+
+
+@page_router.get("/forge/shell.js")
+def forge_shell_script():
+    return _static("shell.js", "text/javascript")
+
+
+@page_router.get("/forge/products")
+def forge_products_page():
+    return _static("products.html", "text/html")
+
+
+@page_router.get("/forge/products/{product_id}")
+def forge_product_page(product_id: str):
+    return _static("products.html", "text/html")
+
+
+@page_router.get("/forge/products.js")
+def forge_products_script():
+    return _static("products.js", "text/javascript")
+
+
+@page_router.get("/forge/products.css")
+def forge_products_style():
+    return _static("products.css", "text/css")
+
+
 @page_router.get("/forge/command")
 def forge_command_control_page():
     return _static("command.html", "text/html")

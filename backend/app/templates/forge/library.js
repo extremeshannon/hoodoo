@@ -44,14 +44,22 @@
   }
 
   function materials(data) {
-    var items = (data.items || []).map(function (item) {
-      var variants = (item.variants || []).map(function (variant) {
-        return "<li>" + esc(variant.code) + " · color " + unknown(variant.color) + " · width " + unknown(variant.width, variant.width_unit) + " · content " + unknown(variant.content) + " · cost " + unknown(variant.purchase_cost) + "</li>";
-      }).join("") || "<li>No variants stored.</li>";
-      return '<section class="card"><h2>' + esc(item.name) + '</h2><p>' + esc(item.code) + " · " + esc(item.category) + " · " + esc(item.status) + "</p><ul>" + variants + "</ul></section>";
-    }).join("") || '<section class="card"><p>No material rows are stored.</p></section>';
-    return '<p class="note">' + esc(data.note) + "</p><p>Stored rows " + esc(data.count) + ". Stock " + unknown(data.inventory) + '.</p>' + items +
-      '<p><a href="' + esc(data.editor_href) + '">Open the existing materials page</a></p>';
+    var items = data.items || [];
+    var selected = items[0];
+    var list = items.map(function (item, index) {
+      return '<button type="button" data-material="' + index + '">' + esc(item.name) + " · " + esc(item.code) + "</button>";
+    }).join("") || "<p>No material rows are stored.</p>";
+    var detail = selected ? materialDetail(selected) : "<p>No material is selected.</p>";
+    return '<p class="hf-crumb">Materials</p><header class="hf-head"><div><h1>Materials, thread, and colors</h1><p class="hf-note">' + esc(data.note) + "</p></div><a class=\"hf-btn\" href=\"" + esc(data.editor_href) + "\">Open the existing materials page</a></header>" +
+      '<div class="hf-cards"><section class="hf-card"><h2>Stored materials</h2><p class="hf-stat">' + esc(data.count) + '</p></section><section class="hf-card"><h2>Stock</h2><p class="hf-metric na">' + unknown(data.inventory) + "</p></section><section class=\"hf-card\"><h2>Thread</h2><p class=\"hf-note\">No separate thread library is stored.</p></section><section class=\"hf-card\"><h2>Assignments</h2><p class=\"hf-note\">Product assignments are not stored on this library.</p></section></div>" +
+      '<div class="hf-split"><section class="hf-panel"><h2>Library</h2><div class="hf-actions" id="material-list">' + list + '</div></section><section class="hf-panel" id="material-detail">' + detail + "</section></div>";
+  }
+
+  function materialDetail(item) {
+    var variants = (item.variants || []).map(function (variant) {
+      return "<li>" + esc(variant.code) + " · color " + unknown(variant.color) + " · width " + unknown(variant.width, variant.width_unit) + " · content " + unknown(variant.content) + " · cost " + unknown(variant.purchase_cost) + "</li>";
+    }).join("") || "<li>No variants stored.</li>";
+    return "<h2>" + esc(item.name) + "</h2><p>" + esc(item.code) + " · " + esc(item.category) + " · " + esc(item.status) + "</p><p>" + esc(item.description || "No description is stored.") + "</p><ul>" + variants + "</ul><p class=\"hf-note\">Inventory quantity is not a cost. Unknown cost stays unknown.</p>";
   }
 
   function listed(data) {
@@ -75,9 +83,15 @@
     return '<p class="note">' + esc(data.note) + '</p><section class="card"><h2>Library</h2><p>Stored rows ' + esc(data.count) + "</p><ul>" + items + '</ul></section><section class="card"><h2>Stated facts</h2><ul>' + stated + '</ul><p><a href="' + esc(data.editor_href) + '">Open the existing equipment page</a></p></section>';
   }
 
+  var navFor = {
+    vault: "documents", materials: "materials", equipment: "equipment", config: "design",
+    fit: "design", flow: "production", approve: "approvals", cost: "materials", qc: "quality",
+    stitch: "design", connect: "design", patterns: "design", suppliers: "materials", requirements: "products"
+  };
+
   async function load() {
-    document.getElementById("library-title").textContent = titles[kind] || "Stored records";
-    document.title = titles[kind] || "Hoodoo Forge";
+    if (window.HoodooShell) HoodooShell.activate(navFor[kind] || "dashboard");
+    document.title = (titles[kind] || "Hoodoo Forge") + " · Hoodoo Forge";
     var headers = { Accept: "application/json" };
     if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
     var response = await fetch("/api/v1/forge/" + kind, { headers: headers, credentials: "same-origin", cache: "no-store" });
@@ -85,16 +99,23 @@
       location.href = "/login?next=" + encodeURIComponent(location.pathname);
       return;
     }
-    var panel = document.getElementById("library");
+    var panel = document.getElementById("hf-main");
     if (!response.ok) {
       panel.textContent = "These records are not available to this account.";
       return;
     }
     var data = await response.json();
-    if (kind === "materials") panel.innerHTML = materials(data);
-    else if (kind === "equipment") panel.innerHTML = equipment(data);
-    else if (kind === "vault") panel.innerHTML = vault(data);
-    else panel.innerHTML = listed(data);
+    if (kind === "materials") {
+      panel.innerHTML = materials(data);
+      panel.querySelectorAll("[data-material]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var item = (data.items || [])[Number(button.getAttribute("data-material"))];
+          document.getElementById("material-detail").innerHTML = materialDetail(item);
+        });
+      });
+    } else if (kind === "equipment") panel.innerHTML = '<p class="hf-crumb">Equipment</p><h1>' + esc(titles[kind]) + "</h1>" + equipment(data);
+    else if (kind === "vault") panel.innerHTML = '<p class="hf-crumb">Documents</p><h1>' + esc(titles[kind]) + "</h1>" + vault(data);
+    else panel.innerHTML = '<p class="hf-crumb">' + esc(titles[kind] || "Records") + "</p><h1>" + esc(titles[kind] || "Stored records") + "</h1>" + listed(data);
   }
 
   load();

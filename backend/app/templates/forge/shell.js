@@ -1,0 +1,106 @@
+(function () {
+  var NAV = [
+    { id: "dashboard", href: "/forge", label: "Dashboard" },
+    { id: "orders", href: "/manufacturing#sales", label: "Orders" },
+    { id: "products", href: "/forge/products", label: "Products" },
+    { id: "design", href: "/forge/config", label: "Design" },
+    { id: "materials", href: "/forge/materials", label: "Materials" },
+    { id: "inventory", href: "/manufacturing#inventory", label: "Inventory" },
+    { id: "production", href: "/forge/flow", label: "Production" },
+    { id: "equipment", href: "/forge/equipment", label: "Equipment" },
+    { id: "documents", href: "/forge/vault", label: "Documents" },
+    { id: "quality", href: "/forge/qc", label: "Quality" },
+    { id: "approvals", href: "/forge/approve", label: "Approvals" },
+    { id: "monitor", href: "/forge/monitor", label: "Monitor" },
+    { id: "command", href: "/forge/command", label: "Command" },
+    { id: "settings", href: "/manufacturing#settings", label: "Settings" }
+  ];
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  var main = document.getElementById("hf-main");
+  var app = document.createElement("div");
+  app.className = "hf-app";
+  var header = document.createElement("header");
+  header.className = "hf-top";
+  header.innerHTML =
+    '<button type="button" class="hf-menu" aria-expanded="false" aria-controls="hf-nav">Menu</button>' +
+    '<a class="hf-brand" href="/forge"><svg class="hf-mark" viewBox="0 0 36 28" aria-hidden="true"><path fill="#f97316" d="M2 26 L14 6 L20 16 L24 10 L34 26 Z"/></svg><span><p class="hf-word">HOODOO <span>FORGE</span></p><p class="hf-tag">DESIGN · BUILD · MANUFACTURE</p></span></a>' +
+    '<form class="hf-search" role="search"><label class="hf-muted" for="hf-q" style="position:absolute;left:-999px">Search</label><input id="hf-q" name="q" type="search" placeholder="Search products, materials, files" /></form>' +
+    '<div class="hf-top-side"><button type="button" class="hf-find" aria-expanded="false">Search</button><div class="hf-user" id="hf-user"><strong>Staff</strong><span>Checking session</span></div></div>';
+  var nav = document.createElement("nav");
+  nav.className = "hf-nav";
+  nav.id = "hf-nav";
+  nav.setAttribute("aria-label", "Forge");
+  nav.innerHTML = NAV.map(function (item) {
+    return '<a data-nav="' + item.id + '" href="' + item.href + '">' + esc(item.label) + "</a>";
+  }).join("") + '<button type="button" class="nav-item" disabled title="No purchasing page is registered">Purchasing · Not available</button>';
+  var overlay = document.createElement("button");
+  overlay.className = "hf-overlay";
+  overlay.type = "button";
+  overlay.setAttribute("aria-label", "Close menu");
+  main.parentNode.insertBefore(app, main);
+  app.appendChild(header);
+  app.appendChild(nav);
+  app.appendChild(main);
+  app.appendChild(overlay);
+
+  function closeNav() {
+    app.classList.remove("nav-open");
+    header.querySelector(".hf-menu").setAttribute("aria-expanded", "false");
+  }
+  header.querySelector(".hf-menu").addEventListener("click", function () {
+    var open = app.classList.toggle("nav-open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  overlay.addEventListener("click", closeNav);
+  header.querySelector(".hf-find").addEventListener("click", function () {
+    var form = header.querySelector(".hf-search");
+    var open = form.classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) header.querySelector("#hf-q").focus();
+  });
+  header.querySelector(".hf-search").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var query = header.querySelector("#hf-q").value.trim();
+    var handled = !window.dispatchEvent(new CustomEvent("hf-search", { cancelable: true, detail: { q: query } }));
+    if (!handled) location.href = "/forge/products?q=" + encodeURIComponent(query);
+  });
+
+  async function api(path) {
+    var headers = { Accept: "application/json" };
+    if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
+    var response = await fetch(path, { headers: headers, credentials: "same-origin", cache: "no-store" });
+    if (response.status === 401) {
+      location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search);
+      throw new Error("unauthorized");
+    }
+    if (!response.ok) {
+      var error = new Error("unavailable");
+      error.status = response.status;
+      throw error;
+    }
+    return response.json();
+  }
+
+  api("/api/auth/me").then(function (user) {
+    var name = user.full_name || user.username || user.email || "Staff";
+    document.getElementById("hf-user").innerHTML = "<strong>" + esc(name) + "</strong><span>" + esc(user.role || "staff") + "</span>";
+  }).catch(function () {
+    document.getElementById("hf-user").innerHTML = "<strong>Staff</strong><span>Not available</span>";
+  });
+
+  window.HoodooShell = {
+    esc: esc,
+    api: api,
+    activate: function (id) {
+      Array.prototype.forEach.call(nav.querySelectorAll("a"), function (link) {
+        link.classList.toggle("active", link.getAttribute("data-nav") === id);
+      });
+    }
+  };
+})();
