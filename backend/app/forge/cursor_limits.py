@@ -14,7 +14,7 @@ LIMITS_PATH = Path(
     )
 )
 HISTORICAL_IDS = frozenset(
-    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006"}
+    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006", "fc-live-007"}
 )
 SCRUBBED_ENV_KEYS = (
     "PATH",

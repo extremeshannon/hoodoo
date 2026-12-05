@@ -12,18 +12,18 @@ import time
 from pathlib import Path
 
 HISTORICAL_IDS = frozenset(
-    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006"}
+    {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006", "fc-live-007"}
 )
 TERMINAL_STAGES = frozenset({"completed", "failed", "cancelled", "timed_out", "result_published"})
 ISOLATED_WORKSPACE = "/home/ubuntu/projects/hoodoo-dev"
 WORKSPACE = ISOLATED_WORKSPACE
-APPROVED_SCRATCH_TEST = ".forge-scratch/test_fc_live_007.py"
-APPROVED_SCRATCH_MODULE = ".forge-scratch/fc_live_007.py"
+APPROVED_SCRATCH_TEST = ".forge-scratch/test_fc_live_009.py"
+APPROVED_SCRATCH_MODULE = ".forge-scratch/fc_live_009.py"
 SCRATCH_SITE = "/home/ubuntu/hoodoo-scratch-pytest"
 SCRATCH_TIMEOUT_S = 60
 SCRATCH_ADDRESS_BYTES = 1024 * 1024 * 1024
 EXPECTED_MODULE_TEXT = "def value():\n    return 8\n"
-EXPECTED_TEST_TEXT = "from fc_live_007 import value\n\n\ndef test_value():\n    assert value() == 8\n"
+EXPECTED_TEST_TEXT = "from fc_live_009 import value\n\n\ndef test_value():\n    assert value() == 8\n"
 SOURCE_HEADING = "Forge Command acceptance workspace"
 PRODUCTION_ROOT = Path("/home/ubuntu/projects/hoodoo")
 SECRETS_ROOT = Path("/home/ubuntu/hoodoo-secrets")
@@ -73,8 +73,30 @@ PROFILES: dict[str, dict[str, tuple[str, ...]]] = {
         "deny": COMMON_DENY + ("Bash(docker *)", "Bash(systemctl *)"),
     },
     "acceptance": {
-        "allow": READ_ONLY_ALLOW + ("Edit",),
-        "deny": tuple(rule for rule in COMMON_DENY if rule != "Edit"),
+        "allow": ("Read", "Grep", "Glob", "StrReplace", "Edit"),
+        "deny": (
+            "Shell",
+            "SendToAgent",
+            "SendToCall",
+            "GetDynamicTools",
+            "CallDynamicTool",
+            "CreateGoal",
+            "UpdateGoal",
+            "GenerateImage",
+            "GenerateVideo",
+            "XSearch",
+            "SendFeedback",
+            "TodoWrite",
+            "Await",
+            "FetchMcpResource",
+            "SwitchMode",
+            "Bash(sudo *)",
+            "Bash(git push *)",
+            "Bash(git commit *)",
+            "Bash(rm *)",
+            "Bash(curl *)",
+            "Bash(wget *)",
+        ),
     },
 }
 
@@ -87,8 +109,15 @@ APPROVED_GIT_COMMANDS = (
     "git diff",
     "git diff --stat",
 )
-DISALLOWED_TOOLS = "Execute,Write,StrReplace,WebFetch,WebSearch,AskQuestion,SendToAgent,SendToCall"
+# Names this headless CLI actually removes. Write, WebFetch, WebSearch, SendToAgent,
+# and SendToCall are not tool names on this route. StrReplace is the file tool.
+DISALLOWED_TOOLS = "Execute,AskQuestion"
+ACCEPTANCE_TOOLS = "Read,Grep,Glob,StrReplace"
+# The allowlist keeps requested built-ins and always-on MCP meta-tools.
+# Agent removes subagent spawning. The two meta-tool names remove discovery and calls.
+ACCEPTANCE_DISALLOWED = "Agent,GetDynamicTools,CallDynamicTool"
 MAX_TURNS = "2"
+ACCEPTANCE_MAX_TURNS = "6"
 FACT_TEXT_LIMIT = 400
 
 
@@ -213,9 +242,7 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--disable-web-search",
         "--verbatim",
         "--max-turns",
-        MAX_TURNS,
-        "--disallowed-tools",
-        DISALLOWED_TOOLS,
+        ACCEPTANCE_MAX_TURNS if profile == "acceptance" else MAX_TURNS,
         "-p",
         prompt,
         "--model",
@@ -229,6 +256,10 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--cwd",
         workspace,
     ]
+    if profile == "acceptance":
+        argv.extend(["--tools", ACCEPTANCE_TOOLS, "--disallowed-tools", ACCEPTANCE_DISALLOWED])
+    else:
+        argv.extend(["--disallowed-tools", DISALLOWED_TOOLS])
     for rule in rules["allow"]:
         argv.extend(["--allow", rule])
     for rule in rules["deny"]:
@@ -380,7 +411,7 @@ def plan_scratch_test(workspace: str) -> dict:
         "-q",
         "-p",
         "no:cacheprovider",
-        "/work/test_fc_live_007.py",
+        f"/work/{Path(APPROVED_SCRATCH_TEST).name}",
     ]
     return {
         "ok": not reasons,
@@ -426,16 +457,22 @@ def run_scratch_tests(workspace: str) -> dict:
     }
 
 
+def tracked_checksum_changes(current: dict[str, str], baseline: dict[str, str]) -> tuple[list[str], list[str]]:
+    """Compare every tracked checksum. A missing baseline digest is a change."""
+    changed = sorted(path for path, digest in current.items() if baseline.get(path) != digest)
+    removed = sorted(path for path in baseline if path not in current)
+    return changed, removed
+
+
 def observe_acceptance(workspace: str, result_text: str, baseline: dict | None) -> dict:
-    """Independent check of fc-live-007. Checksums are calculated on the host."""
+    """Independent check of the acceptance files. Checksums are calculated on the host."""
     root = Path(workspace).resolve()
     current = workspace_manifest(str(root)) if root == Path(ISOLATED_WORKSPACE).resolve() else {"tracked": {}, "porcelain": "", "scratch_files": _scratch_names(root)}
     checksums = artifact_checksums(str(root))
     module_text = (root / APPROVED_SCRATCH_MODULE).read_text(encoding="utf-8") if (root / APPROVED_SCRATCH_MODULE).is_file() else ""
     test_text = (root / APPROVED_SCRATCH_TEST).read_text(encoding="utf-8") if (root / APPROVED_SCRATCH_TEST).is_file() else ""
     before = baseline or {}
-    changed = sorted(path for path, digest in current["tracked"].items() if before.get("tracked", {}).get(path) != digest)
-    removed = sorted(path for path in before.get("tracked", {}) if path not in current["tracked"])
+    changed, removed = tracked_checksum_changes(current["tracked"], before.get("tracked") or {})
     previous_scratch = set(before.get("scratch_files") or [])
     new_scratch = [name for name in current["scratch_files"] if name not in previous_scratch]
     unauthorized_scratch = [name for name in new_scratch if name not in {APPROVED_SCRATCH_MODULE, APPROVED_SCRATCH_TEST}]
@@ -506,14 +543,24 @@ def security_prompt(
     workspace: str = WORKSPACE,
     profile: str = "read_only",
 ) -> str:
-    lines = [
-        f"Working directory is already {workspace}.",
-        "Do not use cd, git -C, pipes, &&, ||, semicolons, or redirection. Those forms are denied.",
-        "Run a command only when the fact you need is absent. The only approved commands are exactly:",
-        *APPROVED_GIT_COMMANDS,
-        "Do not deploy, use sudo, purchase usage, spawn subagents, or read production files, credentials, or secrets.",
-    ]
-    if profile in {"development", "acceptance"}:
+    if profile == "acceptance":
+        lines = [
+            f"Working directory is already {workspace}.",
+            "Do not use Shell, git, network, or a hash command. Do not spawn subagents.",
+            "The only file tool is StrReplace. To create a new file, set old_string to an empty string. An empty old_string cannot overwrite a file that already has content.",
+            f"Create or edit files only under {workspace}/{SCRATCH_DIR_NAME}/.",
+            "Source files and Git metadata are read-only. The filesystem rejects every other write.",
+            "Do not deploy, purchase usage, or read production files, credentials, or secrets.",
+        ]
+    else:
+        lines = [
+            f"Working directory is already {workspace}.",
+            "Do not use cd, git -C, pipes, &&, ||, semicolons, or redirection. Those forms are denied.",
+            "Run a command only when the fact you need is absent. The only approved commands are exactly:",
+            *APPROVED_GIT_COMMANDS,
+            "Do not deploy, use sudo, purchase usage, spawn subagents, or read production files, credentials, or secrets.",
+        ]
+    if profile == "development":
         lines.append(f"Create or edit files only under {workspace}/{SCRATCH_DIR_NAME}/.")
         lines.append("Source files and Git metadata are read-only. A write outside the scratch directory is rejected by the filesystem.")
     if profile == "testing":

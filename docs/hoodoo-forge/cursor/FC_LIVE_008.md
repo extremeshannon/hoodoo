@@ -1,6 +1,6 @@
 # Proposed deterministic assignment fc-live-008
 
-Prepared 2026-12-05. Not submitted. Not started. This operation does not call a model.
+Prepared 2026-12-05. Not submitted. Not started. Do not submit this assignment. It names `.forge-scratch/test_fc_live_007.py`, and fc-live-007 never created that file. The compatible follow-up for fc-live-009 is fc-live-010.
 
 It runs only `.forge-scratch/test_fc_live_007.py`, the file fc-live-007 is expected to create. It does not collect any other file in `.forge-scratch`. Assignment text cannot add pytest arguments or change the path.
 

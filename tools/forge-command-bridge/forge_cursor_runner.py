@@ -313,6 +313,9 @@ def start_one(path: Path) -> None:
         process = subprocess.Popen(command, cwd=workspace, stdout=stdout, stderr=stderr, start_new_session=True)
     PROCESSES[assignment_id] = process
     rules = PROFILES[profile]
+    turns = grok_argv[grok_argv.index("--max-turns") + 1]
+    tools = grok_argv[grok_argv.index("--tools") + 1] if "--tools" in grok_argv else None
+    disallowed = grok_argv[grok_argv.index("--disallowed-tools") + 1]
     record = {
         "id": assignment_id,
         "pid": process.pid,
@@ -324,6 +327,9 @@ def start_one(path: Path) -> None:
         "permission_mode": "dontAsk",
         "allow": list(rules["allow"]),
         "deny": list(rules["deny"]),
+        "max_turns": turns,
+        "tools": tools,
+        "disallowed_tools": disallowed,
         "readonly_facts": facts,
         "stage": "launching",
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
@@ -342,6 +348,15 @@ def start_one(path: Path) -> None:
 
 def main() -> None:
     LAUNCH.mkdir(parents=True, exist_ok=True)
+    argv = command_argv(GROK, "prompt", profile="acceptance")
+    log(
+        "acceptance profile "
+        f"max-turns={argv[argv.index('--max-turns') + 1]} "
+        f"tools={argv[argv.index('--tools') + 1]} "
+        f"disallowed={argv[argv.index('--disallowed-tools') + 1]} "
+        f"sandbox={argv[argv.index('--sandbox') + 1]} "
+        f"no-subagents={'--no-subagents' in argv}"
+    )
     announced = False
     while True:
         reconcile()

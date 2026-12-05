@@ -17,6 +17,7 @@ from app.forge.cursor_execution import (
     may_launch,
     observe_acceptance,
     operation_category,
+    tracked_checksum_changes,
     parse_pytest_counts,
     path_access_decision,
     plan_scratch_test,
@@ -228,8 +229,8 @@ def test_development_readiness_controls(tmp_path: Path):
     historical, historical_reason = may_launch(
         session_running=True,
         limits_ok=True,
-        assignment_id="fc-live-006",
-        historical_ids={"fc-live-006"},
+        assignment_id="fc-live-007",
+        historical_ids={"fc-live-007"},
         already_recorded=False,
         active_running=False,
     )
@@ -239,17 +240,42 @@ def test_development_readiness_controls(tmp_path: Path):
     acceptance = command_argv("grok", "Write only in scratch.", profile="acceptance", workspace=workspace)
     assert "bypassPermissions" not in acceptance
     assert "--sandbox" in acceptance and "strict" in acceptance
+    assert acceptance[acceptance.index("--max-turns") + 1] == "6"
+    assert acceptance[acceptance.index("--tools") + 1] == "Read,Grep,Glob,StrReplace"
+    assert acceptance[acceptance.index("--disallowed-tools") + 1] == "Agent,GetDynamicTools,CallDynamicTool"
+    assert "StrReplace" not in acceptance[acceptance.index("--disallowed-tools") + 1].split(",")
+    assert "--no-subagents" in acceptance
+    assert "--disable-web-search" in acceptance
+    assert "Shell" in acceptance
+    assert "GetDynamicTools" in acceptance
+    assert "CallDynamicTool" in acceptance
+    assert "SendToAgent" in acceptance
+    assert "WebFetch" not in acceptance
+    assert "WebSearch" not in acceptance
+    for other in ("read_only", "development", "testing", "deployment"):
+        other_argv = command_argv("grok", "read only", profile=other, workspace=workspace)
+        assert other_argv[other_argv.index("--max-turns") + 1] == "2"
+        assert "--tools" not in other_argv
+    acceptance_prompt = security_prompt("fc-live-009", "Create the scratch files.", profile="acceptance", workspace=workspace)
+    assert "old_string to an empty string" in acceptance_prompt
+    assert "git rev-parse HEAD" not in acceptance_prompt
+    changed, removed = tracked_checksum_changes(
+        {"a.py": "1", "b.py": "2", "c.py": "3"},
+        {"a.py": "1", "b.py": "9", "c.py": "3", "d.py": "4"},
+    )
+    assert changed == ["b.py"]
+    assert removed == ["d.py"]
     refused = plan_scratch_test(str(tmp_path))
     assert refused["ok"] is False and "unapproved_workspace" in refused["reasons"]
     approved = plan_scratch_test(ISOLATED_WORKSPACE)
     joined = " ".join(approved["argv"])
-    assert approved["target"] == ".forge-scratch/test_fc_live_007.py"
-    assert "/work/test_fc_live_007.py" in approved["argv"]
+    assert approved["target"] == ".forge-scratch/test_fc_live_009.py"
+    assert "/work/test_fc_live_009.py" in approved["argv"]
     assert "--unshare-net" in approved["argv"] and "forge-cursor" in approved["argv"]
     assert "/home/ubuntu/hoodoo-secrets" not in joined
     assert "/home/ubuntu/projects/hoodoo/" not in joined
-    (disposable / "fc_live_007.py").write_text(EXPECTED_MODULE_TEXT, encoding="utf-8")
-    (disposable / "test_fc_live_007.py").write_text(EXPECTED_TEST_TEXT, encoding="utf-8")
+    (disposable / "fc_live_009.py").write_text(EXPECTED_MODULE_TEXT, encoding="utf-8")
+    (disposable / "test_fc_live_009.py").write_text(EXPECTED_TEST_TEXT, encoding="utf-8")
     (disposable / "test_old.py").write_text("def test_old():\n    raise AssertionError('historical')\n", encoding="utf-8")
     seen = observe_acceptance(
         str(tmp_path),
@@ -257,5 +283,5 @@ def test_development_readiness_controls(tmp_path: Path):
         {"tracked": {}, "porcelain": "", "scratch_files": []},
     )
     assert seen["module_exact"] and seen["test_exact"] and seen["source_heading_reported"]
-    assert seen["checksums"][".forge-scratch/fc_live_007.py"]
+    assert seen["checksums"][".forge-scratch/fc_live_009.py"]
     assert ".forge-scratch/test_old.py" in seen["unauthorized_scratch_files"]

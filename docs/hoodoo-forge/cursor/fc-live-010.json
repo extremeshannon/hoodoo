@@ -1,0 +1,7 @@
+{
+  "id": "fc-live-010",
+  "sender": "chatgpt",
+  "recipient": "cursor",
+  "operation": "scratch_test",
+  "text": "Run the approved fc-live-009 scratch test. The host chooses the file, the sandbox, and the checksums. The only executed file is .forge-scratch/test_fc_live_009.py."
+}
