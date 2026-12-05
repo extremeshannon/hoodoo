@@ -32,6 +32,21 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert revision.json()["status"] == "draft"
     option = client.post(f"/api/mfg/products/{product_id}/options", headers=headers, json={"code": f"OPT{suffix}", "name": "TEST option"})
     assert option.status_code == 201, option.text
+    value = client.post(
+        f"/api/mfg/products/{product_id}/options/{option.json()['id']}/values",
+        headers=headers,
+        json={"code": "A", "label": "TEST value"},
+    )
+    assert value.status_code == 201, value.text
+    linked = client.post(
+        f"/api/mfg/products/{product_id}/variants",
+        headers=headers,
+        json={"sku": f"TEST-O-{suffix}", "description": "TEST linked variant", "option_value_ids": [value.json()["id"]]},
+    )
+    assert linked.status_code == 201, linked.text
+    detail = client.get(f"/api/mfg/products/{product_id}", headers=headers)
+    linked_row = [item for item in detail.json()["variants"] if item["sku"] == f"TEST-O-{suffix}".upper()][0]
+    assert linked_row["options"][0]["value"] == "TEST value"
     bom = client.post("/api/mfg/costing/boms", headers=headers, json={"product_id": product_id, "name": "TEST bill"})
     assert bom.status_code == 201, bom.text
     blocked = client.post(f"/api/mfg/products/{product_id}/releases/manufacturing", headers=headers, json={})
@@ -122,6 +137,7 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     products_page = client.get("/forge/products.js", headers=headers)
     assert "Create options configuration" in products_page.text
     assert "No 3D model is stored" in products_page.text
+    assert "Add option value" in products_page.text
     assert "/boms" in products_page.text
     production_page = client.get("/forge/production.js", headers=headers)
     assert "/operations" in production_page.text

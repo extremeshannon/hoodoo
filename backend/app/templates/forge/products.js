@@ -234,9 +234,22 @@
     var sizing = gauntlet(row)
       ? "Ultimate Paw Covers are snowmachine handlebar gauntlets. Garment sizes are not applied. No gauntlet measurements are stored on this record."
       : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
+    var optionList = (row.options || []).map(function (option) {
+      var values = (option.values || []).map(function (value) {
+        return '<label><input type="checkbox" name="option_value_ids" value="' + esc(value.id) + '"> ' + esc(value.label) + "</label>";
+      }).join(" ") || '<span class="hf-note">No values stored</span>';
+      return "<li><strong>" + esc(option.code) + " · " + esc(option.name) + "</strong> " + values + "</li>";
+    }).join("");
+    var optionChoices = (row.options || []).map(function (option) {
+      return '<option value="' + esc(option.id) + '">' + esc(option.name) + "</option>";
+    }).join("");
     return header(row) + tabs(row, "variants") +
       '<section class="hf-panel"><h2>Variants</h2><div class="hf-table-wrap"><table><thead><tr><th>SKU</th><th>Description</th><th>Options</th><th>Status</th><th>Inventory / price</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p><p><a class="hf-btn" href="?tab=overview#recorded-actions">Add variant</a></p></section>';
+      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p>' +
+      (optionList ? "<ul>" + optionList + "</ul>" : '<p class="hf-empty">No product options are stored. Add an option from the product overview.</p>') +
+      '<p class="hf-note" id="variant-result">A variant stores the selected option values. Garment sizes are not created here.</p>' +
+      (optionChoices ? '<form id="add-value" class="hf-actions"><label>Option <select name="option_id" required>' + optionChoices + '</select></label><label>Value code <input name="code" required></label><label>Label <input name="label" required></label><button type="submit">Add option value</button></form>' : "") +
+      '<form id="add-variant-values" class="hf-actions"><label>Variant SKU <input name="sku" required></label><label>Description <input name="description"></label><button class="primary" type="submit">Add variant</button></form></section>';
   }
 
   function materials(row, boms) {
@@ -366,6 +379,28 @@
     });
   }
 
+  function bindVariantForms(row) {
+    var note = document.getElementById("variant-result");
+    var valueForm = document.getElementById("add-value");
+    if (valueForm) {
+      valueForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        HoodooShell.send("/api/mfg/products/" + row.id + "/options/" + event.target.option_id.value + "/values", { body: JSON.stringify({ code: event.target.code.value, label: event.target.label.value }) }).then(function (result) {
+          if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+          location.reload();
+        });
+      });
+    }
+    document.getElementById("add-variant-values").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var selected = Array.prototype.map.call(main.querySelectorAll("input[name=option_value_ids]:checked"), function (input) { return input.value; });
+      HoodooShell.send("/api/mfg/products/" + row.id + "/variants", { body: JSON.stringify({ sku: event.target.sku.value, description: event.target.description.value, option_value_ids: selected }) }).then(function (result) {
+        if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+        location.reload();
+      });
+    });
+  }
+
   function bindBomLines(row) {
     var note = document.getElementById("bom-result");
     HoodooShell.api("/api/mfg/products?include_archived=false").then(function (products) {
@@ -444,7 +479,10 @@
 
   function renderProduct(row) {
     var tab = params().get("tab") || "overview";
-    if (tab === "variants") main.innerHTML = variants(row);
+    if (tab === "variants") {
+      main.innerHTML = variants(row);
+      bindVariantForms(row);
+    }
     else if (tab === "materials") {
       HoodooShell.api("/api/mfg/costing/products/" + encodeURIComponent(row.id) + "/boms").then(function (payload) {
         main.innerHTML = materials(row, payload.boms || []);
