@@ -2,7 +2,7 @@
 
 ## Recovery — 2026-12-05
 
-The same development worker resumed on `cursor/forge-monitor`. Connect coding was not restarted and no second branch worker was started. At resume, HEAD was `2a44069` in both checkouts. Signed-out `/forge/connect` still redirects to login. The job list stays empty. `forge-agent-51982cd23578` was not rotated.
+The same development worker resumed on `cursor/forge-monitor`. Connect coding was not restarted and no second branch worker was started. At resume, HEAD was `2a44069` in both checkouts. Signed-out `/forge/connect` still redirects to login. The job list stays empty. `forge-agent-51982cd23578` was not rotated. After that check, suppliers and requirements shipped at `1b78b23`.
 
 ## Worker health check — 2026-12-05 00:40 UTC
 

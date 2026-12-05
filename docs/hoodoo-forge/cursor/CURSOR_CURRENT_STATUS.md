@@ -16,7 +16,7 @@ Staff pages `/forge/vault`, `/forge/materials`, and `/forge/equipment` read the 
 
 No token is recorded in this file.
 
-The development worker resumed after the Connect deploy. Connect remains the unavailable staff page at `/forge/connect` with no stored jobs. The draft contract is `forge.connect.jobs.draft.v0`. No connector write route was added.
+The development worker resumed after the Connect deploy. Connect remains the unavailable staff page at `/forge/connect` with no stored jobs. The draft contract is `forge.connect.jobs.draft.v0`. No connector write route was added. `/forge/suppliers` and `/forge/requirements` read stored rows and are deployed at `1b78b23`. Only `hoodoo_api` was recreated.
 
 ## Worker health check — 2026-12-05 00:40 UTC
 
