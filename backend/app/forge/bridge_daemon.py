@@ -507,6 +507,7 @@ def publish_monitor_alert(key: str, message: str) -> None:
         "http://127.0.0.1:8000/api/v1/forge/alerts",
         token,
         {
+            "schema_version": "forge.monitor.v1",
             "agent_id": "forge-agent-hoodoo-forge",
             "events": [
                 {
