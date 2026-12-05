@@ -32,13 +32,13 @@ TOKEN_PATH = Path(
     os.environ.get("FORGE_COMMAND_TOKEN_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/bridge.token")
 )
 STATE_PATH = Path(
-    os.environ.get("FORGE_COMMAND_STATE_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/bridge-state.json")
+    os.environ.get("FORGE_COMMAND_STATE_FILE", "/var/lib/hoodoo/mfg/forge-command/bridge-state.json")
 )
 LOCK_PATH = Path(
-    os.environ.get("FORGE_COMMAND_LOCK_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/bridge.lock")
+    os.environ.get("FORGE_COMMAND_LOCK_FILE", "/var/lib/hoodoo/mfg/forge-command/bridge.lock")
 )
 LOG_PATH = Path(
-    os.environ.get("FORGE_COMMAND_LOG_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/bridge.log")
+    os.environ.get("FORGE_COMMAND_LOG_FILE", "/var/lib/hoodoo/mfg/forge-command/bridge.log")
 )
 API_BASE = os.environ.get("FORGE_COMMAND_API_BASE", "http://127.0.0.1:8000/api/v1/forge/command")
 
