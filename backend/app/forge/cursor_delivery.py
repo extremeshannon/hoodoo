@@ -75,20 +75,25 @@ def start_cursor_cli(
     """
     if "XAI_API_KEY" in env or "CURSOR_API_KEY" in env:
         raise RuntimeError("Refusing to start the CLI with an API key in the environment")
+    if model != "composer-2.5":
+        raise RuntimeError("Refusing a model other than composer-2.5")
     return subprocess.Popen(
         [
             agent_bin,
-            "--no-auto-update",
+            "--no-subagents",
+            "--no-memory",
             "-p",
             prompt,
             "--model",
-            model,
+            "composer-2.5",
             "--output-format",
             "json",
             "--permission-mode",
             "dontAsk",
             "--sandbox",
             "strict",
+            "--cwd",
+            cwd,
         ],
         cwd=cwd,
         env=env,

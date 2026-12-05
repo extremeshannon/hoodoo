@@ -1,7 +1,8 @@
 """Deterministic Forge Command bridge. Polls Dropbox only while the owner session allows it.
 
 The poller does not call a model. Assignment text is never executed as a shell command.
-A Cursor CLI process is started only when the owner session is running and a Cursor API key is configured.
+A launch request is written only while the owner session is running, execution is enabled,
+and the assignment is not on the historical skip list. The host runner starts the CLI.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from typing import Any
 from app.database import SessionLocal
 from app.forge.adapters import plan_delivery
 from app.forge.cursor_delivery import cursor_cli_available, key_available
+from app.forge.cursor_limits import CursorLimits, allow_cursor_run, host_status, write_launch_request
 from app.forge.participants import public_roster
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
@@ -38,6 +40,9 @@ TOKEN_PATH = Path(
 STATE_PATH = Path(
     os.environ.get("FORGE_COMMAND_STATE_FILE", "/var/lib/hoodoo/mfg/forge-command/bridge-state.json")
 )
+HOST_STATUS_PATH = STATE_PATH.parent / "cursor-cli-host.json"
+LAUNCH_DIR = STATE_PATH.parent / "cursor-launch"
+RUN_DIR = STATE_PATH.parent / "cursor-runs"
 LOCK_PATH = Path(
     os.environ.get("FORGE_COMMAND_LOCK_FILE", "/var/lib/hoodoo/mfg/forge-command/bridge.lock")
 )
@@ -223,6 +228,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         return
     recipient = message.recipient or assignee
     completed = {key for key, meta in state.get("tracked", {}).items() if meta.get("completed_at")}
+    subscription = host_status(HOST_STATUS_PATH)
     decision = plan_delivery(
         recipient=recipient,
         dispatch_allowed=should_dispatch(session),
@@ -230,8 +236,8 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         already_invoked=False,
         depends_on=message.depends_on,
         completed_ids=completed,
-        cursor_key_present=key_available(),
-        cursor_cli_present=cursor_cli_available(),
+        cursor_key_present=subscription["authenticated"],
+        cursor_cli_present=subscription["installed"],
     )
     if message.workstream and operation_releases_workstream_lock(message.operation):
         lock = workstreams.get(message.workstream)
@@ -297,8 +303,6 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             },
         )
     if decision.invoke_cursor:
-        from app.forge.cursor_limits import CursorLimits, allow_cursor_run
-
         limits = CursorLimits.load()
         active = sum(
             1
@@ -307,8 +311,31 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         )
         allowed, reason = allow_cursor_run(limits, message.id, active)
         state["tracked"][message.id]["dispatched"] = False
-        state["tracked"][message.id]["reason"] = reason if not allowed else "waiting_for_owner_enable"
-        log(f"cursor cli not started {message.id} {state['tracked'][message.id]['reason']}")
+        if not allowed:
+            state["tracked"][message.id]["reason"] = reason
+            log(f"cursor cli not started {message.id} {reason}")
+        else:
+            prompt = (
+                f"Forge Command assignment {message.id}. Operation: {message.operation}. "
+                "Do not spawn subagents. Do not deploy. Do not purchase usage. "
+                "Do not access production secrets. Use the development checkout only.\n\n"
+                f"{message.text}"
+            )
+            write_launch_request(
+                LAUNCH_DIR,
+                {
+                    "id": message.id,
+                    "model": "composer-2.5",
+                    "timeout_s": min(limits.timeout_s, 900),
+                    "max_retries": 0,
+                    "workspace": limits.workspace,
+                    "prompt": prompt,
+                },
+            )
+            state["tracked"][message.id]["stage"] = "queued"
+            state["tracked"][message.id]["reason"] = "launch_requested"
+            state["tracked"][message.id]["ack_corrected"] = True
+            log(f"cursor launch requested {message.id}")
     try:
         client.rpc(
             "files/move_v2",
@@ -356,10 +383,52 @@ def sync_results(client, state: dict[str, Any], token: str) -> int:
     return pending
 
 
+def observe_host_runs(client, state: dict[str, Any]) -> None:
+    """Mark dispatch only after the host runner has recorded a process id."""
+    if not RUN_DIR.is_dir():
+        return
+    for path in RUN_DIR.glob("*.json"):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        key = str(record.get("id") or "")
+        pid = str(record.get("pid") or "")
+        meta = state.get("tracked", {}).get(key)
+        if not meta or not pid or meta.get("invocation_id"):
+            continue
+        meta["stage"] = "dispatched"
+        meta["dispatched"] = True
+        meta["invocation_id"] = pid
+        meta["reason"] = "cursor_cli_started"
+        meta["model"] = record.get("model") or "composer-2.5"
+        upload_json(
+            client,
+            "Acknowledged",
+            f"{key}-ack.json",
+            {
+                "schema": "forge.command.ack.v1",
+                "id": key,
+                "source": meta.get("source"),
+                "stage": "dispatched",
+                "dispatched": True,
+                "invocation_id": pid,
+                "model": meta["model"],
+                "reason": "cursor_cli_started",
+            },
+        )
+        log(f"cursor cli started {key} pid={pid}")
+
+
 def correct_uninvoked(client, state: dict[str, Any]) -> None:
     """Registration is not dispatch. Rewrite acknowledgments that claimed otherwise."""
+    historical = CursorLimits.load().historical_ids
     for key, meta in state.get("tracked", {}).items():
+        if key in historical:
+            continue
         if meta.get("invocation_id") or meta.get("completed_at"):
+            continue
+        if meta.get("reason") in {"launch_requested", "cursor_cli_started"}:
             continue
         if meta.get("stage") in {"queued", "blocked"} and meta.get("ack_corrected"):
             continue
@@ -401,7 +470,9 @@ def publish_status(client, session: dict[str, Any], pending: int) -> None:
             "pending_count": pending,
             "poll_inbox": should_scan_inbox(session),
             "dispatch_allowed": should_dispatch(session),
-            "cursor_cli": cursor_cli_available(),
+            "cursor_cli": cursor_cli_available() or host_status(HOST_STATUS_PATH)["installed"],
+            "cursor_subscription": host_status(HOST_STATUS_PATH)["authenticated"],
+            "cursor_execution_enabled": CursorLimits.load().enabled,
             "cursor_api_key": key_available(),
             "participants": public_roster(),
         },
@@ -443,6 +514,7 @@ def main() -> None:
                 cleared = bool(session.get("check_now_pending")) and scanned
                 if scanned:
                     scan_inbox(client, session, state, token)
+                observe_host_runs(client, state)
                 correct_uninvoked(client, state)
                 pending = sync_results(client, state, token)
                 publish_status(client, session, pending)

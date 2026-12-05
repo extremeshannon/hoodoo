@@ -79,3 +79,23 @@ def scrubbed_environment(home: str, path: str) -> dict[str, str]:
         "PATH": path,
         "LANG": "C.UTF-8",
     }
+
+
+def host_status(path: Path) -> dict:
+    if not path.is_file():
+        return {"installed": False, "authenticated": False}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "installed": bool(data.get("installed")),
+        "authenticated": bool(data.get("authenticated")),
+    }
+
+
+def write_launch_request(directory: Path, payload: dict) -> Path:
+    """Record a request for the host runner. This does not start a model."""
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / f"{payload['id']}.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+    temporary.replace(target)
+    return target
