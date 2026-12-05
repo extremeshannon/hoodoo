@@ -360,6 +360,26 @@ def forge_products_style():
     return _static("products.css", "text/css")
 
 
+@page_router.get("/forge/orders")
+def forge_orders_page():
+    return _static("orders.html", "text/html")
+
+
+@page_router.get("/forge/orders.js")
+def forge_orders_script():
+    return _static("orders.js", "text/javascript")
+
+
+@page_router.get("/forge/production")
+def forge_production_page():
+    return _static("production.html", "text/html")
+
+
+@page_router.get("/forge/production.js")
+def forge_production_script():
+    return _static("production.js", "text/javascript")
+
+
 @page_router.get("/forge/command")
 def forge_command_control_page():
     return _static("command.html", "text/html")

@@ -1,16 +1,16 @@
 (function () {
   var NAV = [
     { id: "dashboard", href: "/forge", label: "Dashboard" },
-    { id: "orders", href: "/manufacturing#sales", label: "Orders" },
+    { id: "orders", href: "/forge/orders", label: "Orders" },
     { id: "products", href: "/forge/products", label: "Products" },
     { id: "design", href: "/forge/config", label: "Design" },
     { id: "materials", href: "/forge/materials", label: "Materials" },
     { id: "inventory", href: "/manufacturing#inventory", label: "Inventory" },
-    { id: "production", href: "/forge/flow", label: "Production" },
+    { id: "production", href: "/forge/production", label: "Production" },
     { id: "equipment", href: "/forge/equipment", label: "Equipment" },
     { id: "documents", href: "/forge/vault", label: "Documents" },
     { id: "quality", href: "/forge/qc", label: "Quality" },
-    { id: "approvals", href: "/forge/approve", label: "Approvals" },
+    { id: "approvals", href: "/forge/orders?tab=approvals", label: "Approvals" },
     { id: "monitor", href: "/forge/monitor", label: "Monitor" },
     { id: "command", href: "/forge/command", label: "Command" },
     { id: "settings", href: "/manufacturing#settings", label: "Settings" }

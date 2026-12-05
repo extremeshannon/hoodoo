@@ -832,7 +832,7 @@ def test_suppliers_and_requirements_read_stored_rows(client: TestClient):
 
 
 def test_package_001_pages_stay_staff_only(client: TestClient):
-    for path in ("/forge", "/forge/products", "/forge/products/not-a-record", "/forge/materials", "/forge/shell.js", "/forge/products.js"):
+    for path in ("/forge", "/forge/products", "/forge/products/not-a-record", "/forge/materials", "/forge/shell.js", "/forge/products.js", "/forge/orders", "/forge/production", "/forge/orders.js", "/forge/production.js"):
         assert client.get(path, follow_redirects=False).status_code == 302
     email, _token = _user("staff", "mfg_reader")
     signed = client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"})
@@ -854,3 +854,7 @@ def test_package_001_pages_stay_staff_only(client: TestClient):
     assert "hf-main" in library.text
     store = client.get("/")
     assert "HOODOO FORGE" not in store.text
+    assert client.get("/forge/orders").status_code == 200
+    assert "Loading orders" in client.get("/forge/orders").text
+    assert "Orders and approvals" in client.get("/forge/orders.js").text
+    assert "No schedule" in client.get("/forge/production.js").text
