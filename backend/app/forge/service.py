@@ -14,7 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -960,6 +960,8 @@ def home_summary(db: Session, user: User) -> dict:
             {"id": "forge.flow", "name": "Forge Flow", "state": "available", "href": "/forge/flow", "note": "Stored orders and work orders. Connectors are not operational."},
             {"id": "forge.connect", "name": "Forge Connect", "state": "not_available", "href": "/forge/connect", "note": "No connector jobs are stored. CLO3D and the other connectors are not operational."},
             {"id": "forge.patterns", "name": "Stored patterns", "state": "available", "href": "/forge/patterns", "note": "Stored pattern rows. This page does not approve patterns or add sizes."},
+            {"id": "forge.suppliers", "name": "Suppliers", "state": "available", "href": "/forge/suppliers", "note": "Stored supplier rows. Missing contact fields stay not recorded."},
+            {"id": "forge.requirements", "name": "Requirements", "state": "available", "href": "/forge/requirements", "note": "Stored checklist statuses. No completion percentage is calculated."},
             {"id": "forge.approve", "name": "Forge Approve", "state": "available", "href": "/forge/approve", "note": "Stored revisions and releases. This page does not approve anything."},
             {"id": "forge.cost", "name": "Forge Cost", "state": "available", "href": "/forge/cost", "note": "Stored BOM and cost rows. Unknown costs stay not configured."},
             {"id": "forge.qc", "name": "Forge QC", "state": "available", "href": "/forge/qc", "note": "Stored inspections. No pass rate is calculated."},
@@ -998,7 +1000,7 @@ def home_summary(db: Session, user: User) -> dict:
             "development": {
                 "state": "recorded" if requirements else "none_recorded",
                 "requirements_by_status": requirements,
-                "href": "/manufacturing#products",
+                "href": "/forge/requirements",
                 "note": "Stored requirement statuses. No completion percentage is calculated.",
             },
             "materials": stored("materials", "/forge/materials", "Material rows already stored. Missing cost or stock stays unknown."),
@@ -1421,6 +1423,48 @@ def patterns_summary(db: Session) -> dict:
         "forge.patterns.v1",
         "Stored pattern records only. This page does not approve patterns and does not add sizes or geometry.",
         [_lines("Patterns", items, "No patterns are stored.")],
+        "/manufacturing#products",
+    )
+
+
+def suppliers_summary(db: Session) -> dict:
+    """Read stored suppliers. A blank contact field stays not recorded."""
+    from app.mfg.models import MfgSupplier
+
+    items = []
+    for row in db.scalars(select(MfgSupplier).order_by(MfgSupplier.name)).all():
+        code = row.code or "no code"
+        active = "active" if row.active else "inactive"
+        email = "email recorded" if row.email else "email not recorded"
+        phone = "phone recorded" if row.phone else "phone not recorded"
+        items.append(f"{code} {row.name} · {active} · {email} · {phone}")
+    return _library(
+        "forge.suppliers.v1",
+        "Stored supplier rows. This page does not add prices, terms, or contact details.",
+        [_lines("Suppliers", items, "No suppliers are stored.")],
+        "/manufacturing",
+    )
+
+
+def requirements_summary(db: Session) -> dict:
+    """Read stored requirement statuses. Does not calculate a completion percentage."""
+    from app.mfg.models import MfgProductRequirement
+
+    counts = db.execute(
+        select(MfgProductRequirement.status, func.count()).group_by(MfgProductRequirement.status).order_by(MfgProductRequirement.status)
+    ).all()
+    statuses = [f"{status} · {count}" for status, count in counts]
+    blocked = [
+        f"{row.item_code} {row.title}"
+        for row in db.scalars(select(MfgProductRequirement).where(MfgProductRequirement.status == "blocked").order_by(MfgProductRequirement.item_code).limit(40)).all()
+    ]
+    return _library(
+        "forge.requirements.v1",
+        "Stored checklist statuses. No completion percentage is calculated. Statuses with no rows are omitted rather than shown as zero.",
+        [
+            _lines("Statuses", statuses, "No requirements are stored."),
+            _lines("Blocked", blocked, "No blocked requirements are stored."),
+        ],
         "/manufacturing#products",
     )
 

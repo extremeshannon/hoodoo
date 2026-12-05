@@ -282,6 +282,16 @@ def forge_patterns(db: Annotated[Session, Depends(get_db)], _: Annotated[User, D
     return service.patterns_summary(db)
 
 
+@router.get("/suppliers")
+def forge_suppliers(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.suppliers_summary(db)
+
+
+@router.get("/requirements")
+def forge_requirements(db: Annotated[Session, Depends(get_db)], _: Annotated[User, Depends(reader)]):
+    return service.requirements_summary(db)
+
+
 @page_router.get("/forge")
 def forge_home_page():
     return _static("home.html", "text/html")
@@ -309,6 +319,8 @@ def forge_home_style():
 @page_router.get("/forge/stitch")
 @page_router.get("/forge/connect")
 @page_router.get("/forge/patterns")
+@page_router.get("/forge/suppliers")
+@page_router.get("/forge/requirements")
 def forge_library_page():
     return _static("library.html", "text/html")
 

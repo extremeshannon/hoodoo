@@ -25,7 +25,9 @@ from app.mfg.models import (
     MfgPattern,
     MfgProduct,
     MfgProductCategory,
+    MfgProductRequirement,
     MfgProductRevision,
+    MfgSupplier,
     MfgRole,
     MfgUserRole,
 )
@@ -776,3 +778,54 @@ def test_connect_stays_unavailable_and_patterns_read_stored_rows(client: TestCli
     assert home["connectors"]["href"] == "/forge/connect"
     assert client.get("/forge/connect").status_code == 200
     assert client.get("/forge/stitch").status_code == 200
+
+
+def test_suppliers_and_requirements_read_stored_rows(client: TestClient):
+    for path in ("/forge/suppliers", "/forge/requirements"):
+        signed_out = client.get(path, follow_redirects=False)
+        assert signed_out.status_code == 302
+        assert "login" in signed_out.headers["location"]
+    _customer, customer = _user("customer")
+    assert client.get("/api/v1/forge/suppliers", headers=_auth(customer)).status_code == 404
+    email, _reader = _user("staff", "mfg_reader")
+    assert client.post("/api/auth/token", data={"username": email, "password": "test-pass-123"}).status_code == 200
+    suffix = uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        category = MfgProductCategory(code=f"req-{suffix}", name="Requirement category")
+        db.add(category)
+        db.flush()
+        product = MfgProduct(
+            category_id=category.id,
+            code=f"req-{suffix}",
+            name="Requirement product",
+            product_type="manufactured",
+            fulfillment_type="made_to_order",
+        )
+        db.add(product)
+        db.flush()
+        db.add(MfgSupplier(code=f"sup-{suffix}", name=f"Unlisted {suffix}", active=True))
+        db.add(
+            MfgProductRequirement(
+                product_id=product.id,
+                section_code="cut",
+                section_name="Cutting",
+                item_code=f"item-{suffix}",
+                title="Stored step",
+                status="not_started",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+    suppliers = client.get("/api/v1/forge/suppliers").json()
+    row = next(item for item in suppliers["sections"][0]["items"] if f"sup-{suffix}" in item)
+    assert "email not recorded" in row
+    assert "@" not in row
+    requirements = client.get("/api/v1/forge/requirements").json()
+    assert any(item.startswith("not_started") for item in requirements["sections"][0]["items"])
+    assert requirements["sections"][1]["items"] == []
+    assert "percentage" in requirements["note"]
+    assert "0%" not in requirements["note"]
+    home = client.get("/api/v1/forge/home").json()
+    assert home["sections"]["development"]["href"] == "/forge/requirements"

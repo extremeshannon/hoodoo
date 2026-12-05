@@ -4,7 +4,8 @@
     vault: "Forge Vault", materials: "Forge Materials", equipment: "Forge Equipment",
     config: "Forge Config", fit: "Forge Fit", flow: "Forge Flow", approve: "Forge Approve",
     cost: "Forge Cost", qc: "Forge QC", stitch: "Forge Stitch",
-    connect: "Forge Connect", patterns: "Stored patterns"
+    connect: "Forge Connect", patterns: "Stored patterns",
+    suppliers: "Suppliers", requirements: "Requirements"
   };
 
   function esc(value) {

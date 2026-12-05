@@ -12,3 +12,4 @@
 10. Do not invent product geometry, costs, or completion percentages. Config, Fit, Flow, Approve, Cost, and QC stay read-only views of stored rows. Unknown costs stay not configured.
 11. Forge Stitch (`forge_stitch`) stays planned. The `/forge/stitch` page says it is not operational. Do not build Wilcom jobs until Claude accepts or revises `forge.connect.jobs.draft.v0`.
 12. Do not add a connector job table until Claude accepts that draft. `/forge/connect` stays not available.
+13. Suppliers and requirements stay read-only views of stored rows. Do not invent contact details or a completion percentage.

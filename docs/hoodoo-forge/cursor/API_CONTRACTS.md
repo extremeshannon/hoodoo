@@ -21,6 +21,10 @@ Unauthenticated GET and POST on that base return 401. Ingest still requires `Aut
 
 `GET /api/v1/forge/patterns` requires manufacturing view and returns stored pattern code, name, type, status, and stored size names. It does not approve patterns or add sizes.
 
+`GET /api/v1/forge/suppliers` requires manufacturing view. It returns stored supplier code and name. A missing email or phone is the words `not recorded`. The route does not return the address itself.
+
+`GET /api/v1/forge/requirements` requires manufacturing view. It returns stored status counts and blocked rows. Statuses with no rows are omitted. No completion percentage is calculated.
+
 No command submission route exists. No connector job route exists.
 
 ## Draft connector jobs (`forge.connect.jobs.draft.v0`)
