@@ -19,12 +19,13 @@ from pathlib import Path
 from typing import Any
 
 from app.database import SessionLocal
+from app.forge.adapters import plan_delivery
 from app.forge.cursor_delivery import (
     cursor_cli_available,
-    decide_delivery,
     key_available,
     start_cursor_cli,
 )
+from app.forge.participants import public_roster
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
     assignment_body,
@@ -224,13 +225,17 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
     if status not in (200, 201):
         log(f"register failed {message.id} {status}")
         return
-    decision = decide_delivery(
+    recipient = message.recipient or assignee
+    completed = {key for key, meta in state.get("tracked", {}).items() if meta.get("completed_at")}
+    decision = plan_delivery(
+        recipient=recipient,
         dispatch_allowed=should_dispatch(session),
-        assignee_enabled=assignee_enabled(session, assignee),
-        assignee=assignee,
+        recipient_enabled=assignee_enabled(session, recipient),
         already_invoked=False,
-        key_present=key_available(),
-        cli_present=cursor_cli_available(),
+        depends_on=message.depends_on,
+        completed_ids=completed,
+        cursor_key_present=key_available(),
+        cursor_cli_present=cursor_cli_available(),
     )
     if message.workstream and operation_releases_workstream_lock(message.operation):
         lock = workstreams.get(message.workstream)
@@ -249,15 +254,24 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             "api_status": (registered or {}).get("status"),
             "registered_at": utc_now(),
             "stage": decision.stage,
+            "recipient": recipient,
+            "adapter": decision.adapter,
             "dispatched": False,
             "reason": decision.reason,
         },
     )
+    state.setdefault("queues", {}).setdefault(decision.queue, [])
+    if message.id not in state["queues"][decision.queue]:
+        state["queues"][decision.queue].append(message.id)
     state.setdefault("tracked", {})[message.id] = {
         "source": name,
         "operation": message.operation,
+        "sender": message.sender,
         "assignee": assignee,
+        "recipient": recipient,
+        "adapter": decision.adapter,
         "workstream": message.workstream,
+        "depends_on": list(message.depends_on),
         "sha256": digest,
         "registered_at": utc_now(),
         "stage": decision.stage,
@@ -265,7 +279,28 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         "reason": decision.reason,
     }
     seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
-    if decision.invoke:
+    if decision.write_queue:
+        try:
+            client.create_folder(f"{ROOT}/Queues/{decision.queue}")
+        except Exception:
+            pass
+        upload_json(
+            client,
+            f"Queues/{decision.queue}",
+            f"{message.id}.json",
+            {
+                "schema": "forge.command.queue.v1",
+                "id": message.id,
+                "sender": message.sender,
+                "recipient": recipient,
+                "adapter": decision.adapter,
+                "operation": message.operation,
+                "text": message.text,
+                "stage": decision.stage,
+                "depends_on": list(message.depends_on),
+            },
+        )
+    if decision.invoke_cursor:
         process = start_cursor_cli(
             f"Forge Command assignment {message.id}. Read the Forge Command API record and do not spawn subagents.",
             cwd="/app",
@@ -344,11 +379,13 @@ def correct_uninvoked(client, state: dict[str, Any]) -> None:
     for key, meta in state.get("tracked", {}).items():
         if meta.get("invocation_id") or meta.get("completed_at"):
             continue
-        if meta.get("stage") == "queued" and meta.get("ack_corrected"):
+        if meta.get("stage") in {"queued", "blocked"} and meta.get("ack_corrected"):
             continue
+        recipient = str(meta.get("recipient") or meta.get("assignee") or "cursor")
+        reason = "queued_for_claude" if recipient == "claude" else "cursor_invocation_not_enabled"
         meta["stage"] = "queued"
         meta["dispatched"] = False
-        meta["reason"] = "cursor_invocation_not_enabled"
+        meta["reason"] = reason
         meta["ack_corrected"] = True
         upload_json(
             client,
@@ -360,8 +397,9 @@ def correct_uninvoked(client, state: dict[str, Any]) -> None:
                 "source": meta.get("source"),
                 "api_status": "open",
                 "stage": "queued",
+                "recipient": recipient,
                 "dispatched": False,
-                "reason": "cursor_invocation_not_enabled",
+                "reason": reason,
                 "corrected_at": utc_now(),
             },
         )
@@ -383,6 +421,7 @@ def publish_status(client, session: dict[str, Any], pending: int) -> None:
             "dispatch_allowed": should_dispatch(session),
             "cursor_cli": cursor_cli_available(),
             "cursor_api_key": key_available(),
+            "participants": public_roster(),
         },
     )
 

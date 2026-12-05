@@ -48,8 +48,24 @@ def test_rejects_shell_top_level():
 
 def test_rejects_unknown_sender():
     with pytest.raises(DropboxSchemaError) as exc:
-        validate_message_payload(_valid(sender="claude"))
+        validate_message_payload(_valid(sender="stranger"))
     assert exc.value.code == "invalid_sender"
+
+
+def test_claude_can_send_a_handoff_to_cursor():
+    msg = validate_message_payload(
+        _valid(
+            id="fc-handoff-claude1",
+            sender="claude",
+            operation="handoff",
+            recipient="cursor",
+            text="Website change is ready for review.",
+            depends_on=["fc-readonly-001"],
+        )
+    )
+    assert msg.sender == "claude"
+    assert msg.recipient == "cursor"
+    assert msg.depends_on == ("fc-readonly-001",)
 
 
 def test_accepts_assignment_with_assignee_and_workstream():

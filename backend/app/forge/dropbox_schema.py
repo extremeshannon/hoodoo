@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 FORBIDDEN_KEYS = frozenset({"command", "shell", "cmd", "script", "argv", "exec"})
-ALLOWED_SENDERS = frozenset({"chatgpt"})
+ALLOWED_SENDERS = frozenset({"chatgpt", "cursor", "claude"})
 ALLOWED_OPERATIONS = frozenset(
     {
         "read_only",
@@ -16,11 +16,13 @@ ALLOWED_OPERATIONS = frozenset(
         "question",
         "blocker",
         "review",
+        "handoff",
         "completion",
     }
 )
-LOCK_OPERATIONS = frozenset({"assignment", "question", "blocker", "review"})
+LOCK_OPERATIONS = frozenset({"assignment", "question", "blocker", "review", "handoff"})
 ALLOWED_ASSIGNEES = frozenset({"cursor", "claude"})
+ALLOWED_RECIPIENTS = frozenset({"chatgpt", "cursor", "claude"})
 KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{8,80}$")
 WORKSTREAM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_TEXT = 8000
@@ -42,6 +44,8 @@ class ValidatedForgeCommandMessage:
     text: str
     assignee: str | None
     workstream: str | None
+    recipient: str | None = None
+    depends_on: tuple[str, ...] = ()
 
     def to_public_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -53,8 +57,12 @@ class ValidatedForgeCommandMessage:
         }
         if self.assignee:
             payload["assignee"] = self.assignee
+        if self.recipient:
+            payload["recipient"] = self.recipient
         if self.workstream:
             payload["workstream"] = self.workstream
+        if self.depends_on:
+            payload["depends_on"] = list(self.depends_on)
         return payload
 
 
@@ -88,7 +96,7 @@ def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
 
     sender = data.get("sender")
     if not isinstance(sender, str) or sender.strip().lower() not in ALLOWED_SENDERS:
-        raise DropboxSchemaError("invalid_sender", "Field sender must be chatgpt.")
+        raise DropboxSchemaError("invalid_sender", "Field sender must be chatgpt, cursor, or claude.")
 
     operation = data.get("operation")
     if not isinstance(operation, str) or operation.strip() not in ALLOWED_OPERATIONS:
@@ -122,7 +130,33 @@ def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
     if op == "completion" and not workstream:
         raise DropboxSchemaError("completion_requires_workstream", "completion messages require workstream.")
 
-    extra = set(data.keys()) - {"id", "sender", "operation", "text", "assignee", "workstream"}
+    recipient: str | None = None
+    if "recipient" in data and data["recipient"] is not None:
+        raw_recipient = data["recipient"]
+        if not isinstance(raw_recipient, str) or raw_recipient.strip().lower() not in ALLOWED_RECIPIENTS:
+            raise DropboxSchemaError("invalid_recipient", "Field recipient must be chatgpt, cursor, or claude.")
+        recipient = raw_recipient.strip().lower()
+    if assignee and recipient and assignee != recipient:
+        raise DropboxSchemaError("recipient_mismatch", "Field recipient must match assignee.")
+    if recipient is None:
+        recipient = assignee
+
+    depends_on: tuple[str, ...] = ()
+    if "depends_on" in data and data["depends_on"] is not None:
+        raw_depends = data["depends_on"]
+        if not isinstance(raw_depends, list) or len(raw_depends) > 8:
+            raise DropboxSchemaError("invalid_depends_on", "Field depends_on must be a list of up to 8 ids.")
+        cleaned = []
+        for item in raw_depends:
+            if not isinstance(item, str) or not KEY_RE.fullmatch(item.strip()):
+                raise DropboxSchemaError("invalid_depends_on", "Each depends_on id must match the assignment id format.")
+            cleaned.append(item.strip())
+        depends_on = tuple(cleaned)
+
+    if op == "handoff" and not recipient:
+        raise DropboxSchemaError("handoff_requires_recipient", "handoff messages require recipient.")
+
+    extra = set(data.keys()) - {"id", "sender", "operation", "text", "assignee", "workstream", "recipient", "depends_on"}
     if extra:
         raise DropboxSchemaError("unknown_fields", f"Unknown fields: {', '.join(sorted(extra))}")
 
@@ -133,6 +167,8 @@ def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
         text=body,
         assignee=assignee,
         workstream=workstream,
+        recipient=recipient,
+        depends_on=depends_on,
     )
 
 

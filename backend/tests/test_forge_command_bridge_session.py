@@ -66,6 +66,49 @@ def test_bridge_daemon_does_not_call_a_model():
     assert should_dispatch(running) is True
 
 
+def test_participants_use_separate_adapters():
+    from app.forge.adapters import plan_delivery
+
+    cursor = plan_delivery(
+        recipient="cursor",
+        dispatch_allowed=True,
+        recipient_enabled=True,
+        already_invoked=False,
+        depends_on=(),
+        completed_ids=set(),
+        cursor_key_present=False,
+        cursor_cli_present=False,
+    )
+    claude = plan_delivery(
+        recipient="claude",
+        dispatch_allowed=True,
+        recipient_enabled=True,
+        already_invoked=False,
+        depends_on=("fc-readonly-001",),
+        completed_ids=set(),
+        cursor_key_present=True,
+        cursor_cli_present=True,
+    )
+    ready = plan_delivery(
+        recipient="claude",
+        dispatch_allowed=True,
+        recipient_enabled=True,
+        already_invoked=False,
+        depends_on=("fc-readonly-001",),
+        completed_ids={"fc-readonly-001"},
+        cursor_key_present=True,
+        cursor_cli_present=True,
+    )
+    assert cursor.adapter == "cursor_cli"
+    assert cursor.invoke_cursor is False
+    assert cursor.queue == "cursor"
+    assert claude.stage == "blocked"
+    assert claude.invoke_cursor is False
+    assert ready.adapter == "claude_queue"
+    assert ready.reason == "queued_for_claude"
+    assert ready.queue == "claude"
+
+
 def test_dispatch_requires_a_real_cursor_process(tmp_path):
     from app.forge.cursor_delivery import decide_delivery, start_cursor_cli
 

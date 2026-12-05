@@ -24,7 +24,7 @@ ChatGPT uploads JSON assignments to **Inbox**. The **forge-command-bridge** on H
 }
 ```
 
-- `sender` must be `chatgpt`.
+- `sender` must be `chatgpt`, `cursor`, or `claude`. `recipient` is `chatgpt`, `cursor`, or `claude`. Cursor and Claude do not share a delivery mechanism: Cursor is a CLI adapter, Claude is a queue file under `Forge Command/Queues/claude/` for HOODOO-NORTH to read. Nothing is installed on HOODOO-NORTH.
 - `operation`: `read_only`, `assignment`, `question`, `blocker`, `review`, `completion`.
 - Forbidden keys anywhere in the document: `command`, `shell`, `cmd`, `script`, `argv`, `exec`.
 - `assignee` (optional): `cursor` or `claude` (future).
