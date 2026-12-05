@@ -30,13 +30,20 @@
   function vault(data) {
     var stages = data.stages || {};
     var products = (data.products || []).map(function (item) {
-      return "<li><strong>" + esc(item.code) + "</strong> " + esc(item.name) + " · " + stageName(item.organization_stage) + "</li>";
+      var name = "<strong>" + esc(item.code) + "</strong> " + esc(item.name);
+      var label = item.href ? '<a href="' + esc(item.href) + '">' + name + "</a>" : name;
+      return "<li>" + label + " · " + stageName(item.organization_stage) + "</li>";
     }).join("") || "<li>No manufacturing products are stored.</li>";
     var files = (data.files || []).map(function (item) {
       var links = (item.links || []).map(function (link) {
-        return esc(link.product_code) + " · " + esc(link.role) + " · " + stageName(link.organization_stage);
+        var text = esc(link.product_code) + " · " + esc(link.role) + " · " + stageName(link.organization_stage);
+        return link.href ? '<a href="' + esc(link.href) + '">' + text + "</a>" : text;
       }).join("; ") || "Not linked to a product";
-      return "<li><strong>" + esc(item.title) + "</strong> " + unknown(item.filename) + " · " + unknown(item.version_status) + " · " + (item.remote_linked ? "Remote link stored" : "No remote link") + "<br><span class=\"note\">" + links + "</span></li>";
+      var title = esc(item.title);
+      if (item.content_href) title = '<a href="' + esc(item.content_href) + '">' + title + "</a>";
+      else if (item.missing) title += " · Remote content is missing";
+      else title += " · No downloadable version";
+      return "<li>" + title + " " + unknown(item.filename) + " · " + unknown(item.version_status) + " · " + (item.remote_linked ? "Remote link stored" : "No remote link") + "<br><span class=\"note\">" + links + "</span></li>";
     }).join("") || "<li>No files are stored.</li>";
     return '<p class="note">' + esc(data.note) + '</p><section class="card"><h2>Organization</h2><ul><li>Production ' + esc(stages.production) + "</li><li>In Work " + esc(stages.in_work) + "</li><li>Archive " + esc(stages.archive) + "</li><li>Not staged " + esc(stages.unstaged) + "</li></ul></section>" +
       '<section class="card"><h2>Products</h2><ul>' + products + "</ul></section>" +

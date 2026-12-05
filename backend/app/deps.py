@@ -44,6 +44,23 @@ def get_current_user_optional(
     return user
 
 
+def user_from_bearer_or_session(db: Session, token: str | None, session: dict) -> User | None:
+    """Bearer wins when it is present. A browser download sends only the staff session cookie."""
+    if token:
+        payload = decode_token(token)
+        if not payload or "sub" not in payload:
+            return None
+        try:
+            uid = UUID(payload["sub"])
+        except (ValueError, TypeError):
+            return None
+        user = db.get(User, uid)
+        if not user or not user.is_active or payload.get("cv", 0) != user.credential_version:
+            return None
+        return user
+    return session_user(db, session)
+
+
 def get_current_user(
     user: Annotated[User | None, Depends(get_current_user_optional)],
 ) -> User:

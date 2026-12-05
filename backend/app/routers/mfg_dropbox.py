@@ -153,8 +153,10 @@ def storage_settings(db: Session = Depends(get_db), _: User = Depends(require_mf
         except (SecretError, DropboxApiError) as exc:
             row.last_error = str(exc)[:300]
             db.commit()
+    from app.mfg.linking import public_sync_error
+
     errors = [
-        item.error
+        public_sync_error(item.error)
         for item in db.scalars(
             select(MfgSyncRun).where(MfgSyncRun.error.is_not(None)).order_by(MfgSyncRun.started_at.desc()).limit(5)
         ).all()

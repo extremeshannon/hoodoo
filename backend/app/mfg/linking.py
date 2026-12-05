@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+import app.models  # noqa: F401  registers users before mfg_files.created_by is resolved
 
 from app.mfg.dropbox_api import DropboxApiError, DropboxClient
 from app.mfg.dropbox_paths import PathRejected, enforce_roots, normalize_dropbox_path
@@ -20,6 +23,20 @@ from app.mfg.models import (
 )
 from app.mfg.storage import discard_new_blob, original_filename, safe_storage_path, sniff_extension, storage_root
 from app.config import get_settings
+
+
+log = logging.getLogger(__name__)
+
+
+def public_sync_error(message: str) -> str:
+    """Operator text. The traceback stays in the service log."""
+    if "mfg_files.created_by" in message and "users" in message:
+        return (
+            "Synchronization could not record the file author because the user table was not loaded. "
+            "Run synchronization again after the manufacturing service includes that table. "
+            "Technical detail is in the service log."
+        )
+    return message
 
 
 class LinkError(Exception):
@@ -345,8 +362,9 @@ def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -
         run.finished_at = datetime.now(timezone.utc)
         db.commit()
     except Exception as exc:
+        log.exception("Manufacturing file synchronization failed")
         db.rollback()
-        failed = MfgSyncRun(status="failed", error=str(exc)[:300], finished_at=datetime.now(timezone.utc))
+        failed = MfgSyncRun(status="failed", error=public_sync_error(str(exc))[:300], finished_at=datetime.now(timezone.utc))
         db.add(failed)
         db.commit()
         raise

@@ -24,8 +24,8 @@
   function when(iso) {
     if (!iso) return "Not reported";
     var date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return esc(iso);
-    return esc(date.toLocaleString());
+    if (Number.isNaN(date.getTime())) return esc(iso) + " UTC";
+    return esc(date.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC"));
   }
 
   function age(seconds) {
@@ -92,10 +92,10 @@
     var klass = connection.state === "online" ? "ok" : connection.state === "stale" ? "bad" : "muted";
     var progress = "";
     if (operation.progress != null) {
-      progress = '<div class="bar" aria-label="Reported progress"><span style="width:' + operation.progress + '%"></span></div><p class="muted">' + operation.progress + "% reported</p>";
-    } else if (operation.progress_text) {
+      progress = '<div class="bar" aria-label="Reported progress"><span style="width:' + operation.progress + '%"></span></div>';
+    } else if (operation.progress_text && operation.progress_text !== operation.summary) {
       progress = "<p>" + esc(operation.progress_text) + "</p>";
-    } else {
+    } else if (!operation.summary) {
       progress = '<p class="muted">Progress not reported</p>';
     }
     if (connection.reported_state) {

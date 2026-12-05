@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
 from app.database import get_db
+from app.deps import oauth2_scheme, user_from_bearer_or_session
 from app.mfg.deps import IMPLEMENTED_SECTIONS, permission_codes, require_mfg, require_mfg_member, user_can
 from app.mfg.models import (
     MfgFile,
@@ -657,9 +658,15 @@ def delete_version(
 @router.get("/file-versions/{version_id}/content")
 def download_version(
     version_id: UUID,
+    request: Request,
     db: Session = Depends(get_db),
-    _: User = Depends(require_mfg("mfg.download")),
+    token: str | None = Depends(oauth2_scheme),
 ):
+    user = user_from_bearer_or_session(db, token, request.session)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated", headers={"WWW-Authenticate": "Bearer"})
+    if user.role not in ("staff", "admin") or not user_can(permission_codes(db, user.id), "mfg.download"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     version = db.get(MfgFileVersion, version_id)
     if not version:
         raise HTTPException(status_code=404, detail="Version not found")

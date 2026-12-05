@@ -953,7 +953,7 @@ def home_summary(db: Session, user: User) -> dict:
             {"id": "forge.monitor", "name": "Forge Monitor", "state": "available", "href": "/forge/monitor"},
             {"id": "forge.vault", "name": "Forge Vault", "state": "available", "href": "/forge/vault", "note": "Uses the existing product and file pages. There is no second filing system."},
             {"id": "forge.materials", "name": "Forge Materials", "state": "available", "href": "/forge/materials"},
-            {"id": "forge.paw", "name": "Forge Paw", "state": "available", "href": "/manufacturing#products", "note": "Ultimate Paw Covers are snowmachine handlebar gauntlets."},
+            {"id": "forge.paw", "name": "Forge Paw", "state": "available", "href": "/forge/products?q=UPC-CFG", "note": "Ultimate Paw Covers are snowmachine handlebar gauntlets."},
             {"id": "forge.admin", "name": "Agent credential", "state": "available", "href": "/forge/agents"},
             {"id": "forge.config", "name": "Forge Config", "state": "available", "href": "/forge/config", "note": "Stored configurator and product options. No sizes were added."},
             {"id": "forge.fit", "name": "Forge Fit", "state": "available", "href": "/forge/fit", "note": "Stored measurements only. No size chart was added."},
@@ -972,7 +972,7 @@ def home_summary(db: Session, user: User) -> dict:
                 "state": "recorded" if shop_orders or sales_orders else "none_recorded",
                 "shop_orders": shop_orders,
                 "sales_orders": sales_orders,
-                "href": "/manufacturing#sales",
+                "href": "/forge/orders",
                 "note": "Stored shop orders and manufacturing sales orders.",
             },
             "production": {
@@ -980,14 +980,14 @@ def home_summary(db: Session, user: User) -> dict:
                 "work_orders": work_orders,
                 "organization": stages,
                 "unstaged_products": unstaged,
-                "href": "/manufacturing#products",
-                "note": "Production, In Work, and Archive are the stored organization stages.",
+                "href": "/forge/production",
+                "note": "Stored work orders. Organization stages stay on the product list.",
             },
             "products": {
                 "state": "recorded",
                 "shop_products": _count_rows(db, Product),
                 "manufacturing_products": int((by_key.get("products") or {}).get("count") or 0),
-                "href": "/manufacturing#products",
+                "href": "/forge/products",
                 "note": "Shop products and manufacturing products stay separate. No geometry was added.",
             },
             "files": {
@@ -1012,8 +1012,8 @@ def home_summary(db: Session, user: User) -> dict:
                     {"name": "Heat transfer", "known": None, "unknown": "Specifications are pending."},
                 ],
             },
-            "approvals": stored("releases", "/manufacturing#products", "Product releases already stored. This page does not approve anything."),
-            "quality": stored("quality", "/manufacturing#production", "Inspection rows already stored. No tolerances were added."),
+            "approvals": stored("releases", "/forge/orders?tab=approvals", "Product releases already stored. This page does not approve anything."),
+            "quality": stored("quality", "/forge/qc", "Inspection rows already stored. No tolerances were added."),
             "scheduling": {"state": "not_available", "count": None, "href": None, "note": "No scheduling records are stored."},
         },
         "monitoring": {
@@ -1063,7 +1063,7 @@ def vault_summary(db: Session) -> dict:
                 "code": product.code,
                 "name": product.name,
                 "organization_stage": product.organization_stage,
-                "href": "/manufacturing#products",
+                "href": f"/forge/products/{product.id}",
             }
         )
     latest: dict = {}
@@ -1076,23 +1076,31 @@ def vault_summary(db: Session) -> dict:
     ).all():
         links_by_file.setdefault(link.file_id, []).append(
             {
+                "product_id": str(product.id),
                 "product_code": product.code,
                 "product_name": product.name,
                 "role": link.role,
                 "organization_stage": link.organization_stage,
+                "href": f"/forge/products/{product.id}?tab=files",
             }
         )
+    remote_by_version = {row.file_version_id: row for row in db.scalars(select(MfgRemoteFile)).all()}
     files = []
     for row in db.scalars(select(MfgFile).order_by(MfgFile.title)).all():
         version = latest.get(row.id)
+        remote = None if version is None else remote_by_version.get(version.id)
+        missing = bool(remote and (remote.missing or remote.deleted_remote))
         files.append(
             {
                 "id": str(row.id),
                 "title": row.title,
                 "filename": None if version is None else version.original_filename,
+                "version_id": None if version is None else str(version.id),
                 "version_status": None if version is None else version.status,
                 "byte_size": None if version is None else version.byte_size,
                 "remote_linked": False if version is None else version.id in linked_versions,
+                "missing": missing,
+                "content_href": None if version is None or missing else f"/api/mfg/file-versions/{version.id}/content",
                 "links": links_by_file.get(row.id, []),
             }
         )
@@ -1102,7 +1110,7 @@ def vault_summary(db: Session) -> dict:
         "stages": stages,
         "products": products,
         "files": files,
-        "editor_href": "/manufacturing#files",
+        "editor_href": "/forge/products",
     }
 
 
