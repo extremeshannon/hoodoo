@@ -2,15 +2,15 @@
 
 Updated 2026-12-05. One register for every package. Production records were not deleted. Public sales, live payments, and outbound email stay off. Forge Command stays stopped. Forge Monitor stays on its existing page.
 
-Backup before the Package 001 deployment: `HAK-20261205T130519`. Database, website, configuration, and manufacturing succeeded and verified. Rollback of that deployment returns production to `1ab4bd6a92b68437c64c6beb30ed670d931357e0` and recreates only `hoodoo_api`.
+Backup before the Package 001 deployment: `HAK-20261205T130519`. Database, website, configuration, and manufacturing succeeded and verified. Rollback of Package 001 returns production to `1ab4bd6a92b68437c64c6beb30ed670d931357e0`. Rollback of Packages 002 and 003 returns production to `2efa653e3408cd6bf37e97ccd803a4014e28988c`. Either rollback recreates only `hoodoo_api`.
 
 ## Packages
 
 | Package | Approval | Implementation | Function | Tests | Deployment |
 |---|---|---|---|---|---|
 | 001 Dashboard, products, variants, materials, files, configurator | Approved 2026-12-05, rev 2.0 / 1.0 | Implemented | Reads stored records. Unavailable actions stay disabled | Staff-only pages and storefront regression passed | Live at commit `2efa653e3408cd6bf37e97ccd803a4014e28988c` |
-| 002 Orders, order workspace, approvals, customer portal | README says approved visual references | Implemented against stored flow and approval records | Create order and customer proof portal have no handler | Staff-only page test passed | Deploying with the following commit |
-| 003 Production, work order, scheduling, shop floor, routing, finished goods | README says approved visual references | Implemented against stored work orders and work centers | Schedule, routing, shop-floor actions, and finished goods are not stored | Staff-only page test passed | Deploying with the following commit |
+| 002 Orders, order workspace, approvals, customer portal | README says approved visual references | Implemented against stored flow and approval records | Create order and customer proof portal have no handler | Staff-only page test passed | Live at commit `9154c74da477b7583037f4a84e5eff7d694371aa` |
+| 003 Production, work order, scheduling, shop floor, routing, finished goods | README says approved visual references | Implemented against stored work orders and work centers | Schedule, routing, shop-floor actions, and finished goods are not stored | Staff-only page test passed | Live at commit `9154c74da477b7583037f4a84e5eff7d694371aa` |
 | 004 Inventory and purchasing | Approval order unverified. Receiving and suppliers was missing from the zip | Not implemented | — | — | Not deployed |
 | 005 Customers | Approval order unverified | Not implemented | — | — | Not deployed |
 | 006 Design applications | Approval unverified. Instructions say wait for dispatch. Mockups are missing | Not implemented | — | — | Not deployed |
