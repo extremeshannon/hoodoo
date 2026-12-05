@@ -351,9 +351,10 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
 
 
 def sync_results(client, state: dict[str, Any], token: str) -> int:
+    historical = CursorLimits.load().historical_ids
     pending = 0
     for key, meta in list(state.get("tracked", {}).items()):
-        if meta.get("completed_at"):
+        if meta.get("completed_at") or key in historical:
             continue
         pending += 1
         status, row = http_json("GET", f"/assignments/{urllib.parse.quote(key)}", token)
