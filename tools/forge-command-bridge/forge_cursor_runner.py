@@ -89,6 +89,12 @@ def pid_alive(pid: int) -> bool:
 
 
 def write_activity(record: dict) -> None:
+    existing = read_json(ACTIVITY)
+    current_id = str(existing.get("assignment_id") or "")
+    current_started = str(existing.get("started_at") or "")
+    new_started = str(record.get("started_at") or "")
+    if current_id and current_id != str(record.get("id") or "") and current_started and new_started and new_started < current_started:
+        return
     started = record.get("started_epoch") or time.time()
     elapsed = int(time.time() - float(started))
     write_json(
@@ -96,6 +102,7 @@ def write_activity(record: dict) -> None:
         {
             "assignment_id": record.get("id"),
             "stage": record.get("stage"),
+            "started_at": record.get("started_at"),
             "elapsed_s": record.get("duration_s") if record.get("stage") in TERMINAL_STAGES else elapsed,
             "last_activity": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "result": record.get("result_text") if record.get("stage") == "completed" else None,
@@ -144,6 +151,13 @@ def reconcile() -> bool:
             continue
         if pid or stage in {"launching", "initialized", "running"}:
             finalize(record, record.get("exit_code"))
+    newest = None
+    for path in RUNS.glob("*.json"):
+        record = read_json(path)
+        if newest is None or str(record.get("started_at") or "") > str(newest.get("started_at") or ""):
+            newest = record
+    if newest:
+        write_activity(newest)
     return active
 
 
