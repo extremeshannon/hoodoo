@@ -470,7 +470,9 @@ def process_inbox_item(
         "source": source_id,
         "api_status": registered.get("status"),
         "registered_at": utc_now(),
-        "dispatched": dispatch_to_developer,
+        "stage": "queued" if dispatch_to_developer else "registered",
+        "dispatched": False,
+        "reason": "cursor_invocation_not_enabled" if dispatch_to_developer else "development_not_running",
         "session_status": session.get("display_status"),
     }
     acknowledge(source_id, ack)

@@ -66,6 +66,64 @@ def test_bridge_daemon_does_not_call_a_model():
     assert should_dispatch(running) is True
 
 
+def test_dispatch_requires_a_real_cursor_process(tmp_path):
+    from app.forge.cursor_delivery import decide_delivery, start_cursor_cli
+
+    stopped = decide_delivery(
+        dispatch_allowed=False,
+        assignee_enabled=True,
+        assignee="cursor",
+        already_invoked=False,
+        key_present=True,
+        cli_present=True,
+    )
+    assert stopped.invoke is False
+    assert stopped.stage == "registered"
+
+    waiting = decide_delivery(
+        dispatch_allowed=True,
+        assignee_enabled=True,
+        assignee="cursor",
+        already_invoked=False,
+        key_present=False,
+        cli_present=False,
+    )
+    assert waiting.invoke is False
+    assert waiting.stage == "queued"
+    assert waiting.reason == "cursor_invocation_not_enabled"
+
+    again = decide_delivery(
+        dispatch_allowed=True,
+        assignee_enabled=True,
+        assignee="cursor",
+        already_invoked=True,
+        key_present=True,
+        cli_present=True,
+    )
+    assert again.invoke is False
+    assert again.reason == "already_invoked"
+
+    flag = tmp_path / "ran"
+    agent = tmp_path / "agent"
+    agent.write_text(f"#!/bin/sh\ntouch {flag}\n", encoding="utf-8")
+    agent.chmod(0o755)
+    key = tmp_path / "cursor-api.key"
+    key.write_text("not-a-live-key\n", encoding="utf-8")
+    ready = decide_delivery(
+        dispatch_allowed=True,
+        assignee_enabled=True,
+        assignee="cursor",
+        already_invoked=False,
+        key_present=True,
+        cli_present=True,
+    )
+    assert ready.invoke is True
+    process = start_cursor_cli("assignment fc-test", cwd=str(tmp_path), key_file=key, agent_bin=str(agent))
+    process.wait(timeout=5)
+    assert flag.exists()
+    assert process.returncode == 0
+
+
 def test_assignee_switches():
     session = DevelopmentSession.defaults()
     session.start()

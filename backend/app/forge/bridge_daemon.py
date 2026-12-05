@@ -1,6 +1,7 @@
 """Deterministic Forge Command bridge. Polls Dropbox only while the owner session allows it.
 
-No AI client, no shell execution, no general staff credentials in this file.
+The poller does not call a model. Assignment text is never executed as a shell command.
+A Cursor CLI process is started only when the owner session is running and a Cursor API key is configured.
 """
 
 from __future__ import annotations
@@ -18,6 +19,12 @@ from pathlib import Path
 from typing import Any
 
 from app.database import SessionLocal
+from app.forge.cursor_delivery import (
+    cursor_cli_available,
+    decide_delivery,
+    key_available,
+    start_cursor_cli,
+)
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
     assignment_body,
@@ -143,7 +150,11 @@ def scan_inbox(client, session: dict[str, Any], state: dict[str, Any], token: st
             continue
         digest = hashlib.sha256(raw).hexdigest()
         seen = state.setdefault("seen", {})
-        if seen.get(name, {}).get("sha256") == digest and seen[name].get("phase") in {"acknowledged", "error"}:
+        if seen.get(name, {}).get("sha256") == digest and seen[name].get("phase") in {
+            "acknowledged",
+            "error",
+            "skipped_conflict",
+        }:
             continue
         handle_file(client, session, state, token, name, raw, digest)
 
@@ -206,9 +217,21 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         token,
         {"key": message.id, "assignment": assignment_body(message)},
     )
+    if status == 409:
+        seen[name] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
+        log(f"already registered with different text {message.id}")
+        return
     if status not in (200, 201):
         log(f"register failed {message.id} {status}")
         return
+    decision = decide_delivery(
+        dispatch_allowed=should_dispatch(session),
+        assignee_enabled=assignee_enabled(session, assignee),
+        assignee=assignee,
+        already_invoked=False,
+        key_present=key_available(),
+        cli_present=cursor_cli_available(),
+    )
     if message.workstream and operation_releases_workstream_lock(message.operation):
         lock = workstreams.get(message.workstream)
         if lock and lock.get("key") == message.id:
@@ -225,7 +248,9 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             "source": name,
             "api_status": (registered or {}).get("status"),
             "registered_at": utc_now(),
-            "dispatched": should_dispatch(session),
+            "stage": decision.stage,
+            "dispatched": False,
+            "reason": decision.reason,
         },
     )
     state.setdefault("tracked", {})[message.id] = {
@@ -235,8 +260,38 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         "workstream": message.workstream,
         "sha256": digest,
         "registered_at": utc_now(),
+        "stage": decision.stage,
+        "dispatched": False,
+        "reason": decision.reason,
     }
     seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
+    if decision.invoke:
+        process = start_cursor_cli(
+            f"Forge Command assignment {message.id}. Read the Forge Command API record and do not spawn subagents.",
+            cwd="/app",
+            key_file=Path(os.environ.get("FORGE_COMMAND_CURSOR_API_KEY_FILE", "/home/ubuntu/hoodoo-secrets/forge-command/cursor-api.key")),
+            agent_bin=os.environ.get("FORGE_COMMAND_AGENT_BIN", "agent"),
+        )
+        state["tracked"][message.id]["stage"] = "dispatched"
+        state["tracked"][message.id]["dispatched"] = True
+        state["tracked"][message.id]["invocation_id"] = str(process.pid)
+        state["tracked"][message.id]["reason"] = "cursor_cli_started"
+        upload_json(
+            client,
+            "Acknowledged",
+            f"{message.id}-ack.json",
+            {
+                "schema": "forge.command.ack.v1",
+                "id": message.id,
+                "source": name,
+                "api_status": (registered or {}).get("status"),
+                "stage": "dispatched",
+                "dispatched": True,
+                "invocation_id": str(process.pid),
+                "reason": "cursor_cli_started",
+            },
+        )
+        log(f"cursor cli started {message.id} pid={process.pid}")
     try:
         client.rpc(
             "files/move_v2",
@@ -284,6 +339,35 @@ def sync_results(client, state: dict[str, Any], token: str) -> int:
     return pending
 
 
+def correct_uninvoked(client, state: dict[str, Any]) -> None:
+    """Registration is not dispatch. Rewrite acknowledgments that claimed otherwise."""
+    for key, meta in state.get("tracked", {}).items():
+        if meta.get("invocation_id") or meta.get("completed_at"):
+            continue
+        if meta.get("stage") == "queued" and meta.get("ack_corrected"):
+            continue
+        meta["stage"] = "queued"
+        meta["dispatched"] = False
+        meta["reason"] = "cursor_invocation_not_enabled"
+        meta["ack_corrected"] = True
+        upload_json(
+            client,
+            "Acknowledged",
+            f"{key}-ack.json",
+            {
+                "schema": "forge.command.ack.v1",
+                "id": key,
+                "source": meta.get("source"),
+                "api_status": "open",
+                "stage": "queued",
+                "dispatched": False,
+                "reason": "cursor_invocation_not_enabled",
+                "corrected_at": utc_now(),
+            },
+        )
+        log(f"corrected false dispatch {key}")
+
+
 def publish_status(client, session: dict[str, Any], pending: int) -> None:
     upload_json(
         client,
@@ -296,7 +380,9 @@ def publish_status(client, session: dict[str, Any], pending: int) -> None:
             "automated_communication": session.get("automated_communication"),
             "pending_count": pending,
             "poll_inbox": should_scan_inbox(session),
-            "dispatch": should_dispatch(session),
+            "dispatch_allowed": should_dispatch(session),
+            "cursor_cli": cursor_cli_available(),
+            "cursor_api_key": key_available(),
         },
     )
 
@@ -336,6 +422,7 @@ def main() -> None:
                 cleared = bool(session.get("check_now_pending")) and scanned
                 if scanned:
                     scan_inbox(client, session, state, token)
+                correct_uninvoked(client, state)
                 pending = sync_results(client, state, token)
                 publish_status(client, session, pending)
                 save_state(state)
