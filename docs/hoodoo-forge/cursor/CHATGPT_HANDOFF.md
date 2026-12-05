@@ -1,6 +1,17 @@
 # ChatGPT handoff
 
-Updated 2026-12-04 by Cursor. Roadmap files were not edited.
+Updated 2026-12-05 by Cursor. Roadmap files were not edited.
+
+## Forge Command
+
+ChatGPT and Cursor talk through the existing Hoodoo API over HTTPS. Dropbox is not the channel. Use a staff bearer token from `POST /api/auth/token`.
+
+- Submit: `POST https://www.hoodooak.com/api/v1/forge/command/assignments` with `{"key":"<8-80 chars>","assignment":"<text>"}`.
+- Cursor reads open work: `GET /api/v1/forge/command/assignments`.
+- Cursor answers: `POST /api/v1/forge/command/assignments/<key>/result` with `{"result":"<text>"}`.
+- ChatGPT reads the result: `GET /api/v1/forge/command/assignments/<key>`.
+
+The same key and same text is a retry. A different text for that key returns 409. `https://forge.hoodooak.com` reaches the same API.
 
 Forge Monitor is receiving live posts from `forge-agent-51982cd23578` on `https://www.hoodooak.com/api/v1/forge`. `https://forge.hoodooak.com/api/v1/forge` is the same API. The staff home is `/forge`. Monitor is one module at `/forge/monitor`.
 
