@@ -19,7 +19,7 @@ DONE = ROOT / "cursor-launch-done"
 RUNS = ROOT / "cursor-runs"
 LOG = ROOT / "cursor-runner.log"
 GROK = "/home/forge-cursor/.local/bin/grok"
-HISTORICAL = {"fc-auto-002"}
+HISTORICAL = {"fc-auto-002", "fc-live-003"}
 
 
 def log(message: str) -> None:
@@ -108,18 +108,40 @@ def start_one(path: Path) -> None:
         "--cwd",
         "/home/ubuntu/projects/hoodoo-p17",
     ]
-    process = subprocess.Popen(command, env=env, cwd="/home/ubuntu/projects/hoodoo-p17")
     RUNS.mkdir(parents=True, exist_ok=True)
+    stdout_path = RUNS / f"{assignment_id}.out"
+    stderr_path = RUNS / f"{assignment_id}.err"
+    with stdout_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
+        process = subprocess.Popen(
+            command,
+            env=env,
+            cwd="/home/ubuntu/projects/hoodoo-p17",
+            stdout=stdout,
+            stderr=stderr,
+        )
+        try:
+            exit_code = process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            exit_code = None
+    error = ""
+    if stderr_path.exists():
+        error = stderr_path.read_text(encoding="utf-8", errors="replace")[-500:]
+    initialized = exit_code is None and "Refusing to start" not in error
     record = {
         "id": assignment_id,
         "pid": process.pid,
         "model": "composer-2.5",
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "process_launched": True,
+        "agent_initialized": initialized,
+        "phase": "initialized" if initialized else "startup_failed",
+        "exit_code": exit_code,
+        "error": error.strip(),
     }
     (RUNS / f"{assignment_id}.json").write_text(json.dumps(record), encoding="utf-8")
     DONE.mkdir(parents=True, exist_ok=True)
     path.replace(DONE / path.name)
-    log(f"started {assignment_id} pid={process.pid}")
+    log(f"{record['phase']} {assignment_id} pid={process.pid}")
 
 
 def main() -> None:

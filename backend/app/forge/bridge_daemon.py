@@ -384,7 +384,7 @@ def sync_results(client, state: dict[str, Any], token: str) -> int:
 
 
 def observe_host_runs(client, state: dict[str, Any]) -> None:
-    """Mark dispatch only after the host runner has recorded a process id."""
+    """A process id is a launch. Dispatch is recorded only after initialization."""
     if not RUN_DIR.is_dir():
         return
     for path in RUN_DIR.glob("*.json"):
@@ -393,31 +393,155 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
         except (OSError, json.JSONDecodeError):
             continue
         key = str(record.get("id") or "")
-        pid = str(record.get("pid") or "")
         meta = state.get("tracked", {}).get(key)
-        if not meta or not pid or meta.get("invocation_id"):
+        if not meta:
             continue
-        meta["stage"] = "dispatched"
-        meta["dispatched"] = True
-        meta["invocation_id"] = pid
-        meta["reason"] = "cursor_cli_started"
-        meta["model"] = record.get("model") or "composer-2.5"
-        upload_json(
-            client,
-            "Acknowledged",
-            f"{key}-ack.json",
-            {
-                "schema": "forge.command.ack.v1",
-                "id": key,
-                "source": meta.get("source"),
-                "stage": "dispatched",
-                "dispatched": True,
-                "invocation_id": pid,
-                "model": meta["model"],
-                "reason": "cursor_cli_started",
-            },
+        phase = str(record.get("phase") or "")
+        if phase == "startup_failed":
+            publish_startup_failure(client, meta, key, record)
+        elif phase == "initialized" and not meta.get("agent_initialized"):
+            publish_initialized(client, meta, key, record)
+
+
+def publish_startup_failure(client, meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
+    if meta.get("failure_published"):
+        return
+    error = str(record.get("error") or "CLI exited before agent initialization")[:500]
+    pid = str(record.get("pid") or "")
+    meta["stage"] = "startup_failed"
+    meta["dispatched"] = False
+    meta["process_launched"] = True
+    meta["agent_initialized"] = False
+    meta["invocation_id"] = pid
+    meta["reason"] = "startup_failed"
+    meta["failure_published"] = True
+    meta["model"] = record.get("model") or meta.get("model") or "composer-2.5"
+    failure = {
+        "schema": "forge.command.error.v1",
+        "id": key,
+        "stage": "startup_failed",
+        "dispatched": False,
+        "process_launched": True,
+        "agent_initialized": False,
+        "invocation_id": pid,
+        "model": meta["model"],
+        "error": error,
+        "retry": False,
+        "at": utc_now(),
+    }
+    upload_json(client, "Errors", f"{key}.json", failure)
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{key}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": key,
+            "source": meta.get("source"),
+            "api_status": "open",
+            "stage": "startup_failed",
+            "dispatched": False,
+            "process_launched": True,
+            "agent_initialized": False,
+            "invocation_id": pid,
+            "reason": "startup_failed",
+            "error": error,
+        },
+    )
+    result = (
+        f"Startup failed before agent initialization. Process {pid} launched, then the CLI exited. "
+        f"{error} No agent session was initialized. This assignment is failed acceptance evidence and will not be retried."
+    )
+    status, _body = http_json(
+        "POST",
+        f"/assignments/{urllib.parse.quote(key)}/result",
+        read_token(),
+        {"result": result},
+    )
+    log(f"startup failure published {key} result_status={status}")
+    publish_monitor_alert(key, result)
+
+
+def publish_initialized(client, meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
+    pid = str(record.get("pid") or "")
+    meta["stage"] = "dispatched"
+    meta["dispatched"] = True
+    meta["process_launched"] = True
+    meta["agent_initialized"] = True
+    meta["invocation_id"] = pid
+    meta["reason"] = "agent_initialized"
+    meta["model"] = record.get("model") or "composer-2.5"
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{key}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": key,
+            "source": meta.get("source"),
+            "stage": "dispatched",
+            "dispatched": True,
+            "process_launched": True,
+            "agent_initialized": True,
+            "invocation_id": pid,
+            "model": meta["model"],
+            "reason": "agent_initialized",
+        },
+    )
+    log(f"cursor agent initialized {key} pid={pid}")
+
+
+def publish_monitor_alert(key: str, message: str) -> None:
+    token_path = Path(
+        os.environ.get(
+            "FORGE_MONITOR_TOKEN_FILE",
+            "/home/ubuntu/hoodoo-secrets/forge-command/monitor.token",
         )
-        log(f"cursor cli started {key} pid={pid}")
+    )
+    if not token_path.is_file():
+        log(f"monitor alert not posted for {key}")
+        return
+    token = token_path.read_text(encoding="utf-8").strip()
+    status, _body = http_json_url(
+        "POST",
+        "http://127.0.0.1:8000/api/v1/forge/alerts",
+        token,
+        {
+            "agent_id": "forge-agent-hoodoo-forge",
+            "events": [
+                {
+                    "id": f"{key}-startup-failed",
+                    "type": "alert",
+                    "severity": "warning",
+                    "source": "forge-cursor",
+                    "message": message[:500],
+                    "ts_utc": utc_now(),
+                }
+            ],
+        },
+    )
+    log(f"monitor alert {key} status={status}")
+
+
+def http_json_url(method: str, url: str, token: str, body: dict | None = None) -> tuple[int, Any]:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            raw = response.read()
+            return response.status, json.loads(raw.decode("utf-8")) if raw else None
+    except urllib.error.HTTPError as exc:
+        raw = exc.read()
+        try:
+            parsed = json.loads(raw.decode("utf-8")) if raw else None
+        except json.JSONDecodeError:
+            parsed = {"detail": "request failed"}
+        return exc.code, parsed
 
 
 def correct_uninvoked(client, state: dict[str, Any]) -> None:
