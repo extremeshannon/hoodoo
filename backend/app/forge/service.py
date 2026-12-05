@@ -1265,15 +1265,19 @@ def flow_summary(db: Session) -> dict:
     from app.models import Order
 
     shop_orders = _count_rows(db, Order)
-    sales = [f"{row.number} · {row.status} · {row.fulfillment}" for row in db.scalars(select(MfgSalesOrder).order_by(MfgSalesOrder.number)).all()]
+    sales_rows = list(db.scalars(select(MfgSalesOrder).order_by(MfgSalesOrder.number)).all())
+    sales = [f"{row.number} · {row.status} · {row.fulfillment}" for row in sales_rows]
     work = []
+    work_records = []
     for order, product in db.execute(
         select(MfgWorkOrder, MfgProduct).join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id).order_by(MfgWorkOrder.number)
     ).all():
         work.append(f"{order.number} · {product.code} · {order.status} · quantity {_decimal(order.quantity)}")
-    centers = [f"{row.code} {row.name} · {row.status}" for row in db.scalars(select(MfgWorkCenter).order_by(MfgWorkCenter.code)).all()]
+        work_records.append({"id": str(order.id), "number": order.number, "product_code": product.code, "status": order.status, "quantity": _decimal(order.quantity)})
+    center_rows = list(db.scalars(select(MfgWorkCenter).order_by(MfgWorkCenter.code)).all())
+    centers = [f"{row.code} {row.name} · {row.status}" for row in center_rows]
     shop_line = [] if shop_orders == 0 else [f"Shop orders stored: {shop_orders}"]
-    return _library(
+    body = _library(
         "forge.flow.v1",
         "Stored shop orders, sales orders, and work orders. CLO3D, Illustrator, and the other connectors are not operational.",
         [
@@ -1284,6 +1288,12 @@ def flow_summary(db: Session) -> dict:
         ],
         "/manufacturing#production",
     )
+    body["records"] = {
+        "sales_orders": [{"id": str(row.id), "number": row.number, "status": row.status, "fulfillment": row.fulfillment} for row in sales_rows],
+        "work_orders": work_records,
+        "work_centers": [{"id": str(row.id), "code": row.code, "name": row.name, "status": row.status} for row in center_rows],
+    }
+    return body
 
 
 def approve_summary(db: Session) -> dict:

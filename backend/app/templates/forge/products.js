@@ -108,7 +108,8 @@
     }).join("");
     main.innerHTML =
       '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1><p class="hf-note">Manufacturing product library. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
-      '<div class="hf-actions"><a class="hf-btn primary" href="/manufacturing#products">New product</a><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button><a class="hf-btn" href="/manufacturing#products">Templates</a></div></header>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/manufacturing#products">Existing product tools</a><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
+      '<section class="hf-panel"><h2>Create product</h2><p class="hf-note" id="create-result">A new product starts in development. Existing product stages are not changed.</p><form id="create-product" class="hf-actions"><label>Category <select name="category_id" required>' + cats + '</select></label><label>Code <input name="code" required></label><label>Name <input name="name" required></label><label>Type <select name="product_type"><option>manufactured</option><option>custom</option><option>prototype</option><option>subassembly</option><option>purchased</option><option>blank</option></select></label><label>Fulfillment <select name="fulfillment_type"><option>made_to_order</option><option>configured</option><option>quote_required</option><option>stocked</option></select></label><button class="primary" type="submit">Create product</button></form></section>' +
       '<div class="hf-cards"><section class="hf-card"><h2>Products</h2><p class="hf-stat">' + esc(summary ? summary.products : "…") + '</p></section><section class="hf-card"><h2>Variants</h2><p class="hf-stat">' + esc(summary ? summary.variants : "…") + '</p></section><section class="hf-card"><h2>Categories</h2><p class="hf-stat">' + esc(summary ? summary.categories : "…") + '</p></section><section class="hf-card"><h2>Archived</h2><p class="hf-note">Hidden unless Include archived is on. The summary excludes archived products.</p></section></div>' +
       '<div class="hf-filters">' + chips +
       '<label>Status <select id="status"><option value="">All</option>' + ["development", "ready", "on_hold", "discontinued"].map(function (item) {
@@ -124,6 +125,15 @@
       '<div class="hf-actions"><button type="button" id="prev"' + (page <= 1 ? " disabled" : "") + '>Previous</button><span>Page ' + page + " of " + pages + '</span><button type="button" id="next"' + (page >= pages ? " disabled" : "") + ">Next</button></div></section>" +
       '<aside class="hf-panel" id="preview"><p class="hf-muted">Loading the selected product.</p></aside></div>';
     document.getElementById("hf-q").value = query.get("q") || "";
+    document.getElementById("create-product").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var form = event.target;
+      HoodooShell.send("/api/mfg/products", { body: JSON.stringify({ category_id: form.category_id.value, code: form.code.value, name: form.name.value, product_type: form.product_type.value, fulfillment_type: form.fulfillment_type.value }) }).then(function (result) {
+        var note = document.getElementById("create-result");
+        if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+        location.href = "/forge/products/" + encodeURIComponent(result.body.id);
+      });
+    });
     bindList();
     loadPreview();
   }
@@ -200,7 +210,18 @@
     var files = ((row.files || {}).shared || []);
     return header(row) + tabs(row, "overview") +
       '<div class="hf-split"><section class="hf-panel"><div class="hf-preview">No product image is stored.</div><h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p><p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
-      '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p><p>Create work order and add to order are not available from this screen.</p></section></div></div>";
+      '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
+      '<section class="hf-panel"><h2>Recorded actions</h2><p class="hf-note" id="action-result">Nothing has been submitted.</p>' +
+      '<form id="edit-product" class="hf-actions"><label>Description <input name="description" value="' + esc(row.description || "") + '"></label><button class="primary" type="submit">Save description</button></form>' +
+      '<form id="stage-product" class="hf-actions"><label>Organization <select name="stage"><option value="production">Production</option><option value="in_work">In Work</option><option value="archive">Archive</option></select></label><button type="submit">Save stage</button></form>' +
+      '<form id="add-option" class="hf-actions"><label>Option code <input name="code" required></label><label>Option name <input name="name" required></label><button type="submit">Add option</button></form>' +
+      '<form id="add-variant" class="hf-actions"><label>Variant SKU <input name="sku" required></label><label>Description <input name="description"></label><button type="submit">Add variant</button></form>' +
+      '<form id="add-bom" class="hf-actions"><label>BOM name <input name="name" value="Bill of materials"></label><button type="submit">Create BOM</button></form>' +
+      '<form id="add-revision" class="hf-actions"><label>Revision notes <input name="change_notes"></label><button type="submit">Create revision</button></form>' +
+      '<form id="add-file" class="hf-actions"><label>Folder <input name="folder" required placeholder="Existing product folder"></label><label>Role <select name="role"><option>clo3d</option><option>pattern</option><option>lightburn</option><option>cutting</option><option>artwork</option><option>photograph</option><option>material</option><option>instruction</option><option>quality</option><option>specification</option><option>costing</option><option>other</option></select></label><label>File <input name="upload" type="file" required></label><button type="submit">Upload file</button></form>' +
+      '<form id="add-work" class="hf-actions"><label>Quantity <input name="quantity" value="1"></label><label>Origin <select name="origin"><option>prototype</option><option>replenishment</option><option>sample</option><option>rework</option><option>sales_order</option></select></label><button type="submit">Create work order</button></form>' +
+      '<form id="release-product" class="hf-actions"><button type="submit">Request manufacturing release</button></form>' +
+      '<p class="hf-note">A manufacturing release is refused until the current revision is approved and its checklist and file versions pass. Customer proof approval is a separate record and is not stored. Uploading a file does not change a cutting file that is already stored.</p></section>';
   }
 
   function variants(row) {
@@ -254,11 +275,72 @@
       return '<button type="button" data-view="' + name + '" aria-pressed="false">' + name + "</button>";
     }).join("");
     return header(row) + tabs(row, "config") +
-      '<section class="hf-panel"><h2>3D configurator</h2><p>Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p>" +
+      '<section class="hf-panel"><h2>3D configurator</h2><p>Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p><p>Stored product options: " + ((row.options || []).map(function (option) { return esc(option.name); }).join(", ") || "none") + ".</p>" +
       '<div class="hf-preview" id="view-label">No 3D model is stored for this product.</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
       '<p class="hf-note" id="view-note">Choose a named view. The control does not load a model.</p>' +
       '<div class="hf-actions"><button type="button" disabled>Save draft · Not available without a stored configuration and customer</button><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button><button type="button" disabled>Create order · Not available</button></div>' +
       "<p class=\"hf-note\">" + (gauntlet(row) ? "This product uses its own options. The jersey shown in the approved artwork is not applied here." : "Options come from this product. No garment options are invented.") + "</p></section>";
+  }
+
+  function report(result) {
+    var node = document.getElementById("action-result");
+    if (!node) return;
+    var saved = result.body && result.body.number ? result.body.number + " · " + (result.body.status || "saved") : HoodooShell.detail(result.body);
+    node.textContent = result.ok ? saved : (result.status + " " + HoodooShell.detail(result.body));
+  }
+
+  function bindActions(row) {
+    var stage = document.querySelector("#stage-product select");
+    if (stage && row.organization_stage) stage.value = row.organization_stage;
+    document.getElementById("edit-product").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id, { method: "PATCH", body: JSON.stringify({ description: event.target.description.value }) }).then(function (result) {
+        report(result);
+        if (result.ok) location.reload();
+      });
+    });
+    document.getElementById("stage-product").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id + "/organization-stage", { method: "PATCH", body: JSON.stringify({ stage: event.target.stage.value }) }).then(report);
+    });
+    document.getElementById("add-option").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id + "/options", { method: "POST", body: JSON.stringify({ code: event.target.code.value, name: event.target.name.value }) }).then(function (result) {
+        report(result);
+        if (result.ok) location.reload();
+      });
+    });
+    document.getElementById("add-variant").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id + "/variants", { method: "POST", body: JSON.stringify({ sku: event.target.sku.value, description: event.target.description.value, option_value_ids: [] }) }).then(function (result) {
+        report(result);
+        if (result.ok) location.reload();
+      });
+    });
+    document.getElementById("add-bom").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/costing/boms", { method: "POST", body: JSON.stringify({ product_id: row.id, name: event.target.name.value }) }).then(report);
+    });
+    document.getElementById("add-revision").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id + "/revisions", { method: "POST", body: JSON.stringify({ change_notes: event.target.change_notes.value }) }).then(function (result) {
+        report(result);
+        if (result.ok) location.reload();
+      });
+    });
+    document.getElementById("add-file").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var data = new FormData(event.target);
+      HoodooShell.send("/api/mfg/products/" + row.id + "/files", { method: "POST", body: data }).then(report);
+    });
+    document.getElementById("add-work").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/production/orders", { method: "POST", body: JSON.stringify({ product_id: row.id, origin: event.target.origin.value, quantity: event.target.quantity.value }) }).then(report);
+    });
+    document.getElementById("release-product").addEventListener("submit", function (event) {
+      event.preventDefault();
+      HoodooShell.send("/api/mfg/products/" + row.id + "/releases/manufacturing", { method: "POST", body: JSON.stringify({ notes: null }) }).then(report);
+    });
   }
 
   function bindViews() {
@@ -285,7 +367,10 @@
         bindViews();
       });
       return;
-    } else main.innerHTML = overview(row);
+    } else {
+      main.innerHTML = overview(row);
+      bindActions(row);
+    }
   }
 
   window.addEventListener("hf-search", function (event) {

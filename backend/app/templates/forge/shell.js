@@ -94,9 +94,30 @@
     document.getElementById("hf-user").innerHTML = "<strong>Staff</strong><span>Not available</span>";
   });
 
+  async function send(path, options) {
+    options = options || {};
+    var headers = { Accept: "application/json" };
+    if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
+    if (options.body && !(options.body instanceof FormData)) headers["Content-Type"] = "application/json";
+    var response = await fetch(path, { method: options.method || "POST", headers: headers, body: options.body || null, credentials: "same-origin" });
+    var text = await response.text();
+    var payload = {};
+    if (text) {
+      try { payload = JSON.parse(text); } catch (error) { payload = { detail: text }; }
+    }
+    return { ok: response.ok, status: response.status, body: payload };
+  }
+
   window.HoodooShell = {
     esc: esc,
     api: api,
+    send: send,
+    detail: function (body) {
+      if (!body) return "The server did not return a result.";
+      if (typeof body.detail === "string") return body.detail;
+      if (body.detail && body.detail.message) return body.detail.message;
+      return "Saved.";
+    },
     activate: function (id) {
       Array.prototype.forEach.call(nav.querySelectorAll("a"), function (link) {
         link.classList.toggle("active", link.getAttribute("data-nav") === id);

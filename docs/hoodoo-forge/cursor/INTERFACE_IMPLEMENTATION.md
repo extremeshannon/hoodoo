@@ -8,9 +8,9 @@ Backup before the Package 001 deployment: `HAK-20261205T130519`. Database, websi
 
 | Package | Approval | Implementation | Function | Tests | Deployment |
 |---|---|---|---|---|---|
-| 001 Dashboard, products, variants, materials, files, configurator | Approved 2026-12-05, rev 2.0 / 1.0 | Implemented | Reads stored records. Unavailable actions stay disabled | Staff-only pages and storefront regression passed | Live at commit `2efa653e3408cd6bf37e97ccd803a4014e28988c` |
-| 002 Orders, order workspace, approvals, customer portal | README says approved visual references | Implemented against stored flow and approval records | Create order and customer proof portal have no handler | Staff-only page test passed | Live at commit `9154c74da477b7583037f4a84e5eff7d694371aa` |
-| 003 Production, work order, scheduling, shop floor, routing, finished goods | README says approved visual references | Implemented against stored work orders and work centers | Schedule, routing, shop-floor actions, and finished goods are not stored | Staff-only page test passed | Live at commit `9154c74da477b7583037f4a84e5eff7d694371aa` |
+| 001 Dashboard, products, variants, materials, files, configurator | Approved 2026-12-05, rev 2.0 / 1.0 | Implemented | Product create, description, stage, option, variant, revision, file upload, BOM header, and manufacturing release call the existing product services. Materials page reads the inventory dashboard and does not create stock. Configurator render, share, and 3D loading stay disabled | Isolated TEST records: product edit, option, variant, revision, BOM, and release refusal passed | Live shell remains `2efa653e`. Functional forms deploy with the next verified increment |
+| 002 Orders, order workspace, approvals, customer portal | README says approved visual references | Implemented against stored flow and approval records | Staff quote, line, accept, and convert call the existing sales services. Public checkout and payment stay off. No customer-scoped proof portal | Isolated TEST quote converted to a sales order | Live shell remains `9154c74`. Functional form deploys with the next verified increment |
+| 003 Production, work order, scheduling, shop floor, routing, finished goods | README says approved visual references | Implemented against stored work orders and work centers | Staff can create a work order, work center, operation, reservation, inspection, and status change through the existing production services. Completion stays refused without a passed inspection. Schedule and routing records are still absent | Isolated TEST work order appeared on the flow record list. Completion without inspection returned 409 | Live shell remains `9154c74`. Functional forms deploy with the next verified increment |
 | 004 Inventory and purchasing | Approval order unverified. Receiving and suppliers was missing from the zip | Not implemented | — | — | Not deployed |
 | 005 Customers | Approval order unverified | Not implemented | — | — | Not deployed |
 | 006 Design applications | Approval unverified. Instructions say wait for dispatch. Mockups are missing | Not implemented | — | — | Not deployed |
@@ -44,11 +44,14 @@ Post-deploy check for Package 001: www 200, login 200, Forge pages 302, `/api/he
 
 ## Functional gaps
 
-- Missing handlers: import, export, duplicate, barcode scan, shift controls, render, share, create order, customer proof approval, schedule edits, shop-floor start/pause/complete, finished-goods receipt.
-- Missing database fields: per-product inventory, price, lead time, gauntlet measurements, product material assignments, routing, capacity, finished-goods locations.
-- Missing API endpoints: staff list of shop-order lines, customer-scoped approval, schedule, routing, finished goods.
-- Missing integrations: CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, nesting, Wilcom. None are operational.
-- Missing product assets: product photographs and 3D models. Ultimate Paw Covers has the stored cut file `Cuffs-Adult-18.lbrn2`. The workspace accepts a later CLO3D file revision and does not generate geometry or change cutting files.
-- Incomplete workflows: order creation, customer approval, production scheduling, and purchasing.
+- Wired to existing services: product create and edit, organization stage, options, variants, revisions, file upload by existing role, BOM header, manufacturing release, staff quote-to-order, work order, work center, operation, material reservation, inspection, and work-order status. Flow responses now include record ids beside the existing text lists.
+- Still refused by the existing services: manufacturing release while the revision is draft; work-order completion without a passed inspection; finished-goods receipt before completion.
+- Still unavailable: import, export, duplicate, barcode scan, shift controls, configurator render and share, interactive 3D loading, customer proof portal, schedule edits, stored routing, and purchasing. No migration was added for those.
+- Catalog materials stay separate from physical inventory. The materials page reads inventory state and does not create quantities.
+- Missing stored fields: per-product inventory, price, lead time, gauntlet measurements, product material assignments, routing, capacity, and finished-goods locations.
+- Missing integrations: CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, nesting, Wilcom. None are operational. File roles already include clo3d, pattern, lightburn, artwork, photograph, instruction, quality, specification, costing, cutting, and layout. No new asset identifier was added.
+- Ultimate Paw Covers keeps the stored cut file `Cuffs-Adult-18.lbrn2`. The workspace can store a later CLO3D file revision and does not generate geometry or change cutting files.
+
+Packages 004–011 stay unimplemented until their approval status is confirmed. That is the blocker for those screens.
 
 Packages 004–011 stay unimplemented until their approval status is confirmed. That is the blocker for those screens.

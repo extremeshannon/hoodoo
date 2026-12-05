@@ -107,6 +107,12 @@
     var data = await response.json();
     if (kind === "materials") {
       panel.innerHTML = materials(data);
+      HoodooShell.api("/api/mfg/inventory/dashboard").then(function (inventory) {
+        var value = inventory.inventory_value || {};
+        panel.insertAdjacentHTML("beforeend", '<section class="hf-panel"><h2>Physical inventory</h2><p>Value state ' + esc(value.state || "Not reported") + ". Low stock rows " + ((inventory.low_stock || []).length) + ". Out of stock rows " + ((inventory.out_of_stock || []).length) + ".</p><p class=\"hf-note\">Catalog materials stay separate from physical inventory. Opening this page does not create stock quantities.</p></section>");
+      }).catch(function () {
+        panel.insertAdjacentHTML("beforeend", '<section class="hf-panel"><h2>Physical inventory</h2><p class="hf-note">Inventory is not available to this account. Catalog materials were not turned into stock.</p></section>');
+      });
       panel.querySelectorAll("[data-material]").forEach(function (button) {
         button.addEventListener("click", function () {
           var item = (data.items || [])[Number(button.getAttribute("data-material"))];

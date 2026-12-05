@@ -29,7 +29,25 @@
     } else {
       body = '<div class="hf-grid main"><section class="hf-panel"><h2>Sales orders</h2>' + section(flow, "Sales orders") + '</section><section class="hf-panel"><h2>Shop orders</h2>' + section(flow, "Shop orders") + "</section></div>";
     }
-    main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><div class="hf-actions"><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a><button type="button" disabled>Create order · Not confirmed from this screen</button></div></header>' + tabs() + body;
+    main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a></header>' + tabs() + body +
+      '<section class="hf-panel"><h2>Staff order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. A staff quote becomes an order only after it is accepted.</p><form id="staff-order" class="hf-actions"><label>Customer id <input name="customer_id" required></label><label>Notes <input name="notes"></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button class="primary" type="submit">Create accepted quote order</button></form></section>';
+    document.getElementById("staff-order").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var form = event.target;
+      var note = document.getElementById("order-result");
+      HoodooShell.send("/api/mfg/sales/quotes", { body: JSON.stringify({ customer_id: form.customer_id.value, notes: form.notes.value }) }).then(function (quote) {
+        if (!quote.ok) { note.textContent = quote.status + " " + HoodooShell.detail(quote.body); return; }
+        return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/lines", { body: JSON.stringify({ description: form.description.value, quantity: form.quantity.value, unit_price: form.unit_price.value, kind: "custom" }) }).then(function (line) {
+          if (!line.ok) { note.textContent = line.status + " " + HoodooShell.detail(line.body); return; }
+          return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/status", { body: JSON.stringify({ status: "accepted" }) }).then(function (status) {
+            if (!status.ok) { note.textContent = status.status + " " + HoodooShell.detail(status.body); return; }
+            return HoodooShell.send("/api/mfg/sales/quotes/" + quote.body.id + "/convert", { body: "{}" }).then(function (order) {
+              note.textContent = order.ok ? order.body.number + " created" : (order.status + " " + HoodooShell.detail(order.body));
+            });
+          });
+        });
+      });
+    });
   }
 
   Promise.all([HoodooShell.api("/api/v1/forge/flow"), HoodooShell.api("/api/v1/forge/approve")]).then(function (rows) {
