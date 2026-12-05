@@ -5,11 +5,15 @@ import subprocess
 from pathlib import Path
 
 from app.forge.cursor_execution import (
+    WORKSPACE,
     classify_exit,
+    collect_readonly_facts,
     command_argv,
     may_launch,
     profile_decision,
     publish_attempt,
+    security_prompt,
+    shell_permission_decision,
 )
 
 
@@ -21,10 +25,14 @@ def test_read_only_profile_allows_git_head_and_refuses_bypass():
     argv = command_argv("grok", "read the commit", profile="read_only")
     assert "--permission-mode" in argv and "dontAsk" in argv
     assert "--sandbox" in argv and "strict" in argv
+    assert argv[argv.index("--cwd") + 1] == WORKSPACE
+    assert "--max-turns" in argv and "2" in argv
+    assert "Execute" in argv[argv.index("--disallowed-tools") + 1]
     assert "Bash(git rev-parse HEAD)" in argv
     assert "--always-approve" not in argv
     assert "bypassPermissions" not in argv
     assert "Bash(sudo *)" in argv
+    assert "git *" not in argv
     refused, reason = profile_decision("deployment", deployment_approved=False)
     assert refused is False and reason == "deployment_not_approved"
     unknown, why = profile_decision("shell", deployment_approved=False)
@@ -61,6 +69,7 @@ def test_simulated_success_failure_permission_exit_cancel_and_timeout(tmp_path: 
     denial_outcome = classify_exit(denial.returncode, denial.stdout, denial.stderr)
     assert denial_outcome["stage"] == "failed"
     assert denial_outcome["stop_reason"] == "permission_denied"
+    assert denial_outcome["exit_code"] == 1
     assert "cannot ask for approval" in denial_outcome["failure_reason"]
 
     nonzero = tmp_path / "nonzero.sh"
@@ -108,3 +117,43 @@ def test_stop_duplicate_and_publish_recovery():
     assert recovered is True and executed_again is False
     again, executed_third = publish_attempt(True, True)
     assert again is True and executed_third is False
+    preserved, preserved_reason = may_launch(
+        session_running=True,
+        limits_ok=True,
+        assignment_id="fc-live-005",
+        historical_ids={"fc-live-005"},
+        already_recorded=False,
+        active_running=False,
+    )
+    assert preserved is False and preserved_reason == "historical_evidence"
+
+
+def test_shell_forms_and_readonly_facts(tmp_path: Path):
+    allowed, reason = shell_permission_decision("git rev-parse HEAD")
+    assert allowed is True and reason == "approved_command"
+    assert shell_permission_decision("git diff --stat")[0] is True
+    denied_directory, directory_reason = shell_permission_decision(
+        "git -C /home/ubuntu/projects/hoodoo-p17 rev-parse HEAD 2>&1"
+    )
+    assert denied_directory is False and directory_reason == "redirection"
+    assert shell_permission_decision("git -C /home/ubuntu/projects/hoodoo-p17 rev-parse HEAD")[1] == "git_directory_argument"
+    assert shell_permission_decision("cd /home/ubuntu/projects/hoodoo-p17 && git rev-parse HEAD")[1] == "compound_command"
+    assert shell_permission_decision("git rev-parse HEAD 2>/dev/null || find .git")[1] == "compound_command"
+    assert shell_permission_decision("git push origin main")[1] == "denied_git_push"
+    assert shell_permission_decision("sudo git rev-parse HEAD")[1] == "denied_sudo"
+    assert shell_permission_decision("git status")[1] == "not_approved_command"
+    prompt = security_prompt("fc-next", "Report the head.", {"head": "abc123", "gitlink": "gitdir: outside"})
+    assert "git rev-parse HEAD" in prompt
+    assert "git -C" in prompt
+    assert "abc123" in prompt
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    missing = collect_readonly_facts(str(empty))
+    assert missing["gitlink"] == "absent"
+    assert missing["head"].startswith("unavailable:")
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / ".git").write_text("gitdir: /outside/the/sandbox\n", encoding="utf-8")
+    facts = collect_readonly_facts(str(linked))
+    assert facts["gitlink"] == "gitdir: /outside/the/sandbox"
+    assert facts["head"].startswith("unavailable:")

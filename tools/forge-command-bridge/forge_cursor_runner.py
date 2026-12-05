@@ -26,14 +26,18 @@ sys.path.insert(0, str(BACKEND))
 
 from app.forge.cursor_execution import (  # noqa: E402
     HISTORICAL_IDS,
+    PROFILES,
     TERMINAL_STAGES,
     classify_exit,
+    collect_readonly_facts,
     command_argv,
     may_launch,
     profile_decision,
     profile_for_operation,
     security_prompt,
 )
+
+PROCESSES: dict[str, subprocess.Popen] = {}
 
 
 def log(message: str) -> None:
@@ -131,6 +135,19 @@ def finalize(record: dict, exit_code: int | None) -> dict:
     return record
 
 
+def tracked_exit_code(assignment_id: str, record: dict) -> int | None:
+    """Return the process exit code when this runner still holds the process."""
+    process = PROCESSES.get(assignment_id)
+    if process is None:
+        stored = record.get("exit_code")
+        return stored if isinstance(stored, int) else None
+    code = process.poll()
+    if code is None:
+        return None
+    PROCESSES.pop(assignment_id, None)
+    return int(code)
+
+
 def reconcile() -> bool:
     """Update records for processes that already exited. Never starts a new one."""
     active = False
@@ -141,16 +158,25 @@ def reconcile() -> bool:
         stage = str(record.get("stage") or record.get("phase") or "")
         if stage in TERMINAL_STAGES or stage == "result_published":
             continue
-        pid = int(record.get("pid") or 0)
-        if pid and pid_alive(pid):
+        assignment_id = str(record.get("id") or path.stem)
+        process = PROCESSES.get(assignment_id)
+        if process is not None and process.poll() is None:
             record["stage"] = "running" if stage in {"initialized", "running", "launching"} else stage or "running"
             record["running"] = True
             write_json(path, record)
             write_activity(record)
             active = True
             continue
-        if pid or stage in {"launching", "initialized", "running"}:
-            finalize(record, record.get("exit_code"))
+        pid = int(record.get("pid") or 0)
+        if process is None and pid and pid_alive(pid):
+            record["stage"] = "running" if stage in {"initialized", "running", "launching"} else stage or "running"
+            record["running"] = True
+            write_json(path, record)
+            write_activity(record)
+            active = True
+            continue
+        if process is not None or pid or stage in {"launching", "initialized", "running"}:
+            finalize(record, tracked_exit_code(assignment_id, record))
     newest = None
     for path in RUNS.glob("*.json"):
         record = read_json(path)
@@ -198,8 +224,10 @@ def start_one(path: Path) -> None:
         path.replace(DONE / path.name)
         log(f"failed {assignment_id} {profile_reason}")
         return
-    prompt = security_prompt(assignment_id, str(request.get("prompt") or request.get("text") or ""))
-    grok_argv = command_argv(GROK, prompt, profile=profile, workspace=str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-p17"))
+    workspace = str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-p17")
+    facts = collect_readonly_facts(workspace)
+    prompt = security_prompt(assignment_id, str(request.get("prompt") or request.get("text") or ""), facts)
+    grok_argv = command_argv(GROK, prompt, profile=profile, workspace=workspace)
     command = [
         "sudo",
         "-u",
@@ -223,17 +251,26 @@ def start_one(path: Path) -> None:
     stderr_path = RUNS / f"{assignment_id}.err"
     started = time.time()
     with stdout_path.open("w", encoding="utf-8") as stdout, stderr_path.open("w", encoding="utf-8") as stderr:
-        process = subprocess.Popen(command, cwd="/home/ubuntu/projects/hoodoo-p17", stdout=stdout, stderr=stderr, start_new_session=True)
+        process = subprocess.Popen(command, cwd=workspace, stdout=stdout, stderr=stderr, start_new_session=True)
+    PROCESSES[assignment_id] = process
+    rules = PROFILES[profile]
     record = {
         "id": assignment_id,
         "pid": process.pid,
         "model": "composer-2.5",
         "profile": profile,
+        "cwd": workspace,
+        "sandbox": "strict",
+        "permission_mode": "dontAsk",
+        "allow": list(rules["allow"]),
+        "deny": list(rules["deny"]),
+        "readonly_facts": facts,
         "stage": "launching",
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "started_epoch": started,
         "running": True,
         "result_published": False,
+        "exit_code": None,
     }
     write_json(RUNS / f"{assignment_id}.json", record)
     write_activity(record)

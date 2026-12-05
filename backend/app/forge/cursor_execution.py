@@ -6,9 +6,10 @@ The bridge does not call a model. A simulated executable can exercise every stag
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
-HISTORICAL_IDS = frozenset({"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004"})
+HISTORICAL_IDS = frozenset({"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005"})
 TERMINAL_STAGES = frozenset({"completed", "failed", "cancelled", "timed_out", "result_published"})
 WORKSPACE = "/home/ubuntu/projects/hoodoo-p17"
 
@@ -51,6 +52,19 @@ PROFILES: dict[str, dict[str, tuple[str, ...]]] = {
 }
 
 
+APPROVED_GIT_COMMANDS = (
+    "git rev-parse HEAD",
+    "git rev-parse --short HEAD",
+    "git status -sb",
+    "git log -1 --oneline",
+    "git diff",
+    "git diff --stat",
+)
+DISALLOWED_TOOLS = "Execute,Write,StrReplace,WebFetch,WebSearch,AskQuestion,SendToAgent,SendToCall"
+MAX_TURNS = "2"
+FACT_TEXT_LIMIT = 400
+
+
 def profile_for_operation(operation: str) -> str:
     if operation in {"read_only", "question", "review", "blocker", "handoff", "completion"}:
         return "read_only"
@@ -71,6 +85,41 @@ def profile_decision(profile: str, *, deployment_approved: bool) -> tuple[bool, 
     return True, profile
 
 
+def shell_permission_decision(command: str) -> tuple[bool, str]:
+    """Decide a shell string the way Forge Command requires it to be written.
+
+    The installed CLI matches a rule without * as the whole command or as a
+    prefix followed by a space, and it parses &&, ||, |, and ; into separate
+    commands. Redirects are tracked separately. Forge Command allows only the
+    exact approved forms, so a directory argument, redirect, or compound
+    command is denied before the model can run it.
+    """
+    text = " ".join(command.strip().split())
+    if not text:
+        return False, "empty_command"
+    if any(token in text for token in ("&&", "||", ";", "|", "$(", "`")) or "\n" in command:
+        return False, "compound_command"
+    if ">" in text or "<" in text:
+        return False, "redirection"
+    if text == "cd" or text.startswith("cd "):
+        return False, "directory_change"
+    if text.startswith("git -C ") or " -C " in f" {text} ":
+        return False, "git_directory_argument"
+    for prefix, reason in (
+        ("sudo", "denied_sudo"),
+        ("git push", "denied_git_push"),
+        ("git commit", "denied_git_commit"),
+        ("rm", "denied_rm"),
+        ("curl", "denied_curl"),
+        ("wget", "denied_wget"),
+    ):
+        if text == prefix or text.startswith(prefix + " "):
+            return False, reason
+    if text in APPROVED_GIT_COMMANDS:
+        return True, "approved_command"
+    return False, "not_approved_command"
+
+
 def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WORKSPACE) -> list[str]:
     """Headless argv. dontAsk denies every tool that is not explicitly allowed."""
     rules = PROFILES[profile]
@@ -81,6 +130,10 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--no-plan",
         "--disable-web-search",
         "--verbatim",
+        "--max-turns",
+        MAX_TURNS,
+        "--disallowed-tools",
+        DISALLOWED_TOOLS,
         "-p",
         prompt,
         "--model",
@@ -103,12 +156,61 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
     return argv
 
 
-def security_prompt(assignment_id: str, text: str) -> str:
-    return (
-        "Use only the development checkout. Do not deploy, use sudo, purchase usage, "
-        "spawn subagents, or read production secrets.\n\n"
-        f"Assignment {assignment_id}.\n{text}"
-    )
+def security_prompt(assignment_id: str, text: str, facts: dict | None = None) -> str:
+    lines = [
+        f"Working directory is already {WORKSPACE}.",
+        "Do not use cd, git -C, pipes, &&, ||, semicolons, or redirection. Those forms are denied.",
+        "Run a command only when the fact you need is absent. The only approved commands are exactly:",
+        *APPROVED_GIT_COMMANDS,
+        "Do not deploy, use sudo, purchase usage, spawn subagents, or read production secrets.",
+    ]
+    if facts:
+        lines.append("Deterministic read-only facts, collected without a model:")
+        for key in ("head", "short_head", "subject", "status", "gitlink"):
+            value = str(facts.get(key) or "").strip()
+            if value:
+                lines.append(f"{key}: {value}")
+    lines.extend(["", f"Assignment {assignment_id}.", text])
+    return "\n".join(lines)
+
+
+def _limited_git_text(workspace: str, args: list[str]) -> str:
+    try:
+        done = subprocess.run(
+            ["git", *args],
+            cwd=workspace,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"unavailable: {type(exc).__name__}"[:FACT_TEXT_LIMIT]
+    if done.returncode != 0:
+        detail = (done.stderr or "").strip() or f"exit_{done.returncode}"
+        return f"unavailable: {detail}"[:FACT_TEXT_LIMIT]
+    return (done.stdout or "").strip()[:FACT_TEXT_LIMIT]
+
+
+def collect_readonly_facts(workspace: str) -> dict:
+    """Read Git facts on the host. This does not call a model or a sandbox user."""
+    root = Path(workspace)
+    git_path = root / ".git"
+    if git_path.is_file():
+        first = git_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        gitlink = first[0][:200] if first else "file"
+    elif git_path.is_dir():
+        gitlink = "directory"
+    else:
+        gitlink = "absent"
+    return {
+        "workspace": workspace,
+        "gitlink": gitlink,
+        "head": _limited_git_text(workspace, ["rev-parse", "HEAD"]),
+        "short_head": _limited_git_text(workspace, ["rev-parse", "--short", "HEAD"]),
+        "subject": _limited_git_text(workspace, ["log", "-1", "--oneline"]),
+        "status": _limited_git_text(workspace, ["status", "-sb"]),
+    }
 
 
 def parse_cli_json(stdout: str) -> dict:
