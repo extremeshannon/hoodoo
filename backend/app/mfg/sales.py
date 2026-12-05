@@ -403,6 +403,11 @@ def accept_mock_webhook(db: Session, secret: str, body: bytes, signature: str, p
     return record_payment(db, payload)
 
 
+def list_customers(db: Session) -> list[dict]:
+    rows = db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()
+    return [{"id": str(row.id), "name": row.name, "kind": row.kind} for row in rows]
+
+
 def customer_summary(db: Session, customer_id) -> dict:
     customer = db.get(MfgCustomer, customer_id)
     if customer is None:

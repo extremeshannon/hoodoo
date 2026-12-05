@@ -29,6 +29,7 @@ from app.mfg.sales import (
     create_quote,
     customer_summary,
     financial_dashboard,
+    list_customers,
     invoice_pdf,
     invoices_csv,
     issue_invoice,
@@ -133,6 +134,11 @@ def _http(exc: SalesError) -> HTTPException:
 @router.get("/dashboard")
 def get_dashboard(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.sales"))):
     return financial_dashboard(db)
+
+
+@router.get("/customers")
+def get_customers(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.sales"))):
+    return {"customers": list_customers(db)}
 
 
 @router.get("/customers/{customer_id}")

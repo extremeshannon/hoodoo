@@ -234,7 +234,7 @@
       : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
     return header(row) + tabs(row, "variants") +
       '<section class="hf-panel"><h2>Variants</h2><div class="hf-table-wrap"><table><thead><tr><th>SKU</th><th>Description</th><th>Options</th><th>Status</th><th>Inventory / price</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p><p><button type="button" disabled>Add variant · Use the manufacturing product editor</button></p></section>';
+      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p><p><a class="hf-btn" href="?tab=overview#recorded-actions">Add variant</a></p></section>';
   }
 
   function materials(row) {
@@ -254,10 +254,12 @@
     var tree = roles.map(function (role) {
       return "<li><strong>" + esc(role) + "</strong> (" + groups[role].length + ")<ul>" + groups[role].map(function (file) {
         var name = esc(file.title || "Untitled");
-        var link = file.version_id && !file.missing
-          ? '<a href="/api/mfg/file-versions/' + encodeURIComponent(file.version_id) + '/content">' + name + "</a>"
-          : name;
-        return "<li>" + link + " · file status " + esc(file.status || "Not recorded") + " · stage " + esc(file.organization_stage || "Not staged") + (file.missing ? " · file missing" : "") + "</li>";
+        var href = file.version_id && !file.missing ? "/api/mfg/file-versions/" + encodeURIComponent(file.version_id) + "/content" : "";
+        var link = href ? '<a href="' + href + '">' + name + "</a>" : name;
+        var preview = href && String(file.mime_type || "").indexOf("image/") === 0
+          ? '<img alt="' + name + '" src="' + href + '" style="display:block;max-width:160px;max-height:120px;margin-top:6px">'
+          : "";
+        return "<li>" + link + preview + " · file status " + esc(file.status || "Not recorded") + " · stage " + esc(file.organization_stage || "Not staged") + (file.missing ? " · file missing" : "") + "</li>";
       }).join("") + "</ul></li>";
     }).join("");
     var revisions = (row.revisions || []).map(function (revision) {

@@ -44,7 +44,15 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert match[0]["product_code"] == f"TEST-{suffix}".upper()
     refused = client.post(f"/api/mfg/production/orders/{order.json()['id']}/status", headers=headers, json={"status": "completed"})
     assert refused.status_code == 409
+    route = client.post("/api/mfg/equipment/routes", headers=headers, json={"product_id": product_id, "name": "TEST route"})
+    assert route.status_code == 201, route.text
+    step = client.post(f"/api/mfg/equipment/routes/{route.json()['id']}/operations", headers=headers, json={"name": "TEST sew"})
+    assert step.status_code == 201, step.text
+    assert step.json()["position"] == 1
     customer = client.post("/api/mfg/inventory/customers", headers=headers, json={"name": f"TEST buyer {suffix}", "kind": "retail"})
+    listed = client.get("/api/mfg/sales/customers", headers=headers)
+    assert listed.status_code == 200, listed.text
+    assert any(row["id"] == customer.json()["id"] and row["name"].startswith("TEST buyer") for row in listed.json()["customers"])
     quote = client.post("/api/mfg/sales/quotes", headers=headers, json={"customer_id": customer.json()["id"], "notes": "TEST staff order"})
     assert quote.status_code == 201, quote.text
     line = client.post(

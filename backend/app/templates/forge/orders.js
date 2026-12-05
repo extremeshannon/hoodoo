@@ -30,7 +30,23 @@
       body = '<div class="hf-grid main"><section class="hf-panel"><h2>Sales orders</h2>' + section(flow, "Sales orders") + '</section><section class="hf-panel"><h2>Shop orders</h2>' + section(flow, "Shop orders") + "</section></div>";
     }
     main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a></header>' + tabs() + body +
-      '<section class="hf-panel"><h2>Staff order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. A staff quote becomes an order only after it is accepted.</p><form id="staff-order" class="hf-actions"><label>Customer id <input name="customer_id" required></label><label>Notes <input name="notes"></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button class="primary" type="submit">Create accepted quote order</button></form></section>';
+      '<section class="hf-panel"><h2>Staff order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. A staff quote becomes an order only after it is accepted. This is not the full create-order wizard.</p><form id="staff-order" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Product <select name="product_id"><option value="">Custom line</option></select></label><label>Line <input name="description" required></label><label>Notes <input name="notes"></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button class="primary" type="submit">Create accepted quote order</button></form></section>';
+    var customerSelect = document.querySelector("#staff-order select[name=customer_id]");
+    var productSelect = document.querySelector("#staff-order select[name=product_id]");
+    HoodooShell.api("/api/mfg/sales/customers").then(function (payload) {
+      var rows = payload.customers || [];
+      customerSelect.innerHTML = rows.length ? rows.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.name) + "</option>"; }).join("") : '<option value="">No customers are stored</option>';
+    }).catch(function () {
+      customerSelect.innerHTML = '<option value="">Customer list is not available to this account</option>';
+    });
+    HoodooShell.api("/api/mfg/products?include_archived=false").then(function (products) {
+      productSelect.insertAdjacentHTML("beforeend", (products || []).map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.code) + " · " + esc(row.name) + "</option>"; }).join(""));
+    }).catch(function () {});
+    productSelect.addEventListener("change", function () {
+      var chosen = productSelect.options[productSelect.selectedIndex];
+      var line = document.querySelector("#staff-order input[name=description]");
+      if (productSelect.value && line && !line.value) line.value = chosen.textContent;
+    });
     document.getElementById("staff-order").addEventListener("submit", function (event) {
       event.preventDefault();
       var form = event.target;

@@ -2,15 +2,19 @@
 
 Updated 2026-12-05. One register for every package. Production records were not deleted. Public sales, live payments, and outbound email stay off. Forge Command stays stopped. Forge Monitor stays on its existing page.
 
-Backup before the Package 001 deployment: `HAK-20261205T130519`. Backup before the functional wiring deployment: `HAK-20261205T140041`. Database, website, configuration, manufacturing, and verify succeeded and verified. Rollback of this functional increment returns production to `050f3e6348e279285770209ef3145f622fcfb26d` and recreates only `hoodoo_api`. Earlier rollbacks remain `1ab4bd6a92b68437c64c6beb30ed670d931357e0` for Package 001 and `2efa653e3408cd6bf37e97ccd803a4014e28988c` for Packages 002 and 003.
+Backup before the corrective deployment: `HAK-20261205T141755`. Database, website, configuration, manufacturing, and verify succeeded and verified. Corrective production commit `a75c2dd098da41afb8ceb3cf46dc19df916031dc`. Rollback of that deploy returns production to `b7bfca6266651a228d52af9b5fd39f8dc30e703c` and recreates only `hoodoo_api`. Earlier backups remain `HAK-20261205T130519` and `HAK-20261205T140041`.
+
+## Status key
+
+Implemented means the control exists. Functionally tested means a disposable-database test passed. Visually verified means a browser capture was compared with the approved PNG. Deployed means the commit is on the production checkout. Incomplete means the approved behavior is only partly present. Blocked means a missing record, permission, or unapproved design stops the work.
 
 ## Packages
 
 | Package | Approval | Implementation | Function | Tests | Deployment |
 |---|---|---|---|---|---|
-| 001 Dashboard, products, variants, materials, files, configurator | Approved 2026-12-05, rev 2.0 / 1.0 | Implemented | Product create, description, stage, option, variant, revision, file upload, BOM header, and manufacturing release call the existing product services. Materials page reads the inventory dashboard and does not create stock. Configurator render, share, and 3D loading stay disabled | Isolated TEST records: product edit, option, variant, revision, BOM, and release refusal passed | Functional forms at `3d16fad` |
-| 002 Orders, order workspace, approvals, customer portal | README says approved visual references | Implemented against stored flow and approval records | Staff quote, line, accept, and convert call the existing sales services. Public checkout and payment stay off. No customer-scoped proof portal | Isolated TEST quote converted to a sales order | Functional form at `3d16fad` |
-| 003 Production, work order, scheduling, shop floor, routing, finished goods | README says approved visual references | Implemented against stored work orders and work centers | Staff can create a work order, work center, operation, reservation, inspection, and status change through the existing production services. Completion stays refused without a passed inspection. Schedule and routing records are still absent | Isolated TEST work order appeared on the flow record list. Completion without inspection returned 409 | Functional forms at `3d16fad` |
+| 001 Dashboard, products, variants, materials, files, configurator | Approved 2026-12-05 | Implemented for stored records and actions. Incomplete for approved layout, thumbnails, and 3D | Product create, edit, stage, option, variant, revision, file upload, image preview, BOM header, and release call existing services. File download accepts the staff session and returns the original filename. Configurator render, share, and 3D stay disabled until a verified asset exists | Functionally tested on the disposable database, including anonymous, denied, customer, missing-file, and revoked-session download. Not visually verified | Deployed through `a75c2dd`. Image preview is in the next group |
+| 002 Orders, workspace, approvals, customer portal | README says approved visual references | Incomplete. Staff quote form exists. Wizard, artwork, and proof revision are not built | Customer list is a read of stored customers. Quote, line, accept, and convert stay on the existing sales services. Public checkout stays off | Quote conversion tested. Customer list test is in the next group. Not visually verified | Quote form deployed through `a75c2dd`. Customer list is in the next group |
+| 003 Production, work order, schedule, floor, routing, finished goods | README says approved visual references | Incomplete. Work-order actions exist. Gantt, assignments, scans, and shipment handoff do not | Work order, center, operation, reservation, inspection, status, draft route, route sequence, and finished-goods receipt call existing services. Completion and receipt stay refused until their gates pass | Work-order and completion-gate tests passed. Route sequence test is in the next group. Not visually verified | Work-order forms deployed through `a75c2dd`. Route and receipt forms are in the next group |
 | 004 Inventory and purchasing | Approval order unverified. Receiving and suppliers was missing from the zip | Not implemented | — | — | Not deployed |
 | 005 Customers | Approval order unverified | Not implemented | — | — | Not deployed |
 | 006 Design applications | Approval unverified. Instructions say wait for dispatch. Mockups are missing | Not implemented | — | — | Not deployed |
@@ -42,16 +46,21 @@ Orders and production URLs are added in the same deployment as Packages 002 and 
 
 Post-deploy check for Package 001: www 200, login 200, Forge pages 302, `/api/health` 401, Alembic `c7e2a1b04d90`, products 14, manufacturing products 14, inventory 0, work orders 0. The public storefront does not show the Forge wordmark.
 
+## Account administration
+
+Existing and admin-only at `/api/admin/accounts`: list accounts, create an account, change email, username, name, shop role, active flag, and manufacturing roles, and set a password. Setting a password increments the credential version, which revokes older sessions and bearer tokens. Shop roles are customer, staff, and admin. Manufacturing roles are the stored `mfg_*` grants. Passwords are never returned.
+
+Not built: a Forge accounts screen, session listing, forced sign-out of one device, permission editing beyond assigning an existing role, and the final Accounts or Roles visual design. Those wait for an approved interface. No new account table was added.
+
 ## Functional gaps
 
-- Wired to existing services: product create and edit, organization stage, options, variants, revisions, file upload by existing role, BOM header, manufacturing release, staff quote-to-order, work order, work center, operation, material reservation, inspection, and work-order status. Flow responses now include record ids beside the existing text lists.
-- Still refused by the existing services: manufacturing release while the revision is draft; work-order completion without a passed inspection; finished-goods receipt before completion.
-- Still unavailable: import, export, duplicate, barcode scan, shift controls, configurator render and share, interactive 3D loading, customer proof portal, schedule edits, stored routing, and purchasing. No migration was added for those.
-- Catalog materials stay separate from physical inventory. The materials page reads inventory state and does not create quantities.
-- Missing stored fields: per-product inventory, price, lead time, gauntlet measurements, product material assignments, routing, capacity, and finished-goods locations.
-- Missing integrations: CLO3D, Illustrator, Photoshop, InDesign, Wasatch, LightBurn, vision, nesting, Wilcom. None are operational. File roles already include clo3d, pattern, lightburn, artwork, photograph, instruction, quality, specification, costing, cutting, and layout. No new asset identifier was added.
-- Ultimate Paw Covers keeps the stored cut file `Cuffs-Adult-18.lbrn2`. The workspace can store a later CLO3D file revision and does not generate geometry or change cutting files.
+- Deployed and tested: session or bearer file download with the original filename; dashboard, product, and vault links; UTC monitor timestamps; separate agent-process and integration labels.
+- Tested and awaiting the next deploy: stored-customer list, image preview for image files, draft route plus sequenced operation, and finished-goods receipt through the existing output service.
+- Still refused by the services: manufacturing release on a draft revision; completing a work order without a passed inspection; finished-goods receipt before completion.
+- Incomplete: approved product-list layout, thumbnails, create-order wizard, artwork attachments, customer proof revisions, Gantt scheduling, shop-floor scans, production assignments, and interactive 3D. The website asset contract stays the identity for a future UPC model. No substitute geometry was created.
+- Blocked: customer proof portal, because a proof revision tied to one customer is not stored and the customer portal setting is a quote list, not an approval record. Packages 004–011 remain blocked on unverified approval.
+- Catalog materials stay separate from physical inventory. No production customers, orders, or stock were created for these tests.
 
-Packages 004–011 stay unimplemented until their approval status is confirmed. That is the blocker for those screens.
+Live check after `a75c2dd`: staff download of `Cuffs-Adult-18.lbrn2` returned 200 with that filename by bearer and by session cookie. Anonymous and a token with a stale credential version returned 401. Storage settings, home, and vault returned 200. www 200, login 200, Forge pages 302, health 401, Alembic `c7e2a1b04d90`, 14 products, 0 inventory items, 0 work orders, 0 sales orders. Forge Command stayed stopped. One bridge process stayed running. The storefront does not show the Forge wordmark. No customer or viewer account exists in production, so those two refusals were verified on the disposable database. Visual comparison against the approved PNGs was not performed, so none of these screens are visually accepted.
 
-Packages 004–011 stay unimplemented until their approval status is confirmed. That is the blocker for those screens.
+Packages 004–011 stay unimplemented until their approval status is confirmed. Packages 001–003 are not functionally complete, so ChatGPT has not been asked for the independent work audit.
