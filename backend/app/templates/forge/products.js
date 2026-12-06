@@ -727,9 +727,18 @@
       var url = await thumbs.get(id);
       if (url && image.isConnected) { image.src = url; image.hidden = false; }
     }
+    function matchesDevelopmentQuery(row, query) {
+      if (!query) return true;
+      var classification = row.classification || {};
+      var haystack = [row.name, row.permanent_id, row.work_state, row.stage, row.blocker,
+        classification.category, classification.product_type, classification.fit, classification.age_group]
+        .filter(Boolean).join(" ").toLowerCase();
+      return haystack.indexOf(query) >= 0;
+    }
     function paint() {
+      var queryText = (params().get("q") || "").trim().toLowerCase();
       var visible = products.filter(function (row) {
-        return filters.every(function (filter) { return !filter.input.value || filter.input.value === String(filter.value(row)); });
+        return matchesDevelopmentQuery(row, queryText) && filters.every(function (filter) { return !filter.input.value || filter.input.value === String(filter.value(row)); });
       });
       main.querySelector("#apparel-rows").innerHTML = visible.map(function (row) {
         var photo = row.photograph && row.photograph.version_id;
@@ -750,6 +759,7 @@
         result.then(function (url) { if (url) URL.revokeObjectURL(url); });
       });
     });
+    developmentPaint = paint;
     paint();
   }
 
@@ -809,13 +819,23 @@
     }
   }
 
+  var developmentView = params().get("view");
+  var onDevelopment = !productId && ["development", "apparel-development"].includes(developmentView);
+  var developmentPaint = null;
   window.addEventListener("hf-search", function (event) {
     if (productId) return;
     event.preventDefault();
+    if (onDevelopment) {
+      var query = params();
+      if (event.detail.q) query.set("q", event.detail.q);
+      else query.delete("q");
+      history.replaceState(null, "", location.pathname + "?" + query.toString());
+      if (developmentPaint) developmentPaint();
+      return;
+    }
     setQuery("q", event.detail.q);
   });
 
-  var developmentView = params().get("view");
   if (!productId && ["development", "apparel-development"].includes(developmentView)) {
     HoodooShell.api("/api/mfg/registry/" + developmentView).then(function (data) {
       developmentLibrary(data.products, developmentView === "apparel-development");
