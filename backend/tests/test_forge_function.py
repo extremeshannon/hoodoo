@@ -59,6 +59,15 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert match[0]["product_code"] == f"TEST-{suffix}".upper()
     refused = client.post(f"/api/mfg/production/orders/{order.json()['id']}/status", headers=headers, json={"status": "completed"})
     assert refused.status_code == 409
+    inspected = client.post(
+        f"/api/mfg/production/orders/{order.json()['id']}/inspect",
+        headers=headers,
+        json={"result": "pass", "name": "TEST inspection"},
+    )
+    assert inspected.status_code == 201, inspected.text
+    qc = client.get("/api/v1/forge/qc", headers=headers)
+    assert qc.status_code == 200, qc.text
+    assert any(row["name"] == "TEST inspection" and row["result"] == "pass" and row["tolerance"] is None for row in qc.json()["records"]["inspections"])
     route = client.post("/api/mfg/equipment/routes", headers=headers, json={"product_id": product_id, "name": "TEST route"})
     assert route.status_code == 201, route.text
     step = client.post(f"/api/mfg/equipment/routes/{route.json()['id']}/operations", headers=headers, json={"name": "TEST sew"})

@@ -69,6 +69,20 @@
     return "<h2>" + esc(item.name) + "</h2><p>" + esc(item.code) + " · " + esc(item.category) + " · " + esc(item.status) + "</p><p>" + esc(item.description || "No description is stored.") + "</p><ul>" + variants + "</ul><p class=\"hf-note\">Inventory quantity is not a cost. Unknown cost stays unknown.</p>";
   }
 
+  function qcRecords(data) {
+    var records = data.records || {};
+    var inspections = (records.inspections || []).map(function (row) {
+      var tolerance = row.tolerance ? esc(row.tolerance) : "unknown";
+      return "<li>" + esc(row.work_order) + " · " + esc(row.name) + " · " + esc(row.result) + " · tolerance " + tolerance + "</li>";
+    }).join("");
+    var issues = (records.nonconformances || []).map(function (row) {
+      return "<li>" + esc(row.work_order) + " · " + esc(row.product_code) + " · " + esc(row.disposition) + " · quantity " + esc(row.quantity) + "</li>";
+    }).join("");
+    return '<section class="card"><h2>Inspection records</h2>' + (inspections ? "<ul>" + inspections + "</ul>" : "<p>No inspections are stored.</p>") + "</section>" +
+      '<section class="card"><h2>Nonconformance records</h2>' + (issues ? "<ul>" + issues + "</ul>" : "<p>No nonconformances are stored.</p>") + "</section>" +
+      '<p class="hf-note">No pass rate is calculated. Recording an inspection stays on the production page, and a passed inspection is still required before a work order can be completed.</p><p><a class="hf-btn" href="/forge/production">Open production</a></p>';
+  }
+
   function listed(data) {
     var sections = (data.sections || []).map(function (section) {
       var items = (section.items || []).map(function (item) {
@@ -128,6 +142,7 @@
       });
     } else if (kind === "equipment") panel.innerHTML = '<p class="hf-crumb">Equipment</p><h1>' + esc(titles[kind]) + "</h1>" + equipment(data);
     else if (kind === "vault") panel.innerHTML = '<p class="hf-crumb">Documents</p><h1>' + esc(titles[kind]) + "</h1>" + vault(data);
+    else if (kind === "qc") panel.innerHTML = '<p class="hf-crumb">Quality</p><h1>' + esc(titles[kind]) + "</h1>" + listed(data) + qcRecords(data);
     else panel.innerHTML = '<p class="hf-crumb">' + esc(titles[kind] || "Records") + "</p><h1>" + esc(titles[kind] || "Stored records") + "</h1>" + listed(data);
   }
 

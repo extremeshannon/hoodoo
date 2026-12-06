@@ -1375,12 +1375,15 @@ def qc_summary(db: Session) -> dict:
     from app.mfg.work_order_models import MfgInspection, MfgNonconformance, MfgWorkOrder
 
     inspections = []
+    inspection_records = []
     for row, order in db.execute(
         select(MfgInspection, MfgWorkOrder).join(MfgWorkOrder, MfgWorkOrder.id == MfgInspection.work_order_id).order_by(MfgWorkOrder.number, MfgInspection.seq)
     ).all():
         tolerance = "unknown" if not row.tolerance else row.tolerance
         inspections.append(f"{order.number} {row.name} · {row.result} · tolerance {tolerance}")
+        inspection_records.append({"id": str(row.id), "work_order_id": str(order.id), "work_order": order.number, "name": row.name, "result": row.result, "seq": row.seq, "tolerance": None if not row.tolerance else row.tolerance})
     issues = []
+    issue_records = []
     for row, order, product in db.execute(
         select(MfgNonconformance, MfgWorkOrder, MfgProduct)
         .join(MfgWorkOrder, MfgWorkOrder.id == MfgNonconformance.work_order_id)
@@ -1388,15 +1391,18 @@ def qc_summary(db: Session) -> dict:
         .order_by(MfgWorkOrder.number)
     ).all():
         issues.append(f"{order.number} {product.code} · {row.disposition} · quantity {_decimal(row.quantity)}")
-    return _library(
+        issue_records.append({"id": str(row.id), "work_order_id": str(order.id), "work_order": order.number, "product_code": product.code, "disposition": row.disposition, "quantity": _decimal(row.quantity)})
+    body = _library(
         "forge.qc.v1",
         "Stored inspections and nonconformances. No pass rate or tolerance was calculated.",
         [
             _lines("Inspections", inspections, "No inspections are stored."),
             _lines("Nonconformances", issues, "No nonconformances are stored."),
         ],
-        "/manufacturing#production",
+        "/forge/production",
     )
+    body["records"] = {"inspections": inspection_records, "nonconformances": issue_records}
+    return body
 
 
 _PLANNED_CONNECTORS = (
