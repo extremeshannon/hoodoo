@@ -151,6 +151,8 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert 'input.value = "In development"' not in products_page.text
     assert "matchesDevelopmentQuery" in products_page.text
     assert "onDevelopment" in products_page.text
+    assert "row.permanent_id !== row.code" in products_page.text
+    assert "Permanent identifier" in products_page.text
     style = client.get("/forge/shell.css", headers=headers)
     assert "text-overflow: ellipsis" in style.text
     assert "/boms" in products_page.text

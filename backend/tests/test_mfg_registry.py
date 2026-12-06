@@ -97,6 +97,25 @@ def test_registry_allocates_and_imports_without_publishing(client):
     assert client.post(route + "/retire", headers=admin).status_code == 200
     assert client.post(root + "/allocations", headers=admin, json=body(1)).status_code == 409
     assert acquire(4)["permanent_id"] == "HF-APP-TSH-004"
+    legacy = client.post("/api/mfg/products", headers=admin, json={
+        "category_id": category, "code": f"OLD-{suffix}", "name": f"TEST legacy {suffix}",
+        "product_type": "manufactured", "fulfillment_type": "made_to_order",
+    })
+    assert legacy.status_code == 201, legacy.text
+    legacy_row = legacy.json()
+    reconciled = client.post(root + "/allocations", headers=admin, json={
+        "contract": "R001", "intake_id": f"TEST-{suffix}-legacy", "name": legacy_row["name"],
+        "classification": {"category": "APP", "product_type": "TSH"}, "existing_product_id": legacy_row["id"],
+        "legacy_aliases": [legacy_row["code"]], "work_state": "queued",
+    })
+    assert reconciled.status_code == 200, reconciled.text
+    shown = client.get(f"/api/mfg/products/{legacy_row['id']}", headers=admin).json()
+    assert shown["code"] == legacy_row["code"]
+    assert shown["permanent_id"] == reconciled.json()["permanent_id"]
+    assert shown["permanent_id"] != shown["code"]
+    listed = client.get("/api/mfg/products", headers=admin).json()
+    listed_row = next(item for item in listed if item["id"] == legacy_row["id"])
+    assert listed_row["code"] == legacy_row["code"] and listed_row["permanent_id"] == shown["permanent_id"]
     with SessionLocal.begin() as db:
         db.execute(text("UPDATE mfg_registry_counters SET last_number=999 WHERE category='APP' AND product_type='TSH'"))
     assert acquire(6)["permanent_id"] == "HF-APP-TSH-1000"

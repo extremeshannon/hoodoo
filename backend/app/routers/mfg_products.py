@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -247,7 +247,28 @@ def _variant_out(db: Session, row: MfgProductVariant) -> dict:
     }
 
 
-def _product_out(db: Session, row, *, detail: bool = False) -> dict:
+def _active_identities(db: Session, product_ids: list[UUID]) -> dict:
+    if not product_ids:
+        return {}
+    rows = db.execute(
+        text(
+            """
+            SELECT product_id, permanent_id
+            FROM mfg_registry_products
+            WHERE retired_at IS NULL AND product_id IN :ids
+            """
+        ).bindparams(bindparam("ids", expanding=True)),
+        {"ids": product_ids},
+    ).all()
+    return {row.product_id: row.permanent_id for row in rows}
+
+
+_MISSING_IDENTITY = object()
+
+
+def _product_out(db: Session, row, *, detail: bool = False, permanent_id: str | None | object = _MISSING_IDENTITY) -> dict:
+    if permanent_id is _MISSING_IDENTITY:
+        permanent_id = _active_identities(db, [row.id]).get(row.id)
     body = {
         "id": row.id,
         "category_id": row.category_id,
@@ -272,6 +293,7 @@ def _product_out(db: Session, row, *, detail: bool = False) -> dict:
         "created_at": row.created_at.isoformat(),
         "updated_at": row.updated_at.isoformat(),
         "published_to_store": False,
+        "permanent_id": permanent_id,
     }
     if not detail:
         return body
@@ -425,9 +447,10 @@ def get_products(
                 .group_by(MfgProductVariant.product_id)
             ).all()
         )
+    identities = _active_identities(db, ids)
     listed = []
     for row in rows:
-        body = _product_out(db, row)
+        body = _product_out(db, row, permanent_id=identities.get(row.id))
         body["variant_count"] = int(counts.get(row.id, 0))
         listed.append(body)
     return listed

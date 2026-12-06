@@ -61,7 +61,7 @@
     var status = query.get("manufacturing_status") || "";
     var organization = query.get("organization") || "production";
     return rows.filter(function (row) {
-      if (q && (row.name + " " + row.code).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (row.name + " " + row.code + " " + (row.permanent_id || "")).toLowerCase().indexOf(q) < 0) return false;
       if (category && String(row.category_id) !== category) return false;
       if (status && row.manufacturing_status !== status) return false;
       if (organization === "all") return true;
@@ -95,7 +95,8 @@
       var category = categories.filter(function (item) { return String(item.id) === String(row.category_id); })[0];
       var variants = row.variant_count == null ? "Not reported" : String(row.variant_count);
       return '<tr data-id="' + esc(row.id) + '"' + (String(row.id) === selected ? ' class="selected"' : "") + ">" +
-        '<td><a href="' + href + '">' + esc(row.name) + "</a></td>" +
+        '<td><a href="' + href + '">' + esc(row.name) + "</a>" +
+        (row.permanent_id && row.permanent_id !== row.code ? "<br>" + esc(row.permanent_id) : "") + "</td>" +
         "<td>" + esc(row.code) + "</td><td>" + esc(category ? category.name : "Not recorded") + "</td><td>" + esc(variants) + "</td><td>" + chip("Not recorded", "na") + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
         '<td><a class="hf-btn" href="' + href + '">Open</a></td></tr>';
     }).join("");
@@ -204,7 +205,8 @@
 
   function header(row) {
     var revision = (row.revisions || [])[0];
-    return '<p class="hf-crumb"><a href="/forge/products">Products</a> · ' + esc(row.name) + '</p><header class="hf-head"><div><div class="hf-product-title"><h1>' + esc(row.name) + '</h1>' + statusChip(row) + '</div><p class="hf-note">' + esc(row.code) + ' · ' + stageName(row.organization_stage) + ' · Updated ' + when(row.updated_at) + (revision ? ' · Revision ' + esc(revision.revision_number) + ' is ' + esc(revision.status) : ' · No product revision is stored') + '</p></div>' +
+    var identity = row.permanent_id && row.permanent_id !== row.code ? esc(row.permanent_id) + " · " + esc(row.code) : esc(row.code);
+    return '<p class="hf-crumb"><a href="/forge/products">Products</a> · ' + esc(row.name) + '</p><header class="hf-head"><div><div class="hf-product-title"><h1>' + esc(row.name) + '</h1>' + statusChip(row) + '</div><p class="hf-note">' + identity + ' · ' + stageName(row.organization_stage) + ' · Updated ' + when(row.updated_at) + (revision ? ' · Revision ' + esc(revision.revision_number) + ' is ' + esc(revision.status) : ' · No product revision is stored') + '</p></div>' +
       '<div class="hf-actions"><a class="hf-btn" href="/forge/products">Back to products</a><a class="hf-btn primary" href="#recorded-actions">Edit product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Duplicate · Not available</button></div></header>';
   }
 
@@ -212,7 +214,9 @@
     var variants = row.variants || [];
     var files = ((row.files || {}).shared || []);
     return header(row) + tabs(row, "overview") +
-      '<div class="hf-split"><section class="hf-panel"><div class="hf-preview">No product image is stored.</div><h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p><p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
+      '<div class="hf-split"><section class="hf-panel"><div class="hf-preview">No product image is stored.</div><h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
+      (row.permanent_id ? "<p>Permanent identifier " + esc(row.permanent_id) + "</p>" : "<p>Permanent identifier Not assigned</p>") +
+      "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
       '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
       '<section class="hf-panel" id="recorded-actions"><h2>Recorded actions</h2><p class="hf-note" id="action-result">Nothing has been submitted.</p>' +
       '<form id="edit-product" class="hf-actions"><label>Description <input name="description" value="' + esc(row.description || "") + '"></label><button class="primary" type="submit">Save description</button></form>' +
