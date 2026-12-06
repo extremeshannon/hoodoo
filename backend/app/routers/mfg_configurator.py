@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg.configurator import (
     ConfiguratorError,
     add_asset,
+    add_model_revision,
+    model_revision_payload,
     add_option,
     add_panel,
     add_rule,
@@ -28,7 +31,9 @@ from app.mfg.configurator import (
     specification,
     update_design,
 )
+from app.mfg.configurator_models import MfgConfigAsset
 from app.mfg.deps import require_mfg
+from app.routers.mfg import file_version_response
 from app.models import User
 
 router = APIRouter(prefix="/mfg/configurator", tags=["manufacturing-configurator"])
@@ -68,12 +73,30 @@ class PriceIn(BaseModel):
     client_price: str | None = None
 
 
+class ModelRevisionIn(BaseModel):
+    file_version_id: UUID
+    family: Literal["upc", "garment"]
+    zones: dict[Annotated[str, StringConstraints(min_length=1, max_length=40)], Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(max_length=24)
+    test: bool = False
+
+
+class ArtworkPlacementIn(BaseModel):
+    zone: str
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    scale: float = Field(gt=0, le=1)
+
+
 class DesignIn(BaseModel):
     config_id: UUID
     customer_id: UUID
     name: str
     option_ids: list[UUID] = []
     client_price: str | None = None
+    asset_revision_id: UUID | None = None
+    prior_design_id: UUID | None = None
+    colors: dict[str, Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]] = Field(default_factory=dict, max_length=24)
+    artwork_placement: ArtworkPlacementIn | None = None
     notes: str | None = None
 
 
@@ -160,7 +183,7 @@ def post_design(body: DesignIn, db: Session = Depends(get_db), _: User = Depends
         row = save_design(db, body.model_dump())
     except ConfiguratorError as exc:
         raise _http(exc) from exc
-    return {"id": row.id, "price_state": row.price_state, "price_total": None if row.price_total is None else str(row.price_total)}
+    return {"id": row.id, "revision": row.revision, "asset_revision_id": row.asset_revision_id, "price_state": row.price_state, "price_total": None if row.price_total is None else str(row.price_total)}
 
 
 @router.get("/designs/{design_id}")
@@ -169,7 +192,7 @@ def get_design(design_id: UUID, customer_id: UUID, db: Session = Depends(get_db)
         row = design_for(db, design_id, customer_id)
     except ConfiguratorError as exc:
         raise _http(exc) from exc
-    return {"id": row.id, "name": row.name}
+    return {"id": row.id, "name": row.name, "revision": row.revision, "asset_revision_id": row.asset_revision_id, "selections": row.selections}
 
 
 @router.post("/designs/{design_id}/approve")
@@ -222,3 +245,29 @@ def get_measurement(measurement_id: UUID, customer_id: UUID, db: Session = Depen
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return {"id": row.id, "name": row.name}
+
+@router.post("/{config_id}/model-revisions", status_code=201)
+def post_model_revision(
+    config_id: UUID, body: ModelRevisionIn, db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+    __: User = Depends(require_mfg("mfg.files")),
+):
+    try:
+        row = add_model_revision(db, config_id, body.file_version_id, body.family, body.zones, body.test)
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+    return model_revision_payload(row)
+
+
+@router.get("/model-revisions/{asset_id}/content")
+def get_model_revision(
+    asset_id: UUID, db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.products")),
+    __: User = Depends(require_mfg("mfg.download")),
+):
+    row = db.get(MfgConfigAsset, asset_id)
+    if row is None or row.file_version_id is None:
+        raise HTTPException(status_code=404, detail="Model revision not found")
+    response = file_version_response(db, row.file_version_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

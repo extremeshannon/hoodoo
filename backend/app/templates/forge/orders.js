@@ -25,26 +25,54 @@
       var orderOptions = sales.length
         ? sales.map(function (row) { return '<option value="' + esc(row.id) + '">' + esc(row.number) + " · " + esc(row.status) + " · " + esc(row.fulfillment) + "</option>"; }).join("")
         : '<option value="">No sales orders are stored</option>';
-      body = '<section class="hf-panel"><h2>Order workspace</h2><p class="hf-note">Stored sales-order lines are listed for the selected order. Sizing, shipping, and a customer proof are not on this record.</p><label>Order <select id="workspace-order">' + orderOptions + '</select></label><div id="order-lines"><p class="hf-empty">No order is selected.</p></div></section>';
+      body = '<section class="hf-panel"><h2>Order workspace</h2><p class="hf-note">Stored sales-order lines show the customer proof and manufacturing release when recorded.</p><label>Order <select id="workspace-order">' + orderOptions + '</select></label><div id="order-lines"><p class="hf-empty">No order is selected.</p></div></section>';
     } else if (tab === "approvals") {
       body = '<section class="hf-panel"><h2>Staff approvals</h2><p class="hf-note">' + esc(approvals.note) + "</p>" + section(approvals, "Revisions") + section(approvals, "Releases") + '<p>This page does not approve or release a revision.</p></section>';
     } else if (tab === "customer") {
-      body = '<section class="hf-panel"><h2>Customer approval portal</h2><p class="hf-empty">A customer-scoped proof portal is not available. This screen cannot approve a revision, request changes, or show another customer’s files.</p></section>';
+      body = '<section class="hf-panel"><h2>Customer approval portal</h2><p class="hf-empty">Customers review their proofs and orders from their own account when the customer portal is enabled.</p></section>';
     } else {
       body = '<div class="hf-grid main"><section class="hf-panel"><h2>Sales orders</h2>' + section(flow, "Sales orders") + '</section><section class="hf-panel"><h2>Shop orders</h2>' + section(flow, "Shop orders") + "</section></div>";
     }
     main.innerHTML = '<p class="hf-crumb">Orders</p><header class="hf-head"><div><h1>Orders and approvals</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#sales">Existing sales tools</a></header>' + tabs() + body;
     var workspace = document.getElementById("workspace-order");
+    var workspaceRequest = 0;
     function showOrder(orderId) {
       var box = document.getElementById("order-lines");
       if (!box) return;
+      var request = ++workspaceRequest;
       if (!orderId) { box.innerHTML = '<p class="hf-empty">No sales orders are stored.</p>'; return; }
       HoodooShell.api("/api/mfg/sales/orders/" + encodeURIComponent(orderId)).then(function (order) {
+        if (request !== workspaceRequest) return;
         var lines = order.lines || [];
         box.innerHTML = "<p>" + esc(order.number) + " · " + esc(order.status) + " · " + esc(order.fulfillment) + "</p>" + (lines.length
-          ? "<ul>" + lines.map(function (line) { return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · unit price " + esc(line.unit_price) + "</li>"; }).join("") + "</ul>"
+          ? "<ul>" + lines.map(function (line) { return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · unit price " + esc(line.unit_price) + (line.product_release_id ? " · Released · Line " + esc(line.id) : line.proof_revision_id ? " · Proof approved" : "") + "</li>"; }).join("") + "</ul>"
           : '<p class="hf-empty">This order has no lines.</p>');
+        var ready = lines.filter(function (line) { return line.proof_revision_id && !line.product_release_id; });
+        if (!ready.length) return;
+        HoodooShell.api("/api/mfg/me").then(function (me) {
+          if (request !== workspaceRequest || !me.can_approve) return;
+          box.insertAdjacentHTML("beforeend", '<form class="hf-actions"><label>Proof-approved line <select name="line_id"></select></label><label>Product release ID <input name="release_id" required></label><button type="submit">Release sales line</button><p role="status"></p></form>');
+          var form = box.querySelector("form");
+          ready.forEach(function (line) { form.elements.line_id.appendChild(new Option(line.description, line.id)); });
+          form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            var button = form.querySelector("button");
+            button.disabled = true;
+            try {
+              var release = await HoodooShell.send("/api/mfg/sales/order-lines/" + form.elements.line_id.value + "/manufacturing-release", {
+                body: JSON.stringify({product_release_id: form.elements.release_id.value.trim()})
+              });
+              if (release.ok && request === workspaceRequest) showOrder(orderId);
+              else form.querySelector("[role=status]").textContent = HoodooShell.detail(release.body);
+            } catch (error) {
+              form.querySelector("[role=status]").textContent = error.message;
+            } finally {
+              button.disabled = false;
+            }
+          });
+        }).catch(function () {});
       }).catch(function () {
+        if (request !== workspaceRequest) return;
         box.innerHTML = '<p class="hf-error">This order is not available to this account.</p>';
       });
     }
@@ -54,10 +82,11 @@
     }
     if (tab !== "orders") return;
     main.insertAdjacentHTML("beforeend",
-      '<section class="hf-panel" id="create-order"><h2>Create order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. The quote stays a draft until you accept it. Accepting does not send email. An artwork line is a description and a price. It does not attach a file. The quote keeps the selected product and variant alongside the line description and price. A customer proof revision is not stored.</p>' +
+      '<section class="hf-panel" id="create-order"><h2>Create order</h2><p class="hf-note" id="order-result">Public checkout and payment stay off. The quote stays a draft until you accept it. Accepting does not send email. Attach stored artwork and preview revisions to a configured line for customer review.</p>' +
       '<form id="quote-draft" class="hf-actions"><label>Customer <select name="customer_id" required disabled><option value="">Loading customers</option></select></label><label>Notes <input name="notes"></label><button class="primary" type="submit" disabled>Create draft quote</button><p id="quote-customers-status" role="status"></p></form>' +
       '<form id="quote-line" class="hf-actions"><label>Kind <select name="kind"><option>product</option><option>custom</option><option>artwork</option><option>material</option><option>labor</option><option>setup</option></select></label><label>Product <select name="product_id"><option value="">No stored product</option></select></label><label>Variant <select name="variant_id"><option value="">No variant</option></select></label><label>Line <input name="description" required></label><label>Quantity <input name="quantity" value="1"></label><label>Unit price <input name="unit_price" required></label><button type="submit" disabled>Add line</button></form>' +
       '<div id="quote-lines"><p class="hf-empty">No draft lines yet.</p></div>' +
+      '<div id="quote-proof-controls" hidden><form id="quote-proof" class="hf-actions"><label>Configured line <select name="line_id" required></select></label><label>Saved design ID <input name="design_id" required></label><label>Artwork version ID <input name="artwork_version_id" required></label><label>Preview version ID <input name="preview_version_id" required></label><button type="submit">Create proof revision</button></form></div>' +
       '<form id="quote-accept" class="hf-actions"><button class="primary" type="submit" disabled>Accept and create order</button></form></section>');
     var draftId = null;
     var note = document.getElementById("order-result");
@@ -75,12 +104,50 @@
     var productSelect = document.querySelector("#quote-line select[name=product_id]");
     var lineButton = document.querySelector("#quote-line button");
     var acceptButton = document.querySelector("#quote-accept button");
+    var proofForm = document.getElementById("quote-proof");
+    var proofControls = document.getElementById("quote-proof-controls");
+    var canAttach = false;
+    HoodooShell.api("/api/mfg/me").then(function (me) {
+      canAttach = me.can_upload && me.sections && me.sections.sales;
+      proofControls.hidden = !canAttach || !proofForm.elements.line_id.options.length;
+    }).catch(function () {});
+    proofForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!draftId || proofControls.hidden || draftBusy || acceptBusy || lineBusy) return;
+      var form = proofForm.elements;
+      var previous = acceptButton.disabled;
+      var button = proofForm.querySelector("button");
+      lineBusy = true;
+      updateDraftButton();
+      button.disabled = lineButton.disabled = acceptButton.disabled = true;
+      try {
+        var result = await HoodooShell.send("/api/mfg/sales/quote-lines/" + encodeURIComponent(form.line_id.value) + "/proofs", {
+          body: JSON.stringify({
+            design_id: form.design_id.value.trim(),
+            artwork_version_id: form.artwork_version_id.value.trim(),
+            preview_version_id: form.preview_version_id.value.trim()
+          })
+        });
+        note.textContent = result.ok ? "Proof revision " + result.body.revision + " is available for customer review." : HoodooShell.detail(result.body);
+      } catch (error) {
+        note.textContent = error.message;
+      } finally {
+        lineBusy = false;
+        updateDraftButton();
+        button.disabled = lineButton.disabled = false;
+        acceptButton.disabled = previous;
+      }
+    });
     function showLines(lines) {
       var current = lines || [];
       document.getElementById("quote-lines").innerHTML = current.length
         ? "<ul>" + current.map(function (line) { return "<li>" + esc(line.description) + " · quantity " + esc(line.quantity) + " · unit price " + esc(line.unit_price) + "</li>"; }).join("") + "</ul>"
         : '<p class="hf-empty">No draft lines yet.</p>';
       acceptButton.disabled = !current.length;
+      var configured = current.filter(function (line) { return line.product_id; });
+      proofForm.elements.line_id.replaceChildren();
+      configured.forEach(function (line) { proofForm.elements.line_id.appendChild(new Option(line.description, line.id)); });
+      proofControls.hidden = !canAttach || !configured.length;
     }
     var customerRequest = new AbortController();
     var customerTimeout = setTimeout(function () { customerRequest.abort(); }, 12000);
@@ -196,6 +263,7 @@
         if (!order.ok) throw new Error(HoodooShell.detail(order.body));
         note.textContent = order.body.number + " created. No payment was taken.";
         draftId = null;
+        proofControls.hidden = true;
       } catch (error) {
         acceptButton.disabled = lineButton.disabled = false;
         note.textContent = error.message;

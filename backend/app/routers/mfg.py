@@ -671,6 +671,11 @@ def download_version(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated", headers={"WWW-Authenticate": "Bearer"})
     if user.role not in ("staff", "admin") or not user_can(permission_codes(db, user.id), "mfg.download"):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return file_version_response(db, version_id)
+
+
+def file_version_response(db: Session, version_id: UUID):
+    """Build the download after the calling route has authorized the exact version."""
     version = db.get(MfgFileVersion, version_id)
     if not version:
         raise HTTPException(status_code=404, detail="Version not found")

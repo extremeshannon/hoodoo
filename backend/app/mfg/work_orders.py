@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.mfg.deps import permission_codes, user_can
+from app.models import User
 from app.mfg.business_models import MfgInventoryItem, MfgInventoryLedger
 from app.mfg.inventory import InventoryError, _d, _pdf, balances, post_transaction
 from app.mfg.models import MfgProduct
+from app.mfg.equipment_models import MfgRoute, MfgRouteOperation, MfgRouteRevision
+from app.mfg.sales_models import MfgSalesOrder, MfgSalesOrderLine
 from app.mfg.work_order_models import (
     MfgInspection,
     MfgLaborEntry,
@@ -69,10 +73,69 @@ def create_order(db: Session, payload: dict) -> MfgWorkOrder:
         raise WorkOrderError("Product not found", 404)
     if payload.get("origin") not in {"sales_order", "replenishment", "prototype", "rework", "sample"}:
         raise WorkOrderError("Production origin is not configured")
-    row = MfgWorkOrder(number=_number(db), origin=payload["origin"], product_id=payload["product_id"], sales_order_id=payload.get("sales_order_id"), customer_id=payload.get("customer_id"), quantity=_qty(payload.get("quantity") or 1))
+    if payload["origin"] == "sales_order":
+        return _create_sales_work_order(db, payload)
+    if any(payload.get(key) for key in ("sales_order_id", "sales_order_line_id", "route_revision_id")):
+        raise WorkOrderError("Sales and routing references require a sales work order")
+    row = MfgWorkOrder(
+        number=_number(db), origin=payload["origin"], product_id=payload["product_id"],
+        customer_id=payload.get("customer_id"), quantity=_qty(payload.get("quantity") or 1),
+    )
     db.add(row)
     db.commit()
     return row
+
+
+def _create_sales_work_order(db: Session, payload: dict) -> MfgWorkOrder:
+    line_id = payload.get("sales_order_line_id")
+    if line_id is None:
+        raise WorkOrderError("Select a released sales order line", 409)
+    line = db.get(MfgSalesOrderLine, line_id, with_for_update=True, populate_existing=True)
+    if line is None:
+        raise WorkOrderError("Sales order line not found", 404)
+    sales = db.get(MfgSalesOrder, line.sales_order_id)
+    if payload["product_id"] != line.product_id or payload.get("sales_order_id") not in (None, sales.id):
+        raise WorkOrderError("The product and order must match the sales line", 409)
+    if payload.get("customer_id") not in (None, sales.customer_id):
+        raise WorkOrderError("The customer must match the sales order", 409)
+    quantity = _qty(payload.get("quantity") or 1)
+    if quantity != line.quantity or quantity <= 0:
+        raise WorkOrderError("The work quantity must match the sales line quantity", 409)
+    if line.product_release_id is None:
+        raise WorkOrderError("Staff manufacturing release is required", 409)
+    route_id = payload.get("route_revision_id")
+    existing = db.scalar(select(MfgWorkOrder).where(MfgWorkOrder.sales_order_line_id == line.id))
+    if existing is not None:
+        if route_id == existing.route_revision_id:
+            return existing
+        raise WorkOrderError("This line already has a work order for another route", 409)
+
+    route = db.execute(
+        select(MfgRouteRevision, MfgRoute)
+        .join(MfgRoute, MfgRoute.id == MfgRouteRevision.route_id)
+        .where(MfgRouteRevision.id == route_id, MfgRoute.product_id == line.product_id, MfgRouteRevision.status == "approved")
+    ).one_or_none()
+    if route is None:
+        raise WorkOrderError("An approved routing revision for the selected product is required", 409)
+    steps = db.scalars(select(MfgRouteOperation).where(
+        MfgRouteOperation.revision_id == route_id
+    ).order_by(MfgRouteOperation.position)).all()
+    if not steps:
+        raise WorkOrderError("The approved route needs at least one operation", 409)
+
+    order = MfgWorkOrder(
+        number=_number(db), origin="sales_order", product_id=line.product_id, quantity=quantity,
+        sales_order_id=sales.id, sales_order_line_id=line.id, customer_id=sales.customer_id,
+        route_revision_id=route_id,
+    )
+    db.add(order)
+    db.flush()
+    db.add_all([
+        MfgWorkOperation(work_order_id=order.id, name=step.name, position=step.position)
+        for step in steps
+    ])
+    db.commit()
+    return order
 
 
 def set_status(db: Session, order_id, status: str, reason: str | None) -> MfgWorkOrder:
@@ -81,6 +144,12 @@ def set_status(db: Session, order_id, status: str, reason: str | None) -> MfgWor
         raise WorkOrderError("Work order not found", 404)
     if status not in TRANSITIONS.get(row.status, set()):
         raise WorkOrderError("That production status change is not allowed", 409)
+    if row.sales_order_line_id and status in {"awaiting_inspection", "completed"}:
+        unfinished = db.scalar(select(MfgWorkOperation.id).where(
+            MfgWorkOperation.work_order_id == row.id, MfgWorkOperation.status != "complete"
+        ).limit(1))
+        if unfinished is not None:
+            raise WorkOrderError("Complete the routed operations before inspection", 409)
     if status == "completed":
         latest = db.scalar(select(MfgInspection).where(MfgInspection.work_order_id == row.id).order_by(MfgInspection.seq.desc()))
         if latest is None or latest.result != "pass":
@@ -103,6 +172,9 @@ def list_operations(db: Session, order_id) -> list[dict]:
             "name": row.name,
             "status": row.status,
             "work_center_id": row.work_center_id,
+            "assigned_user_id": row.assigned_user_id,
+            "scheduled_start": row.scheduled_start,
+            "scheduled_end": row.scheduled_end,
             "completed_qty": str(row.completed_qty),
             "rejected_qty": str(row.rejected_qty),
         }
@@ -114,6 +186,8 @@ def add_operation(db: Session, order_id, payload: dict) -> MfgWorkOperation:
     order = db.get(MfgWorkOrder, order_id)
     if order is None:
         raise WorkOrderError("Work order not found", 404)
+    if order.route_revision_id is not None:
+        raise WorkOrderError("Operations are pinned to the approved route", 409)
     position = int(db.scalar(select(func.count()).select_from(MfgWorkOperation).where(MfgWorkOperation.work_order_id == order.id)) or 0) + 1
     row = MfgWorkOperation(work_order_id=order.id, position=position, name=(payload.get("name") or "").strip(), work_center_id=payload.get("work_center_id"))
     if not row.name:
@@ -123,10 +197,72 @@ def add_operation(db: Session, order_id, payload: dict) -> MfgWorkOperation:
     return row
 
 
-def set_operation(db: Session, operation_id, status: str, completed: str, rejected: str) -> MfgWorkOperation:
+def _lock_operation_order(db: Session, operation_id):
     row = db.get(MfgWorkOperation, operation_id)
     if row is None:
         raise WorkOrderError("Operation not found", 404)
+    order = db.get(MfgWorkOrder, row.work_order_id, with_for_update=True, populate_existing=True)
+    db.refresh(row)
+    return row, order
+
+
+def schedule_operation(db: Session, operation_id, center_id, employee_id, start, end) -> MfgWorkOperation:
+    row, order = _lock_operation_order(db, operation_id)
+    if row.status != "ready" or order.status in {"cancelled", "completed", "closed"}:
+        raise WorkOrderError("Only pending operations can be scheduled", 409)
+    if start.utcoffset() is None or end.utcoffset() is None or start >= end:
+        raise WorkOrderError("Enter an increasing schedule window with time zones")
+    if db.get(MfgWorkCenter, center_id, with_for_update=True) is None:
+        raise WorkOrderError("Work center not found", 404)
+    employee = db.get(User, employee_id, with_for_update=True, populate_existing=True)
+    if employee is None or not employee.is_active or employee.role not in {"staff", "admin"} or not user_can(
+        permission_codes(db, employee.id), "mfg.production"
+    ):
+        raise WorkOrderError("Select an active employee with production access", 409)
+    overlap = db.scalar(
+        select(MfgWorkOperation.id)
+        .join(MfgWorkOrder)
+        .where(
+            MfgWorkOperation.id != row.id,
+            MfgWorkOrder.status.notin_(("cancelled", "completed", "closed")),
+            MfgWorkOperation.scheduled_start < end,
+            MfgWorkOperation.scheduled_end > start,
+            or_(MfgWorkOperation.work_center_id == center_id, MfgWorkOperation.assigned_user_id == employee_id),
+        ).limit(1)
+    )
+    if overlap is not None:
+        raise WorkOrderError("The employee or work center has an overlapping operation", 409)
+    if order.route_revision_id:
+        dependency_conflict = db.scalar(select(MfgWorkOperation.id).where(
+            MfgWorkOperation.work_order_id == order.id,
+            or_(
+                (MfgWorkOperation.position < row.position) & (MfgWorkOperation.scheduled_end > start),
+                (MfgWorkOperation.position > row.position) & (MfgWorkOperation.scheduled_start < end),
+            ),
+        ).limit(1))
+        if dependency_conflict is not None:
+            raise WorkOrderError("Schedule operations in approved route order", 409)
+    row.work_center_id = center_id
+    row.assigned_user_id = employee_id
+    row.scheduled_start = start
+    row.scheduled_end = end
+    db.commit()
+    return row
+
+
+def set_operation(db: Session, operation_id, status: str, completed: str, rejected: str, actor_id=None) -> MfgWorkOperation:
+    row, order = _lock_operation_order(db, operation_id)
+    if order.route_revision_id:
+        if order.status != "in_progress" or row.assigned_user_id is None or row.scheduled_start is None:
+            raise WorkOrderError("Start the work order and assign this operation first", 409)
+        if actor_id != row.assigned_user_id and not user_can(permission_codes(db, actor_id), "mfg.approve"):
+            raise WorkOrderError("Operation not found", 404)
+        pending = db.scalar(select(MfgWorkOperation.id).where(
+            MfgWorkOperation.work_order_id == order.id, MfgWorkOperation.position < row.position,
+            MfgWorkOperation.status != "complete",
+        ).limit(1))
+        if pending is not None:
+            raise WorkOrderError("Complete preceding route operations first", 409)
     allowed = {"ready": {"in_progress"}, "in_progress": {"paused", "complete"}, "paused": {"in_progress"}}
     if status not in allowed.get(row.status, set()):
         raise WorkOrderError("That operation change is not allowed", 409)
@@ -213,6 +349,8 @@ def inspect(db: Session, order_id, payload: dict) -> MfgInspection:
     order = db.get(MfgWorkOrder, order_id, with_for_update=True, populate_existing=True)
     if order is None:
         raise WorkOrderError("Work order not found", 404)
+    if order.route_revision_id and order.status != "awaiting_inspection":
+        raise WorkOrderError("Routed work must reach inspection before recording a result", 409)
     result = payload.get("result")
     if result not in {"pass", "fail"}:
         raise WorkOrderError("Inspection result is not configured")
@@ -254,6 +392,13 @@ def post_output(db: Session, order_id, quantity: str, user_id, item_id) -> dict:
         raise WorkOrderError("Accepted output must be positive and within the work-order quantity", 409)
     if order.accepted_qty:
         raise WorkOrderError("The recorded output requires inventory reconciliation", 409)
+    if order.sales_order_line_id:
+        line = db.get(MfgSalesOrderLine, order.sales_order_line_id)
+        item = db.get(MfgInventoryItem, item_id)
+        if item is None or item.item_class != "finished" or (
+            line.inventory_item_id is not None and line.inventory_item_id != item_id
+        ):
+            raise WorkOrderError("Select the finished inventory item for this sales line", 409)
     _move(db, order, item_id, str(accepted), "production_output", key, user_id, commit=False)
     order.accepted_qty = accepted
     db.commit()

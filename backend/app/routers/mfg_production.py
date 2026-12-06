@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.mfg.deps import require_mfg
+from app.mfg.deps import permission_codes, require_mfg, user_can
 from app.mfg.work_orders import (
     WorkOrderError,
     add_operation,
@@ -24,6 +26,7 @@ from app.mfg.work_orders import (
     post_output,
     record_labor,
     reserve_material,
+    schedule_operation,
     set_operation,
     set_status,
     traveler,
@@ -44,6 +47,8 @@ class OrderIn(BaseModel):
     origin: str
     quantity: str = "1"
     sales_order_id: UUID | None = None
+    sales_order_line_id: UUID | None = None
+    route_revision_id: UUID | None = None
     customer_id: UUID | None = None
 
 
@@ -140,9 +145,9 @@ def post_operation(order_id: UUID, body: OperationIn, db: Session = Depends(get_
 
 
 @router.post("/operations/{operation_id}")
-def post_operation_status(operation_id: UUID, body: OperationStatusIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.production"))):
+def post_operation_status(operation_id: UUID, body: OperationStatusIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.production"))):
     try:
-        row = set_operation(db, operation_id, body.status, body.completed_qty, body.rejected_qty)
+        row = set_operation(db, operation_id, body.status, body.completed_qty, body.rejected_qty, user.id)
     except WorkOrderError as exc:
         raise _http(exc) from exc
     return {"id": row.id, "status": row.status}
@@ -202,3 +207,29 @@ def get_traveler(order_id: UUID, db: Session = Depends(get_db), _: User = Depend
     except WorkOrderError as exc:
         raise _http(exc) from exc
     return Response(content=payload, media_type="application/pdf")
+
+class OperationScheduleIn(BaseModel):
+    work_center_id: UUID
+    employee_id: UUID
+    start: datetime
+    end: datetime
+
+
+@router.put("/operations/{operation_id}/schedule")
+def put_operation_schedule(
+    operation_id: UUID, body: OperationScheduleIn, db: Session = Depends(get_db),
+    _: User = Depends(require_mfg("mfg.approve")),
+):
+    try:
+        row = schedule_operation(db, operation_id, body.work_center_id, body.employee_id, body.start, body.end)
+        return {"id": row.id, "assigned_user_id": row.assigned_user_id, "start": row.scheduled_start, "end": row.scheduled_end}
+    except WorkOrderError as exc:
+        raise _http(exc) from exc
+
+@router.get("/employees")
+def get_production_employees(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.approve"))):
+    rows = db.scalars(select(User).where(User.role.in_(("staff", "admin")), User.is_active.is_(True)).order_by(User.full_name))
+    return {"employees": [
+        {"id": row.id, "name": row.full_name or row.username}
+        for row in rows if user_can(permission_codes(db, row.id), "mfg.production")
+    ]}

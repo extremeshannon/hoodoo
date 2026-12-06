@@ -295,7 +295,7 @@
 
   function configurator(row, ready) {
     var state = !ready ? "Not reported" : ready.state === "not_configured" ? "Not configured" : esc(ready.mode || ready.state);
-    var views = ["Front", "Back", "Left", "Right", "Detail"].map(function (name) {
+    var views = (ready && ready.model_revisions && ready.model_revisions.length ? ["Front", "Back", "Left", "Right", "Detail"] : []).map(function (name) {
       return '<button type="button" data-view="' + name + '" aria-pressed="false">' + name + "</button>";
     }).join("");
     var options = ((ready && ready.options) || []).map(function (option) {
@@ -307,13 +307,13 @@
         '<p class="hf-note">A saved design does not consume inventory, send email, or publish the configurator. Price change 0 is stored as zero. Leave it only when there is no price difference.</p>'
       : '<form id="config-create" class="hf-actions"><button class="primary" type="submit">Create options configuration</button></form><p class="hf-note">This creates an unpublished options configuration. It does not store a base price and it does not load a model.</p>';
     var model = ready && ready.model_stored
-      ? "A model reference is stored. This screen does not load it. The website asset contract remains the identity for a future Ultimate Paw Covers model."
+      ? "A model reference is stored."
       : "No 3D model is stored for this product.";
     return header(row) + tabs(row, "config") +
       '<section class="hf-panel"><h2>3D configurator</h2><p id="config-result">Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p>" +
       (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") +
       '<div class="hf-preview" id="view-label">' + model + '</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
-      '<p class="hf-note" id="view-note">Choose a named view. The control does not load a model.</p>' + setup +
+      '<p class="hf-note" id="view-note" role="status"></p><div id="model-controls"></div>' + setup +
       '<div class="hf-actions"><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button></div>' +
       "<p class=\"hf-note\">" + (gauntlet(row) ? "This product uses its own options. The jersey shown in the approved artwork is not applied here." : "Options come from this product. No garment options are invented.") + "</p></section>";
   }
@@ -439,8 +439,76 @@
     });
   }
 
+  function bindModelRevisions(models) {
+    if (!models || !models.length) return {revisionId: null, colors: {}};
+    var info = {revisionId: null, colors: {}};
+    var control = document.getElementById("model-controls");
+    var host = document.getElementById("view-label");
+    var note = document.getElementById("view-note");
+    var choices = document.createElement("select");
+    choices.setAttribute("aria-label", "Model revision");
+    models.forEach(function (model) {
+      choices.appendChild(new Option((model.test ? "TEST · " : "") + model.family + " revision " + model.revision, model.id));
+    });
+    control.appendChild(choices);
+    var colors = document.createElement("div");
+    colors.className = "hf-actions";
+    control.appendChild(colors);
+    var request;
+    var preview;
+    async function load() {
+      if (request) request.abort();
+      request = new AbortController();
+      var signal = request.signal;
+      var model = models.find(function (item) { return item.id === choices.value; });
+      info.revisionId = null;
+      info.colors = {};
+      preview = null;
+      colors.replaceChildren();
+      host.textContent = "Loading model…";
+      note.textContent = model.test ? "TEST model · Development preview" : "Loading stored model revision.";
+      try {
+        var lib = await import("/js/mfg-glb-preview.js");
+        var current = await lib.modelPreview(host, "/api/mfg/configurator/model-revisions/" + model.id + "/content", model, {
+          Authorization: "Bearer " + HoodooApi.getToken()
+        }, signal);
+        if (!current || signal.aborted) return;
+        preview = current;
+        info.revisionId = model.id;
+        note.textContent = model.test ? "TEST model · Development preview" : "Model revision " + model.revision;
+        Object.keys(model.zones).forEach(function (zone) {
+          var label = document.createElement("label");
+          label.textContent = zone + " color";
+          var input = document.createElement("input");
+          input.type = "color";
+          input.value = preview.initialColor(zone);
+          info.colors[zone] = input.value;
+          input.addEventListener("input", function () {
+            info.colors[zone] = input.value;
+            preview.color(zone, input.value);
+          });
+          label.appendChild(input);
+          colors.appendChild(label);
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        host.textContent = error.message || "The model could not be displayed.";
+        note.textContent = "Model preview unavailable.";
+      }
+    }
+    choices.addEventListener("change", load);
+    main.querySelectorAll("[data-view]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (preview) preview.view(button.dataset.view);
+      });
+    });
+    window.addEventListener("pagehide", function () { if (request) request.abort(); }, {once: true});
+    load();
+    return info;
+  }
+
   function bindConfigurator(row, ready) {
-    bindViews();
+    var modelSelection = bindModelRevisions(ready && ready.model_revisions);
     var note = document.getElementById("config-result");
     var create = document.getElementById("config-create");
     if (create) {
@@ -471,8 +539,8 @@
       event.preventDefault();
       if (!event.target.customer_id.value) { note.textContent = "A stored customer is required before a design can be saved."; return; }
       var optionIds = (ready.options || []).map(function (option) { return option.id; });
-      HoodooShell.send("/api/mfg/configurator/designs", { body: JSON.stringify({ config_id: ready.id, customer_id: event.target.customer_id.value, name: event.target.name.value, option_ids: optionIds }) }).then(function (result) {
-        note.textContent = result.ok ? "Design saved. Inventory was not consumed." : (result.status + " " + HoodooShell.detail(result.body));
+      HoodooShell.send("/api/mfg/configurator/designs", { body: JSON.stringify({ config_id: ready.id, customer_id: event.target.customer_id.value, name: event.target.name.value, option_ids: optionIds, asset_revision_id: modelSelection.revisionId, colors: modelSelection.colors }) }).then(function (result) {
+        note.textContent = result.ok ? "Design saved · " + result.body.id : (result.status + " " + HoodooShell.detail(result.body));
       });
     });
   }

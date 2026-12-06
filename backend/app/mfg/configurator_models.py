@@ -6,7 +6,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,6 +32,11 @@ class MfgConfigAsset(Base):
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     uri: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="missing")
+
+    file_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_file_versions.id", name="fk_mfg_config_assets_file_version_id", ondelete="RESTRICT")
+    )
+    model_contract: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class MfgConfigPanel(Base):
@@ -67,6 +72,7 @@ class MfgConfigRule(Base):
 
 class MfgSavedDesign(Base):
     __tablename__ = "mfg_saved_designs"
+    __table_args__ = (UniqueConstraint("prior_design_id", name="uq_mfg_saved_design_prior"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     config_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_config_products.id", ondelete="RESTRICT"), nullable=False)
@@ -77,6 +83,13 @@ class MfgSavedDesign(Base):
     selections: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     price_total: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     price_state: Mapped[str] = mapped_column(String(20), nullable=False, default="quote_required")
+
+    asset_revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_config_assets.id", name="fk_mfg_saved_designs_asset_revision_id", ondelete="RESTRICT")
+    )
+    prior_design_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_saved_designs.id", name="fk_mfg_saved_designs_prior_design_id", ondelete="RESTRICT")
+    )
 
 
 class MfgMeasurement(Base):

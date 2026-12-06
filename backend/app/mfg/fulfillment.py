@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import String, func, select
 from sqlalchemy.orm import Session
 
 from app.mfg.fulfillment_models import MfgFulfillment, MfgReturn, MfgShipRate, MfgShipment, MfgTrackingEvent
+from app.mfg.business_models import MfgInventoryLedger
+from app.mfg.work_order_models import MfgWorkOrder
 from app.mfg.inventory import InventoryError, _pdf, balances, post_transaction
 from app.mfg.sales_models import MfgSalesOrder, MfgSalesOrderLine
 
@@ -46,19 +48,40 @@ def _fulfilled(db: Session, line_id) -> Decimal:
     return Decimal(total)
 
 
+def _finished_output(db: Session, line):
+    if line.proof_revision_id is None:
+        return None
+    entry = db.scalar(
+        select(MfgInventoryLedger)
+        .join(MfgWorkOrder, MfgInventoryLedger.idempotency_key == "prod-output:" + MfgWorkOrder.id.cast(String))
+        .where(MfgWorkOrder.sales_order_line_id == line.id, MfgInventoryLedger.txn_type == "production_output")
+    )
+    if entry is None:
+        raise FulfillmentError("Post the accepted finished goods before fulfillment", 409)
+    return entry
+
+
 def create_fulfillment(db: Session, payload: dict, user_id) -> MfgFulfillment:
     key = (payload.get("idempotency_key") or "").strip()
-    existing = db.scalar(select(MfgFulfillment).where(MfgFulfillment.idempotency_key == key))
-    if existing is not None:
-        return existing
-    line = db.get(MfgSalesOrderLine, payload.get("sales_order_line_id"))
+    if not key:
+        raise FulfillmentError("Fulfillment needs an idempotency key")
+    line = db.get(MfgSalesOrderLine, payload.get("sales_order_line_id"), with_for_update=True, populate_existing=True)
     order = db.get(MfgSalesOrder, payload.get("sales_order_id"))
     if line is None or order is None or line.sales_order_id != order.id:
         raise FulfillmentError("Sales order line not found", 404)
     quantity = _qty(payload.get("quantity"))
-    if _fulfilled(db, line.id) + quantity > Decimal(line.quantity):
-        raise FulfillmentError("Fulfillment quantity exceeds the order", 409)
     method = payload.get("method") or "ship"
+    existing = db.scalar(select(MfgFulfillment).where(MfgFulfillment.idempotency_key == key))
+    if existing is not None:
+        if existing.sales_order_line_id != line.id or existing.quantity != quantity or existing.method != method:
+            raise FulfillmentError("That fulfillment key is already in use", 409)
+        return existing
+    if quantity <= 0 or method not in {"ship", "pickup"}:
+        raise FulfillmentError("Enter a positive quantity and a supported fulfillment method")
+    planned = _fulfilled(db, line.id) + quantity
+    output = _finished_output(db, line)
+    if planned > line.quantity or (output is not None and planned > output.input_qty):
+        raise FulfillmentError("Fulfillment quantity exceeds the order or accepted output", 409)
     status = "pickup_ready" if method == "pickup" else "shipped"
     row = MfgFulfillment(idempotency_key=key, sales_order_id=order.id, sales_order_line_id=line.id, quantity=quantity, method=method, status=status, posted=False)
     db.add(row)
@@ -73,14 +96,16 @@ def create_fulfillment(db: Session, payload: dict, user_id) -> MfgFulfillment:
 def _post_sale(db: Session, order, line, row: MfgFulfillment, user_id) -> None:
     if row.posted:
         return
-    if line.inventory_item_id is None:
+    output = _finished_output(db, line)
+    item_id = line.inventory_item_id if output is None else output.item_id
+    if item_id is None:
         row.posted = True
         row.status = "shipped" if row.method != "pickup" else "picked_up"
         db.commit()
         return
     try:
         post_transaction(db, {
-            "item_id": line.inventory_item_id,
+            "item_id": item_id,
             "txn_type": "sales_fulfillment",
             "quantity": str(row.quantity),
             "unit": "ea",
@@ -88,7 +113,8 @@ def _post_sale(db: Session, order, line, row: MfgFulfillment, user_id) -> None:
             "source_type": "fulfillment",
             "source_id": row.id,
             "reason": order.number,
-        }, user_id)
+            "release_reservation": output is None,
+        }, user_id, commit=False)
     except InventoryError as exc:
         db.rollback()
         raise FulfillmentError(str(exc), exc.status_code) from exc
@@ -98,7 +124,7 @@ def _post_sale(db: Session, order, line, row: MfgFulfillment, user_id) -> None:
 
 
 def confirm_pickup(db: Session, fulfillment_id, user_id) -> MfgFulfillment:
-    row = db.get(MfgFulfillment, fulfillment_id)
+    row = db.get(MfgFulfillment, fulfillment_id, with_for_update=True, populate_existing=True)
     if row is None:
         raise FulfillmentError("Fulfillment not found", 404)
     if row.method != "pickup":

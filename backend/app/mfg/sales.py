@@ -16,9 +16,11 @@ from hashlib import sha256
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.mfg.configurator_models import MfgConfigAsset
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
 from app.mfg.inventory import InventoryError, post_transaction
-from app.mfg.models import MfgProduct, MfgProductVariant
+from app.mfg.models import MfgProduct, MfgProductRelease, MfgProductRevision, MfgProductVariant
+from app.mfg.proofs import ProofError, approved_revisions
 from app.mfg.sales_models import (
     MfgCustomerAddress,
     MfgCustomerContact,
@@ -28,6 +30,7 @@ from app.mfg.sales_models import (
     MfgPaymentAllocation,
     MfgQuote,
     MfgQuoteLine,
+    MfgQuoteProofRevision,
     MfgSalesOrder,
     MfgSalesOrderLine,
     MfgSalesSettings,
@@ -242,14 +245,15 @@ def convert_quote(db: Session, quote_id, user_id, *, accept_draft: bool = False)
     if not lines:
         raise SalesError("Add a line before converting this quote")
     try:
+        proofs = approved_revisions(db, quote, lines)
         order = MfgSalesOrder(number=_number(db, MfgSalesOrder, "SO"), customer_id=quote.customer_id, quote_id=quote.id, quote_revision=quote.revision, fulfillment="pickup")
         db.add(order)
         db.flush()
         for line in lines:
-            row = MfgSalesOrderLine(sales_order_id=order.id, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id, product_id=line.product_id, variant_id=line.variant_id)
+            row = MfgSalesOrderLine(sales_order_id=order.id, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id, product_id=line.product_id, variant_id=line.variant_id, proof_revision_id=proofs.get(line.id))
             db.add(row)
             db.flush()
-            if line.inventory_item_id:
+            if line.inventory_item_id and line.id not in proofs:
                 item = db.get(MfgInventoryItem, line.inventory_item_id)
                 if item and item.stock_policy == "stocked":
                     post_transaction(db, {
@@ -265,7 +269,7 @@ def convert_quote(db: Session, quote_id, user_id, *, accept_draft: bool = False)
                     }, user_id, commit=False)
                     row.reserved = True
         quote.status = "converted"
-    except InventoryError as exc:
+    except (InventoryError, ProofError) as exc:
         db.rollback()
         raise SalesError(str(exc), exc.status_code) from exc
     db.commit()
@@ -286,6 +290,38 @@ def _tax(db: Session, customer_id, jurisdiction: str | None, taxable: Decimal, s
     return "configured", amount
 
 
+def release_order_line(db: Session, line_id, release_id, actor_id) -> MfgSalesOrderLine:
+    line = db.get(MfgSalesOrderLine, line_id, with_for_update=True, populate_existing=True)
+    if line is None:
+        raise SalesError("Sales order line not found", 404)
+    if line.product_release_id is not None:
+        if line.product_release_id == release_id:
+            return line
+        raise SalesError("This sales line already has a manufacturing release", 409)
+    if line.proof_revision_id is None:
+        raise SalesError("A customer-approved proof is required", 409)
+    proof = db.get(MfgQuoteProofRevision, line.proof_revision_id)
+    asset_id = proof.configuration.get("asset_revision_id") if proof else None
+    if asset_id:
+        from uuid import UUID
+
+        asset = db.get(MfgConfigAsset, UUID(asset_id))
+        if asset is None or not asset.model_contract or asset.model_contract["test"]:
+            raise SalesError("A TEST or unavailable model cannot be released for production", 409)
+    release = db.get(MfgProductRelease, release_id)
+    current = db.scalar(select(MfgProductRevision).where(
+        MfgProductRevision.product_id == line.product_id
+    ).order_by(MfgProductRevision.revision_number.desc()).limit(1))
+    if release is None or release.product_id != line.product_id or current is None or current.id != release.revision_id or current.status != "approved":
+        raise SalesError("A manufacturing release for the current approved product revision is required", 409)
+
+    line.product_release_id = release.id
+    line.released_by = actor_id
+    line.released_at = datetime.now(timezone.utc)
+    db.commit()
+    return line
+
+
 def order_detail(db: Session, order_id) -> dict:
     order = db.get(MfgSalesOrder, order_id)
     if order is None:
@@ -301,6 +337,8 @@ def order_detail(db: Session, order_id) -> dict:
                 "id": line.id,
                 "product_id": line.product_id,
                 "variant_id": line.variant_id,
+                "proof_revision_id": line.proof_revision_id,
+                "product_release_id": line.product_release_id,
                 "description": line.description,
                 "quantity": str(line.quantity),
                 "unit_price": str(line.unit_price),

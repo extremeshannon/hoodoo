@@ -6,8 +6,8 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -101,6 +101,28 @@ class MfgQuoteLine(Base):
     price_break_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
 
 
+class MfgQuoteProofRevision(Base):
+    __tablename__ = "mfg_quote_proof_revisions"
+    __table_args__ = (
+        UniqueConstraint("quote_line_id", "revision", name="uq_mfg_quote_proof_revision"),
+        CheckConstraint("decision IN ('approved', 'changes_requested')", name="ck_mfg_quote_proof_decision"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    quote_line_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_quote_lines.id", ondelete="RESTRICT"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    design_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_saved_designs.id", ondelete="RESTRICT"), nullable=False)
+    configuration: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    artwork_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    preview_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    decision: Mapped[str | None] = mapped_column(String(20))
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    comment: Mapped[str | None] = mapped_column(Text)
+
+
 class MfgSalesOrder(Base):
     __tablename__ = "mfg_sales_orders"
 
@@ -129,6 +151,16 @@ class MfgSalesOrderLine(Base):
     product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", name="fk_mfg_sales_order_lines_product_id", ondelete="RESTRICT"))
     variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", name="fk_mfg_sales_order_lines_variant_id", ondelete="RESTRICT"))
     inventory_item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_inventory_items.id", ondelete="SET NULL"))
+    proof_revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_quote_proof_revisions.id", name="fk_mfg_sales_order_line_proof", ondelete="RESTRICT")
+    )
+    product_release_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_product_releases.id", name="fk_mfg_sales_order_lines_product_release_id", ondelete="RESTRICT")
+    )
+    released_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", name="fk_mfg_sales_order_lines_released_by", ondelete="SET NULL")
+    )
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     qty_invoiced: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     reserved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 

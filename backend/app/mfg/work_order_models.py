@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,12 +25,19 @@ class MfgWorkCenter(Base):
 
 class MfgWorkOrder(Base):
     __tablename__ = "mfg_work_orders"
+    __table_args__ = (UniqueConstraint("sales_order_line_id", name="uq_mfg_work_order_sales_line"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     number: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
     origin: Mapped[str] = mapped_column(String(30), nullable=False)
     product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="RESTRICT"), nullable=False)
     sales_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_sales_orders.id", ondelete="SET NULL"))
+    sales_order_line_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_sales_order_lines.id", name="fk_mfg_work_orders_sales_order_line_id", ondelete="RESTRICT")
+    )
+    route_revision_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("mfg_route_revisions.id", name="fk_mfg_work_orders_route_revision_id", ondelete="RESTRICT")
+    )
     customer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_customers.id", ondelete="SET NULL"))
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="draft")
@@ -49,6 +57,14 @@ class MfgWorkOrderEvent(Base):
 
 class MfgWorkOperation(Base):
     __tablename__ = "mfg_work_operations"
+    __table_args__ = (
+        CheckConstraint(
+            "(scheduled_start IS NULL AND scheduled_end IS NULL) OR "
+            "(scheduled_start IS NOT NULL AND scheduled_end IS NOT NULL AND scheduled_start < scheduled_end)",
+            name="ck_mfg_work_operation_schedule_window",
+        ),
+    )
+
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     work_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_work_orders.id", ondelete="CASCADE"), nullable=False)
@@ -58,6 +74,12 @@ class MfgWorkOperation(Base):
     completed_qty: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     rejected_qty: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     work_center_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_work_centers.id", ondelete="SET NULL"))
+
+    assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", name="fk_mfg_work_operations_assigned_user", ondelete="SET NULL")
+    )
+    scheduled_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scheduled_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class MfgLaborEntry(Base):

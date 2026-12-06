@@ -5,15 +5,20 @@ from __future__ import annotations
 import json
 import os
 from uuid import UUID
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
 from app.mfg.deps import require_mfg
+from app.mfg import proofs
+from app.mfg.sales_models import MfgSalesOrder
+from app.routers.mfg import file_version_response
 from app.mfg.sales import (
     SalesError,
     accept_mock_webhook,
@@ -36,6 +41,7 @@ from app.mfg.sales import (
     portal_quotes,
     quote_detail,
     record_payment,
+    release_order_line,
     revise_quote,
     set_quote_status,
     update_quote_line,
@@ -129,7 +135,7 @@ class PaymentIn(BaseModel):
     security_code: str | None = None
 
 
-def _http(exc: SalesError) -> HTTPException:
+def _http(exc: SalesError | proofs.ProofError) -> HTTPException:
     return HTTPException(status_code=exc.status_code, detail=str(exc))
 
 
@@ -343,5 +349,99 @@ async def post_webhook(request: Request, db: Session = Depends(get_db)):
 def get_portal(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     try:
         return {"quotes": portal_quotes(db, user.id)}
+    except SalesError as exc:
+        raise _http(exc) from exc
+
+class ProofRevisionIn(BaseModel):
+    design_id: UUID
+    artwork_version_id: UUID
+    preview_version_id: UUID
+
+
+class ProofDecisionIn(BaseModel):
+    decision: Literal["approved", "changes_requested"]
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+@router.post("/quote-lines/{line_id}/proofs", status_code=201)
+def post_proof(
+    line_id: UUID, body: ProofRevisionIn, db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.sales")),
+    _: User = Depends(require_mfg("mfg.files")),
+):
+    try:
+        row = proofs.create_revision(db, line_id, body.design_id, body.artwork_version_id, body.preview_version_id, user.id)
+        return proofs.proof_payload(row)
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/portal/proofs")
+def get_portal_proofs(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        return {"proofs": proofs.list_customer_proofs(db, user)}
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/portal/proofs/{proof_id}/preview")
+def get_portal_proof_preview(proof_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        proof, _, _ = proofs.customer_proof(db, user, proof_id)
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+    response = file_version_response(db, proof.preview_version_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@router.post("/portal/proofs/{proof_id}/decision")
+def post_portal_proof_decision(proof_id: UUID, body: ProofDecisionIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        return proofs.proof_payload(proofs.decide(db, user, proof_id, body.decision, body.comment))
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/portal/orders")
+def get_portal_orders(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        rows = db.scalars(select(MfgSalesOrder).where(MfgSalesOrder.customer_id.in_(proofs.customer_scope(db, user))))
+        return {"orders": [{"id": row.id, "number": row.number, "status": row.status} for row in rows]}
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/portal/orders/{order_id}")
+def get_portal_order(order_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    try:
+        row = db.scalar(select(MfgSalesOrder).where(
+            MfgSalesOrder.id == order_id, MfgSalesOrder.customer_id.in_(proofs.customer_scope(db, user))
+        ))
+        if row is None:
+            raise proofs.ProofError("Order not found", 404)
+        detail = order_detail(db, row.id)
+        return {
+            "id": detail["id"], "number": detail["number"], "status": detail["status"], "fulfillment": detail["fulfillment"],
+            "lines": [
+                {key: line[key] for key in ("description", "quantity", "unit_price", "proof_revision_id")}
+                for line in detail["lines"]
+            ],
+        }
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+
+class OrderLineReleaseIn(BaseModel):
+    product_release_id: UUID
+
+
+@router.post("/order-lines/{line_id}/manufacturing-release")
+def post_order_line_release(
+    line_id: UUID, body: OrderLineReleaseIn, db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.approve")),
+):
+    try:
+        row = release_order_line(db, line_id, body.product_release_id, user.id)
+        return {"id": row.id, "product_release_id": row.product_release_id, "released_at": row.released_at}
     except SalesError as exc:
         raise _http(exc) from exc

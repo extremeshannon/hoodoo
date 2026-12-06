@@ -53,6 +53,12 @@
           <p id="orders-empty" class="muted" hidden>No orders yet. Save a cart from the <a href="/cart.html">cart page</a> while logged in.</p>
           <ul id="orders-list" class="orders-list"></ul>
         </section>
+        <section id="forge-customer-work" class="account-orders" aria-labelledby="forge-customer-heading" hidden>
+          <h2 id="forge-customer-heading" class="app-section-title">Manufacturing proofs and orders</h2>
+          <p id="forge-customer-status" role="status"></p>
+          <ul id="forge-customer-proofs" class="orders-list"></ul>
+          <ul id="forge-customer-orders" class="orders-list"></ul>
+        </section>
         <section class="account-orders" aria-labelledby="dyesub-heading">
           <h2 id="dyesub-heading" class="app-section-title">Dye-sub print jobs</h2>
           <p>
@@ -92,6 +98,7 @@
   <script src="/js/api.js"></script>
   <script src="/main.js"></script>
   <script src="/js/auth-nav.js"></script>
+  <script src="/js/customer-proofs.js" defer></script>
   <script>
     (function () {
       var y = document.getElementById("year");

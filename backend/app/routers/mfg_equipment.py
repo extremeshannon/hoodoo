@@ -233,7 +233,7 @@ def post_approve_route(route_id: UUID, db: Session = Depends(get_db), _: User = 
         row = approve_route(db, route_id)
     except EquipmentError as exc:
         raise _http(exc) from exc
-    return {"status": row.status}
+    return {"id": row.id, "status": row.status}
 
 
 @router.get("/routes/{route_id}/traveler")

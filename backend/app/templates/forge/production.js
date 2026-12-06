@@ -25,10 +25,10 @@
   function render(flow, products, centers, items) {
     var body = "";
     if (tab === "work") body = '<section class="hf-panel"><h2>Work orders</h2>' + section(flow, "Work orders") + '<p class="hf-note">Status, inspection, routing, and finished-goods actions are in the records section. A status the service refuses is shown and is not saved.</p></section>';
-    else if (tab === "schedule") body = unavailable("Scheduling", "No schedule, capacity, or dependency records are stored.");
-    else if (tab === "floor") body = '<section class="hf-panel"><h2>Shop floor</h2>' + section(flow, "Work centers") + '<p class="hf-note">Load a work order to start, pause, or complete a stored operation. Completing an operation does not complete the work order, assign a person, or scan a barcode. No person assignment is stored.</p><form id="work-floor" class="hf-actions"><label>Work order <select name="order_id"></select></label><button type="button" id="load-ops">Load operations</button></form><div id="op-list"><p class="hf-empty">No operations are loaded.</p></div></section>';
+    else if (tab === "schedule") body = '<section class="hf-panel"><h2>Scheduling</h2><label>Work order <select id="schedule-order" name="order_id"></select></label><ul id="schedule-list"></ul><p id="schedule-result" role="status"></p><div id="schedule-controls" hidden><form id="schedule-form" class="hf-actions"><label>Operation <select name="operation_id" required></select></label><label>Work center <select name="work_center_id" required></select></label><label>Employee <select name="employee_id" required></select></label><label>Start (local) <input type="datetime-local" name="start" required></label><label>End (local) <input type="datetime-local" name="end" required></label><button type="submit">Save schedule</button></form></div></section>';
+    else if (tab === "floor") body = '<section class="hf-panel"><h2>Shop floor</h2>' + section(flow, "Work centers") + '<p class="hf-note">Load a work order to start, pause, or complete a stored operation. Routed operations must be assigned in Scheduling and completed in sequence.</p><form id="work-floor" class="hf-actions"><label>Work order <select name="order_id"></select></label><button type="button" id="load-ops">Load operations</button></form><div id="op-list"><p class="hf-empty">No operations are loaded.</p></div></section>';
     else if (tab === "routing") body = '<section class="hf-panel"><h2>Routing</h2><p class="hf-note">A draft route and its operation sequence can be stored below. Approving a route is still done by the existing service. No Gantt or capacity chart is stored.</p></section>';
-    else if (tab === "goods") body = '<section class="hf-panel"><h2>Finished goods</h2><p class="hf-note">Receipt stays refused until the work order is completed and an inspection has passed. No shipment handoff is stored.</p></section>';
+    else if (tab === "goods") body = '<section class="hf-panel"><h2>Finished goods</h2><p class="hf-note">Receipt stays refused until the work order is completed and an inspection has passed. Accepted output is available for order fulfillment.</p></section>';
     else body = '<div class="hf-grid main"><section class="hf-panel"><h2>Work orders</h2>' + section(flow, "Work orders") + '</section><section class="hf-panel"><h2>Work centers</h2>' + section(flow, "Work centers") + "</section></div>";
     var records = (flow.records && flow.records.work_orders) || [];
     var listed = records.map(function (row) {
@@ -37,7 +37,7 @@
     main.innerHTML = '<p class="hf-crumb">Production</p><header class="hf-head"><div><h1>Production</h1><p class="hf-note">' + esc(flow.note) + '</p></div><a class="hf-btn" href="/manufacturing#production">Existing production tools</a></header>' + tabs() + body +
       '<section class="hf-panel"><h2>Work order records</h2>' + (listed ? "<ul>" + listed + "</ul>" : '<p class="hf-empty">No work orders are stored.</p>') +
       '<p class="hf-note" id="production-result">Completion still requires a passed inspection. Missing materials are not invented.</p>' +
-      '<form id="new-work" class="hf-actions"><label>Product <select name="product_id" required></select></label><label>Quantity <input name="quantity" value="1"></label><label>Origin <select name="origin"><option>prototype</option><option>replenishment</option><option>sample</option><option>rework</option><option>sales_order</option></select></label><button type="submit">Create work order</button></form>' +
+      '<form id="new-work" class="hf-actions"><label>Product <select name="product_id" required></select></label><label>Quantity <input name="quantity" value="1"></label><label>Origin <select name="origin"><option>prototype</option><option>replenishment</option><option>sample</option><option>rework</option><option>sales_order</option></select></label><label>Released sales line ID <input name="sales_order_line_id"></label><label>Approved route revision ID <input name="route_revision_id"></label><button type="submit">Create work order</button></form>' +
       '<form id="work-status" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Status <select name="status"><option>awaiting_approval</option><option>awaiting_materials</option><option>ready</option><option>in_progress</option><option>on_hold</option><option>awaiting_inspection</option><option>completed</option><option>rework</option><option>closed</option><option>cancelled</option></select></label><button type="submit">Change status</button></form>' +
       '<form id="work-center" class="hf-actions"><label>Center code <input name="code" required></label><label>Name <input name="name" required></label><button type="submit">Add work center</button></form>' +
       '<form id="work-operation" class="hf-actions"><label>Work order <select name="order_id" required></select></label><label>Work center <select name="work_center_id"><option value="">No work center</option></select></label><label>Operation <input name="name" required></label><button type="submit">Add operation</button></form>' +
@@ -62,12 +62,76 @@
     var centerSelect = document.querySelector("#work-operation select[name=work_center_id]");
     if (centerSelect) centerSelect.innerHTML = centerOptions;
     main.querySelectorAll("select[name=item_id]").forEach(function (select) { select.innerHTML = itemOptions; });
+    var scheduleOrder = document.getElementById("schedule-order");
+    if (scheduleOrder) {
+      var scheduleInfo = document.getElementById("schedule-result");
+      var scheduleList = document.getElementById("schedule-list");
+      var scheduleForm = document.getElementById("schedule-form");
+      var scheduleControls = document.getElementById("schedule-controls");
+      var allowed = false;
+      var scheduleRequest = 0;
+      scheduleForm.elements.work_center_id.innerHTML = centerOptions;
+      async function loadSchedule() {
+        var request = ++scheduleRequest;
+        var orderId = scheduleOrder.value;
+        scheduleList.replaceChildren();
+        scheduleControls.hidden = true;
+        scheduleInfo.textContent = orderId ? "Loading operations…" : "No work order is selected.";
+        if (!orderId) return;
+        try {
+          var data = await HoodooShell.api("/api/mfg/production/orders/" + encodeURIComponent(orderId) + "/operations");
+          if (request !== scheduleRequest) return;
+          scheduleForm.elements.operation_id.replaceChildren();
+          data.operations.forEach(function (item) {
+            var row = document.createElement("li");
+            row.textContent = item.name + " · " + (item.scheduled_start
+              ? new Date(item.scheduled_start).toLocaleString() + " to " + new Date(item.scheduled_end).toLocaleString()
+              : "Unscheduled");
+            scheduleList.appendChild(row);
+            if (item.status === "ready") scheduleForm.elements.operation_id.appendChild(new Option(item.name, item.id));
+          });
+          scheduleInfo.textContent = data.operations.length ? "" : "No operations are stored for this work order.";
+          scheduleControls.hidden = !allowed || !scheduleForm.elements.operation_id.options.length;
+        } catch (error) {
+          if (request === scheduleRequest) scheduleInfo.textContent = error.message;
+        }
+      }
+      HoodooShell.api("/api/mfg/production/employees").then(function (data) {
+        allowed = true;
+        data.employees.forEach(function (item) {
+          scheduleForm.elements.employee_id.appendChild(new Option(item.name, item.id));
+        });
+        loadSchedule();
+      }).catch(function () {});
+      scheduleOrder.addEventListener("change", loadSchedule);
+      scheduleForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var fields = scheduleForm.elements;
+        var button = scheduleForm.querySelector("button");
+        button.disabled = true;
+        try {
+          var result = await HoodooShell.send("/api/mfg/production/operations/" + encodeURIComponent(fields.operation_id.value) + "/schedule", {
+            method: "PUT", body: JSON.stringify({
+              work_center_id: fields.work_center_id.value, employee_id: fields.employee_id.value,
+              start: new Date(fields.start.value).toISOString(), end: new Date(fields.end.value).toISOString()
+            })
+          });
+          if (result.ok) await loadSchedule();
+          scheduleInfo.textContent = result.ok ? "Schedule saved." : HoodooShell.detail(result.body);
+        } catch (error) {
+          scheduleInfo.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      loadSchedule();
+    }
     function productionResult(result) {
       document.getElementById("production-result").textContent = result.ok ? ((result.body.number || result.body.id || "Saved") + (result.body.status ? " · " + result.body.status : "")) : (result.status + " " + HoodooShell.detail(result.body));
     }
     document.getElementById("new-work").addEventListener("submit", function (event) {
       event.preventDefault();
-      HoodooShell.send("/api/mfg/production/orders", { body: JSON.stringify({ product_id: event.target.product_id.value, origin: event.target.origin.value, quantity: event.target.quantity.value }) }).then(productionResult);
+      HoodooShell.send("/api/mfg/production/orders", { body: JSON.stringify({ product_id: event.target.product_id.value, origin: event.target.origin.value, quantity: event.target.quantity.value, sales_order_line_id: event.target.sales_order_line_id.value || null, route_revision_id: event.target.route_revision_id.value || null }) }).then(productionResult);
     });
     document.getElementById("work-status").addEventListener("submit", function (event) {
       event.preventDefault();

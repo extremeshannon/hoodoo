@@ -33,6 +33,8 @@ class FakeDropbox:
     def __init__(self):
         self.calls = []
         self.deleted = []
+        self.download_revisions = {}
+        self.download_requests = []
         self.entry = {
             ".tag": "file",
             "name": "dot.png",
@@ -63,7 +65,9 @@ class FakeDropbox:
         if url.endswith("/files/list_folder") or url.endswith("/files/list_folder/continue"):
             return 200, {}, json.dumps({"entries": [self.entry], "has_more": False}).encode()
         if url.endswith("/files/download"):
-            return 200, {}, self.payload
+            path = json.loads(headers["Dropbox-API-Arg"])["path"]
+            self.download_requests.append(path)
+            return 200, {}, self.download_revisions.get(path, self.payload)
         if "upload_session/start" in url:
             return 200, {}, json.dumps({"session_id": "sess"}).encode()
         if "upload_session/append" in url:
@@ -263,6 +267,29 @@ def test_dropbox_link_sync_and_permissions(client: TestClient, tmp_path: Path):
     storage = client.get("/api/mfg/settings/storage", headers=_auth(token))
     assert storage.status_code == 200
     assert not any("file author" in error for error in storage.json()["errors"])
+    recovered = "Cuffs-Adult-18.lbrn2"
+    fake.entry.update(id="id:cuffs-" + uuid4().hex, name=recovered, path_display="/Manufacturing/" + recovered, rev="cuff-1")
+    fake.download_revisions = {"rev:cuff-1": b"TEST remote LightBurn one", "rev:cuff-2": b"TEST remote LightBurn two"}
+    assert client.post("/api/mfg/dropbox/sync", headers=_auth(token)).json()["linked"] == 1
+    fake.entry.update(rev="cuff-2", content_hash="cuff-2")
+    assert client.post("/api/mfg/dropbox/sync", headers=_auth(token)).json()["drafts_created"] == 1
+    with SessionLocal() as db:
+        versions = dict(db.execute(select(MfgRemoteFile.rev, MfgRemoteFile.file_version_id).where(
+            MfgRemoteFile.remote_id == fake.entry["id"]
+        )).all())
+    reader = _login(client, *_grant("staff", "mfg_reader"))
+    restricted = _login(client, *_grant("staff", "mfg_viewer"))
+    for revision, version in versions.items():
+        url = f"/api/mfg/file-versions/{version}/content"
+        result = client.get(url, headers=_auth(reader))
+        assert result.status_code == 200
+        assert f'filename="{recovered}"' in result.headers["content-disposition"]
+        assert result.content == fake.download_revisions["rev:" + revision]
+        assert fake.download_requests[-1] == "rev:" + revision
+        count = len(fake.download_requests)
+        assert client.get(url, headers=_auth(restricted)).status_code == 404
+        assert client.get(url, headers=_auth(customer)).status_code == 404
+        assert len(fake.download_requests) == count
     db = SessionLocal()
     try:
         row = db.get(MfgStoragePolicy, 1)
