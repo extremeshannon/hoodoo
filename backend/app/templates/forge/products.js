@@ -303,7 +303,7 @@
     }).join("");
     var setup = ready && ready.id
       ? '<form id="config-option" class="hf-actions"><label>Option code <input name="code" required></label><label>Option name <input name="name" required></label><label>Price change <input name="price_delta" value="0"></label><button type="submit">Add configurator option</button></form>' +
-        '<form id="config-design" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Design name <input name="name" required></label><button type="submit">Save design</button></form>' +
+        '<form id="config-design" class="hf-actions"><label>Customer <select name="customer_id" required><option value="">Loading customers</option></select></label><label>Design name <input name="name" required></label><label>Saved design ID <input name="saved_design_id"></label><button type="button" data-restore>Restore design</button><button type="submit">Save design</button></form>' +
         '<p class="hf-note">A saved design does not consume inventory, send email, or publish the configurator. Price change 0 is stored as zero. Leave it only when there is no price difference.</p>'
       : '<form id="config-create" class="hf-actions"><button class="primary" type="submit">Create options configuration</button></form><p class="hf-note">This creates an unpublished options configuration. It does not store a base price and it does not load a model.</p>';
     var model = ready && ready.model_stored
@@ -456,8 +456,89 @@
     control.appendChild(colors);
     var request;
     var preview;
+    var artwork;
+    var placementForm;
+    var artworkRequest = 0;
+    var headers = {Authorization: "Bearer " + HoodooApi.getToken()};
+
+    function clearArtwork() {
+      artworkRequest += 1;
+      if (artwork) artwork.close();
+      artwork = null;
+      info.placement = null;
+    }
+
+    function drawArtwork(version) {
+      if (!artwork || !placementForm || !preview) return;
+      var fields = placementForm.elements;
+      var model = models.find(function (item) { return item.id === choices.value; });
+      var region = fields.region.value;
+      var placement = {
+        artwork_version_id: version, region: region, zone: model.artwork_regions[region].zone,
+        x: Number(fields.x.value), y: Number(fields.y.value),
+        scale: Number(fields.scale.value), rotation: Number(fields.rotation.value)
+      };
+      preview.artwork(artwork, placement);
+      info.placement = placement;
+    }
+
+    function buildPlacementControls(model, lib, signal) {
+      if (!Object.keys(model.artwork_regions || {}).length) return;
+      control.insertAdjacentHTML("beforeend",
+        '<form id="model-artwork" class="hf-actions"><label>Artwork version ID <input name="artwork_version" required></label>' +
+        '<label>Artwork region <select name="region"></select></label>' +
+        '<label>Horizontal position <input name="x" type="range" min="0" max="1" step="0.01" value="0.5"></label>' +
+        '<label>Vertical position <input name="y" type="range" min="0" max="1" step="0.01" value="0.5"></label>' +
+        '<label>Artwork scale <input name="scale" type="range" min="0.01" max="1" step="0.01" value="0.5"></label>' +
+        '<label>Artwork rotation <input name="rotation" type="range" min="-180" max="180" step="1" value="0"></label>' +
+        '<button type="submit">Load artwork</button><button type="button" data-clear>Remove artwork</button><p role="status"></p></form>');
+      placementForm = control.querySelector("#model-artwork");
+      var form = placementForm;
+      var status = form.querySelector("[role=status]");
+      Object.keys(model.artwork_regions).forEach(function (region) {
+        form.elements.region.appendChild(new Option(region, region));
+      });
+      form.querySelector("[data-clear]").addEventListener("click", function () {
+        clearArtwork();
+        preview.artwork(null, null);
+        form.elements.artwork_version.value = "";
+        status.textContent = "Artwork removed.";
+      });
+      form.addEventListener("input", function (event) {
+        if (event.target === form.elements.artwork_version || !info.placement) return;
+        try {
+          drawArtwork(info.placement.artwork_version_id);
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+      info.loadArtwork = async function (version) {
+        var active = ++artworkRequest;
+        status.textContent = "Loading artwork…";
+        try {
+          var image = await lib.artworkImage(HoodooApi.apiUrl("/mfg/file-versions/" + encodeURIComponent(version) + "/content"), headers, signal);
+          if (signal.aborted || active !== artworkRequest) { image.close(); return; }
+          if (artwork) artwork.close();
+          artwork = image;
+          info.placement = null;
+          preview.artwork(null, null);
+          drawArtwork(version);
+          status.textContent = "Artwork loaded.";
+        } catch (error) {
+          if (!signal.aborted && active === artworkRequest) status.textContent = error.message;
+        }
+      };
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        info.loadArtwork(form.elements.artwork_version.value.trim());
+      });
+    }
+
     async function load() {
       if (request) request.abort();
+      clearArtwork();
+      if (placementForm) placementForm.remove();
+      placementForm = info.loadArtwork = null;
       request = new AbortController();
       var signal = request.signal;
       var model = models.find(function (item) { return item.id === choices.value; });
@@ -469,9 +550,7 @@
       note.textContent = model.test ? "TEST model · Development preview" : "Loading stored model revision.";
       try {
         var lib = await import("/js/mfg-glb-preview.js");
-        var current = await lib.modelPreview(host, "/api/mfg/configurator/model-revisions/" + model.id + "/content", model, {
-          Authorization: "Bearer " + HoodooApi.getToken()
-        }, signal);
+        var current = await lib.modelPreview(host, "/api/mfg/configurator/model-revisions/" + model.id + "/content", model, headers, signal);
         if (!current || signal.aborted) return;
         preview = current;
         info.revisionId = model.id;
@@ -481,6 +560,7 @@
           label.textContent = zone + " color";
           var input = document.createElement("input");
           input.type = "color";
+          input.dataset.zone = zone;
           input.value = preview.initialColor(zone);
           info.colors[zone] = input.value;
           input.addEventListener("input", function () {
@@ -490,19 +570,47 @@
           label.appendChild(input);
           colors.appendChild(label);
         });
+        buildPlacementControls(model, lib, signal);
       } catch (error) {
         if (signal.aborted) return;
         host.textContent = error.message || "The model could not be displayed.";
         note.textContent = "Model preview unavailable.";
       }
     }
+    info.restore = async function (design) {
+      if (!models.some(function (model) { return model.id === design.asset_revision_id; })) {
+        throw new Error("The saved design's model revision is unavailable.");
+      }
+      choices.value = design.asset_revision_id;
+      await load();
+      if (info.revisionId !== design.asset_revision_id) throw new Error("The saved model could not be restored.");
+      var savedColors = design.selections.colors || {};
+      colors.querySelectorAll("input").forEach(function (input) {
+        var zone = input.dataset.zone;
+        if (!savedColors[zone]) return;
+        input.value = savedColors[zone];
+        input.dispatchEvent(new Event("input"));
+      });
+      var placement = design.selections.artwork_placement;
+      if (placement && placement.artwork_version_id) {
+        if (!placementForm) throw new Error("The saved artwork region is unavailable.");
+        placementForm.elements.artwork_version.value = placement.artwork_version_id;
+        ["region", "x", "y", "scale", "rotation"].forEach(function (key) {
+          placementForm.elements[key].value = placement[key] ?? 0;
+        });
+        await info.loadArtwork(placement.artwork_version_id);
+        if (!info.placement) throw new Error("The exact artwork revision could not be restored.");
+      }
+    };
     choices.addEventListener("change", load);
     main.querySelectorAll("[data-view]").forEach(function (button) {
       button.addEventListener("click", function () {
         if (preview) preview.view(button.dataset.view);
       });
     });
-    window.addEventListener("pagehide", function () { if (request) request.abort(); }, {once: true});
+    window.addEventListener("pagehide", function (event) {
+      if (!event.persisted) { if (request) request.abort(); clearArtwork(); }
+    });
     load();
     return info;
   }
@@ -535,11 +643,41 @@
         location.reload();
       });
     });
-    document.getElementById("config-design").addEventListener("submit", function (event) {
+    var designForm = document.getElementById("config-design");
+    var restored = null;
+    customers.addEventListener("change", function () { restored = null; });
+    designForm.querySelector("[data-restore]").addEventListener("click", async function () {
+      var fields = designForm.elements;
+      var id = fields.saved_design_id.value.trim();
+      if (!id || !customers.value) { note.textContent = "Select the customer and enter a saved design ID."; return; }
+      var button = this;
+      var save = designForm.querySelector("[type=submit]");
+      button.disabled = save.disabled = true;
+      var customerId = customers.value;
+      restored = null;
+      try {
+        var design = await HoodooShell.api("/api/mfg/configurator/designs/" + encodeURIComponent(id) + "?customer_id=" + encodeURIComponent(customerId));
+        if (design.config_id !== ready.id) throw new Error("The saved design belongs to a different product.");
+        if (design.asset_revision_id) {
+          if (!modelSelection.restore) throw new Error("The saved design's model revision is unavailable.");
+          await modelSelection.restore(design);
+        }
+        if (customers.value !== customerId) throw new Error("The selected customer changed during restoration.");
+        fields.name.value = design.name;
+        restored = design;
+        note.textContent = "Restored configuration revision " + design.revision + ".";
+      } catch (error) {
+        note.textContent = error.message;
+      } finally {
+        button.disabled = save.disabled = false;
+      }
+    });
+    designForm.addEventListener("submit", function (event) {
       event.preventDefault();
       if (!event.target.customer_id.value) { note.textContent = "A stored customer is required before a design can be saved."; return; }
-      var optionIds = (ready.options || []).map(function (option) { return option.id; });
-      HoodooShell.send("/api/mfg/configurator/designs", { body: JSON.stringify({ config_id: ready.id, customer_id: event.target.customer_id.value, name: event.target.name.value, option_ids: optionIds, asset_revision_id: modelSelection.revisionId, colors: modelSelection.colors }) }).then(function (result) {
+      var optionIds = restored ? restored.selections.option_ids : (ready.options || []).map(function (option) { return option.id; });
+      HoodooShell.send("/api/mfg/configurator/designs", { body: JSON.stringify({ config_id: ready.id, customer_id: event.target.customer_id.value, name: event.target.name.value, option_ids: optionIds, asset_revision_id: modelSelection.revisionId, colors: modelSelection.colors, artwork_placement: modelSelection.placement || null, prior_design_id: restored ? restored.id : null }) }).then(function (result) {
+        if (result.ok) designForm.elements.saved_design_id.value = result.body.id;
         note.textContent = result.ok ? "Design saved · " + result.body.id : (result.status + " " + HoodooShell.detail(result.body));
       });
     });

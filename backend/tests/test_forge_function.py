@@ -139,8 +139,8 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert circular.status_code == 409
     orders_page = client.get("/forge/orders.js", headers=headers)
     assert "Create draft quote" in orders_page.text
-    assert "does not attach a file" in orders_page.text
-    assert "does not store a variant reference" in orders_page.text
+    assert "Create proof revision" in orders_page.text
+    assert "variant_id: variantSelect.value" in orders_page.text
     assert "workspace-order" in orders_page.text
     assert "Create accepted quote order" not in orders_page.text
     products_page = client.get("/forge/products.js", headers=headers)
@@ -152,4 +152,4 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert "/boms" in products_page.text
     production_page = client.get("/forge/production.js", headers=headers)
     assert "/operations" in production_page.text
-    assert "No schedule, capacity, or dependency records are stored." in production_page.text
+    assert "Save schedule" in production_page.text

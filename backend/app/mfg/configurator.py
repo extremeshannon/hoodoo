@@ -61,7 +61,7 @@ MODEL_ZONES = {
 }
 
 
-def add_model_revision(db: Session, config_id, file_version_id, family: str, zones: dict, test: bool):
+def add_model_revision(db: Session, config_id, file_version_id, family: str, zones: dict, test: bool, artwork_regions: dict):
     config = db.get(MfgConfigProduct, config_id, with_for_update=True, populate_existing=True)
     if config is None:
         raise ConfiguratorError("Configuration not found", 404)
@@ -82,7 +82,12 @@ def add_model_revision(db: Session, config_id, file_version_id, family: str, zon
     )).all()
     if any(asset.model_contract["family"] != family for asset in existing):
         raise ConfiguratorError("A product configuration keeps one model family", 409)
+    for name, region in artwork_regions.items():
+        if not name.strip() or region["zone"] not in zones or region["left"] + region["width"] > 1 or region["top"] + region["height"] > 1:
+            raise ConfiguratorError("Artwork regions must lie within a mapped material's UV space")
     contract = {"family": family, "zones": zones, "test": test}
+    if artwork_regions:
+        contract["artwork_regions"] = artwork_regions
     for asset in existing:
         if asset.file_version_id == version.id and asset.model_contract == contract:
             return asset
@@ -173,6 +178,20 @@ def save_design(db: Session, payload: dict) -> MfgSavedDesign:
             raise ConfiguratorError("Artwork targets an unknown model zone")
     elif colors or placement:
         raise ConfiguratorError("Color and artwork selections require a model revision")
+    if placement and placement.get("artwork_version_id"):
+        from app.mfg.proofs import ProofError, authorize_association
+
+        region = asset.model_contract.get("artwork_regions", {}).get(placement["region"])
+        artwork = db.get(MfgFileVersion, placement["artwork_version_id"])
+        if not region or region["zone"] != placement["zone"]:
+            raise ConfiguratorError("Select an artwork region from this model revision")
+        if artwork is None or artwork.status == "archived" or artwork.mime_type not in {"image/png", "image/jpeg", "image/webp"}:
+            raise ConfiguratorError("Select a stored PNG, JPEG or WebP artwork version")
+        try:
+            authorize_association(db, payload["customer_id"], {artwork.file_id})
+        except ProofError as exc:
+            raise ConfiguratorError(str(exc), exc.status_code) from exc
+        placement = {**placement, "artwork_version_id": str(artwork.id)}
     row = MfgSavedDesign(
         config_id=payload["config_id"],
         customer_id=payload["customer_id"],

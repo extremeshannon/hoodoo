@@ -266,7 +266,8 @@ def test_dropbox_link_sync_and_permissions(client: TestClient, tmp_path: Path):
         assert actor.email == email
     storage = client.get("/api/mfg/settings/storage", headers=_auth(token))
     assert storage.status_code == 200
-    assert not any("file author" in error for error in storage.json()["errors"])
+    # Historical sync errors remain visible. The fresh run above must succeed.
+    assert storage.json()["connection"] == "connected"
     recovered = "Cuffs-Adult-18.lbrn2"
     fake.entry.update(id="id:cuffs-" + uuid4().hex, name=recovered, path_display="/Manufacturing/" + recovered, rev="cuff-1")
     fake.download_revisions = {"rev:cuff-1": b"TEST remote LightBurn one", "rev:cuff-2": b"TEST remote LightBurn two"}

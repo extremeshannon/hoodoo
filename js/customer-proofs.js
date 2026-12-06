@@ -7,6 +7,11 @@
   var status = document.getElementById("forge-customer-status");
   var proofs = document.getElementById("forge-customer-proofs");
   var orders = document.getElementById("forge-customer-orders");
+  var modelRequests = new Set();
+
+  window.addEventListener("pagehide", function (event) {
+    if (!event.persisted) modelRequests.forEach(function (request) { request.abort(); });
+  });
 
   function element(parent, tag, text) {
     var node = document.createElement(tag);
@@ -36,6 +41,55 @@
     }
   }
 
+  function paintModel(proof, row) {
+    var button = element(row, "button", "Open 3D preview");
+    button.type = "button";
+    var note = element(row, "p", proof.model.test ? "TEST model · Development preview" : "");
+    note.setAttribute("role", "status");
+    var host = element(row, "div", "");
+    var request;
+    button.addEventListener("click", async function () {
+      if (request) {
+        request.abort();
+        modelRequests.delete(request);
+        request = null;
+        note.textContent = proof.model.test ? "TEST model · Development preview" : "";
+        button.textContent = "Open 3D preview";
+        return;
+      }
+      var current = new AbortController();
+      request = current;
+      modelRequests.add(current);
+      var headers = {Authorization: "Bearer " + token};
+      var resource = api.apiUrl(portal + "/proofs/" + proof.id + "/model/");
+      button.textContent = "Close 3D preview";
+      note.textContent = "Loading configuration revision " + proof.configuration.design_revision + "…";
+      try {
+        var viewer = await import("/js/mfg-glb-preview.js");
+        var model = await viewer.modelPreview(host, resource + "glb", proof.model, headers, current.signal);
+        if (!model || current.signal.aborted) return;
+        Object.entries(proof.model.colors).forEach(function (entry) { model.color(entry[0], entry[1]); });
+        if (proof.model.placement) {
+          var image = await viewer.artworkImage(resource + "artwork", headers, current.signal);
+          try {
+            if (!current.signal.aborted) model.artwork(image, proof.model.placement);
+          } finally {
+            image.close();
+          }
+        }
+        if (current.signal.aborted) return;
+        note.textContent = (proof.model.test ? "TEST model · " : "") + "Drag to rotate. Scroll or pinch to zoom.";
+      } catch (error) {
+        if (current.signal.aborted) return;
+        current.abort();
+        modelRequests.delete(current);
+        request = null;
+        note.textContent = "3D preview unavailable. You can still open the proof image.";
+        button.textContent = "Open 3D preview";
+      }
+    });
+  }
+
   function paintProof(proof) {
     var row = element(proofs, "li", "");
     element(row, "p", proof.configuration.name + " · Proof " + proof.revision + " · Configuration " + proof.configuration.design_revision);
@@ -45,6 +99,7 @@
     var open = element(row, "button", "Load proof");
     open.type = "button";
     open.addEventListener("click", function () { preview(proof, row, open); });
+    if (proof.model) paintModel(proof, row);
     if (!proof.can_decide) return;
 
     var form = element(row, "form", "");
@@ -74,6 +129,8 @@
   async function load() {
     var results = await Promise.all([api.fetchJson(portal + "/proofs"), api.fetchJson(portal + "/orders")]);
     section.hidden = false;
+    modelRequests.forEach(function (request) { request.abort(); });
+    modelRequests.clear();
     proofs.replaceChildren();
     orders.replaceChildren();
     results[0].proofs.forEach(paintProof);

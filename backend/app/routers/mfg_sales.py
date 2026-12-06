@@ -18,6 +18,7 @@ from app.deps import get_current_user
 from app.mfg.deps import require_mfg
 from app.mfg import proofs
 from app.mfg.sales_models import MfgSalesOrder
+from app.mfg.configurator_models import MfgConfigAsset
 from app.routers.mfg import file_version_response
 from app.mfg.sales import (
     SalesError,
@@ -391,6 +392,32 @@ def get_portal_proof_preview(proof_id: UUID, db: Session = Depends(get_db), user
     except proofs.ProofError as exc:
         raise _http(exc) from exc
     response = file_version_response(db, proof.preview_version_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@router.get("/portal/proofs/{proof_id}/model/{resource}")
+def get_portal_proof_model_resource(
+    proof_id: UUID, resource: Literal["glb", "artwork"],
+    db: Session = Depends(get_db), user: User = Depends(get_current_user),
+):
+    try:
+        proof, _, _ = proofs.customer_proof(db, user, proof_id)
+        model = proofs.customer_model(proof)
+        if model is None:
+            raise proofs.ProofError("Model preview not found", 404)
+        if resource == "artwork":
+            if not model["placement"]:
+                raise proofs.ProofError("Model artwork not found", 404)
+            version_id = proof.artwork_version_id
+        else:
+            asset = db.get(MfgConfigAsset, UUID(proof.configuration["asset_revision_id"]))
+            if not asset or not asset.file_version_id:
+                raise proofs.ProofError("Model preview not found", 404)
+            version_id = asset.file_version_id
+    except proofs.ProofError as exc:
+        raise _http(exc) from exc
+    response = file_version_response(db, version_id)
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

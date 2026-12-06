@@ -6,8 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 
-_storage = Path(tempfile.gettempdir()) / "hoodoo-mfg-pytest"
-_storage.mkdir(parents=True, exist_ok=True)
+_storage = Path(tempfile.mkdtemp(prefix="hoodoo-mfg-pytest-"))
 
 os.environ["DATABASE_URL"] = os.environ.get(
     "HOODOO_TEST_DATABASE_URL", "postgresql+psycopg://hoodoo:hoodoo@127.0.0.1:5437/hoodoo"

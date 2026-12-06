@@ -46,8 +46,13 @@ async function run(browser) {
       pending.delete(name);
       request.started.resolve();
       const json = await request.response.promise;
-      await route.fulfill({json});
-      request.finished.resolve();
+      try {
+        await route.fulfill({json});
+      } catch (error) {
+        if (!request.mayAbort) throw error;
+      } finally {
+        request.finished.resolve();
+      }
       return;
     }
     if (name === "/api/mfg/sales/customers") return route.fulfill(customerResult);
@@ -126,6 +131,19 @@ async function run(browser) {
   await page.waitForLoadState("networkidle");
   assert.match(await page.locator("#rpt").innerText(), /Inventory value: not configured/);
   assert.deepEqual(errors, []);
+
+  await page.clock.install();
+  const stalled = {started: deferred(), response: deferred(), finished: deferred(), mayAbort: true};
+  pending.set("/api/mfg/sales/customers", stalled);
+  await page.goto("http://forge.fixture/forge/orders");
+  await stalled.started.promise;
+  assert.equal(await page.locator("#quote-draft select option").innerText(), "Loading customers");
+  await page.clock.fastForward(12001);
+  await page.getByText("Could not load customers.", {exact: false}).waitFor();
+  assert.equal(await page.getByRole("button", {name: "Create draft quote"}).isDisabled(), true);
+  stalled.response.resolve({customers: [{id: "too-late", name: "Late customer"}]});
+  await stalled.finished.promise;
+  assert.equal(await page.locator("#quote-draft select").isDisabled(), true);
 
   const cases = [
     [{status: 200, json: {customers: []}}, "No eligible customers", true],

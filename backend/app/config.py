@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     mfg_storage_root: str = ""
     # Grant mfg_admin only to this existing user. Does not grant every shop admin.
     mfg_owner_email: str | None = None
+    # Enable only for isolated customer-preview fixtures.
+    mfg_allow_test_proof_models: bool = False
     # Absolute ceiling. Category rows carry the tighter limit.
     mfg_upload_ceiling_bytes: int = 2 * 1024 * 1024 * 1024
 

@@ -20,6 +20,14 @@ function dispose(scene) {
   resources.forEach(resource => resource.dispose());
 }
 
+export async function artworkImage(url, headers, signal) {
+  const response = await fetch(url, {headers, credentials: "same-origin", signal});
+  if (!response.ok || !["image/png", "image/jpeg", "image/webp"].includes(response.headers.get("Content-Type"))) {
+    throw new Error("Could not load that artwork image revision.");
+  }
+  return createImageBitmap(await response.blob());
+}
+
 export async function modelPreview(host, url, model, headers, signal) {
   const response = await fetch(url, {headers, credentials: "same-origin", signal});
   if (!response.ok) throw new Error("The model revision could not be downloaded.");
@@ -52,11 +60,50 @@ export async function modelPreview(host, url, model, headers, signal) {
     }
   }
 
+  const artworkCanvas = document.createElement("canvas");
+  artworkCanvas.width = artworkCanvas.height = 1024;
+  const context = artworkCanvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(artworkCanvas);
+  texture.flipY = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const overlays = new Map();
+  const artworkZones = new Set(Object.values(model.artwork_regions || {}).map(region => region.zone));
+  for (const zone of artworkZones) {
+    overlays.set(model.zones[zone], new THREE.MeshBasicMaterial({
+      map: texture, transparent: true, depthWrite: false, visible: false, polygonOffset: true,
+      polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+  }
+  const meshes = [];
+  gltf.scene.traverse(object => { if (object.isMesh) meshes.push(object); });
+  const hidden = new THREE.MeshBasicMaterial({visible: false});
+  const renderableZones = new Set();
+  for (const mesh of meshes) {
+    if (!mesh.geometry.getAttribute("uv")) continue;
+    const source = [mesh.material].flat();
+    if (!source.some(material => overlays.has(material.name))) continue;
+    const layer = mesh.clone(false);
+    layer.position.set(0, 0, 0);
+    layer.quaternion.identity();
+    layer.scale.set(1, 1, 1);
+    layer.matrixAutoUpdate = true;
+    const layers = source.map(material => {
+      if (overlays.has(material.name)) renderableZones.add(material.name);
+      return overlays.get(material.name) || hidden;
+    });
+    layer.material = Array.isArray(mesh.material) ? layers : layers[0];
+    layer.renderOrder = 1;
+    mesh.add(layer);
+  }
+
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
   } catch (error) {
     dispose(gltf.scene);
+    texture.dispose();
+    hidden.dispose();
+    overlays.forEach(material => material.dispose());
     throw error;
   }
   const scene = new THREE.Scene();
@@ -84,15 +131,20 @@ export async function modelPreview(host, url, model, headers, signal) {
     render();
   }
   function resize() {
-    const width = Math.max(host.clientWidth, 140);
+    const style = getComputedStyle(host);
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const width = Math.max(Math.floor(host.clientWidth - padding), 1);
     const height = Math.min(Math.max(width * 0.67, 200), 510);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.height = height + "px";
     render();
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.domElement.setAttribute("aria-label", "Interactive 3D product model");
+  renderer.domElement.style.display = "block";
+  renderer.domElement.style.width = "100%";
   host.replaceChildren(renderer.domElement);
   controls.addEventListener("change", render);
   view("Front");
@@ -104,12 +156,40 @@ export async function modelPreview(host, url, model, headers, signal) {
     observer.disconnect();
     controls.dispose();
     dispose(scene);
+    texture.dispose();
+    hidden.dispose();
+    overlays.forEach(material => material.dispose());
     renderer.dispose();
     renderer.domElement.remove();
   }
   signal.addEventListener("abort", close, {once: true});
   return {
     view,
+    artwork(image, placement) {
+      const region = placement && model.artwork_regions?.[placement.region];
+      const material = region && model.zones[region.zone];
+      context.clearRect(0, 0, 1024, 1024);
+      overlays.forEach(overlay => { overlay.visible = false; });
+      if (image && region) {
+        if (!renderableZones.has(material)) throw new Error("This artwork region has no UV coordinates in the model.");
+        const left = region.left * 1024;
+        const top = region.top * 1024;
+        const width = region.width * 1024;
+        const height = region.height * 1024;
+        const ratio = Math.min(width / image.width, height / image.height) * placement.scale;
+        context.save();
+        context.beginPath();
+        context.rect(left, top, width, height);
+        context.clip();
+        context.translate(left + placement.x * width, top + placement.y * height);
+        context.rotate((placement.rotation || 0) * Math.PI / 180);
+        context.drawImage(image, -image.width * ratio / 2, -image.height * ratio / 2, image.width * ratio, image.height * ratio);
+        context.restore();
+        overlays.get(material).visible = true;
+      }
+      texture.needsUpdate = true;
+      render();
+    },
     color(zone, value) {
       materials.get(model.zones[zone])?.forEach(material => material.color.set(value));
       render();

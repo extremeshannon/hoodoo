@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.mfg.configurator_models import MfgConfigProduct, MfgSavedDesign
+from app.config import get_settings
+from app.mfg.configurator_models import MfgConfigAsset, MfgConfigProduct, MfgSavedDesign
 from app.mfg.business_models import MfgCustomer
 from app.mfg.models import MfgBrandingFile, MfgFile, MfgFileVersion
 from app.mfg.sales_models import (
@@ -51,7 +52,7 @@ def _check_design_current(db: Session, design_id):
     return design
 
 
-def _authorize_association(db: Session, customer_id, file_ids):
+def authorize_association(db: Session, customer_id, file_ids):
     # Serializes ownership checks when two quotes attach versions of the same file.
     db.scalars(select(MfgFile).where(MfgFile.id.in_(file_ids)).order_by(MfgFile.id).with_for_update()).all()
     versions = select(MfgFileVersion.id).where(MfgFileVersion.file_id.in_(file_ids))
@@ -65,6 +66,8 @@ def _authorize_association(db: Session, customer_id, file_ids):
         ).limit(1)
     )
     customer = db.get(MfgCustomer, customer_id)
+    if customer is None:
+        raise ProofError("Customer not found", 404)
     foreign_branding = db.scalar(select(MfgBrandingFile.file_id).where(
         MfgBrandingFile.file_id.in_(file_ids), MfgBrandingFile.customer_id.is_distinct_from(customer.branding_customer_id)
     ).limit(1))
@@ -86,6 +89,10 @@ def create_revision(db: Session, line_id, design_id, artwork_id, preview_id, act
     config = db.get(MfgConfigProduct, design.config_id)
     if not line.product_id or config.product_id != line.product_id:
         raise ProofError("The configuration must belong to the selected product")
+    placement = (design.selections or {}).get("artwork_placement") or {}
+    if placement.get("artwork_version_id") and placement["artwork_version_id"] != str(artwork_id):
+        raise ProofError("The artwork must match the saved configuration revision")
+    asset = db.get(MfgConfigAsset, design.asset_revision_id) if design.asset_revision_id else None
     artwork = db.get(MfgFileVersion, artwork_id)
     preview = db.get(MfgFileVersion, preview_id)
     if artwork is None or preview is None:
@@ -95,7 +102,7 @@ def create_revision(db: Session, line_id, design_id, artwork_id, preview_id, act
     if any(version.status == "archived" for version in (artwork, preview)):
         raise ProofError("Archived files cannot be sent for proof review")
 
-    _authorize_association(db, quote.customer_id, {artwork.file_id, preview.file_id})
+    authorize_association(db, quote.customer_id, {artwork.file_id, preview.file_id})
     previous = _latest(db, line.id)
     revision = MfgQuoteProofRevision(
         quote_line_id=line.id,
@@ -104,6 +111,7 @@ def create_revision(db: Session, line_id, design_id, artwork_id, preview_id, act
         configuration={
             "design_revision": design.revision,
             "asset_revision_id": str(design.asset_revision_id) if design.asset_revision_id else None,
+            "model": {"revision": asset.revision, **asset.model_contract} if asset and asset.model_contract else None,
             "name": design.name,
             "selections": design.selections,
             "product_id": str(line.product_id),
@@ -198,6 +206,17 @@ def decide(db: Session, user, proof_id, decision: str, comment: str | None):
     return proof
 
 
+def customer_model(proof):
+    model = proof.configuration.get("model")
+    if not model or (model.get("test") and not get_settings().mfg_allow_test_proof_models):
+        return None
+    selections = proof.configuration.get("selections") or {}
+    placement = selections.get("artwork_placement") or {}
+    if placement.get("artwork_version_id") != str(proof.artwork_version_id):
+        placement = None
+    return {**model, "colors": selections.get("colors") or {}, "placement": placement}
+
+
 def proof_payload(proof):
     return {
         "id": proof.id,
@@ -206,6 +225,7 @@ def proof_payload(proof):
         "configuration": {
             key: proof.configuration[key] for key in ("design_revision", "name", "product_id", "variant_id")
         },
+        "model": customer_model(proof),
         "decision": proof.decision,
         "comment": proof.comment,
     }

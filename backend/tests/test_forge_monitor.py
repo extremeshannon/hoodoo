@@ -120,7 +120,7 @@ def _status(agent_id: str, revision: str, **extra) -> dict:
 def test_migration_is_head(client: TestClient):
     db = SessionLocal()
     try:
-        assert db.execute(text("SELECT version_num FROM alembic_version")).scalar() == "c7e2a1b04d90"
+        assert db.execute(text("SELECT version_num FROM alembic_version")).scalar() == "e981575cfc64"
     finally:
         db.close()
 
@@ -857,4 +857,4 @@ def test_package_001_pages_stay_staff_only(client: TestClient):
     assert client.get("/forge/orders").status_code == 200
     assert "Loading orders" in client.get("/forge/orders").text
     assert "Orders and approvals" in client.get("/forge/orders.js").text
-    assert "No schedule" in client.get("/forge/production.js").text
+    assert "Save schedule" in client.get("/forge/production.js").text

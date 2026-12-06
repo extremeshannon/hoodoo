@@ -32,7 +32,7 @@ from app.mfg.configurator import (
     update_design,
 )
 from app.mfg.configurator_models import MfgConfigAsset
-from app.mfg.deps import require_mfg
+from app.mfg.deps import permission_codes, require_mfg, user_can
 from app.routers.mfg import file_version_response
 from app.models import User
 
@@ -73,15 +73,27 @@ class PriceIn(BaseModel):
     client_price: str | None = None
 
 
+class ArtworkRegionIn(BaseModel):
+    zone: str
+    left: float = Field(ge=0, lt=1)
+    top: float = Field(ge=0, lt=1)
+    width: float = Field(gt=0, le=1)
+    height: float = Field(gt=0, le=1)
+
+
 class ModelRevisionIn(BaseModel):
     file_version_id: UUID
     family: Literal["upc", "garment"]
     zones: dict[Annotated[str, StringConstraints(min_length=1, max_length=40)], Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(max_length=24)
     test: bool = False
+    artwork_regions: dict[str, ArtworkRegionIn] = Field(default_factory=dict, max_length=24)
 
 
 class ArtworkPlacementIn(BaseModel):
     zone: str
+    region: str | None = None
+    artwork_version_id: UUID | None = None
+    rotation: float = Field(default=0, ge=-180, le=180)
     x: float = Field(ge=0, le=1)
     y: float = Field(ge=0, le=1)
     scale: float = Field(gt=0, le=1)
@@ -178,7 +190,11 @@ def post_publish(config_id: UUID, db: Session = Depends(get_db), _: User = Depen
 
 
 @router.post("/designs", status_code=201)
-def post_design(body: DesignIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def post_design(body: DesignIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    if body.artwork_placement and body.artwork_placement.artwork_version_id and not user_can(
+        permission_codes(db, user.id), "mfg.download"
+    ):
+        raise HTTPException(status_code=404, detail="Artwork not found")
     try:
         row = save_design(db, body.model_dump())
     except ConfiguratorError as exc:
@@ -192,7 +208,7 @@ def get_design(design_id: UUID, customer_id: UUID, db: Session = Depends(get_db)
         row = design_for(db, design_id, customer_id)
     except ConfiguratorError as exc:
         raise _http(exc) from exc
-    return {"id": row.id, "name": row.name, "revision": row.revision, "asset_revision_id": row.asset_revision_id, "selections": row.selections}
+    return {"id": row.id, "config_id": row.config_id, "name": row.name, "revision": row.revision, "asset_revision_id": row.asset_revision_id, "selections": row.selections}
 
 
 @router.post("/designs/{design_id}/approve")
@@ -253,7 +269,7 @@ def post_model_revision(
     __: User = Depends(require_mfg("mfg.files")),
 ):
     try:
-        row = add_model_revision(db, config_id, body.file_version_id, body.family, body.zones, body.test)
+        row = add_model_revision(db, config_id, body.file_version_id, body.family, body.zones, body.test, body.model_dump()["artwork_regions"])
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return model_revision_payload(row)
