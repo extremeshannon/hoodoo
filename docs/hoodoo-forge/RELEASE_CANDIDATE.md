@@ -1,5 +1,7 @@
 # Hoodoo Forge release candidate
 
+The [consolidated apparel release and Cursor handoff](cursor/APPAREL_RELEASE_HANDOFF.md) supersedes the code baseline, regression totals and migration head in this earlier corrective release report. It preserves the historical defect and design evidence below.
+
 ## Shannon actions
 
 1. Decide the Package 004 Receiving reference and the Package 009 Application Status reference together. Use the exact revisions and comparison in [the owner decision sheet](RC_OWNER_DECISIONS.md).
