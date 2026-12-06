@@ -35,6 +35,10 @@
       + "<div id='acct-list'><p class='mfg-muted'>Loading.</p></div>"
       + "<div id='acct-edit'></div>";
 
+    var createForm = view.querySelector("#acct-create");
+    var listHost = view.querySelector("#acct-list");
+    var editHost = view.querySelector("#acct-edit");
+
     function shopOptions(selected) {
       return catalog.shop_roles.map(function (role) {
         return "<option value='" + esc(role.code) + "'" + (role.code === selected ? " selected" : "") + ">" + esc(role.name) + "</option>";
@@ -42,8 +46,7 @@
     }
 
     function paintCreate() {
-      var form = document.getElementById("acct-create");
-      if (!form) return;
+      var form = createForm;
       form.innerHTML = ""
         + "<label>Username<input name='username' autocomplete='off' maxlength='32'></label>"
         + "<label>Email<input name='email' type='email' autocomplete='off' required></label>"
@@ -72,8 +75,7 @@
     }
 
     function paintEdit() {
-      var host = document.getElementById("acct-edit");
-      if (!host) return;
+      var host = editHost;
       var row = catalog.accounts.filter(function (item) { return item.id === editing; })[0];
       if (!row) { host.innerHTML = ""; return; }
       host.innerHTML = ""
@@ -122,8 +124,7 @@
     }
 
     function paintList() {
-      var host = document.getElementById("acct-list");
-      if (!host) return;
+      var host = listHost;
       if (!catalog.accounts.length) {
         host.innerHTML = "<p class='mfg-muted'>No logins yet.</p>";
         return;
@@ -149,12 +150,14 @@
     }
 
     function load() {
+      if (!listHost.isConnected) return;
       api.fetchJson("/admin/accounts").then(function (data) {
+        if (!listHost.isConnected) return;
         catalog = data;
         paintCreate();
         paintList();
         paintEdit();
-      }).catch(function (err) { setStatus(err.message); });
+      }).catch(function (err) { if (listHost.isConnected) listHost.textContent = err.message; });
     }
 
     load();

@@ -38,7 +38,13 @@ def test_work_order_posts_output_once(client: TestClient):
         assert client.post(f"/api/mfg/production/orders/{order.json()['id']}/status", headers=headers, json={"status": status}).status_code == 200
     item = client.post("/api/mfg/inventory/items", headers=headers, json={"code": f"WOI-{suffix}", "name": "Work fabric", "item_class": "fabric", "stock_unit": "ea"})
     client.post("/api/mfg/inventory/transactions", headers=headers, json={"item_id": item.json()["id"], "txn_type": "opening_balance", "quantity": "5", "unit": "ea", "unit_cost": "2", "idempotency_key": f"wo-{suffix}"})
-    client.post(f"/api/mfg/production/orders/{order.json()['id']}/reserve", headers=headers, json={"item_id": item.json()["id"], "quantity": "2"})
+    reserve = f"/api/mfg/production/orders/{order.json()['id']}/reserve"
+    reserved = client.post(reserve, headers=headers, json={"item_id": item.json()["id"], "quantity": "2"})
+    retry = client.post(reserve, headers=headers, json={"item_id": item.json()["id"], "quantity": "2.0"})
+    conflict = client.post(reserve, headers=headers, json={"item_id": item.json()["id"], "quantity": "3"})
+    assert reserved.status_code == retry.status_code == 200
+    assert reserved.json()["reserved"] == retry.json()["reserved"] == "2.000000"
+    assert conflict.status_code == 409
     issued = client.post(f"/api/mfg/production/orders/{order.json()['id']}/issue", headers=headers, json={"item_id": item.json()["id"], "quantity": "2"})
     assert issued.json()["on_hand"] == "3.000000"
     operation = client.post(f"/api/mfg/production/orders/{order.json()['id']}/operations", headers=headers, json={"name": "Sew", "work_center_id": center.json()["id"]})
@@ -54,11 +60,14 @@ def test_work_order_posts_output_once(client: TestClient):
     assert early.status_code == 409
     client.post(f"/api/mfg/production/orders/{order.json()['id']}/inspect", headers=headers, json={"result": "pass"})
     assert client.post(f"/api/mfg/production/orders/{order.json()['id']}/status", headers=headers, json={"status": "completed"}).status_code == 200
-    posted = client.post(f"/api/mfg/production/orders/{order.json()['id']}/output", headers=headers, json={"item_id": item.json()["id"], "quantity": "1"})
+    output = f"/api/mfg/production/orders/{order.json()['id']}/output"
+    assert client.post(output, headers=headers, json={"item_id": item.json()["id"], "quantity": "2"}).status_code == 409
+    posted = client.post(output, headers=headers, json={"item_id": item.json()["id"], "quantity": "1"})
     assert posted.json()["on_hand"] == "4.000000"
     again = client.post(f"/api/mfg/production/orders/{order.json()['id']}/output", headers=headers, json={"item_id": item.json()["id"], "quantity": "1"})
     assert again.json()["duplicate"] is True
     assert again.json()["on_hand"] == "4.000000"
+    assert client.post(output, headers=headers, json={"item_id": item.json()["id"], "quantity": "0.5"}).status_code == 409
     cost = client.get(f"/api/mfg/production/orders/{order.json()['id']}/cost", headers=headers).json()
     assert cost["labor_state"] == "unknown"
     sheet = client.get(f"/api/mfg/production/orders/{order.json()['id']}/traveler", headers=headers)

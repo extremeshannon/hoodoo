@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.mfg.business_models import MfgInventoryItem
-from app.mfg.inventory import InventoryError, _pdf, balances, post_transaction
+from app.mfg.business_models import MfgInventoryItem, MfgInventoryLedger
+from app.mfg.inventory import InventoryError, _d, _pdf, balances, post_transaction
 from app.mfg.models import MfgProduct
 from app.mfg.work_order_models import (
     MfgInspection,
@@ -76,7 +76,7 @@ def create_order(db: Session, payload: dict) -> MfgWorkOrder:
 
 
 def set_status(db: Session, order_id, status: str, reason: str | None) -> MfgWorkOrder:
-    row = db.get(MfgWorkOrder, order_id)
+    row = db.get(MfgWorkOrder, order_id, with_for_update=True, populate_existing=True)
     if row is None:
         raise WorkOrderError("Work order not found", 404)
     if status not in TRANSITIONS.get(row.status, set()):
@@ -137,7 +137,7 @@ def set_operation(db: Session, operation_id, status: str, completed: str, reject
     return row
 
 
-def _move(db: Session, order: MfgWorkOrder, item_id, quantity: str, txn_type: str, key: str, user_id) -> None:
+def _move(db: Session, order: MfgWorkOrder, item_id, quantity: str, txn_type: str, key: str, user_id, *, commit: bool = True) -> None:
     item = db.get(MfgInventoryItem, item_id)
     if item is None:
         raise WorkOrderError("Inventory item not found", 404)
@@ -152,17 +152,35 @@ def _move(db: Session, order: MfgWorkOrder, item_id, quantity: str, txn_type: st
             "source_type": "work_order",
             "source_id": order.id,
             "reason": order.number,
-        }, user_id)
+        }, user_id, commit=commit)
     except InventoryError as exc:
         db.rollback()
         raise WorkOrderError(str(exc), exc.status_code) from exc
 
 
+def _recorded_move(db: Session, key: str, order_id, item_id, quantity: Decimal, txn_type: str) -> MfgInventoryLedger | None:
+    existing = db.scalar(select(MfgInventoryLedger).where(MfgInventoryLedger.idempotency_key == key))
+    if existing is not None and (
+        existing.source_type != "work_order" or existing.source_id != str(order_id)
+        or existing.txn_type != txn_type or existing.item_id != item_id or existing.input_qty != quantity
+    ):
+        raise WorkOrderError("This posting already exists with a different item or quantity", 409)
+    return existing
+
+
 def reserve_material(db: Session, order_id, item_id, quantity: str, user_id) -> dict:
-    order = db.get(MfgWorkOrder, order_id)
+    order = db.get(MfgWorkOrder, order_id, with_for_update=True, populate_existing=True)
     if order is None:
         raise WorkOrderError("Work order not found", 404)
-    _move(db, order, item_id, quantity, "production_reservation", f"prod-reserve:{order.id}:{item_id}", user_id)
+    key = f"prod-reserve:{order.id}:{item_id}"
+    try:
+        requested = _d(quantity)
+    except (InventoryError, InvalidOperation) as exc:
+        raise WorkOrderError("Enter a valid reservation quantity") from exc
+    if not requested.is_finite() or requested <= 0:
+        raise WorkOrderError("Reservation quantity must be positive")
+    if _recorded_move(db, key, order.id, item_id, requested, "production_reservation") is None:
+        _move(db, order, item_id, quantity, "production_reservation", key, user_id)
     return balances(db, item_id)
 
 
@@ -192,7 +210,7 @@ def record_labor(db: Session, operation_id, payload: dict) -> MfgLaborEntry:
 
 
 def inspect(db: Session, order_id, payload: dict) -> MfgInspection:
-    order = db.get(MfgWorkOrder, order_id)
+    order = db.get(MfgWorkOrder, order_id, with_for_update=True, populate_existing=True)
     if order is None:
         raise WorkOrderError("Work order not found", 404)
     result = payload.get("result")
@@ -210,26 +228,36 @@ def inspect(db: Session, order_id, payload: dict) -> MfgInspection:
 
 
 def post_output(db: Session, order_id, quantity: str, user_id, item_id) -> dict:
-    order = db.get(MfgWorkOrder, order_id)
+    order = db.get(MfgWorkOrder, order_id, with_for_update=True, populate_existing=True)
     if order is None:
         raise WorkOrderError("Work order not found", 404)
+    try:
+        accepted = _qty(quantity)
+    except InvalidOperation as exc:
+        raise WorkOrderError("Enter a valid output quantity") from exc
+    if not accepted.is_finite() or accepted <= 0:
+        raise WorkOrderError("Accepted output must be positive")
+    key = f"prod-output:{order.id}"
+    existing = _recorded_move(db, key, order.id, item_id, accepted, "production_output")
+    if existing is not None:
+        # Reconcile older postings committed before the work-order update.
+        if order.accepted_qty != accepted:
+            order.accepted_qty = accepted
+            db.commit()
+        return {"duplicate": True, "accepted_qty": str(accepted), **balances(db, item_id)}
     if order.status != "completed":
         raise WorkOrderError("Only a completed order can post finished goods", 409)
     latest = db.scalar(select(MfgInspection).where(MfgInspection.work_order_id == order.id).order_by(MfgInspection.seq.desc()))
     if latest is None or latest.result != "pass":
         raise WorkOrderError("Failed inspection cannot be posted as accepted goods", 409)
-    accepted = _qty(quantity)
-    if Decimal(order.accepted_qty) + accepted > Decimal(order.quantity) and Decimal(order.accepted_qty) == 0:
-        pass
-    if Decimal(order.accepted_qty) >= accepted and Decimal(order.accepted_qty) > 0:
-        return {"duplicate": True, "accepted_qty": str(order.accepted_qty), **balances(db, item_id)}
-    _move(db, order, item_id, str(accepted), "production_output", f"prod-output:{order.id}", user_id)
+    if accepted > order.quantity:
+        raise WorkOrderError("Accepted output must be positive and within the work-order quantity", 409)
+    if order.accepted_qty:
+        raise WorkOrderError("The recorded output requires inventory reconciliation", 409)
+    _move(db, order, item_id, str(accepted), "production_output", key, user_id, commit=False)
     order.accepted_qty = accepted
     db.commit()
-    body = balances(db, item_id)
-    body["duplicate"] = False
-    body["accepted_qty"] = str(order.accepted_qty)
-    return body
+    return {"duplicate": False, "accepted_qty": str(accepted), **balances(db, item_id)}
 
 
 def order_cost(db: Session, order_id) -> dict:

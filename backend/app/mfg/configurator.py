@@ -195,8 +195,10 @@ def design_quote(db: Session, design_id) -> dict:
     if design.price_total is None:
         result["priced_line"] = False
         return result
+    config = db.get(MfgConfigProduct, design.config_id)
     add_quote_line(db, quote.id, {
         "kind": "custom",
+        "product_id": config.product_id,
         "description": design.name,
         "quantity": "1",
         "unit_price": design.price_total,

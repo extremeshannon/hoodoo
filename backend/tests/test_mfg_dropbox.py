@@ -19,7 +19,7 @@ from app.database import SessionLocal
 from app.mfg.connections import set_transport
 from app.mfg.dropbox_api import DropboxClient, content_hash
 from app.mfg.dropbox_paths import PathRejected, enforce_roots
-from app.mfg.models import MfgFileVersion, MfgRemoteFile, MfgRole, MfgStoragePolicy, MfgUserRole
+from app.mfg.models import MfgFile, MfgFileVersion, MfgRemoteFile, MfgRole, MfgStoragePolicy, MfgUserRole
 from app.models import User
 from app.security import hash_password
 
@@ -252,6 +252,17 @@ def test_dropbox_link_sync_and_permissions(client: TestClient, tmp_path: Path):
     finally:
         db.close()
     assert fake.deleted == []
+    fake.entry.update(id="id:storage-new", name="new.png", path_display="/Manufacturing/new.png", rev="new-1")
+    fresh = client.post("/api/mfg/dropbox/sync", headers=_auth(token))
+    assert fresh.status_code == 200, fresh.text
+    assert fresh.json()["linked"] == 1
+    with SessionLocal() as db:
+        file = db.scalar(select(MfgFile).where(MfgFile.title == "new.png"))
+        actor = db.scalar(select(User).where(User.id == file.created_by))
+        assert actor.email == email
+    storage = client.get("/api/mfg/settings/storage", headers=_auth(token))
+    assert storage.status_code == 200
+    assert not any("file author" in error for error in storage.json()["errors"])
     db = SessionLocal()
     try:
         row = db.get(MfgStoragePolicy, 1)

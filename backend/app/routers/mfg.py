@@ -248,6 +248,10 @@ def mfg_me(db: Session = Depends(get_db), user: User = Depends(require_mfg_membe
         for key in list(sections):
             sections[key] = False
     sections["products"] = sections["products"] and user_can(codes, "mfg.products")
+    sections["purchasing"] = sections["purchasing"] and user_can(codes, "mfg.purchasing")
+    sections["sales"] = sections["sales"] and user_can(codes, "mfg.sales")
+    sections["inventory"] = sections["inventory"] and user_can(codes, "mfg.inventory")
+    sections["reports"] = sections["reports"] and user_can(codes, "mfg.costs")
     sections["settings"] = bool(user_can(codes, "mfg.admin") or "mfg.backup" in codes)
     return {
         "id": user.id,

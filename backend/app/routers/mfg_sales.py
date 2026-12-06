@@ -86,6 +86,8 @@ class QuoteLineIn(BaseModel):
     quantity: str
     unit_price: str
     taxable: bool = True
+    product_id: UUID | None = None
+    variant_id: UUID | None = None
     inventory_item_id: UUID | None = None
     price_break_qty: str | None = None
     price_break_price: str | None = None
@@ -242,6 +244,15 @@ def post_quote_status(quote_id: UUID, body: StatusIn, db: Session = Depends(get_
 def post_convert(quote_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.sales"))):
     try:
         row = convert_quote(db, quote_id, user.id)
+    except SalesError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "number": row.number}
+
+
+@router.post("/quotes/{quote_id}/accept")
+def post_accept(quote_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.sales"))):
+    try:
+        row = convert_quote(db, quote_id, user.id, accept_draft=True)
     except SalesError as exc:
         raise _http(exc) from exc
     return {"id": row.id, "number": row.number}

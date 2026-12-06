@@ -7,9 +7,9 @@
 
   function show(view, api, setStatus) {
     view.innerHTML = "<h2>Owner setup</h2><p class='mfg-muted'>These counts are stored records. A section with no rows is not configured. Product checklist work stays on each product.</p><div id='setup-body'><p class='mfg-muted'>Loading.</p></div>";
+    var body = view.querySelector("#setup-body");
     api.fetchJson("/mfg/setup").then(function (data) {
-      var body = document.getElementById("setup-body");
-      if (!body) return;
+      if (!body.isConnected) return;
       var services = data.services || {};
       var rows = (data.sections || []).map(function (row) {
         var state = row.state === "recorded" ? "Recorded" : "Not configured";
@@ -23,7 +23,7 @@
       body.querySelectorAll("[data-href]").forEach(function (btn) {
         btn.addEventListener("click", function () { location.hash = btn.getAttribute("data-href"); });
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (body.isConnected) body.textContent = err.message; });
   }
 
   window.HoodooSetup = { show: show };

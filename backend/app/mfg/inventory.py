@@ -412,7 +412,7 @@ def _insert(db: Session, item: MfgInventoryItem, payload: dict, effects: dict, f
     return row
 
 
-def post_transaction(db: Session, payload: dict, user_id) -> MfgInventoryLedger:
+def post_transaction(db: Session, payload: dict, user_id, *, commit: bool = True) -> MfgInventoryLedger:
     key = (payload.get("idempotency_key") or "").strip()
     if not key:
         raise InventoryError("A posting needs an idempotency key")
@@ -441,6 +441,8 @@ def post_transaction(db: Session, payload: dict, user_id) -> MfgInventoryLedger:
     effects = _effects(txn_type, stock_qty)
     if txn_type in {"production_consumption", "sales_fulfillment"} and not payload.get("release_reservation", True):
         effects["reserved"] = Decimal("0")
+    if not commit:
+        return _insert(db, item, body, effects, factor, user_id, key)
     try:
         row = _insert(db, item, body, effects, factor, user_id, key)
         db.commit()

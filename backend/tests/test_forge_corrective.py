@@ -18,7 +18,7 @@ from app.models import User
 from tests.test_mfg_dropbox import _auth, _grant, _login
 
 
-def _upload(client: TestClient) -> str:
+def _upload(client: TestClient) -> tuple[str, str]:
     _admin_email, admin_password = _grant("staff", "mfg_admin")
     token = _login(client, _admin_email, admin_password)
     uploaded = client.post(
@@ -28,12 +28,19 @@ def _upload(client: TestClient) -> str:
         files=[("files", ("Cuffs-Adult-18.lbrn2", b"lightburn-test", "application/octet-stream"))],
     )
     assert uploaded.status_code == 201, uploaded.text
+    item = uploaded.json()["items"][0]
+    next_version = client.post(
+        f"/api/mfg/files/{item['id']}/versions",
+        headers=_auth(token),
+        files={"file": ("Cuffs-Adult-18.lbrn2", b"lightburn-test-revision-two", "application/octet-stream")},
+    )
+    assert next_version.status_code == 201, next_version.text
     client.cookies.clear()
-    return uploaded.json()["items"][0]["latest"]["id"]
+    return item["latest"]["id"], next_version.json()["id"]
 
 
 def test_session_download_keeps_permission_and_filename(client: TestClient):
-    version_id = _upload(client)
+    version_id, newest = _upload(client)
     email, _password = _grant("staff", "mfg_reader")
     path = f"/api/mfg/file-versions/{version_id}/content"
     client.cookies.clear()
@@ -47,6 +54,10 @@ def test_session_download_keeps_permission_and_filename(client: TestClient):
     assert saved.content == b"lightburn-test"
     assert 'filename="Cuffs-Adult-18.lbrn2"' in saved.headers["content-disposition"]
     assert "dropbox" not in saved.headers.get("content-disposition", "").lower()
+    revision_two = client.get(f"/api/mfg/file-versions/{newest}/content")
+    assert revision_two.status_code == 200
+    assert revision_two.content == b"lightburn-test-revision-two"
+    assert 'filename="Cuffs-Adult-18.lbrn2"' in revision_two.headers["content-disposition"]
 
     denied_email, _password = _grant("staff", "mfg_viewer")
     client.cookies.clear()

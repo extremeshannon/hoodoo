@@ -73,6 +73,7 @@ def test_disposable_manufacturing_chain(client: TestClient):
     sales_order = client.post(f"/api/mfg/sales/quotes/{quote.json()['quote_id']}/convert", headers=headers)
     assert sales_order.status_code == 201, sales_order.text
     order_body = client.get(f"/api/mfg/sales/orders/{sales_order.json()['id']}", headers=headers).json()
+    assert order_body["lines"][0]["product_id"] == product.json()["id"]
     invoice = client.post("/api/mfg/sales/invoices", headers=headers, json={"sales_order_id": sales_order.json()["id"], "kind": "standard", "jurisdiction": f"CHAIN-{suffix}", "lines": [{"sales_order_line_id": order_body["lines"][0]["id"], "quantity": "1"}]})
     assert invoice.status_code == 201, invoice.text
     assert client.post(f"/api/mfg/sales/invoices/{invoice.json()['id']}/issue", headers=headers).status_code == 200

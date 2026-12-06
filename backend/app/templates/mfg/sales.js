@@ -5,9 +5,11 @@
     });
   }
   function show(view, api, setStatus) {
-    view.innerHTML = "<h2>Sales</h2><p class='mfg-muted'>Quotes are not sent automatically. Live card charges are off. This is not a general ledger.</p><div class='mfg-cards' id='sales-cards'></div>";
+    view.innerHTML = "<h2>Sales</h2><p class='mfg-muted'>Quotes are not sent automatically. Live card charges are off. This is not a general ledger.</p><div class='mfg-cards' id='sales-cards'>Loading sales…</div>";
+    var cards = view.querySelector("#sales-cards");
     api.fetchJson("/mfg/sales/dashboard").then(function (data) {
-      var cards = document.getElementById("sales-cards");
+      if (!cards.isConnected) return;
+      cards.textContent = "";
       [["Invoiced", data.invoiced], ["Collected", data.collected], ["Outstanding", data.outstanding]].forEach(function (pair) {
         var card = document.createElement("button");
         card.type = "button";
@@ -15,7 +17,7 @@
         card.innerHTML = "<strong>" + esc(pair[1]) + "</strong>" + esc(pair[0]);
         cards.appendChild(card);
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (cards.isConnected) cards.textContent = err.message; });
   }
   window.HoodooSales = { show: show };
 })();

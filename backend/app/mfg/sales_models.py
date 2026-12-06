@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, SmallInteger, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -82,6 +82,9 @@ class MfgQuote(Base):
 
 class MfgQuoteLine(Base):
     __tablename__ = "mfg_quote_lines"
+    __table_args__ = (
+        CheckConstraint("variant_id IS NULL OR product_id IS NOT NULL", name="ck_mfg_quote_lines_variant_product"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     quote_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_quotes.id", ondelete="CASCADE"), nullable=False)
@@ -91,6 +94,8 @@ class MfgQuoteLine(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     taxable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", name="fk_mfg_quote_lines_product_id", ondelete="RESTRICT"))
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", name="fk_mfg_quote_lines_variant_id", ondelete="RESTRICT"))
     inventory_item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_inventory_items.id", ondelete="SET NULL"))
     price_break_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     price_break_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
@@ -111,6 +116,9 @@ class MfgSalesOrder(Base):
 
 class MfgSalesOrderLine(Base):
     __tablename__ = "mfg_sales_order_lines"
+    __table_args__ = (
+        CheckConstraint("variant_id IS NULL OR product_id IS NOT NULL", name="ck_mfg_sales_order_lines_variant_product"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     sales_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_sales_orders.id", ondelete="CASCADE"), nullable=False)
@@ -118,6 +126,8 @@ class MfgSalesOrderLine(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     taxable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", name="fk_mfg_sales_order_lines_product_id", ondelete="RESTRICT"))
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", name="fk_mfg_sales_order_lines_variant_id", ondelete="RESTRICT"))
     inventory_item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_inventory_items.id", ondelete="SET NULL"))
     qty_invoiced: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     reserved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

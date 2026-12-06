@@ -38,7 +38,7 @@
   nav.setAttribute("aria-label", "Forge");
   nav.innerHTML = NAV.map(function (item) {
     return '<a data-nav="' + item.id + '" href="' + item.href + '">' + esc(item.label) + "</a>";
-  }).join("") + '<button type="button" class="nav-item" disabled title="No purchasing page is registered">Purchasing · Not available</button>';
+  }).join("");
   var overlay = document.createElement("button");
   overlay.className = "hf-overlay";
   overlay.type = "button";
@@ -71,10 +71,10 @@
     if (!handled) location.href = "/forge/products?q=" + encodeURIComponent(query);
   });
 
-  async function api(path) {
+  async function api(path, options) {
     var headers = { Accept: "application/json" };
     if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
-    var response = await fetch(path, { headers: headers, credentials: "same-origin", cache: "no-store" });
+    var response = await fetch(path, { headers: headers, credentials: "same-origin", cache: "no-store", signal: options && options.signal });
     if (response.status === 401) {
       location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search);
       throw new Error("unauthorized");
@@ -92,6 +92,23 @@
     document.getElementById("hf-user").innerHTML = "<strong>" + esc(name) + "</strong><span>" + esc(user.role || "staff") + "</span>";
   }).catch(function () {
     document.getElementById("hf-user").innerHTML = "<strong>Staff</strong><span>Not available</span>";
+  });
+
+  api("/api/mfg/me").then(function (me) {
+    if (me.sections && me.sections.purchasing) {
+      var purchasing = document.createElement("a");
+      purchasing.href = "/manufacturing#purchasing";
+      purchasing.textContent = "Purchasing";
+      nav.insertBefore(purchasing, nav.querySelector("[data-nav=production]"));
+    }
+    if (me.shop_role === "admin") {
+      var accounts = document.createElement("a");
+      accounts.href = "/manufacturing#accounts";
+      accounts.textContent = "Accounts";
+      nav.insertBefore(accounts, nav.querySelector("[data-nav=settings]"));
+    }
+  }).catch(function () {
+    // Granted destinations stay hidden when the session cannot be verified.
   });
 
   async function send(path, options) {

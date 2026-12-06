@@ -128,3 +128,89 @@ def test_sales_documents_and_isolation(client: TestClient):
     assert other_quote.json()["number"] in numbers
     assert quote.json()["number"] not in numbers
     assert before == after
+
+
+def test_picker_permission_and_concurrent_draft_accept(client: TestClient):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.mfg.sales_models import MfgSalesOrder
+
+    headers = _staff(client)
+    email, password = _grant("staff", "mfg_viewer")
+    restricted = _auth(_login(client, email, password))
+    assert client.get("/api/mfg/sales/customers", headers=restricted).status_code == 404
+    assert client.get("/api/mfg/me", headers=restricted).json()["sections"]["purchasing"] is False
+    assert client.get("/api/mfg/inventory/reorder", headers=restricted).status_code == 404
+    assert client.get("/api/mfg/me", headers=headers).json()["sections"]["purchasing"] is True
+
+    name = "Draft buyer " + uuid4().hex[:8]
+    customer = client.post("/api/mfg/inventory/customers", headers=headers, json={"name": name})
+    assert customer.status_code == 201, customer.text
+    listing = client.get("/api/mfg/sales/customers", headers=headers)
+    assert listing.status_code == 200
+    assert any(row["name"] == name and row["id"] == customer.json()["id"] for row in listing.json()["customers"])
+
+    quote = client.post("/api/mfg/sales/quotes", headers=headers, json={"customer_id": customer.json()["id"]})
+    assert quote.status_code == 201, quote.text
+    route = "/api/mfg/sales/quotes/" + quote.json()["id"]
+    assert client.post(route + "/accept", headers=headers).status_code == 400
+    line = client.post(route + "/lines", headers=headers, json={"description": "Fixture line", "quantity": "1", "unit_price": "2"})
+    assert line.status_code == 201, line.text
+    assert client.post(route + "/accept", headers=restricted).status_code == 404
+
+    def accept():
+        return client.post(route + "/accept", headers=headers)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        calls = [pool.submit(accept) for _ in range(2)]
+        first, second = [call.result() for call in calls]
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json() == accept().json()
+    with SessionLocal() as db:
+        assert len(db.scalars(select(MfgSalesOrder).where(MfgSalesOrder.quote_id == quote.json()["id"])).all()) == 1
+    order = client.get("/api/mfg/sales/orders/" + first.json()["id"], headers=headers)
+    assert order.json()["lines"][0]["description"] == "Fixture line"
+
+
+def test_configured_quote_line_keeps_catalog_identity_and_snapshot(client: TestClient):
+    headers = _staff(client)
+    suffix = uuid4().hex[:8]
+    categories = client.get("/api/mfg/products/categories", headers=headers).json()
+    body = {
+        "category_id": categories[0]["id"],
+        "product_type": "manufactured",
+        "fulfillment_type": "made_to_order",
+    }
+    product = client.post("/api/mfg/products", headers=headers, json={**body, "code": "TEST-" + suffix, "name": "Original product"})
+    other = client.post("/api/mfg/products", headers=headers, json={**body, "code": "ALT-" + suffix, "name": "Other product"})
+    assert product.status_code == other.status_code == 201
+    product_id = product.json()["id"]
+    variant = client.post(f"/api/mfg/products/{product_id}/variants", headers=headers, json={"sku": "SKU-" + suffix, "option_value_ids": []})
+    assert variant.status_code == 201, variant.text
+    variant_id = variant.json()["id"]
+
+    customer = client.post("/api/mfg/inventory/customers", headers=headers, json={"name": "Configured buyer " + suffix})
+    assert customer.status_code == 201
+    quote = client.post("/api/mfg/sales/quotes", headers=headers, json={"customer_id": customer.json()["id"]})
+    assert quote.status_code == 201
+    route = "/api/mfg/sales/quotes/" + quote.json()["id"]
+    selection = {"kind": "product", "variant_id": variant_id, "description": "Saved description", "quantity": "1", "unit_price": "12.50"}
+
+    for wrong_product in (None, other.json()["id"]):
+        rejected = client.post(route + "/lines", headers=headers, json={**selection, "product_id": wrong_product})
+        assert rejected.status_code == 400
+    line = client.post(route + "/lines", headers=headers, json={**selection, "product_id": product_id})
+    assert line.status_code == 201, line.text
+    assert client.post(route + "/revise", headers=headers).status_code == 200
+    assert client.patch(f"/api/mfg/products/{product_id}", headers=headers, json={"name": "Renamed product"}).status_code == 200
+
+    revisions = client.get(route, headers=headers).json()["lines"]
+    assert [row["revision"] for row in revisions] == [1, 2]
+    order = client.post(route + "/accept", headers=headers)
+    assert order.status_code == 200, order.text
+    converted = client.get("/api/mfg/sales/orders/" + order.json()["id"], headers=headers).json()["lines"]
+    for row in revisions + converted:
+        assert row["product_id"] == product_id
+        assert row["variant_id"] == variant_id
+        assert row["description"] == "Saved description"
+        assert row["unit_price"] == "12.50"

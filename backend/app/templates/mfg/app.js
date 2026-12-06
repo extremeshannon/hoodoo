@@ -65,10 +65,7 @@
       btn.addEventListener("click", function () {
         var next = "#" + key;
         if ((location.hash || "") === next) {
-          state.section = key;
-          state.selected = null;
-          renderNav();
-          showSection();
+          openFromHash();
           return;
         }
         location.hash = next;
@@ -81,12 +78,17 @@
     var bits = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean);
     var section = bits[0] && labels[bits[0]] ? bits[0] : "dashboard";
     var sections = (state.me && state.me.sections) || {};
-    if (section === "accounts" && !(state.me && state.me.shop_role === "admin")) section = "dashboard";
-    else if (section !== "dashboard" && section !== "settings" && section !== "accounts" && !sections[section]) section = "dashboard";
     state.section = section;
+    state.selected = null;
+    setStatus("");
     var heading = document.querySelector("h1.app-title");
     if (heading) heading.hidden = section === "products";
     renderNav();
+    var allowed = section === "accounts" ? state.me.shop_role === "admin" : sections[section];
+    if (!allowed) {
+      view.innerHTML = "<h2>" + esc(labels[section]) + "</h2><p>You do not have access to this section.</p>";
+      return;
+    }
     if (section === "products" && window.HoodooProducts) {
       window.HoodooProducts.show(view, api, setStatus, bits[1] || null, state.me.can_approve);
       return;
@@ -118,14 +120,14 @@
     if (state.section === "equipment" && window.HoodooEquipment) return window.HoodooEquipment.show(view, api, setStatus);
     if (state.section === "instructions") {
       view.innerHTML = "<h2>Instructions</h2><p class='mfg-muted'>Instructions stay with the approved revision. None are invented here.</p><div id='inst-list'>Loading.</div>";
+      var host = view.querySelector("#inst-list");
       api.fetchJson("/mfg/equipment/instructions").then(function (rows) {
-        var host = document.getElementById("inst-list");
-        if (!host) return;
+        if (!host.isConnected) return;
         if (!rows.length) { host.textContent = "Not configured. No manufacturing instructions are recorded."; return; }
         host.innerHTML = "<table class='mfg-table'><tbody>" + rows.map(function (row) {
           return "<tr><td>" + esc(row.code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.kind) + "</td></tr>";
         }).join("") + "</tbody></table>";
-      }).catch(function (err) { setStatus(err.message); });
+      }).catch(function (err) { if (host.isConnected) host.textContent = err.message; });
       return;
     }
     if (state.section === "bom" && window.HoodooCosting) return window.HoodooCosting.show(view, api, setStatus);
@@ -139,14 +141,14 @@
     if (state.section === "shop" && window.HoodooShop) return window.HoodooShop.show(view, api, setStatus);
     if (state.section === "designs") {
       view.innerHTML = "<h2>Designs</h2><p class='mfg-muted'>These are customer artwork records. Garment models are separate, and none are loaded.</p><div id='design-list'>Loading.</div>";
+      var host = view.querySelector("#design-list");
       api.fetchJson("/mfg/branding/designs").then(function (rows) {
-        var host = document.getElementById("design-list");
-        if (!host) return;
+        if (!host.isConnected) return;
         if (!rows.length) { host.textContent = "Not configured. No customer designs are recorded."; return; }
         host.innerHTML = "<table class='mfg-table'><tbody>" + rows.map(function (row) {
           return "<tr><td>" + esc(row.customer_code) + "</td><td>" + esc(row.design_code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.approval_status) + "</td></tr>";
         }).join("") + "</tbody></table>";
-      }).catch(function (err) { setStatus(err.message); });
+      }).catch(function (err) { if (host.isConnected) host.textContent = err.message; });
       return;
     }
     if (state.section === "files") return showFiles();
@@ -158,17 +160,18 @@
   }
 
   function showDashboard() {
-    view.innerHTML = "<p class='mfg-muted'>Library foundation. Pattern geometry is stored in millimetres when pattern records are added. No sample products are loaded.</p><div class='mfg-cards' id='mfg-cards'></div>";
+    view.innerHTML = "<p class='mfg-muted'>Library foundation. Pattern geometry is stored in millimetres when pattern records are added. No sample products are loaded.</p><div class='mfg-cards' id='mfg-cards'>Loading summary…</div>";
+    var cards = view.querySelector("#mfg-cards");
     api.fetchJson("/mfg/summary").then(function (data) {
-      var cards = document.getElementById("mfg-cards");
-      if (!cards) return;
+      if (!cards.isConnected) return;
+      cards.textContent = "";
       [["Files", data.files], ["Unassigned", data.unassigned], ["Suppliers", data.suppliers], ["Locations", data.locations]].forEach(function (pair) {
         var card = document.createElement("div");
         card.className = "mfg-card";
         card.innerHTML = "<strong>" + esc(pair[1]) + "</strong>" + esc(pair[0]);
         cards.appendChild(card);
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (cards.isConnected) { cards.textContent = err.message; } });
   }
 
   function loadCategories() {
@@ -256,7 +259,7 @@
 
   function refreshFiles() {
     var body = document.getElementById("mfg-files");
-    if (!body) return;
+    if (!body.isConnected) return;
     var request = ++fileListRequest;
     body.innerHTML = "<tr><td colspan='6'>Loading files…</td></tr>";
     var params = [];
@@ -327,10 +330,16 @@
       .catch(function (err) { setStatus(err.message); });
   }
 
+  var fileDetailRequest = 0;
+
   function openFile(id) {
+    var detail = view.querySelector("#mfg-detail");
+    if (!detail) return;
+    var request = ++fileDetailRequest;
+    detail.textContent = "Loading file…";
     api.fetchJson("/mfg/files/" + id).then(function (file) {
+      if (!detail.isConnected || request !== fileDetailRequest) return;
       state.selected = file;
-      var detail = document.getElementById("mfg-detail");
       var versions = (file.versions || []).map(function (version) {
         return "<li>v" + esc(version.version_number) + " · " + esc(version.status) + " · " + esc(version.original_filename)
           + " · " + esc(version.byte_size) + " bytes"
@@ -347,11 +356,13 @@
       if (add) add.addEventListener("click", function () { addVersion(file.id); });
       api.fetchJson("/mfg/files/" + id + "/where-used").then(function (used) {
         var box = document.getElementById("mfg-used");
-        if (!box) return;
+        if (!box.isConnected) return;
         var count = (used.associations || []).length + (used.derivatives || []).length + (used.derived_from || []).length;
         box.innerHTML = "<p class='mfg-muted'>Where-used links: " + count + "</p>";
       }).catch(function () {});
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) {
+      if (detail.isConnected && request === fileDetailRequest) detail.textContent = err.message;
+    });
   }
 
   function addVersion(fileId) {
@@ -378,10 +389,11 @@
   }
 
   function showSuppliers() {
-    view.innerHTML = "<h2>Suppliers</h2><div class='mfg-row'><label>Name<input id='sup-name' /></label><label>Code<input id='sup-code' /></label><button type='button' id='sup-add'>Add supplier</button><a id='sup-export' href='#'>Export CSV</a></div><table class='mfg-table'><thead><tr><th>Code</th><th>Name</th><th>Phone</th></tr></thead><tbody id='sup-rows'></tbody></table>";
+    view.innerHTML = "<h2>Suppliers</h2><div class='mfg-row'><label>Name<input id='sup-name' /></label><label>Code<input id='sup-code' /></label><button type='button' id='sup-add'>Add supplier</button><a id='sup-export' href='#'>Export CSV</a></div><table class='mfg-table'><thead><tr><th>Code</th><th>Name</th><th>Phone</th></tr></thead><tbody id='sup-rows'><tr><td colspan='3'>Loading suppliers…</td></tr></tbody></table>";
+    var body = view.querySelector("#sup-rows");
     document.getElementById("sup-add").addEventListener("click", function () {
       api.fetchJson("/mfg/suppliers", { method: "POST", body: JSON.stringify({ name: document.getElementById("sup-name").value, code: document.getElementById("sup-code").value || null }) })
-        .then(function () { setStatus("Supplier saved."); showSuppliers(); })
+        .then(function () { if (body.isConnected) { setStatus("Supplier saved."); showSuppliers(); } })
         .catch(function (err) { setStatus(err.message); });
     });
     document.getElementById("sup-export").addEventListener("click", function (event) {
@@ -398,7 +410,8 @@
         });
     });
     api.fetchJson("/mfg/suppliers").then(function (rows) {
-      var body = document.getElementById("sup-rows");
+      if (!body.isConnected) return;
+      body.textContent = "";
       if (!rows.length) { body.innerHTML = "<tr><td class='mfg-muted'>No suppliers yet.</td></tr>"; return; }
       body.innerHTML = rows.map(function (row) {
         return "<tr class='mfg-click' data-id='" + row.id + "'><td>" + esc(row.code || "") + "</td><td><button type='button' class='mfg-text-link' data-id='" + row.id + "'>" + esc(row.name) + "</button></td><td>" + esc(row.phone || "") + "</td></tr>";
@@ -409,13 +422,14 @@
           if (found) openSupplier(found);
         });
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (body.isConnected) { body.textContent = ""; setStatus(err.message); } });
   }
 
   function openSupplier(row) {
     view.innerHTML = "<p><button type='button' id='sup-back'>All suppliers</button></p><h2>" + esc(row.name) + "</h2><form id='sup-edit' class='mfg-row'><label>Name<input name='name' required value='" + esc(row.name) + "' /></label><label>Code<input name='code' value='" + esc(row.code || "") + "' /></label><label>Contact<input name='contact_name' value='" + esc(row.contact_name || "") + "' /></label><label>Phone<input name='phone' value='" + esc(row.phone || "") + "' /></label><label>Email<input name='email' type='email' value='" + esc(row.email || "") + "' /></label><label class='mfg-address'>Address<textarea name='address' rows='3'>" + esc(row.address || "") + "</textarea></label><button type='submit'>Save supplier</button></form>";
     document.getElementById("sup-back").addEventListener("click", showSuppliers);
-    document.getElementById("sup-edit").addEventListener("submit", function (event) {
+    var form = view.querySelector("#sup-edit");
+    form.addEventListener("submit", function (event) {
       event.preventDefault();
       var data = Object.fromEntries(new FormData(event.target).entries());
       ["code", "contact_name", "phone", "email", "address"].forEach(function (key) {
@@ -423,6 +437,7 @@
       });
       data.active = row.active !== false;
       api.fetchJson("/mfg/suppliers/" + row.id, { method: "PATCH", body: JSON.stringify(data) }).then(function (saved) {
+        if (!form.isConnected) return;
         setStatus("Supplier saved.");
         openSupplier(saved);
       }).catch(function (err) { setStatus(err.message); });
@@ -430,35 +445,37 @@
   }
 
   function showLocations() {
-    view.innerHTML = "<div class='mfg-row'><label>Code<input id='loc-code' /></label><label>Name<input id='loc-name' /></label><label>Kind<select id='loc-kind'><option>bin</option><option>shelf</option><option>rack</option><option>room</option><option>other</option></select></label><button type='button' id='loc-add'>Add location</button></div><table class='mfg-table'><tbody id='loc-rows'></tbody></table>";
+    view.innerHTML = "<div class='mfg-row'><label>Code<input id='loc-code' /></label><label>Name<input id='loc-name' /></label><label>Kind<select id='loc-kind'><option>bin</option><option>shelf</option><option>rack</option><option>room</option><option>other</option></select></label><button type='button' id='loc-add'>Add location</button></div><table class='mfg-table'><tbody id='loc-rows'><tr><td colspan='3'>Loading locations…</td></tr></tbody></table>";
+    var body = view.querySelector("#loc-rows");
     document.getElementById("loc-add").addEventListener("click", function () {
       api.fetchJson("/mfg/locations", { method: "POST", body: JSON.stringify({ code: document.getElementById("loc-code").value, name: document.getElementById("loc-name").value, kind: document.getElementById("loc-kind").value }) })
-        .then(function () { setStatus("Location saved."); showLocations(); })
+        .then(function () { if (body.isConnected) { setStatus("Location saved."); showLocations(); } })
         .catch(function (err) { setStatus(err.message); });
     });
     api.fetchJson("/mfg/locations").then(function (rows) {
-      var body = document.getElementById("loc-rows");
+      if (!body.isConnected) return;
+      body.textContent = "";
       if (!rows.length) { body.innerHTML = "<tr><td class='mfg-muted'>No storage locations yet.</td></tr>"; return; }
       rows.forEach(function (row) {
         var tr = document.createElement("tr");
         tr.innerHTML = "<td>" + esc(row.code) + "</td><td>" + esc(row.name) + "</td><td>" + esc(row.kind) + "</td>";
         body.appendChild(tr);
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (body.isConnected) { body.textContent = ""; setStatus(err.message); } });
   }
 
   function showSettings() {
-    view.innerHTML = "<h2>Storage providers</h2><div id='mfg-storage'></div><h2>Backup management</h2><div id='mfg-backup'></div>";
-    if (state.me.can_admin) loadStorage();
+    view.innerHTML = "<h2>Storage providers</h2><div id='mfg-storage'>Loading storage…</div><h2>Backup management</h2><div id='mfg-backup'>Loading backup status…</div>";
+    if (state.me.can_admin) loadStorage(view.querySelector("#mfg-storage"));
     else document.getElementById("mfg-storage").innerHTML = "<p class='mfg-muted'>Provider connections require manufacturing administration.</p>";
-    if (state.me.can_backup) loadBackup();
+    if (state.me.can_backup) loadBackup(view.querySelector("#mfg-backup"));
     else document.getElementById("mfg-backup").innerHTML = "<p class='mfg-muted'>Backup controls require the separate backup permission.</p>";
   }
 
-  function loadStorage() {
+  function loadStorage(box) {
+    if (!box.isConnected) return;
     api.fetchJson("/mfg/settings/storage").then(function (data) {
-      var box = document.getElementById("mfg-storage");
-      if (!box) return;
+      if (!box.isConnected) return;
       var quota = data.quota || {};
       box.innerHTML = ""
         + "<p>Connection: " + esc(data.connection) + "</p>"
@@ -482,21 +499,21 @@
       document.getElementById("mfg-connect").addEventListener("click", function () { connectDropbox("manufacturing"); });
       document.getElementById("mfg-reconnect").addEventListener("click", function () { connectDropbox("manufacturing"); });
       document.getElementById("mfg-disconnect").addEventListener("click", function () {
-        api.fetchJson("/mfg/dropbox/manufacturing/disconnect", { method: "POST", body: "{}" }).then(loadStorage).catch(function (err) { setStatus(err.message); });
+        api.fetchJson("/mfg/dropbox/manufacturing/disconnect", { method: "POST", body: "{}" }).then(function () { loadStorage(box); }).catch(function (err) { setStatus(err.message); });
       });
       document.getElementById("mfg-sync").addEventListener("click", function () {
-        api.fetchJson("/mfg/dropbox/sync", { method: "POST", body: "{}" }).then(function () { setStatus("Synchronization finished."); loadStorage(); }).catch(function (err) { setStatus(err.message); });
+        api.fetchJson("/mfg/dropbox/sync", { method: "POST", body: "{}" }).then(function () { if (box.isConnected) { setStatus("Synchronization finished."); loadStorage(box); } }).catch(function (err) { setStatus(err.message); });
       });
       document.getElementById("mfg-save-root").addEventListener("click", function () {
         api.fetchJson("/mfg/dropbox/roots", { method: "POST", body: JSON.stringify({ paths: [document.getElementById("mfg-root").value], replace: false }) })
-          .then(function () { setStatus("Root saved."); loadStorage(); }).catch(function (err) { setStatus(err.message); });
+          .then(function () { if (box.isConnected) { setStatus("Root saved."); loadStorage(box); } }).catch(function (err) { setStatus(err.message); });
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (box.isConnected) { box.textContent = err.message; } });
   }
 
-  function loadBackup() {
+  function loadBackup(box) {
+    if (!box.isConnected) return;
     api.fetchJson("/mfg/settings/backup").then(function (data) {
-      var box = document.getElementById("mfg-backup");
       if (!box) return;
       var next = data.next_scheduled || {};
       box.innerHTML = ""
@@ -519,8 +536,9 @@
       document.getElementById("bak-connect").addEventListener("click", function () { connectDropbox("backup"); });
       document.getElementById("bak-run").addEventListener("click", function () {
         api.fetchJson("/mfg/backups/run", { method: "POST", body: JSON.stringify({ kind: "all" }) }).then(function (result) {
+          if (!box.isConnected) return;
           setStatus("Backup " + (result.recovery_point || "") + " finished.");
-          loadBackup();
+          loadBackup(box);
         }).catch(function (err) { setStatus(err.message); });
       });
       document.getElementById("bak-verify").addEventListener("click", function () {
@@ -528,7 +546,7 @@
           setStatus("Verification finished.");
         }).catch(function (err) { setStatus(err.message); });
       });
-    }).catch(function (err) { setStatus(err.message); });
+    }).catch(function (err) { if (box.isConnected) { box.textContent = err.message; } });
   }
 
   function connectDropbox(purpose) {

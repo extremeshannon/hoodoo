@@ -17,7 +17,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
-from app.mfg.inventory import post_transaction
+from app.mfg.inventory import InventoryError, post_transaction
+from app.mfg.models import MfgProduct, MfgProductVariant
 from app.mfg.sales_models import (
     MfgCustomerAddress,
     MfgCustomerContact,
@@ -124,7 +125,7 @@ def create_quote(db: Session, payload: dict) -> MfgQuote:
 
 
 def add_quote_line(db: Session, quote_id, payload: dict) -> MfgQuoteLine:
-    quote = db.get(MfgQuote, quote_id)
+    quote = db.get(MfgQuote, quote_id, with_for_update=True, populate_existing=True)
     if quote is None:
         raise SalesError("Quote not found", 404)
     if quote.status != "draft":
@@ -132,6 +133,16 @@ def add_quote_line(db: Session, quote_id, payload: dict) -> MfgQuoteLine:
     kind = payload.get("kind") or "custom"
     if kind not in LINE_KINDS:
         raise SalesError("Line kind is not configured")
+    product_id = payload.get("product_id")
+    variant_id = payload.get("variant_id")
+    if product_id is not None:
+        product = db.get(MfgProduct, product_id)
+        if product is None or product.status == "archived":
+            raise SalesError("Selected product is unavailable")
+    if variant_id is not None:
+        variant = db.get(MfgProductVariant, variant_id)
+        if variant is None or variant.product_id != product_id or not variant.active:
+            raise SalesError("Selected variant is unavailable for this product")
     row = MfgQuoteLine(
         quote_id=quote.id,
         revision=quote.revision,
@@ -141,6 +152,8 @@ def add_quote_line(db: Session, quote_id, payload: dict) -> MfgQuoteLine:
         unit_price=_price(payload),
         taxable=bool(payload.get("taxable", True)),
         inventory_item_id=payload.get("inventory_item_id"),
+        product_id=product_id,
+        variant_id=variant_id,
         price_break_qty=None if payload.get("price_break_qty") in (None, "") else _money(payload.get("price_break_qty")),
         price_break_price=None if payload.get("price_break_price") in (None, "") else _money(payload.get("price_break_price")),
     )
@@ -152,7 +165,7 @@ def add_quote_line(db: Session, quote_id, payload: dict) -> MfgQuoteLine:
 
 
 def revise_quote(db: Session, quote_id) -> MfgQuote:
-    quote = db.get(MfgQuote, quote_id)
+    quote = db.get(MfgQuote, quote_id, with_for_update=True, populate_existing=True)
     if quote is None:
         raise SalesError("Quote not found", 404)
     if quote.status != "draft":
@@ -160,7 +173,7 @@ def revise_quote(db: Session, quote_id) -> MfgQuote:
     current = list(db.scalars(select(MfgQuoteLine).where(MfgQuoteLine.quote_id == quote.id, MfgQuoteLine.revision == quote.revision)).all())
     quote.revision += 1
     for line in current:
-        db.add(MfgQuoteLine(quote_id=quote.id, revision=quote.revision, kind=line.kind, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id, price_break_qty=line.price_break_qty, price_break_price=line.price_break_price))
+        db.add(MfgQuoteLine(quote_id=quote.id, revision=quote.revision, kind=line.kind, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id, product_id=line.product_id, variant_id=line.variant_id, price_break_qty=line.price_break_qty, price_break_price=line.price_break_price))
     db.commit()
     return quote
 
@@ -169,7 +182,7 @@ def update_quote_line(db: Session, line_id, payload: dict) -> MfgQuoteLine:
     line = db.get(MfgQuoteLine, line_id)
     if line is None:
         raise SalesError("Quote line not found", 404)
-    quote = db.get(MfgQuote, line.quote_id)
+    quote = db.get(MfgQuote, line.quote_id, with_for_update=True, populate_existing=True)
     if quote.status != "draft" or line.revision != quote.revision:
         raise SalesError("Only the current draft revision can be edited")
     if "unit_price" in payload:
@@ -188,12 +201,12 @@ def quote_detail(db: Session, quote_id) -> dict:
         "number": quote.number,
         "status": quote.status,
         "revision": quote.revision,
-        "lines": [{"id": line.id, "revision": line.revision, "description": line.description, "quantity": str(line.quantity), "unit_price": str(line.unit_price)} for line in lines],
+        "lines": [{"id": line.id, "revision": line.revision, "product_id": line.product_id, "variant_id": line.variant_id, "description": line.description, "quantity": str(line.quantity), "unit_price": str(line.unit_price)} for line in lines],
     }
 
 
 def set_quote_status(db: Session, quote_id, status: str) -> MfgQuote:
-    quote = db.get(MfgQuote, quote_id)
+    quote = db.get(MfgQuote, quote_id, with_for_update=True, populate_existing=True)
     if quote is None:
         raise SalesError("Quote not found", 404)
     if status not in {"sent", "viewed", "accepted", "rejected", "expired"}:
@@ -209,37 +222,52 @@ def _current_lines(db: Session, quote: MfgQuote) -> list[MfgQuoteLine]:
     return list(db.scalars(select(MfgQuoteLine).where(MfgQuoteLine.quote_id == quote.id, MfgQuoteLine.revision == quote.revision)).all())
 
 
-def convert_quote(db: Session, quote_id, user_id) -> MfgSalesOrder:
-    quote = db.get(MfgQuote, quote_id)
+def convert_quote(db: Session, quote_id, user_id, *, accept_draft: bool = False) -> MfgSalesOrder:
+    quote = db.get(MfgQuote, quote_id, with_for_update=True, populate_existing=True)
     if quote is None:
         raise SalesError("Quote not found", 404)
     if quote.status == "converted":
+        if accept_draft:
+            order = db.scalar(select(MfgSalesOrder).where(
+                MfgSalesOrder.quote_id == quote.id,
+                MfgSalesOrder.quote_revision == quote.revision,
+            ))
+            if order is not None:
+                return order
         raise SalesError("This quote was already converted", 409)
-    if quote.status != "accepted":
+    allowed = {"draft", "accepted"} if accept_draft else {"accepted"}
+    if quote.status not in allowed:
         raise SalesError("Only an accepted quote can become an order")
-    order = MfgSalesOrder(number=_number(db, MfgSalesOrder, "SO"), customer_id=quote.customer_id, quote_id=quote.id, quote_revision=quote.revision, fulfillment="pickup")
-    db.add(order)
-    db.flush()
-    for line in _current_lines(db, quote):
-        row = MfgSalesOrderLine(sales_order_id=order.id, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id)
-        db.add(row)
+    lines = _current_lines(db, quote)
+    if not lines:
+        raise SalesError("Add a line before converting this quote")
+    try:
+        order = MfgSalesOrder(number=_number(db, MfgSalesOrder, "SO"), customer_id=quote.customer_id, quote_id=quote.id, quote_revision=quote.revision, fulfillment="pickup")
+        db.add(order)
         db.flush()
-        if line.inventory_item_id:
-            item = db.get(MfgInventoryItem, line.inventory_item_id)
-            if item and item.stock_policy == "stocked":
-                post_transaction(db, {
-                    "item_id": item.id,
-                    "txn_type": "sales_reservation",
-                    "quantity": str(line.quantity),
-                    "unit": "ea",
-                    "for_customer_id": item.owner_customer_id,
-                    "idempotency_key": f"sales-reserve:{row.id}",
-                    "source_type": "sales_order",
-                    "source_id": order.id,
-                    "reason": order.number,
-                }, user_id)
-                row.reserved = True
-    quote.status = "converted"
+        for line in lines:
+            row = MfgSalesOrderLine(sales_order_id=order.id, description=line.description, quantity=line.quantity, unit_price=line.unit_price, taxable=line.taxable, inventory_item_id=line.inventory_item_id, product_id=line.product_id, variant_id=line.variant_id)
+            db.add(row)
+            db.flush()
+            if line.inventory_item_id:
+                item = db.get(MfgInventoryItem, line.inventory_item_id)
+                if item and item.stock_policy == "stocked":
+                    post_transaction(db, {
+                        "item_id": item.id,
+                        "txn_type": "sales_reservation",
+                        "quantity": str(line.quantity),
+                        "unit": "ea",
+                        "for_customer_id": item.owner_customer_id,
+                        "idempotency_key": f"sales-reserve:{row.id}",
+                        "source_type": "sales_order",
+                        "source_id": order.id,
+                        "reason": order.number,
+                    }, user_id, commit=False)
+                    row.reserved = True
+        quote.status = "converted"
+    except InventoryError as exc:
+        db.rollback()
+        raise SalesError(str(exc), exc.status_code) from exc
     db.commit()
     return order
 
@@ -271,6 +299,8 @@ def order_detail(db: Session, order_id) -> dict:
         "lines": [
             {
                 "id": line.id,
+                "product_id": line.product_id,
+                "variant_id": line.variant_id,
                 "description": line.description,
                 "quantity": str(line.quantity),
                 "unit_price": str(line.unit_price),
