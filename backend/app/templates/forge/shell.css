@@ -157,8 +157,13 @@ tr.selected { background: #2a2118; }
 @media (max-width: 800px) {
   .hf-app { grid-template-columns: 1fr; }
   .hf-menu { display: inline-flex; }
-  .hf-brand { min-width: 0; }
+  .hf-brand { min-width: 0; gap: 6px; }
+  .hf-top { gap: 8px; padding: 0 10px; overflow: hidden; }
+  .hf-word { font-size: 13px; letter-spacing: 0.04em; }
+  .hf-mark { width: 28px; }
   .hf-tag, .hf-user span { display: none; }
+  .hf-user { max-width: 28vw; min-width: 0; }
+  .hf-user strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hf-nav {
     position: fixed;
     z-index: 20;
