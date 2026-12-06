@@ -685,9 +685,10 @@
   }
 
   function apparelDevelopment(products) {
+    main.classList.add("hf-main", "hf-apparel-development");
     main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a> · Apparel</p>' +
       '<header class="hf-head"><h1>In Development</h1></header><div class="hf-filters" id="apparel-filters"></div>' +
-      '<section class="hf-panel"><div class="hf-table-wrap"><table class="hf-table"><thead><tr>' +
+      '<section class="hf-panel"><div class="hf-table-wrap" role="region" aria-label="Apparel development products" tabindex="0"><table class="hf-table"><thead><tr>' +
       '<th>Product</th><th>Classification</th><th>Priority</th><th>Status</th><th>Stage</th><th>Checklist</th><th>Blocker</th><th>Updated</th><th>Readiness</th>' +
       '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No confirmed apparel products match these filters.</p></section>';
     var columns = [
@@ -752,6 +753,7 @@
   }
 
   function registration(row) {
+    main.classList.add("hf-main");
     main.innerHTML = header(row) + tabs(row, "registration") + '<section class="hf-panel" id="registry-detail"><p>Loading registration…</p></section>';
     var detail = main.querySelector("#registry-detail");
     HoodooShell.api("/api/mfg/registry/products/" + encodeURIComponent(row.id)).then(function (data) {
