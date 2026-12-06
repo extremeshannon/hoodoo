@@ -21,7 +21,10 @@ from app.mfg.models import (
     MfgSyncRun,
     MfgTag,
 )
-from app.mfg.storage import discard_new_blob, original_filename, safe_storage_path, sniff_extension, storage_root
+from app.mfg.storage import (
+    STRUCTURED_DOCUMENT_EXTENSIONS, STRUCTURED_DOCUMENT_MAX_BYTES, StorageError,
+    discard_new_blob, original_filename, safe_storage_path, sniff_extension, storage_root,
+)
 from app.config import get_settings
 
 
@@ -155,7 +158,7 @@ def store_new_bytes(
         raise LinkError("Empty file")
     if len(payload) > int(category.max_bytes):
         raise LinkError("File exceeds the size limit for this category", 413)
-    mime = sniff_extension(ext, payload[:4096])
+    mime = sniff_extension(ext, payload if ext in STRUCTURED_DOCUMENT_EXTENSIONS else payload[:4096])
     digest = hashlib.sha256(payload).hexdigest()
     folder = destination or f"{roots[0].rstrip('/')}/{INCOMING_FOLDER}"
     target = enforce_roots(f"{folder.rstrip('/')}/{safe_name}", roots)
@@ -206,7 +209,7 @@ def add_version_bytes(db: Session, client: DropboxClient, roots: list[str], file
     stem = safe_name[: -(len(ext) + 1)] if ext else safe_name
     number = max((item.version_number for item in file_row.versions), default=0) + 1
     versioned = f"{stem} (v{number}).{ext}" if ext else f"{stem} (v{number})"
-    mime = sniff_extension(ext, payload[:4096])
+    mime = sniff_extension(ext, payload if ext in STRUCTURED_DOCUMENT_EXTENSIONS else payload[:4096])
     digest = hashlib.sha256(payload).hexdigest()
     target = enforce_roots(f"{destination.rstrip('/')}/{versioned}", roots)
     try:
@@ -282,6 +285,17 @@ def link_paths(
     return {"linked": linked, "errors": errors}
 
 
+def _sniff_remote(ext, chunks, size, prefix):
+    if ext in STRUCTURED_DOCUMENT_EXTENSIONS:
+        if size > STRUCTURED_DOCUMENT_MAX_BYTES:
+            raise LinkError("Evidence document exceeds the size limit", 413)
+        prefix = b"".join(chunks)
+    try:
+        return sniff_extension(ext, prefix)
+    except StorageError as exc:
+        raise LinkError(str(exc), exc.status_code) from exc
+
+
 def _link_entry(db, client, entry, roots, category_id, description, tags, user_id) -> None:
     path = enforce_roots(entry.get("path_display") or entry.get("path_lower") or "", roots)
     remote_id = entry.get("id") or ""
@@ -300,7 +314,7 @@ def _link_entry(db, client, entry, roots, category_id, description, tags, user_i
         raise LinkError(f"{filename} is empty")
     if size > int(category.max_bytes):
         raise LinkError(f"{filename} exceeds the size limit for {category.name}", 413)
-    mime = sniff_extension(ext, prefix)
+    mime = _sniff_remote(ext, chunks, size, prefix)
     file_row = MfgFile(
         category_id=category.id,
         title=filename,
@@ -411,7 +425,7 @@ def _apply_remote_change(db, client, entry, roots, user_id) -> str:
     chunks = list(client.download_id(remote_id, rev))
     digest, size, prefix = _hash_bytes(chunks)
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
-    mime = sniff_extension(ext, prefix) if ext != "bin" else "application/octet-stream"
+    mime = _sniff_remote(ext, chunks, size, prefix) if ext != "bin" else "application/octet-stream"
     if version.status == "draft" and version.sha256.strip() == digest:
         current.path = path
         current.rev = rev

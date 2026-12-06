@@ -268,7 +268,7 @@ def _open_draft(db: Session, product: MfgProduct, actor_id, change_notes: str) -
     return revision
 
 
-def create_product(db: Session, payload: dict, actor_id) -> MfgProduct:
+def create_product(db: Session, payload: dict, actor_id, *, registry: bool = False, commit: bool = True) -> MfgProduct:
     category = _category(db, payload["category_id"])
     if category.status != "active":
         raise ProductError("Choose an active category", 409)
@@ -281,9 +281,12 @@ def create_product(db: Session, payload: dict, actor_id) -> MfgProduct:
     manufacturing_status = (payload.get("manufacturing_status") or "development").strip()
     if manufacturing_status not in MANUFACTURING_STATUSES:
         raise ProductError("Unknown manufacturing status")
+    code = _code(payload.get("code") or "", "Product code")
+    if code.startswith("HF-") and not registry:
+        raise ProductError("Use the product registry to allocate a permanent identifier", 409)
     row = MfgProduct(
         category_id=category.id,
-        code=_code(payload.get("code") or "", "Product code"),
+        code=code,
         name=(payload.get("name") or "").strip(),
         description=payload.get("description") or None,
         specifications=payload.get("specifications") or None,
@@ -309,7 +312,8 @@ def create_product(db: Session, payload: dict, actor_id) -> MfgProduct:
 
     apply_default_checklist(db, row, actor_id)
     _audit(db, row.id, actor_id, "created", {"code": row.code})
-    db.commit()
+    if commit:
+        db.commit()
     return row
 
 
@@ -695,7 +699,7 @@ def _organization_stage(value: str | None) -> str:
     return stage
 
 
-def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str, actor_id, organization_stage: str | None = None) -> None:
+def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str, actor_id, organization_stage: str | None = None, *, commit: bool = True) -> None:
     if db.get(MfgFile, file_id) is None:
         raise ProductError("File not found", 404)
     clean = _role(role)
@@ -710,7 +714,10 @@ def attach_product_file(db: Session, product_id: UUID, file_id: UUID, role: str,
         if clean not in enabled:
             product.enabled_subjects = enabled + [clean]
         _audit(db, product_id, actor_id, "file_linked", {"file_id": str(file_id), "role": clean, "organization_stage": stage})
-        db.commit()
+        if commit:
+            db.commit()
+        else:
+            db.flush()
 
 
 def attach_variant_file(db: Session, product_id: UUID, variant_id: UUID, file_id: UUID, role: str, actor_id) -> None:

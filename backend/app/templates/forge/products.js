@@ -110,7 +110,7 @@
     }).join("");
     main.innerHTML =
       '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1><p class="hf-note">Manufacturing product library. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
-      '<div class="hf-actions"><a class="hf-btn primary" href="/forge/products#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=apparel-development">Apparel · In Development</a><a class="hf-btn primary" href="/forge/products#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
       '<section class="hf-panel" id="create-product-panel"><h2>Create product</h2><p class="hf-note" id="create-result">A new product starts in development. Existing product stages are not changed.</p><form id="create-product" class="hf-actions"><label>Category <select name="category_id" required>' + cats + '</select></label><label>Code <input name="code" required></label><label>Name <input name="name" required></label><label>Type <select name="product_type"><option>manufactured</option><option>custom</option><option>prototype</option><option>subassembly</option><option>purchased</option><option>blank</option></select></label><label>Fulfillment <select name="fulfillment_type"><option>made_to_order</option><option>configured</option><option>quote_required</option><option>stocked</option></select></label><button class="primary" type="submit">Create product</button></form></section>' +
       '<div class="hf-cards"><section class="hf-card"><h2>Products</h2><p class="hf-stat">' + esc(summary ? summary.products : "…") + '</p></section><section class="hf-card"><h2>Variants</h2><p class="hf-stat">' + esc(summary ? summary.variants : "…") + '</p></section><section class="hf-card"><h2>Categories</h2><p class="hf-stat">' + esc(summary ? summary.categories : "…") + '</p></section><section class="hf-card"><h2>Archived</h2><p class="hf-note">Hidden unless Include archived is on. The summary excludes archived products.</p></section></div>' +
       '<div class="hf-filters">' + chips +
@@ -194,7 +194,8 @@
       ["variants", "Variants & Sizing"],
       ["materials", "Materials & Colors"],
       ["files", "Files & Artwork"],
-      ["config", "3D Configurator"]
+      ["config", "3D Configurator"],
+      ["registration", "Registration"]
     ];
     return '<nav class="hf-tabs" aria-label="Product sections">' + items.map(function (item) {
       return '<a class="hf-btn' + (item[0] === current ? " active" : "") + '" href="/forge/products/' + encodeURIComponent(row.id) + "?tab=" + item[0] + '">' + item[1] + "</a>";
@@ -683,8 +684,99 @@
     });
   }
 
+  function apparelDevelopment(products) {
+    main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a> · Apparel</p>' +
+      '<header class="hf-head"><h1>In Development</h1></header><div class="hf-filters" id="apparel-filters"></div>' +
+      '<section class="hf-panel"><div class="hf-table-wrap"><table class="hf-table"><thead><tr>' +
+      '<th>Product</th><th>Classification</th><th>Priority</th><th>Status</th><th>Stage</th><th>Checklist</th><th>Blocker</th><th>Updated</th><th>Readiness</th>' +
+      '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No confirmed apparel products match these filters.</p></section>';
+    var columns = [
+      ["Type", function (row) { return row.classification.product_type; }],
+      ["Fit", function (row) { return row.classification.fit; }],
+      ["Age group", function (row) { return row.classification.age_group; }],
+      ["Stage", function (row) { return row.stage; }],
+      ["Priority", function (row) { return row.priority; }],
+      ["Readiness", function (row) { return row.ready ? "Ready" : "In development"; }]
+    ];
+    var filters = columns.map(function (column) {
+      var label = document.createElement("label");
+      label.textContent = column[0] + " ";
+      var input = document.createElement("select");
+      input.add(new Option("All", ""));
+      var options = [...new Set(products.map(function (row) { return column[1](row); }).filter(Boolean).map(String))].sort();
+      options.forEach(function (option) { input.add(new Option(option, option)); });
+      if (column[0] === "Readiness" && options.includes("In development")) input.value = "In development";
+      input.addEventListener("change", paint);
+      label.appendChild(input);
+      main.querySelector("#apparel-filters").appendChild(label);
+      return {input: input, value: column[1]};
+    });
+    var thumbs = new Map();
+    async function thumbnail(image) {
+      var id = image.dataset.version;
+      if (!thumbs.has(id)) {
+        thumbs.set(id, (async function () {
+          var response = await fetch(HoodooApi.apiUrl("/mfg/file-versions/" + encodeURIComponent(id) + "/content"), {
+            headers: {Authorization: "Bearer " + HoodooApi.getToken()}
+          });
+          if (!response.ok || !/^image\/(png|jpeg|webp|gif)$/.test(response.headers.get("Content-Type"))) return null;
+          return URL.createObjectURL(await response.blob());
+        })().catch(function () { return null; }));
+      }
+      var url = await thumbs.get(id);
+      if (url && image.isConnected) { image.src = url; image.hidden = false; }
+    }
+    function paint() {
+      var visible = products.filter(function (row) {
+        return filters.every(function (filter) { return !filter.input.value || filter.input.value === String(filter.value(row)); });
+      });
+      main.querySelector("#apparel-rows").innerHTML = visible.map(function (row) {
+        var photo = row.photograph && row.photograph.version_id;
+        return '<tr><td>' + (photo ? '<img hidden width="56" alt="" data-version="' + esc(photo) + '">' : '') +
+          '<a href="/forge/products/' + encodeURIComponent(row.id) + '">' + esc(row.name) + '</a><br>' + esc(row.permanent_id) +
+          '</td><td>' + esc([row.classification.product_type, row.classification.fit, row.classification.age_group].filter(Boolean).join(" · ")) +
+          '</td><td>' + esc(row.priority ?? "Unprioritized") + '</td><td>' + esc(row.work_state) + '</td><td>' + esc(row.stage) +
+          '</td><td>' + esc(row.progress == null ? "No requirements" : row.progress + "% · " + row.missing + " remaining") +
+          '</td><td>' + esc(row.blocker || "None recorded") + '</td><td>' + when(row.updated_at) +
+          '</td><td>' + (row.ready ? "Ready" : "In development") + '</td></tr>';
+      }).join("");
+      main.querySelector("#apparel-empty").hidden = visible.length > 0;
+      main.querySelectorAll("img[data-version]").forEach(thumbnail);
+    }
+    window.addEventListener("pagehide", function (event) {
+      if (!event.persisted) thumbs.forEach(function (result) {
+        result.then(function (url) { if (url) URL.revokeObjectURL(url); });
+      });
+    });
+    paint();
+  }
+
+  function registration(row) {
+    main.innerHTML = header(row) + tabs(row, "registration") + '<section class="hf-panel" id="registry-detail"><p>Loading registration…</p></section>';
+    var detail = main.querySelector("#registry-detail");
+    HoodooShell.api("/api/mfg/registry/products/" + encodeURIComponent(row.id)).then(function (data) {
+      if (!data.permanent_id) {
+        detail.textContent = "No permanent registry identity has been assigned.";
+        return;
+      }
+      detail.innerHTML = '<h2>' + esc(data.permanent_id) + '</h2><p>' + esc(data.manifests.length) + ' imported manifests</p>' +
+        (data.files.length ? '<ul>' + data.files.map(function (file) {
+          return '<li><button type="button" data-exact="' + esc(file.version_id) + '">' + esc(file.original_filename) +
+            '</button> · File version ' + esc(file.version_number) + ' · ' + esc(file.role) + '</li>';
+        }).join("") + '</ul>' : '<p>No versioned files have been registered.</p>') + '<p role="status"></p>';
+      detail.querySelectorAll("[data-exact]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          HoodooApi.downloadManufacturingVersion(button.dataset.exact, true).catch(function (error) {
+            detail.querySelector("[role=status]").textContent = error.message;
+          });
+        });
+      });
+    }).catch(function () { detail.textContent = "Registration details could not be loaded."; });
+  }
+
   function renderProduct(row) {
     var tab = params().get("tab") || "overview";
+    if (tab === "registration") return registration(row);
     if (tab === "variants") {
       main.innerHTML = variants(row);
       bindVariantForms(row);
@@ -719,6 +811,13 @@
     event.preventDefault();
     setQuery("q", event.detail.q);
   });
+
+  if (!productId && params().get("view") === "apparel-development") {
+    HoodooShell.api("/api/mfg/registry/apparel-development").then(function (data) {
+      apparelDevelopment(data.products);
+    }).catch(function () { fail("The apparel development list could not be loaded."); });
+    return;
+  }
 
   if (!productId) {
     var archived = params().get("include_archived") === "1";

@@ -1,0 +1,245 @@
+"""Governed allocation and revisioned intake for HF-STD-001."""
+
+import json
+from uuid import UUID
+
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
+
+from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductRevision, MfgProductVariant
+from app.mfg.products import ProductError, attach_product_file, create_product
+from app.models import Product
+
+DIMENSIONS = {
+    "category", "product_type", "brand", "collection", "application", "age_group",
+    "fit", "size", "color", "lifecycle", "asset_type", "manufacturing_method",
+    "sleeve_construction", "sleeve_length", "hem", "neckline", "development_status", "checklist_status",
+}
+
+
+class RegistryError(ProductError):
+    pass
+
+
+def _lock(db):
+    # One lock covers legacy alias reconciliation and insertion across all prefixes.
+    db.execute(text("SELECT pg_advisory_xact_lock(141942457, 1001)"))
+
+
+def _term(db, dimension, code):
+    if db.execute(text("SELECT 1 FROM mfg_registry_terms WHERE dimension=:dimension AND code=:code"),
+                  {"dimension": dimension, "code": code}).scalar() is None:
+        raise RegistryError(f"Unregistered {dimension}: {code}", 409)
+
+
+def _aliases(values):
+    return {value.strip().upper(): value.strip() for value in values if value.strip()}
+
+
+def _same_name(db, name):
+    return db.scalar(select(MfgProduct.id).where(func.lower(MfgProduct.name) == name.lower()).limit(1))
+
+
+def allocate(db: Session, request: dict, actor_id):
+    _lock(db)
+    intake = request["intake_id"]
+    current = db.execute(text("SELECT permanent_id, product_id, request, retired_at, allocated_at FROM mfg_registry_products WHERE intake_id=:intake"),
+                         {"intake": intake}).mappings().one_or_none()
+    if current:
+        if current["request"] != request or current["retired_at"]:
+            raise RegistryError("Intake already has a different or retired allocation", 409)
+        return dict(current)
+    classification = request["classification"]
+    category, kind = classification["category"], classification["product_type"]
+    for dimension, code in classification.items():
+        _term(db, dimension, code)
+
+    aliases = _aliases(request["legacy_aliases"])
+    existing_id = request.get("existing_product_id")
+    product = db.get(MfgProduct, UUID(existing_id)) if existing_id else None
+    if existing_id and product is None:
+        raise RegistryError("Existing manufacturing product not found", 404)
+    if product:
+        aliases.update(_aliases([product.code]))
+        if product.status == "archived":
+            raise RegistryError("An archived product cannot be registered", 409)
+    if aliases and db.execute(text("SELECT 1 FROM mfg_registry_aliases WHERE normalized = ANY(:aliases)"),
+                              {"aliases": list(aliases)}).first():
+        raise RegistryError("A legacy alias belongs to an existing allocation", 409)
+    matches = set()
+    if aliases:
+        matches = set(db.execute(text("""
+            SELECT id FROM mfg_products WHERE upper(code)=ANY(:aliases)
+            UNION SELECT l.product_id FROM products p LEFT JOIN mfg_product_retail_links l ON l.retail_product_id=p.id
+                WHERE upper(p.sku)=ANY(:aliases) OR upper(p.slug)=ANY(:aliases)
+            UNION SELECT product_id FROM mfg_product_variants WHERE upper(sku)=ANY(:aliases)
+        """), {"aliases": list(aliases)}).scalars())
+    if (not product and (_same_name(db, request["name"]) or matches)) or (product and matches - {product.id}):
+        raise RegistryError("A legacy product or SKU needs explicit reconciliation", 409)
+    if product and db.execute(text("SELECT 1 FROM mfg_registry_products WHERE product_id=:id"), {"id": product.id}).first():
+        raise RegistryError("This product already has a permanent identity", 409)
+
+    while True:
+        number = db.execute(text("""
+            INSERT INTO mfg_registry_counters (category, product_type, last_number) VALUES (:category,:kind,1)
+            ON CONFLICT (category, product_type) DO UPDATE SET last_number=mfg_registry_counters.last_number+1
+            RETURNING last_number
+        """), {"category": category, "kind": kind}).scalar()
+        identifier = f"HF-{category}-{kind}-{number:03d}"
+        if not (
+            db.scalar(select(MfgProduct.id).where(MfgProduct.code == identifier))
+            or db.scalar(select(Product.id).where(Product.sku == identifier).limit(1))
+            or db.scalar(select(MfgProductVariant.id).where(MfgProductVariant.sku == identifier))
+            or db.execute(text("SELECT 1 FROM mfg_registry_products WHERE permanent_id=:id"), {"id": identifier}).first()
+        ):
+            break
+    if not product:
+        if not request.get("legacy_category_id"):
+            raise RegistryError("Select the existing workspace category for new products", 409)
+        product = create_product(db, {
+            "code": identifier, "name": request["name"], "description": request.get("description"),
+            "category_id": UUID(request["legacy_category_id"]), "product_type": "manufactured",
+            "fulfillment_type": "quote_required",
+        }, actor_id, registry=True, commit=False)
+    allocated_at = db.execute(text("""INSERT INTO mfg_registry_products
+        (permanent_id,intake_id,product_id,request,classification,allocated_by)
+        VALUES (:identifier,:intake,:product,CAST(:request AS jsonb),CAST(:classification AS jsonb),:actor) RETURNING allocated_at"""),
+        {"identifier": identifier, "intake": intake, "product": product.id, "request": json.dumps(request),
+         "classification": json.dumps(classification), "actor": actor_id}).scalar_one()
+    for normalized, alias in aliases.items():
+        db.execute(text("INSERT INTO mfg_registry_aliases VALUES (:normalized,:alias,:id)"),
+                   {"normalized": normalized, "alias": alias, "id": identifier})
+    return {"permanent_id": identifier, "product_id": product.id, "request": request, "retired_at": None, "allocated_at": allocated_at}
+
+
+def register(db, permanent_id, kind, manifest, actor_id):
+    row = db.execute(text("SELECT product_id,retired_at FROM mfg_registry_products WHERE permanent_id=:id FOR UPDATE"),
+                     {"id": permanent_id}).mappings().one_or_none()
+    if row is None or row["retired_at"]:
+        raise RegistryError("Active product identity not found", 404)
+    keys = {"id": permanent_id, "kind": kind, "sequence": manifest["sequence"]}
+    previous = db.execute(text("""SELECT payload FROM mfg_registry_manifests
+        WHERE permanent_id=:id AND kind=:kind AND sequence=:sequence"""), keys).scalar()
+    if previous is not None:
+        if previous != manifest:
+            raise RegistryError("Manifest sequence already used for different content", 409)
+        return {"id": permanent_id, "sequence": manifest["sequence"]}
+    current = db.execute(text("SELECT coalesce(max(sequence),0) FROM mfg_registry_manifests WHERE permanent_id=:id AND kind=:kind"),
+                         keys).scalar()
+    if manifest["sequence"] <= current:
+        raise RegistryError("Stale manifest sequence", 409)
+    revision = db.scalar(select(MfgProductRevision).where(
+        MfgProductRevision.product_id == row["product_id"], MfgProductRevision.revision_number == manifest["product_revision"]
+    ))
+    latest = db.scalar(select(func.max(MfgProductRevision.revision_number)).where(
+        MfgProductRevision.product_id == row["product_id"]
+    ))
+    if revision is None or revision.revision_number != latest:
+        raise RegistryError("Manifest requires the current product revision", 409)
+    db.execute(text("""INSERT INTO mfg_registry_manifests VALUES
+        (:id,:kind,:sequence,CAST(:payload AS jsonb),:actor,now())"""),
+        {**keys, "payload": json.dumps(manifest), "actor": actor_id})
+    for entry in manifest["files"]:
+        version = db.get(MfgFileVersion, UUID(entry["version_id"]))
+        if version is None:
+            raise RegistryError("Manifest file version not found", 404)
+        if entry.get("sha256") and entry["sha256"] != version.sha256:
+            raise RegistryError("Manifest file checksum does not match the stored revision", 409)
+        if revision.status in {"approved", "superseded", "archived"}:
+            raise RegistryError("File changes require a working product revision", 409)
+        attach_product_file(db, row["product_id"], version.file_id, entry["role"], actor_id, commit=False)
+        db.execute(text("INSERT INTO mfg_registry_manifest_files VALUES (:id,:kind,:sequence,:file,:role)"),
+                   {**keys, "file": version.id, "role": entry["role"]})
+    return {"id": permanent_id, "sequence": manifest["sequence"]}
+
+
+def allocations(db, query):
+    rows = db.execute(text("""
+        SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.retired_at,
+               r.request->'unresolved_issues' AS unresolved_issues,
+               ARRAY(SELECT a.alias FROM mfg_registry_aliases a WHERE a.permanent_id=r.permanent_id ORDER BY a.normalized) AS legacy_aliases
+        FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
+        WHERE :q='' OR upper(r.permanent_id)=:q OR upper(p.code)=:q OR EXISTS (
+            SELECT 1 FROM mfg_registry_aliases a WHERE a.permanent_id=r.permanent_id AND a.normalized=:q
+        ) ORDER BY r.permanent_id
+    """), {"q": query.strip().upper()}).mappings()
+    return [dict(row) for row in rows]
+
+
+def history(db, identifier):
+    manifests = db.execute(text("""SELECT kind,sequence,payload,importer_id,imported_at FROM mfg_registry_manifests
+        WHERE permanent_id=:id ORDER BY kind,sequence DESC"""), {"id": identifier}).mappings().all()
+    files = db.execute(text("""
+        SELECT f.kind,f.sequence,f.role,v.id AS version_id,v.original_filename,v.version_number,v.sha256
+        FROM mfg_registry_manifest_files f JOIN mfg_file_versions v ON v.id=f.version_id
+        WHERE f.permanent_id=:id ORDER BY f.kind,f.sequence DESC,v.original_filename
+    """), {"id": identifier}).mappings()
+    return {"manifests": [dict(row) for row in manifests], "files": [dict(row) for row in files]}
+
+
+def sku(db, identifier, selections):
+    if not db.execute(text("SELECT 1 FROM mfg_registry_products WHERE permanent_id=:id AND retired_at IS NULL"),
+                      {"id": identifier}).first():
+        raise RegistryError("Active product identity not found", 404)
+    for field in ("fit", "size"):
+        _term(db, field, selections[field])
+    colorway = selections["colorway"]
+    if colorway == "C000":
+        raise RegistryError("C000 is for custom order configurations and has no stocked SKU", 409)
+    if not db.execute(text("SELECT 1 FROM mfg_registry_colorways WHERE permanent_id=:id AND sequence=:number"),
+                      {"id": identifier, "number": int(colorway[1:])}).first():
+        raise RegistryError("Colorway is not confirmed for this product", 409)
+    values = [identifier, selections["fit"], selections["size"], selections["colorway"]]
+    if selections.get("stocked_configuration") == "V000":
+        raise RegistryError("Stocked configuration numbers start at V001", 400)
+    if selections.get("stocked_configuration"):
+        values.append(selections["stocked_configuration"])
+    return "-".join(values)
+
+
+def apparel(db):
+    from app.mfg.development import _applicable, _done, _photograph, _readiness, _requirements, progress_percent
+
+    rows = db.execute(text("""
+        SELECT r.permanent_id,r.product_id,r.classification,r.request,r.allocated_at,m.payload,m.imported_at
+        FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
+        LEFT JOIN LATERAL (SELECT payload,imported_at FROM mfg_registry_manifests
+            WHERE permanent_id=r.permanent_id AND kind='development'
+            ORDER BY sequence DESC LIMIT 1) m ON TRUE
+        WHERE r.classification->>'category'='APP' AND r.retired_at IS NULL AND p.status<>'archived'
+        ORDER BY r.permanent_id
+    """)).mappings().all()
+    result = []
+    for row in rows:
+        product = db.get(MfgProduct, row["product_id"])
+        requirements = _requirements(db, product.id)
+        readiness = _readiness(db, product)["manufacturing_ready"]
+        if product.lifecycle_stage == "discontinued":
+            continue
+        status = row["payload"] or {}
+        result.append({
+            "id": product.id, "name": product.name, "permanent_id": row["permanent_id"],
+            "classification": row["classification"], "stage": product.lifecycle_stage,
+            "priority": status.get("priority", row["request"].get("priority")),
+            "work_state": status.get("work_state", row["request"]["work_state"]),
+            "blocker": status.get("blocker") or next((item.blocker for item in requirements if item.blocker), None),
+            "progress": progress_percent(requirements),
+            "missing": sum(not _done(item) for item in _applicable(requirements)),
+            "ready": readiness, "photograph": _photograph(db, product.id),
+            "updated_at": max(value for value in (product.updated_at, row["imported_at"], row["allocated_at"]) if value),
+        })
+    return result
+
+def add_colorway(db, identifier, payload, actor_id):
+    product = db.execute(text("SELECT retired_at FROM mfg_registry_products WHERE permanent_id=:id FOR UPDATE"),
+                         {"id": identifier}).mappings().one_or_none()
+    if product is None or product["retired_at"] is not None:
+        raise RegistryError("Active product identity not found", 404)
+    for color in payload["regions"].values():
+        _term(db, "color", color)
+    number = db.execute(text("SELECT coalesce(max(sequence),0)+1 FROM mfg_registry_colorways WHERE permanent_id=:id"),
+                        {"id": identifier}).scalar()
+    db.execute(text("""INSERT INTO mfg_registry_colorways (permanent_id, sequence, label, regions, source, created_by)
+        VALUES (:id,:number,:label,CAST(:regions AS jsonb),:source,:actor)"""),
+        {**payload, "id": identifier, "number": number, "regions": json.dumps(payload["regions"]), "actor": actor_id})
+    return {"code": f"C{number:03d}", **payload}

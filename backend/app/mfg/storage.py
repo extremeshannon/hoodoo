@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
+
+STRUCTURED_DOCUMENT_EXTENSIONS = {"csv", "json"}
+STRUCTURED_DOCUMENT_MAX_BYTES = 8 * 1024 * 1024
 
 STORAGE_KEY_RE = re.compile(r"^[a-f0-9]{2}/[a-f0-9]{64}$")
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._ -]+")
@@ -84,6 +88,8 @@ _EXT_MODE = {
     "mov": "mov",
     "webm": "webm",
     "txt": "text",
+    "csv": "structured_text",
+    "json": "structured_text",
     "ai": "vector",
     "eps": "vector",
 }
@@ -152,6 +158,16 @@ def sniff_extension(ext: str, blob: bytes) -> str:
         if not (text.startswith("0") or "SECTION" in text[:200].upper()):
             raise StorageError("File content is not a DXF")
         return "application/dxf"
+    if mode == "structured_text":
+        try:
+            content = blob.decode("utf-8-sig")
+            if not content.strip() or "\x00" in content or _looks_executable(blob):
+                raise ValueError("Invalid document text")
+            if ext == "json" and not isinstance(json.loads(content), (dict, list)):
+                raise ValueError("Expected a JSON object or array")
+        except (ValueError, RecursionError) as exc:
+            raise StorageError(f"Invalid {ext.upper()} evidence document") from exc
+        return "application/json" if ext == "json" else "text/csv"
     if mode == "text":
         if b"\x00" in blob[:512]:
             raise StorageError("Text file contains binary data")
@@ -208,6 +224,10 @@ async def write_upload(root: Path, upload, max_bytes: int, ext: str) -> tuple[st
                 out.write(chunk)
         if size == 0:
             raise StorageError("Empty file")
+        if ext in STRUCTURED_DOCUMENT_EXTENSIONS:
+            if size > STRUCTURED_DOCUMENT_MAX_BYTES:
+                raise StorageError("Evidence document exceeds the size limit", 413)
+            prefix = tmp.read_bytes()
         mime = sniff_extension(ext, prefix)
         digest = hasher.hexdigest()
         key = f"{digest[:2]}/{digest}"
