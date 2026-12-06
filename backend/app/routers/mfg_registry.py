@@ -178,7 +178,13 @@ def sku(permanent_id: Identity, body: SKUIn, db: Session = Depends(get_db), _: U
 
 @router.get("/apparel-development")
 def apparel(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
-    return {"products": registry.apparel(db)}
+    return {"products": registry.development_products(db, apparel_only=True)}
+
+
+@router.get("/development")
+def development(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    return {"products": registry.development_products(db, apparel_only=False)}
+
 
 @router.get("/allocations.csv")
 def allocations_csv(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):

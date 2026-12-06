@@ -80,6 +80,16 @@ def test_registry_allocates_and_imports_without_publishing(client):
     development = client.get(root + "/apparel-development", headers=admin).json()["products"]
     record = next(row for row in development if row["id"] == first["product_id"])
     assert record["work_state"] == "active" and record["blocker"] == "TEST material pending"
+    assert not record["ready"]
+    release = client.post(f"/api/mfg/products/{first['product_id']}/releases/manufacturing", headers=admin, json={})
+    assert release.status_code == 409 and "Approve the current revision" in release.json()["detail"]
+    non_apparel = client.post(root + "/allocations", headers=admin, json={
+        **body(20), "classification": {"category": "SKY", "product_type": "JMP"},
+    }).json()
+    all_products = client.get(root + "/development", headers=admin).json()["products"]
+    assert non_apparel["product_id"] in {item["id"] for item in all_products}
+    assert non_apparel["product_id"] not in {item["id"] for item in development}
+    assert client.get(root + "/development", headers=restricted).status_code == 404
     assert client.get(root + "/apparel-development", headers=restricted).status_code == 404
     with SessionLocal() as db:
         assert db.execute(text("SELECT count(*) FROM mfg_product_retail_links WHERE product_id=:id"),

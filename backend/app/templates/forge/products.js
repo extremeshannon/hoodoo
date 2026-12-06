@@ -110,7 +110,7 @@
     }).join("");
     main.innerHTML =
       '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1><p class="hf-note">Manufacturing product library. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
-      '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=apparel-development">Apparel · In Development</a><a class="hf-btn primary" href="/forge/products#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=development">In Development</a><a class="hf-btn primary" href="/forge/products#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
       '<section class="hf-panel" id="create-product-panel"><h2>Create product</h2><p class="hf-note" id="create-result">A new product starts in development. Existing product stages are not changed.</p><form id="create-product" class="hf-actions"><label>Category <select name="category_id" required>' + cats + '</select></label><label>Code <input name="code" required></label><label>Name <input name="name" required></label><label>Type <select name="product_type"><option>manufactured</option><option>custom</option><option>prototype</option><option>subassembly</option><option>purchased</option><option>blank</option></select></label><label>Fulfillment <select name="fulfillment_type"><option>made_to_order</option><option>configured</option><option>quote_required</option><option>stocked</option></select></label><button class="primary" type="submit">Create product</button></form></section>' +
       '<div class="hf-cards"><section class="hf-card"><h2>Products</h2><p class="hf-stat">' + esc(summary ? summary.products : "…") + '</p></section><section class="hf-card"><h2>Variants</h2><p class="hf-stat">' + esc(summary ? summary.variants : "…") + '</p></section><section class="hf-card"><h2>Categories</h2><p class="hf-stat">' + esc(summary ? summary.categories : "…") + '</p></section><section class="hf-card"><h2>Archived</h2><p class="hf-note">Hidden unless Include archived is on. The summary excludes archived products.</p></section></div>' +
       '<div class="hf-filters">' + chips +
@@ -684,14 +684,15 @@
     });
   }
 
-  function apparelDevelopment(products) {
+  function developmentLibrary(products, apparelOnly) {
     main.classList.add("hf-main", "hf-apparel-development");
-    main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a> · Apparel</p>' +
-      '<header class="hf-head"><h1>In Development</h1></header><div class="hf-filters" id="apparel-filters"></div>' +
-      '<section class="hf-panel"><div class="hf-table-wrap" role="region" aria-label="Apparel development products" tabindex="0"><table class="hf-table"><thead><tr>' +
+    main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a>' + (apparelOnly ? ' · Apparel' : '') + '</p>' +
+      '<header class="hf-head"><h1>In Development</h1><nav class="hf-actions" aria-label="Product scope"><a class="hf-btn" href="/forge/products?view=development">All products</a><a class="hf-btn" href="/forge/products?view=apparel-development">Apparel</a></nav></header><div class="hf-filters" id="apparel-filters"></div>' +
+      '<section class="hf-panel"><div class="hf-table-wrap" role="region" aria-label="Development products" tabindex="0"><table class="hf-table"><thead><tr>' +
       '<th>Product</th><th>Classification</th><th>Priority</th><th>Status</th><th>Stage</th><th>Checklist</th><th>Blocker</th><th>Updated</th><th>Readiness</th>' +
-      '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No confirmed apparel products match these filters.</p></section>';
+      '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No registered products match these filters.</p></section>';
     var columns = [
+      ["Category", function (row) { return row.classification.category; }],
       ["Type", function (row) { return row.classification.product_type; }],
       ["Fit", function (row) { return row.classification.fit; }],
       ["Age group", function (row) { return row.classification.age_group; }],
@@ -814,10 +815,11 @@
     setQuery("q", event.detail.q);
   });
 
-  if (!productId && params().get("view") === "apparel-development") {
-    HoodooShell.api("/api/mfg/registry/apparel-development").then(function (data) {
-      apparelDevelopment(data.products);
-    }).catch(function () { fail("The apparel development list could not be loaded."); });
+  var developmentView = params().get("view");
+  if (!productId && ["development", "apparel-development"].includes(developmentView)) {
+    HoodooShell.api("/api/mfg/registry/" + developmentView).then(function (data) {
+      developmentLibrary(data.products, developmentView === "apparel-development");
+    }).catch(function () { fail("The development library could not be loaded."); });
     return;
   }
 

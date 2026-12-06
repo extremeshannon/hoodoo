@@ -197,7 +197,7 @@ def sku(db, identifier, selections):
     return "-".join(values)
 
 
-def apparel(db):
+def development_products(db, apparel_only):
     from app.mfg.development import _applicable, _done, _photograph, _readiness, _requirements, progress_percent
 
     rows = db.execute(text("""
@@ -206,9 +206,10 @@ def apparel(db):
         LEFT JOIN LATERAL (SELECT payload,imported_at FROM mfg_registry_manifests
             WHERE permanent_id=r.permanent_id AND kind='development'
             ORDER BY sequence DESC LIMIT 1) m ON TRUE
-        WHERE r.classification->>'category'='APP' AND r.retired_at IS NULL AND p.status<>'archived'
+        WHERE (NOT :apparel_only OR r.classification->>'category' IN ('APP', 'HAT'))
+          AND r.retired_at IS NULL AND p.status<>'archived'
         ORDER BY r.permanent_id
-    """)).mappings().all()
+    """), {"apparel_only": apparel_only}).mappings().all()
     result = []
     for row in rows:
         product = db.get(MfgProduct, row["product_id"])

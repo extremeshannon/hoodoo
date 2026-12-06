@@ -1,0 +1,248 @@
+{
+  "standard": "HF-STD-001 R001",
+  "records": [
+    {
+      "intake_id": "LEGACY-JRSY-MSH",
+      "name": "Classic Mesh Jersey",
+      "existing_product_id": "8a6204ce-54b3-4a1b-ba21-bcf79e77abf5",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "JSY"
+      },
+      "legacy_aliases": [
+        "JRSY-MSH",
+        "jersey-mesh"
+      ],
+      "retail_product_id": 8,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ94Q",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JRSY-SUB",
+      "name": "Pro Sublimated Jersey",
+      "existing_product_id": "77590a83-229a-4e01-b823-9d0d082ac417",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "JSY"
+      },
+      "legacy_aliases": [
+        "JRSY-SUB",
+        "jersey-pro-sub"
+      ],
+      "retail_product_id": 7,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-Cg",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-CAM",
+      "name": "Camera Jacket",
+      "existing_product_id": "99a85154-7c65-4764-bd9c-9da94a14e58b",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "JKT"
+      },
+      "legacy_aliases": [
+        "JS-CAM",
+        "suit-camera-jacket"
+      ],
+      "retail_product_id": 15,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-NA",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-FF",
+      "name": "Freefly jumpsuit",
+      "existing_product_id": "311e12cb-6d98-4221-bfdc-f75298454e32",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "FLY"
+      },
+      "legacy_aliases": [
+        "JS-FF",
+        "suit-freefly"
+      ],
+      "retail_product_id": 11,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-XQ",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-FFJ",
+      "name": "Freefly Jacket",
+      "existing_product_id": "70dc3f65-13f6-40d6-aaa9-3c8848bb0fab",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "JKT"
+      },
+      "legacy_aliases": [
+        "JS-FFJ",
+        "suit-freefly-jacket"
+      ],
+      "retail_product_id": 13,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-hg",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-JMP",
+      "name": "Jumpsuit",
+      "existing_product_id": "dee7c53a-a0b8-4879-a162-0555dd4f5690",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "JMP"
+      },
+      "legacy_aliases": [
+        "JS-JMP",
+        "suit-jumpsuit"
+      ],
+      "retail_product_id": 17,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-rw",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-PNT",
+      "name": "Pants",
+      "existing_product_id": "1e2c5286-0611-4c36-92e0-353a398e2063",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "PNT"
+      },
+      "legacy_aliases": [
+        "JS-PNT",
+        "suit-pants"
+      ],
+      "retail_product_id": 14,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ-2A",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-JS-RW",
+      "name": "Belly / RW jumpsuit",
+      "existing_product_id": "fbd325d3-de89-44d4-a382-d004a9beaa8d",
+      "legacy_category": "SKY",
+      "classification": {
+        "category": "SKY",
+        "product_type": "RWJ"
+      },
+      "legacy_aliases": [
+        "JS-RW",
+        "suit-rw"
+      ],
+      "retail_product_id": 12,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_AQ",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-LAY-BNIE",
+      "name": "Watch Cap Beanie",
+      "existing_product_id": "d689780c-e8f3-4b02-8681-6ba8e5873754",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "HAT",
+        "product_type": "BNE"
+      },
+      "legacy_aliases": [
+        "LAY-BNIE",
+        "beanie-watch"
+      ],
+      "retail_product_id": 10,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_Kg",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-LAY-HOOD",
+      "name": "Pullover Hoodie",
+      "existing_product_id": "a8e9397e-8540-4c94-8097-40fe0b8b18ea",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "HDY"
+      },
+      "legacy_aliases": [
+        "LAY-HOOD",
+        "hood-pullover"
+      ],
+      "retail_product_id": 9,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_Uw",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-TEE-HVY",
+      "name": "Heavyweight Box Tee",
+      "existing_product_id": "ecba2422-0aef-44e4-a781-d0008348f86f",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "TSH"
+      },
+      "legacy_aliases": [
+        "TEE-HVY",
+        "tee-heavy"
+      ],
+      "retail_product_id": 5,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_fA",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-TEE-PERF",
+      "name": "Performance Tri-Blend",
+      "existing_product_id": "1646eabc-c0ac-4244-a5d1-c074ccbc8603",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "TSH"
+      },
+      "legacy_aliases": [
+        "TEE-PERF",
+        "tee-performance"
+      ],
+      "retail_product_id": 6,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_pQ",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-TEE-PRM",
+      "name": "Hoodoo Premium Tee",
+      "existing_product_id": "fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+      "legacy_category": "APPAREL",
+      "classification": {
+        "category": "APP",
+        "product_type": "TSH"
+      },
+      "legacy_aliases": [
+        "TEE-PRM",
+        "tee-premium"
+      ],
+      "retail_product_id": 4,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_zg",
+      "status": "verified_catalog_record"
+    },
+    {
+      "intake_id": "LEGACY-UPC-CFG",
+      "name": "Ultimate Paw Covers",
+      "existing_product_id": "08957eb2-40c7-4eb7-ab42-918b130504bb",
+      "legacy_category": "DOG",
+      "classification": {
+        "category": "PWR",
+        "product_type": "GNT",
+        "collection": "UDC",
+        "application": "SNM",
+        "age_group": "ADT"
+      },
+      "legacy_aliases": [
+        "UPC-CFG",
+        "upc-custom",
+        "UPC-ORANGE",
+        "UPC"
+      ],
+      "retail_product_id": 16,
+      "dropbox_folder_id": "id:C1zLHCxT_68AAAAAAAZ_-A",
+      "status": "verified_catalog_record"
+    }
+  ]
+}
