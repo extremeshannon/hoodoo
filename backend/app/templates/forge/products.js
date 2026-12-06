@@ -687,7 +687,7 @@
   function developmentLibrary(products, apparelOnly) {
     main.classList.add("hf-main", "hf-apparel-development");
     main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a>' + (apparelOnly ? ' · Apparel' : '') + '</p>' +
-      '<header class="hf-head"><h1>In Development</h1><nav class="hf-actions" aria-label="Product scope"><a class="hf-btn" href="/forge/products?view=development">All products</a><a class="hf-btn" href="/forge/products?view=apparel-development">Apparel</a></nav></header><div class="hf-filters" id="apparel-filters"></div>' +
+      '<header class="hf-head"><h1>In Development</h1><nav class="hf-actions" aria-label="Product scope"><a class="hf-btn" href="/forge/products?view=development">All products</a><a class="hf-btn" href="/forge/products?view=apparel-development">Apparel</a></nav></header><div class="hf-filters" id="apparel-filters"></div><p id="apparel-count" class="hf-note"></p>' +
       '<section class="hf-panel"><div class="hf-table-wrap" role="region" aria-label="Development products" tabindex="0"><table class="hf-table"><thead><tr>' +
       '<th>Product</th><th>Classification</th><th>Priority</th><th>Status</th><th>Stage</th><th>Checklist</th><th>Blocker</th><th>Updated</th><th>Readiness</th>' +
       '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No registered products match these filters.</p></section>';
@@ -707,7 +707,6 @@
       input.add(new Option("All", ""));
       var options = [...new Set(products.map(function (row) { return column[1](row); }).filter(Boolean).map(String))].sort();
       options.forEach(function (option) { input.add(new Option(option, option)); });
-      if (column[0] === "Readiness" && options.includes("In development")) input.value = "In development";
       input.addEventListener("change", paint);
       label.appendChild(input);
       main.querySelector("#apparel-filters").appendChild(label);
@@ -743,6 +742,7 @@
           '</td><td>' + (row.ready ? "Ready" : "In development") + '</td></tr>';
       }).join("");
       main.querySelector("#apparel-empty").hidden = visible.length > 0;
+      main.querySelector("#apparel-count").textContent = visible.length + " of " + products.length + " registered products";
       main.querySelectorAll("img[data-version]").forEach(thumbnail);
     }
     window.addEventListener("pagehide", function (event) {

@@ -147,6 +147,8 @@ def test_recorded_actions_use_existing_services(client: TestClient):
     assert "Create options configuration" in products_page.text
     assert "No 3D model is stored" in products_page.text
     assert "Add option value" in products_page.text
+    assert "registered products" in products_page.text
+    assert 'input.value = "In development"' not in products_page.text
     style = client.get("/forge/shell.css", headers=headers)
     assert "text-overflow: ellipsis" in style.text
     assert "/boms" in products_page.text
