@@ -53,6 +53,14 @@ def _assignment_state(meta: dict[str, Any], held: bool) -> str:
     return "queued"
 
 
+LIFECYCLE = {"held": "queued", "queued": "queued", "acknowledged": "accepted", "running": "running", "blocked": "blocked", "finished": "completed", "failed": "failed"}
+
+
+def lifecycle_of(state: str) -> str:
+    """The vocabulary ChatGPT sees: queued, accepted, running, blocked, completed, failed."""
+    return LIFECYCLE.get(state, state)
+
+
 def _participant(
     card: dict[str, Any],
     heartbeat: dict[str, Any],
@@ -125,6 +133,7 @@ def build_status_document(
     rows: dict[str, dict[str, Any]] | None = None,
     commit: dict[str, Any] | None = None,
     claude_report: dict[str, Any] | None = None,
+    audit_entries: list[dict[str, Any]] | None = None,
     infrastructure: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -165,6 +174,11 @@ def build_status_document(
             "priority": meta.get("priority") or "normal",
             "origin": meta.get("origin"),
             "state": status,
+            "lifecycle": lifecycle_of(status),
+            "scope": meta.get("scope"),
+            "accepted_at": meta.get("accepted_at"),
+            "report": meta.get("report"),
+            "deliverables": meta.get("deliverables") or [],
             "stage": meta.get("stage"),
             "reason": meta.get("reason"),
             "depends_on": meta.get("depends_on") or [],
@@ -217,6 +231,7 @@ def build_status_document(
             "stop_reason": session.get("stop_reason") or None,
             "bridge_last_seen_at": session.get("bridge_last_seen_at"),
             "submission_grant": session.get("submission_grant") or {"state": "none", "active": False},
+            "development_grant": session.get("development_grant") or {"state": "none", "active": False},
             "running_work": running,
             "pause_stop_interrupts_running_work": False,
             "pause_stop_note": (
@@ -228,6 +243,11 @@ def build_status_document(
         "participants": participants,
         "github_inbox": state.get("github") or {"error": "not read yet"},
         "infrastructure": infrastructure or {"state": "not_reported"},
+        "agent_availability": [
+            {"id": item["id"], "availability": item.get("availability"), "state": item.get("state"), "enabled": item.get("enabled"), "unattended": (item.get("pickup") or {}).get("unattended"), "current_assignment": item.get("current_assignment"), "last_heartbeat": item.get("last_heartbeat"), "workstation": item.get("workstation")}
+            for item in participants
+        ],
+        "audit": {"schema": "forge.command.audit.v1", "recent": (audit_entries or [])[-40:]},
         "assignments": {
             "current": current,
             "completed": completed[:25],
@@ -248,5 +268,7 @@ def build_status_document(
             "acknowledgements": f"{ROOT}/Acknowledged/",
             "claude_progress_report": CLAUDE_PROGRESS_PATH,
             "status": STATUS_PATH,
+            "reports": f"{ROOT}/Reports/",
+            "deliverables": f"{ROOT}/Deliverables/",
         },
     }

@@ -1,0 +1,15 @@
+{
+  "schema": "forge.command.assignment.v2",
+  "id": "fc-chatgpt-dev-001",
+  "sender": "chatgpt",
+  "originator": "chatgpt:coordinator",
+  "operation": "assignment",
+  "assignee": "cursor",
+  "title": "Write a harmless scratch note",
+  "priority": "normal",
+  "text": "Create .forge-scratch/fc-chatgpt-dev-001/hello.txt containing the single line FORGE-DEV-OK. Change nothing else.",
+  "allowed_operations": ["read_repository", "write_scratch_file"],
+  "deliverables": ["hello.txt"],
+  "completion_criteria": ["hello.txt exists and contains FORGE-DEV-OK"],
+  "scope": { "kind": "scratch", "paths": [".forge-scratch/fc-chatgpt-dev-001/hello.txt"] }
+}

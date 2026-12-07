@@ -1,0 +1,74 @@
+<#
+Installs the Forge host telemetry collector on ONE Windows computer under that computer's own identity.
+
+  HOODOO-NORTH -> agent forge-agent-hoodoo-north-telemetry (the existing Forge Monitor registration,
+                  forge-agent-51982cd23578, is not touched and keeps its history)
+  HOODOO-BASE  -> agent forge-agent-hoodoo-base (registered independently)
+
+Run once per computer in an elevated PowerShell. It:
+  - copies forge_host_telemetry.py to C:\ProgramData\Forge\telemetry\
+  - stores this computer's token (typed at a hidden prompt, or taken from -TokenFile) in
+    C:\ProgramData\Forge\<computer>.token, readable only by SYSTEM and Administrators
+  - checks the collector with --dry-run (nothing is sent) and then registers the scheduled task
+    "Forge Host Telemetry" (starts at boot, restarts itself, runs as SYSTEM, limited rights)
+
+It never restarts the computer and never stops, starts or changes any other program or task, including
+Claude, Cursor, CLO3D and the existing Forge Monitor. Re-running it is safe: it replaces only its own task.
+#>
+param(
+  [Parameter(Mandatory)] [ValidateSet("HOODOO-NORTH", "HOODOO-BASE")] [string]$Computer,
+  [string]$TokenFile,
+  [string]$Python,
+  [string]$BaseUrl = "https://forge.hoodooak.com/api/v1/forge"
+)
+$ErrorActionPreference = "Stop"
+$identities = @{
+  "HOODOO-NORTH" = @{ Agent = "forge-agent-hoodoo-north-telemetry"; Watch = @("CLO3D=CLO3D.exe") }
+  "HOODOO-BASE"  = @{ Agent = "forge-agent-hoodoo-base"; Watch = @("Claude=claude.exe", "Cursor=Cursor.exe", "CLO3D=CLO3D.exe") }
+}
+$agent = $identities[$Computer].Agent
+if ($env:COMPUTERNAME -ne $Computer) { throw "This is $env:COMPUTERNAME. Run the $Computer installer only on $Computer." }
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw "Open PowerShell as Administrator." }
+
+if (-not $Python) {
+  $found = Get-Command python.exe -ErrorAction SilentlyContinue
+  if (-not $found) { $found = Get-Command py.exe -ErrorAction SilentlyContinue }
+  if (-not $found) { throw "Python 3.9+ was not found. Install it (https://www.python.org/downloads/windows/), then re-run with -Python <path to python.exe>." }
+  $Python = $found.Source
+}
+$home_dir = "C:\ProgramData\Forge"
+$target = Join-Path $home_dir "telemetry"
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Copy-Item -Force (Join-Path $PSScriptRoot "..\forge_host_telemetry.py") (Join-Path $target "forge_host_telemetry.py")
+
+$token = Join-Path $home_dir ("{0}.token" -f $Computer.ToLower())
+if ($TokenFile) {
+  if (-not (Test-Path $TokenFile)) { throw "Token file not found: $TokenFile" }
+  if ((Resolve-Path $TokenFile).Path -ne $token) { Copy-Item -Force $TokenFile $token }
+} elseif (-not (Test-Path $token)) {
+  $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+  if (-not $plain.StartsWith("hfm_")) { throw "That does not look like a Forge Monitor token (it starts with hfm_)." }
+  Set-Content -Path $token -Value $plain -NoNewline -Encoding ascii
+  $plain = $null
+}
+icacls $token /inheritance:r /grant:r "SYSTEM:(R)" "Administrators:(R)" | Out-Null
+
+$script = Join-Path $target "forge_host_telemetry.py"
+$state = Join-Path $home_dir ("{0}.state.json" -f $Computer.ToLower())
+Write-Host "Checking the collector (nothing is sent)..."
+& $Python $script --agent-id $agent --computer $Computer --dry-run --once | Select-Object -First 12
+if ($LASTEXITCODE -ne 0) { throw "The collector check failed. Nothing was installed as a task." }
+
+$argsList = @("`"$script`"", "--agent-id", $agent, "--computer", $Computer, "--loop", "--interval", "30",
+  "--token-file", "`"$token`"", "--state-file", "`"$state`"", "--base-url", $BaseUrl)
+foreach ($w in $identities[$Computer].Watch) { $argsList += @("--watch", "`"$w`"") }
+$action = New-ScheduledTaskAction -Execute $Python -Argument ($argsList -join " ")
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Limited
+$settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+  -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "Forge Host Telemetry" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+Start-ScheduledTask -TaskName "Forge Host Telemetry"
+Write-Host "Installed for $Computer as $agent. The computer was not restarted and no other program was touched."
+Write-Host "Verify: Get-ScheduledTask 'Forge Host Telemetry' | Get-ScheduledTaskInfo ; then open Infrastructure in the Forge dashboard."

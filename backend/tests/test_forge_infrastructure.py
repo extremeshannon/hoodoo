@@ -276,3 +276,30 @@ def test_compact_form_for_the_command_status_document(client):
     assert forge["cpu_percent"] == 12.5 and forge["state"] == "online"
     north = next(item for item in compact["computers"] if item["name"] == "HOODOO-NORTH")
     assert north["cpu_percent"] is None and north["state"] == "unregistered"
+
+
+def test_north_keeps_its_monitor_registration_and_adds_a_separate_telemetry_identity(client):
+    collector = "forge-agent-hoodoo-north-telemetry"
+    monitor_auth = _register(client, NORTH, "HOODOO-NORTH")
+    _beat(client, monitor_auth, NORTH, "HOODOO-NORTH", instance="mon111")
+    before = _by_name(_status(client), "HOODOO-NORTH")
+    assert before["agent_id"] == NORTH and before["monitoring"]["collector"] == "heartbeat_only"
+
+    collector_auth = _register(client, collector, "HOODOO-NORTH telemetry")
+    _beat(client, collector_auth, collector, "HOODOO-NORTH", telemetry=_tel(cpu=33.0), instance="tel111")
+    _beat(client, monitor_auth, NORTH, "HOODOO-NORTH", instance="mon111")  # old monitor keeps posting without telemetry
+    north = _by_name(_status(client), "HOODOO-NORTH")
+    assert north["agent_id"] == NORTH  # the existing registration stays primary
+    assert north["state"] == "online"
+    assert north["hardware"]["cpu"]["percent"] == 33.0  # from the collector identity, not zero or missing
+    assert north["monitoring"]["state"] == "healthy"
+    assert not any(w["code"] == "telemetry_missing" for w in north["warnings"]["items"])
+    # Both credentials are separate and both registrations are listed under the computer.
+    regs = [r for r in client.get("/api/v1/forge/infrastructure", headers=_h(_token("admin", "mfg_admin"))).json()["registrations"] if r["computer"] == "HOODOO-NORTH"]
+    assert {r["agent_id"] for r in regs} == {NORTH, collector} and all(r["status"] == "active" for r in regs)
+    # HOODOO-BASE is independent: NORTH heartbeats never register or verify it.
+    assert _by_name(_status(client), "HOODOO-BASE")["state"] == "unregistered"
+    # A heartbeat posted with the collector's token cannot claim the monitor's agent id.
+    service.reset_limits()
+    wrong = client.post("/api/v1/forge/agents/heartbeat", headers=collector_auth, json={"schema_version": "forge.monitor.v1", "agent_id": NORTH, "computer": "HOODOO-NORTH", "revision": "x-000001", "ts_utc": "2026-12-07T00:00:00Z"})
+    assert wrong.status_code in {400, 401, 403, 409, 422}

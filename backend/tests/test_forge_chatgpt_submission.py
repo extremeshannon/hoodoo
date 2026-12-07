@@ -204,7 +204,7 @@ def test_operation_outside_grant_is_rejected_and_never_registered(rig):
     submit(rig, envelope(operation="assignment", id="fc-chatgpt-a-003"), session())
     assert rig.api.rows == {}
     error = json.loads(rig.dbx.files[f"{ROOT}/Errors/fc-chatgpt-a-003-error.json"])
-    assert error["code"] == "operation_not_granted"
+    assert error["code"] in {"operation_not_granted", "scope_required"}  # assignment is judged by the development grant now
 
 
 def test_test_a_cursor_flow_registers_launches_once_and_ignores_duplicates(rig):
@@ -410,7 +410,7 @@ def test_published_contract_matches_the_implementation():
     assert SCHEMA_V2 in ACCEPTED_SCHEMAS and props["schema"]["const"] == SCHEMA_V2
     assert tuple(props["priority"]["enum"]) == PRIORITIES
     assert tuple(props["allowed_operations"]["items"]["enum"]) == CAPABILITIES
-    assert set(props["operation"]["enum"]) == set(GRANTABLE_OPERATIONS)
+    assert set(props["operation"]["enum"]) == set(GRANTABLE_OPERATIONS) | {"assignment"}
     assert set(schema["required"]) <= set(props) and schema["additionalProperties"] is False
     for name, assignee in (("EXAMPLE_CURSOR_ASSIGNMENT.json", "cursor"), ("EXAMPLE_CLAUDE_ASSIGNMENT.json", "claude")):
         example = json.loads((folder / name).read_text())

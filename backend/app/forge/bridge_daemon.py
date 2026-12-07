@@ -25,8 +25,9 @@ from app.forge.command_lifecycle import finished_assignment, without_queued
 from app.forge.cursor_delivery import cursor_cli_available, key_available
 from app.forge.cursor_limits import CursorLimits, allow_cursor_run, host_status, write_launch_request
 from app.forge.participants import public_roster
+from app.forge import audit
 from app.forge.status_document import STATUS_PATH, build_status_document
-from app.forge.submission import authorize, note_event, open_count, render_instructions
+from app.forge.submission import authorize, note_event, open_count, render_instructions, authorize_development
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
     assignment_body,
@@ -333,12 +334,23 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             log(f"already registered with different text {message.id}")
         return
 
-    verdict, code, detail = authorize(
-        message,
-        session.get("submission_grant") or {},
-        open_assignments=open_count(tracked_all),
-        assignee=assignee,
-    )
+    audit.record("submitted", assignment=message.id, operation=message.operation, participant=assignee, origin=origin and {k: origin.get(k) for k in ("transport", "repo", "path", "commit", "author")})
+    if message.operation == "assignment":
+        verdict, code, detail = authorize_development(
+            message,
+            session.get("development_grant") or {},
+            open_assignments=open_count(tracked_all),
+            assignee=assignee,
+        )
+    else:
+        verdict, code, detail = authorize(
+            message,
+            session.get("submission_grant") or {},
+            open_assignments=open_count(tracked_all),
+            assignee=assignee,
+        )
+    if verdict != "allow":
+        audit.record("rejected" if verdict == "reject" else "held", assignment=message.id, code=code, detail=detail, operation=message.operation)
     if verdict == "reject":
         upload_json(
             client,
@@ -351,7 +363,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         log(f"rejected {message.id} {code}")
         return
     if verdict == "hold":
-        hold_message(client, state, message, name, code, detail, "Issue an Inbox submission grant" if code == "submission_grant_required" else "Close or finish an open assignment", origin)
+        hold_message(client, state, message, name, code, detail, {"submission_grant_required": "Issue an Inbox submission grant", "development_grant_required": "Issue a development grant"}.get(code, "Close or finish an open assignment"), origin)
         return
     if not should_dispatch(session):
         hold_message(client, state, message, name, "development_not_running", "Development is not running.", "Start development", origin)
@@ -456,6 +468,10 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         "origin": origin,
     }
     note_event(state["tracked"][message.id], "registered", f"{decision.stage}:{decision.reason}")
+    state["tracked"][message.id]["scope"] = message.extra().get("scope")
+    state["tracked"][message.id]["completion_criteria"] = list(message.extra().get("completion_criteria") or ())
+    state["tracked"][message.id]["deliverables_requested"] = list(message.extra().get("deliverables") or ())
+    audit.record("registered", assignment=message.id, state=decision.stage, participant=recipient, operation=message.operation, scope=message.extra().get("scope"), origin=origin and {k: origin.get(k) for k in ("transport", "commit", "path")})
     seen[skey] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
     if decision.write_queue:
         try:
@@ -505,7 +521,8 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "workspace": limits.workspace,
                     "operation": message.operation,
                     "category": operation_category(message.operation),
-                    "profile": profile_for_operation(message.operation),
+                    "scope": message.extra().get("scope"),
+                    "profile": profile_for_operation(message.operation, (message.extra().get("scope") or {}).get("kind")),
                     "text": render_instructions(message),
                 },
             )
@@ -591,6 +608,11 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             meta["reason"] = stage
             meta["running"] = True
             note_event(meta, stage, "cursor")
+            if stage == "initialized" or (stage == "running" and not meta.get("accepted_at")):
+                meta["accepted_at"] = meta.get("accepted_at") or utc_now()
+                audit.record("accepted", assignment=key, participant="cursor", state="accepted")
+            if stage == "running":
+                audit.record("running", assignment=key, participant="cursor", state="running")
             upload_json(
                 client,
                 "Acknowledged",
@@ -618,6 +640,79 @@ def release_completed_queue(client, state: dict[str, Any], key: str, meta: dict[
         client.rpc("files/delete_v2", {"path": f"{ROOT}/Queues/{queue}/{key}.json"})
     except Exception:
         log(f"queue file already absent {key}")
+
+
+REPORT_SCHEMA = "forge.command.completion.v1"
+LIFECYCLE_OF_STAGE = {"completed": "completed", "failed": "failed", "timed_out": "failed", "cancelled": "failed", "startup_failed": "failed"}
+
+
+def publish_completion_report(client, state, meta: dict[str, Any], key: str, *, stage: str, summary: str, agent: str, run: dict[str, Any] | None = None, deliverables: list | None = None, evidence: list | None = None) -> None:
+    """One structured report per development assignment, for ChatGPT to retrieve.
+
+    Contents are references and hashes plus small deliverables copied to Deliverables/{id}/. No credentials,
+    no environment, no instruction text. The report is a record only: it authorizes nothing.
+    """
+    if meta.get("report_published") or meta.get("operation") != "assignment":
+        return
+    refs = []
+    for item in (deliverables or [])[:20]:
+        if isinstance(item, dict):
+            ref = {"path": str(item.get("path"))[:200], "bytes": item.get("bytes"), "sha256": item.get("sha256")}
+            remote = None
+            if item.get("publishable") and isinstance(item.get("content"), str) and item.get("path"):
+                name = Path(str(item["path"])).name
+                try:
+                    client.upload(f"{ROOT}/Deliverables/{key}/{name}", item["content"].encode("utf-8"), mode="overwrite")
+                    remote = f"{ROOT}/Deliverables/{key}/{name}"
+                except Exception:
+                    remote = None
+            ref["dropbox_path"] = remote
+            refs.append(ref)
+        else:
+            refs.append({"path": str(item)[:200], "bytes": None, "sha256": None, "dropbox_path": None})
+    observation = (run or {}).get("observation")
+    proof = list(evidence or [])
+    if isinstance(observation, dict):
+        proof.append({
+            "kind": "host_observation",
+            "scope_prefix": observation.get("scope_prefix"),
+            "no_tracked_file_changed": not observation.get("changed_tracked_files") and not observation.get("removed_tracked_files"),
+            "nothing_written_outside_scope": not observation.get("out_of_scope_files"),
+            "out_of_scope_files": observation.get("out_of_scope_files"),
+            "checked_by": "forge-cursor-runner (host), not by the model",
+        })
+    if run:
+        proof.append({"kind": "run", "session_id": run.get("session_id"), "exit_code": run.get("exit_code"), "duration_s": run.get("duration_s"), "model": run.get("model"), "profile": run.get("profile")})
+    document = {
+        "schema": REPORT_SCHEMA,
+        "id": key,
+        "title": meta.get("title"),
+        "state": LIFECYCLE_OF_STAGE.get(stage, "completed" if stage in {"completed", "result_published"} else stage),
+        "agent": agent,
+        "originator": meta.get("originator"),
+        "scope": meta.get("scope"),
+        "origin": meta.get("origin"),
+        "registered_at": meta.get("registered_at"),
+        "accepted_at": meta.get("accepted_at"),
+        "completed_at": meta.get("completed_at") or utc_now(),
+        "summary": summary[:4000],
+        "completion_criteria": meta.get("completion_criteria") or [],
+        "deliverables": refs,
+        "evidence": proof,
+        "progress": meta.get("events") or [],
+        "blockers": meta.get("blockers") or [],
+        "owner_decisions": meta.get("owner_actions") or [],
+        "authorization": {
+            "grant": "development",
+            "does_not_authorize": ["production_deployment", "computer_restart", "application_termination", "destructive_operation", "manufacturing_release"],
+        },
+        "review": {"state": "awaiting_chatgpt_review", "note": "ChatGPT reviews this report; Forge Command has recorded the agent's completion."},
+    }
+    upload_json(client, "Reports", f"{key}.json", document)
+    meta["report_published"] = True
+    meta["report"] = {"path": f"{ROOT}/Reports/{key}.json", "deliverables": len(refs)}
+    meta["deliverables"] = [{k: r.get(k) for k in ("path", "bytes", "sha256", "dropbox_path")} for r in refs]
+    audit.record("report_published", assignment=key, state=document["state"], participant=agent, report=meta["report"]["path"], deliverables=[r["path"] for r in refs])
 
 
 def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
@@ -697,6 +792,12 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
         except Exception:
             log(f"dropbox result failed {key}")
             return
+    meta["accepted_at"] = meta.get("accepted_at") or meta.get("registered_at")
+    try:
+        publish_completion_report(client, state, meta, key, stage=stage, summary=answer, agent="cursor", run=record, deliverables=record.get("deliverables"))
+    except Exception as exc:
+        log(f"completion report failed {key} {type(exc).__name__}")
+    audit.record("completed" if stage == "completed" else "failed", assignment=key, state=stage, participant="cursor", code=meta.get("reason"))
     if not meta.get("monitor_published"):
         category = meta.get("category") or "unspecified"
         status = publish_monitor_alert(key, f"{key} {stage}. category={category}. {answer}", stage)
@@ -977,6 +1078,8 @@ def scan_claude(client, state: dict[str, Any], token: str) -> None:
                 elif stage == "acknowledged" and meta.get("stage") in {"queued", "registered"}:
                     meta["stage"] = "acknowledged"
                 note_event(meta, stage, reason)
+                meta["accepted_at"] = meta.get("accepted_at") or utc_now()
+                audit.record({"acknowledged": "accepted"}.get(stage, stage), assignment=key, participant="claude", state=stage, detail=reason)
                 log(f"claude ack {key} {stage}")
         for folder, files, failed in (("Results", results, False), ("Errors", errors, True)):
             entry = files.get(f"{key}.json")
@@ -1013,6 +1116,15 @@ def scan_claude(client, state: dict[str, Any], token: str) -> None:
                 reason="claude_result",
             )
             note_event(meta, "failed" if failed else "completed", "claude " + folder.lower() + " file ingested")
+            audit.record("failed" if failed else "completed", assignment=key, participant="claude", state="failed" if failed else "completed")
+            try:
+                publish_completion_report(
+                    client, state, meta, key, stage="failed" if failed else "completed", summary=text.strip(), agent="claude",
+                    deliverables=data.get("deliverables") if isinstance(data.get("deliverables"), list) else None,
+                    evidence=[{"kind": "claude_reported", "items": [str(x)[:300] for x in (data.get("evidence") or [])[:10]]}] if isinstance(data.get("evidence"), list) else None,
+                )
+            except Exception as exc:
+                log(f"completion report failed {key} {type(exc).__name__}")
             release_completed_queue(client, state, key, meta)
             log(f"claude result recorded {key}")
             break
@@ -1050,7 +1162,7 @@ def manage_claude_queue(client, state: dict[str, Any], session: dict[str, Any]) 
 
 
 def ensure_folders(client) -> None:
-    for folder in ("Queues/claude-held", "ChatGPT"):
+    for folder in ("Queues/claude-held", "ChatGPT", "Reports", "Deliverables"):
         try:
             client.create_folder(f"{ROOT}/{folder}")
         except Exception:
@@ -1078,6 +1190,7 @@ def publish_status_document(client, db, session: dict[str, Any], state: dict[str
         infra = {"state": "unavailable", "error": type(exc).__name__}
     document = build_status_document(
         infrastructure=infra,
+        audit_entries=audit.recent(60),
         session=session,
         state=state,
         activity=load_cursor_activity(),

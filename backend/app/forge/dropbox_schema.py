@@ -112,7 +112,11 @@ STRUCTURED_FIELDS = (
     "deliverables",
     "completion_criteria",
     "owner_actions",
+    "scope",
 )
+SCOPE_KINDS = ("scratch", "workstream")
+SCRATCH_ROOT = ".forge-scratch"
+MAX_SCOPE_PATHS = 5
 
 
 def _text_list(data: dict[str, Any], key: str) -> tuple[str, ...]:
@@ -129,8 +133,36 @@ def _text_list(data: dict[str, Any], key: str) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _scope(raw: Any) -> dict[str, Any]:
+    """Declared limits of a development assignment. Shape only; authorization decides what is allowed."""
+    if not isinstance(raw, dict) or set(raw) - {"kind", "paths"}:
+        raise DropboxSchemaError("invalid_scope", "Field scope must be an object with kind and optional paths.")
+    kind = raw.get("kind")
+    if kind not in SCOPE_KINDS:
+        raise DropboxSchemaError("invalid_scope", "scope.kind must be one of: " + ", ".join(SCOPE_KINDS))
+    paths = raw.get("paths", [])
+    if not isinstance(paths, list) or len(paths) > MAX_SCOPE_PATHS:
+        raise DropboxSchemaError("invalid_scope", f"scope.paths must be a list of at most {MAX_SCOPE_PATHS} relative paths.")
+    cleaned = []
+    for item in paths:
+        if not isinstance(item, str) or not item.strip() or len(item) > 200 or "\\" in item or "\x00" in item:
+            raise DropboxSchemaError("invalid_scope", "Each scope path must be a short relative POSIX path.")
+        text = item.strip()
+        parts = text.split("/")
+        if text.startswith("/") or ".." in parts or "" in parts[:-1] or text.startswith("~"):
+            raise DropboxSchemaError("invalid_scope", "Scope paths must be relative and may not contain .. or start with / or ~.")
+        cleaned.append(text)
+    if kind == "workstream" and cleaned:
+        raise DropboxSchemaError("invalid_scope", "A workstream scope names no paths.")
+    if kind == "scratch" and not cleaned:
+        raise DropboxSchemaError("invalid_scope", "A scratch scope must name its paths.")
+    return {"kind": kind, "paths": cleaned}
+
+
 def _structured(data: dict[str, Any]) -> tuple[tuple[str, Any], ...]:
     out: list[tuple[str, Any]] = []
+    if data.get("scope") is not None:
+        out.append(("scope", _scope(data["scope"])))
     title = data.get("title")
     if title is not None:
         if not isinstance(title, str) or not title.strip() or len(title) > 120:

@@ -371,7 +371,58 @@ def grant_submissions(body: GrantIn, user: User = Depends(admin_user)):
         granted_by=user.email if hasattr(user, "email") and user.email else str(user.id),
     )
     save_session(session)
+    from app.forge import audit
+
+    audit.record("grant_issued", grant_kind="read_only", actor=session.submission_grant["granted_by"], scopes=operations, assignees=assignees, max_open=body.max_open, expires_at=session.submission_grant["expires_at"])
     return session.to_dict()
+
+
+class DevelopmentGrantIn(BaseModel):
+    scopes: list[str] | None = None
+    assignees: list[str] | None = None
+    duration_s: int = Field(default=3600, ge=60, le=4 * 3600)
+    max_open: int = Field(default=1, ge=1, le=3)
+
+
+@router.post("/bridge/development-grant")
+def grant_development(body: DevelopmentGrantIn, user: User = Depends(admin_user)):
+    """Owner action. Separate from the read-only grant. Never authorizes deployment, restarts, termination,
+    destructive operations or manufacturing release; those have no grant at all."""
+    from app.forge import audit
+    from app.forge.submission import DEVELOPMENT_SCOPES, SCOPE_ASSIGNEE
+
+    scopes = body.scopes if body.scopes is not None else ["scratch"]
+    bad = [item for item in scopes if item not in DEVELOPMENT_SCOPES]
+    if bad or not scopes:
+        raise HTTPException(status_code=422, detail="Unsupported development scopes.")
+    allowed = sorted({SCOPE_ASSIGNEE[item] for item in scopes})
+    assignees = body.assignees if body.assignees is not None else allowed
+    if not assignees or any(item not in allowed for item in assignees):
+        raise HTTPException(status_code=422, detail="Assignees must match the granted scopes (scratch is for cursor, workstream for claude).")
+    session = load_session()
+    who = user.email if getattr(user, "email", None) else str(user.id)
+    session.grant_development(scopes=scopes, assignees=assignees, duration_s=body.duration_s, max_open=body.max_open, granted_by=who)
+    save_session(session)
+    audit.record("grant_issued", grant_kind="development", actor=who, scopes=scopes, assignees=assignees, max_open=body.max_open, expires_at=session.development_grant["expires_at"])
+    return session.to_dict()
+
+
+@router.post("/bridge/development-grant/revoke")
+def revoke_development(user: User = Depends(admin_user)):
+    from app.forge import audit
+
+    session = load_session()
+    session.revoke_development_grant()
+    save_session(session)
+    audit.record("grant_revoked", grant_kind="development", actor=user.email if getattr(user, "email", None) else str(user.id))
+    return session.to_dict()
+
+
+@router.get("/audit")
+def command_audit(assignment: str = "", limit: int = 100, _: User = Depends(staff_user)):
+    from app.forge import audit
+
+    return {"schema": audit.SCHEMA, "entries": audit.recent(min(max(limit, 1), 200), assignment=assignment[:80] or None)}
 
 
 @router.post("/bridge/submission-grant/revoke")

@@ -43,7 +43,7 @@ COMPUTERS: tuple[dict[str, Any], ...] = (
         "name": "HOODOO-NORTH",
         "os": "windows",
         "role": "CLO3D and Forge Monitor host",
-        "agent_ids": ("forge-agent-51982cd23578",),
+        "agent_ids": ("forge-agent-51982cd23578", "forge-agent-hoodoo-north-telemetry"),
         "ai": (),
     },
     {
@@ -444,15 +444,31 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
     history_pks = [row.id for row in all_agents] + [
         row.id for row in db.scalars(select(ForgeAgent).where(ForgeAgent.agent_id.in_([k for k, v in SUPERSEDED.items() if v["computer"] == computer["name"]]))).all()
     ]
+    # A computer may have two separate identities: the original Forge Monitor agent (applications, screenshots)
+    # and a telemetry collector with its own credential. Connectivity follows the newest heartbeat from either;
+    # hardware follows the newest heartbeat that carries telemetry; the monitor layer follows the monitor agent.
+    # With one agent every value below is the same as before.
     pks = [agent.id] if agent is not None else []
-    heartbeat, status = _latest(db, "heartbeat", pks), _latest(db, "status", pks)
+    all_pks = [row.id for row in active]
+    status = _latest(db, "status", pks)
+    monitor_heartbeat = _latest(db, "heartbeat", pks)
+    heartbeat = _latest(db, "heartbeat", all_pks) if len(all_pks) > 1 else monitor_heartbeat
     status_body = status.body if status is not None and isinstance(status.body, dict) else {}
     heartbeat_body = heartbeat.body if heartbeat is not None and isinstance(heartbeat.body, dict) else {}
     tel = telemetry_of(heartbeat_body, status_body)
+    if len(all_pks) > 1 and tel is None:
+        for doc in db.scalars(
+            select(ForgeDocument).where(ForgeDocument.kind == "heartbeat", ForgeDocument.agent_pk.in_(all_pks))
+            .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()).limit(6)
+        ).all():
+            found = telemetry_of(doc.body if isinstance(doc.body, dict) else {}, None)
+            if found is not None:
+                tel = found
+                break
     week = _derived_events(db, history_pks, now - timedelta(days=7))
     restarts = [item for item in week if item.event_type in {EVENT_RESTART, EVENT_UNEXPECTED}]
     conn = connectivity(agent, heartbeat, tel, restarts, now)
-    mon = monitoring_view(agent, heartbeat, status, conn, tel)
+    mon = monitoring_view(agent, monitor_heartbeat, status, conn, tel)
     as_of = _parse((tel or {}).get("collected_at_utc")) or (heartbeat.generated_at if heartbeat is not None else None)
     hw = hardware_view(tel, as_of, conn["state"] in {"online", "restarting"})
     boot = _parse((tel or {}).get("boot_time_utc"))

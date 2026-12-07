@@ -37,6 +37,7 @@ from app.forge.cursor_execution import (  # noqa: E402
     format_scratch_report,
     may_launch,
     observe_acceptance,
+    observe_scratch_dev,
     run_scratch_tests,
     workspace_manifest,
     operation_category,
@@ -144,6 +145,19 @@ def finalize(record: dict, exit_code: int | None) -> dict:
     started = float(record.get("started_epoch") or time.time())
     record.update(outcome)
     record["duration_s"] = outcome.get("duration_ms") and round(int(outcome["duration_ms"]) / 1000, 3) or round(time.time() - started, 3)
+    if record.get("category") == "development" and record.get("profile") == "scratch_dev":
+        observation = observe_scratch_dev(
+            str(record.get("cwd") or ""),
+            assignment_id,
+            record.get("baseline") if isinstance(record.get("baseline"), dict) else None,
+        )
+        record["observation"] = observation
+        record["deliverables"] = observation["deliverables"]
+        if record.get("stage") == "completed" and not observation["ok"]:
+            record["stage"] = "failed"
+            reason = "scope_violation" if (observation["out_of_scope_files"] or observation["changed_tracked_files"] or observation["removed_tracked_files"]) else "no_deliverable_created"
+            record["failure_reason"] = reason
+            record["result_text"] = f"{reason}: " + str(record.get("result_text") or "")[:1500]
     if record.get("category") == "acceptance":
         record["observation"] = observe_acceptance(
             str(record.get("cwd") or ""),
@@ -347,7 +361,7 @@ def start_one(path: Path) -> None:
         "running": True,
         "result_published": False,
         "exit_code": None,
-        "baseline": workspace_manifest(workspace) if category == "acceptance" else None,
+        "baseline": workspace_manifest(workspace) if category in {"acceptance", "development"} else None,
     }
     write_json(RUNS / f"{assignment_id}.json", record)
     write_activity(record)

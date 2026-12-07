@@ -12,6 +12,9 @@ DEFAULT_POLL_INTERVAL_S = 30
 DEFAULT_SESSION_DURATION_S = 4 * 3600
 
 
+NEVER_AUTHORIZED = ("production_deployment", "computer_restart", "application_termination", "destructive_operation", "manufacturing_release")
+
+
 @dataclass
 class DevelopmentSession:
     """Bridge session persisted on the server; bridge polls this, never an LLM."""
@@ -32,6 +35,7 @@ class DevelopmentSession:
     bridge_pending_count: int = 0
     updated_at: str = ""
     submission_grant: dict[str, Any] | None = None
+    development_grant: dict[str, Any] | None = None
 
     @classmethod
     def defaults(cls) -> DevelopmentSession:
@@ -61,6 +65,7 @@ class DevelopmentSession:
             bridge_pending_count=int(data.get("bridge_pending_count") or 0),
             updated_at=str(data.get("updated_at") or _iso_now()),
             submission_grant=data.get("submission_grant_record") if isinstance(data.get("submission_grant_record"), dict) else None,
+            development_grant=data.get("development_grant_record") if isinstance(data.get("development_grant_record"), dict) else None,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -85,6 +90,66 @@ class DevelopmentSession:
             "dispatch_allowed": self.dispatch_allowed(),
             "submission_grant": self.grant_view(),
             "submission_grant_record": self.submission_grant,
+            "development_grant": self.development_grant_view(),
+            "development_grant_record": self.development_grant,
+        }
+
+    # -- Development submission grant ---------------------------------------------
+    # Separate from the read-only grant. It never widens that grant and the read-only grant never
+    # widens it. It authorizes only narrowly scoped development work, never deployment, restarts,
+    # termination, destructive operations or manufacturing release.
+
+    def grant_development(
+        self,
+        *,
+        scopes: list[str],
+        assignees: list[str],
+        duration_s: int,
+        max_open: int,
+        granted_by: str,
+        now: datetime | None = None,
+    ) -> None:
+        current = now or datetime.now(UTC)
+        self.development_grant = {
+            "scopes": sorted(set(scopes)),
+            "assignees": sorted(set(assignees)),
+            "max_open": int(max_open),
+            "granted_by": granted_by,
+            "granted_at": _iso_now(current),
+            "expires_at": _iso_now(current + timedelta(seconds=int(duration_s))),
+            "revoked_at": None,
+        }
+        self.updated_at = _iso_now(current)
+
+    def revoke_development_grant(self, now: datetime | None = None) -> None:
+        if self.development_grant:
+            self.development_grant = {**self.development_grant, "revoked_at": _iso_now(now)}
+        self.updated_at = _iso_now(now)
+
+    def development_grant_active(self, now: datetime | None = None) -> bool:
+        grant = self.development_grant
+        if not grant or grant.get("revoked_at"):
+            return False
+        expires = self._parse_ts(grant.get("expires_at"))
+        return bool(expires and (now or datetime.now(UTC)) < expires)
+
+    def development_grant_view(self) -> dict[str, Any]:
+        grant = self.development_grant or {}
+        active = self.development_grant_active()
+        state = "none"
+        if grant:
+            state = "active" if active else ("revoked" if grant.get("revoked_at") else "expired")
+        return {
+            "state": state,
+            "active": active,
+            "scopes": grant.get("scopes") or [],
+            "assignees": grant.get("assignees") or [],
+            "max_open": grant.get("max_open"),
+            "granted_by": grant.get("granted_by"),
+            "granted_at": grant.get("granted_at"),
+            "expires_at": grant.get("expires_at"),
+            "revoked_at": grant.get("revoked_at"),
+            "never_authorizes": list(NEVER_AUTHORIZED),
         }
 
     # -- Dropbox submission grant -------------------------------------------------

@@ -21,7 +21,7 @@
     },
     "operation": {
       "enum": ["read_only", "question", "review", "heartbeat", "blocker", "handoff", "completion", "assignment"],
-      "description": "Only operations named in the owner's active grant are accepted. The default grant is read_only, question, review and heartbeat. assignment (full development) needs the owner to name it."
+      "description": "Only operations named in the owner's active grant are accepted. The default grant is read_only, question, review and heartbeat. assignment is a development assignment: it needs the owner's separate development grant and a scope; the read-only grant never covers it."
     },
     "assignee": { "enum": ["cursor", "claude"] },
     "title": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -62,6 +62,14 @@
       "type": "array", "maxItems": 10,
       "items": { "type": "string", "minLength": 1, "maxLength": 400 },
       "description": "How ChatGPT will decide the assignment is finished, for example an exact closing token."
+    },
+    "scope": {
+      "type": "object", "additionalProperties": false, "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["scratch", "workstream"], "description": "scratch: Cursor writes only under .forge-scratch/{id}/ (isolated, no repository change). workstream: Claude, attended, in its own workstream." },
+        "paths": { "type": "array", "maxItems": 5, "items": { "type": "string", "maxLength": 200 }, "description": "scratch only: relative paths under .forge-scratch/{id}/. No .., no absolute paths." }
+      },
+      "description": "Required for operation assignment. Narrow by design. Protected resources, deployment, restarts, termination, destructive operations and manufacturing release are refused regardless of grant."
     },
     "owner_actions": {
       "type": "array", "maxItems": 10,

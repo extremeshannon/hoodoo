@@ -59,7 +59,29 @@
       '<p id="grant-result" class="hf-note"></p></section>';
   }
 
+  function devGrantPanel(session) {
+    var g = session.development_grant || {};
+    var summary = g.active
+      ? "Active until " + when(g.expires_at) + ". Scopes: " + esc((g.scopes || []).join(", ")) + ". Recipients: " + esc((g.assignees || []).join(", ")) + ". Open limit " + esc(g.max_open) + "."
+      : "No active development grant (" + esc(g.state || "none") + "). Development assignments from ChatGPT are held.";
+    return '<section class="hf-panel"><h2>ChatGPT development grant</h2><p class="hf-note">Lets ChatGPT submit narrowly scoped development assignments (isolated scratch folder for Cursor). It never authorizes production deployment, computer restarts, application termination, destructive operations or manufacturing release.</p>' +
+      "<p>" + summary + "</p>" +
+      '<div class="hf-actions"><button type="button" id="btn-dev-grant">Grant scratch development for 1 hour</button><button type="button" id="btn-dev-revoke">Revoke development grant</button></div>' +
+      '<p id="dev-grant-result" class="hf-note"></p></section>';
+  }
+
   function bindGrant() {
+    [["btn-dev-grant", "/api/v1/forge/command/bridge/development-grant", { body: "{}" }], ["btn-dev-revoke", "/api/v1/forge/command/bridge/development-grant/revoke", {}]].forEach(function (item) {
+      var button = document.getElementById(item[0]);
+      if (!button) return;
+      button.addEventListener("click", function () {
+        HoodooShell.send(item[1], item[2]).then(function (result) {
+          var note = document.getElementById("dev-grant-result");
+          note.textContent = result.ok ? "Updated." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
     [["btn-grant", "/api/v1/forge/command/bridge/submission-grant", { body: "{}" }], ["btn-revoke", "/api/v1/forge/command/bridge/submission-grant/revoke", {}]].forEach(function (item) {
       var button = document.getElementById(item[0]);
       if (!button) return;
@@ -125,6 +147,7 @@
       "</div>" +
       controls(session) +
       grantPanel(session) +
+      devGrantPanel(session) +
       '<div class="hf-split"><section class="hf-panel"><h2>Recent communication</h2><ul>' + events + "</ul></section>" +
       '<section class="hf-panel"><h2>Recent assignments</h2><ul>' + recentTasks + "</ul></section></div>" +
       '<section class="hf-panel"><h2>Agent heartbeats</h2>' + hearts(data.participants) + "</section>" +

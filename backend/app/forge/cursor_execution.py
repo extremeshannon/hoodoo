@@ -72,6 +72,16 @@ PROFILES: dict[str, dict[str, tuple[str, ...]]] = {
         "allow": READ_ONLY_ALLOW,
         "deny": COMMON_DENY + ("Bash(docker *)", "Bash(systemctl *)"),
     },
+    # Authorized development inside .forge-scratch/<assignment id>/ . Same tool set as acceptance:
+    # no shell, file tool StrReplace only. The filesystem (ACL) lets forge-cursor write only under .forge-scratch.
+    "scratch_dev": {
+        "allow": ("Read", "Grep", "Glob", "StrReplace"),
+        "deny": (
+            "Shell", "SendToAgent", "SendToCall", "GetDynamicTools", "CallDynamicTool", "CreateGoal", "UpdateGoal",
+            "GenerateImage", "GenerateVideo", "XSearch", "SendFeedback", "TodoWrite", "Await", "FetchMcpResource",
+            "SwitchMode", "Bash(sudo *)", "Bash(git push *)", "Bash(git commit *)", "Bash(rm *)", "Bash(curl *)", "Bash(wget *)",
+        ),
+    },
     "acceptance": {
         "allow": ("Read", "Grep", "Glob", "StrReplace", "Edit"),
         "deny": (
@@ -136,7 +146,9 @@ def operation_category(operation: str) -> str:
     return "review"
 
 
-def profile_for_operation(operation: str) -> str:
+def profile_for_operation(operation: str, scope_kind: str | None = None) -> str:
+    if operation == "assignment" and scope_kind == "scratch":
+        return "scratch_dev"
     if operation in {"read_only", "question", "review", "blocker", "handoff", "completion"}:
         return "read_only"
     if operation == "assignment":
@@ -242,7 +254,7 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--disable-web-search",
         "--verbatim",
         "--max-turns",
-        ACCEPTANCE_MAX_TURNS if profile == "acceptance" else MAX_TURNS,
+        ACCEPTANCE_MAX_TURNS if profile in {"acceptance", "scratch_dev"} else MAX_TURNS,
         "-p",
         prompt,
         "--model",
@@ -256,7 +268,7 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--cwd",
         workspace,
     ]
-    if profile == "acceptance":
+    if profile in {"acceptance", "scratch_dev"}:
         argv.extend(["--tools", ACCEPTANCE_TOOLS, "--disallowed-tools", ACCEPTANCE_DISALLOWED])
     else:
         argv.extend(["--disallowed-tools", DISALLOWED_TOOLS])
@@ -489,6 +501,50 @@ def observe_acceptance(workspace: str, result_text: str, baseline: dict | None) 
     }
 
 
+EVIDENCE_MAX_FILES = 20
+EVIDENCE_MAX_BYTES = 65_536
+
+
+def observe_scratch_dev(workspace: str, assignment_id: str, baseline: dict | None) -> dict:
+    """Host-side check of an authorized scratch assignment. The model is not asked to vouch for itself.
+
+    Evidence is what the filesystem shows: files created inside the assignment's own folder with sizes and
+    SHA-256, and proof that no tracked file changed and nothing was written anywhere else.
+    """
+    root = Path(workspace).resolve()
+    current = workspace_manifest(str(root))
+    before = baseline or {}
+    changed, removed = tracked_checksum_changes(current["tracked"], before.get("tracked") or {})
+    prefix = f"{SCRATCH_DIR_NAME}/{assignment_id}/"
+    previous = set(before.get("scratch_files") or [])
+    new_files = [name for name in current["scratch_files"] if name not in previous]
+    in_scope = [name for name in new_files if name.startswith(prefix)]
+    out_of_scope = [name for name in new_files if not name.startswith(prefix)]
+    deliverables = []
+    for name in in_scope[:EVIDENCE_MAX_FILES]:
+        path = root / name
+        size = path.stat().st_size if path.is_file() else 0
+        item = {"path": name, "bytes": size, "sha256": _sha256_file(path), "publishable": size <= EVIDENCE_MAX_BYTES}
+        if item["publishable"] and path.is_file() and not path.is_symlink():
+            try:
+                item["content"] = path.read_text(encoding="utf-8")  # small text only; the bridge cannot read the host workspace
+            except (OSError, UnicodeDecodeError):
+                item["publishable"] = False
+        deliverables.append(item)
+    ok = not changed and not removed and not out_of_scope and bool(in_scope) and current["porcelain"] == str(before.get("porcelain") or "")
+    return {
+        "kind": "scratch_dev",
+        "ok": ok,
+        "scope_prefix": prefix,
+        "deliverables": deliverables,
+        "out_of_scope_files": out_of_scope,
+        "changed_tracked_files": changed,
+        "removed_tracked_files": removed,
+        "porcelain_unchanged": current["porcelain"] == str(before.get("porcelain") or ""),
+        "overwrote_existing_scratch_files": [name for name in in_scope if name in previous],
+    }
+
+
 def format_scratch_report(outcome: dict) -> str:
     counts = outcome["counts"]
     count_text = ", ".join(f"{key}={value if value is not None else 'unavailable'}" for key, value in counts.items())
@@ -543,7 +599,18 @@ def security_prompt(
     workspace: str = WORKSPACE,
     profile: str = "read_only",
 ) -> str:
-    if profile == "acceptance":
+    if profile == "scratch_dev":
+        folder = f"{SCRATCH_DIR_NAME}/{assignment_id}"
+        lines = [
+            f"Working directory is already {workspace}.",
+            "Do not use Shell, git, network, or a hash command. Do not spawn subagents.",
+            "The only file tool is StrReplace. To create a new file, set old_string to an empty string. An empty old_string cannot overwrite a file that already has content.",
+            f"Create files only under {workspace}/{folder}/ . Every other write is rejected by the filesystem and fails the assignment.",
+            "Source files, Git metadata and every existing file are read-only to you.",
+            "Do not deploy, restart anything, end any process, delete anything, purchase usage, or read production files, credentials, or secrets.",
+            "Finish with a short plain-text summary: what you created (file names), and whether each completion criterion was met.",
+        ]
+    elif profile == "acceptance":
         lines = [
             f"Working directory is already {workspace}.",
             "Do not use Shell, git, network, or a hash command. Do not spawn subagents.",
