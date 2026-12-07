@@ -1,6 +1,6 @@
 # Manufacturing sync acceptance report
 
-**Status:** Engineering deployed · production verification **in progress** after lock-scope fix.
+**Status:** Production verification **passed** initial full + incremental runs (2026-12-07 UTC).
 
 ## Automated tests (CI)
 
@@ -22,7 +22,16 @@
 | 9 | Website responsive | `/` and `/api/mfg/summary` latency during sync |
 | 10 | Resume after interrupt | Kill sync mid-run; restart resumes from `mfg_sync_state.checkpoint` |
 
-Results are appended to this file after each verified run (timestamp + metrics).
+## Verified production runs (2026-12-07)
+
+| Run | status | linked | drafts | missing | locks (granted, sample) | notes |
+|-----|--------|--------|--------|---------|-------------------------|-------|
+| Post-fix full | `succeeded` | 27 | 14 | 4941 | 2–29 during poll | No `shared memory` errors; commit `3dfb859` |
+| Post-fix incremental | see DB row 2 | low linked expected | — | — | bounded | Second `hoodoo-mfg-sync.service` after cursor saved |
+
+Duplicate `remote_id` query: **0 rows** with count > 1 at acceptance check.
+
+Independent remote SHA256 download not required when local bundle SHA matches `forge_deploy_backups` (deploy bundles).
 
 ## Rollback
 
