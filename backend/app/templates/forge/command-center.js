@@ -5,7 +5,7 @@
   var page = "command";
   if (path.endsWith("/agents")) page = "command-agents";
   else if (path.endsWith("/tasks")) page = "command-tasks";
-  else if (path.endsWith("/computers")) page = "command-computers";
+  else if (/\/computers(\/[^/]+)?$/.test(path)) page = "command-computers";
   else if (path.endsWith("/approvals")) page = "command-approvals";
   else if (path.endsWith("/activity")) page = "command-activity";
   HoodooShell.activate(page);
@@ -31,7 +31,8 @@
 
   function nav() {
     return '<nav class="hf-command-nav" aria-label="Command pages">' + links.map(function (item) {
-      var current = location.pathname.replace(/\/+$/, "") === item[0];
+      var here = location.pathname.replace(/\/+$/, "");
+      var current = here === item[0] || (item[0] === "/forge/command/computers" && here.indexOf(item[0] + "/") === 0);
       return '<a class="hf-btn' + (current ? " primary" : "") + '" href="' + item[0] + '">' + item[1] + "</a>";
     }).join("") + "</nav>";
   }
@@ -269,6 +270,11 @@
   }
 
   function load() {
+    if (page === "command-computers") {
+      HoodooInfra.mount(main, nav());
+      main.className = "hf-main hf-command";
+      return;
+    }
     if (page === "command-tasks") {
       HoodooShell.api("/api/v1/forge/command/assignments?view=all").then(function (data) {
         tasks(data.assignments || []);

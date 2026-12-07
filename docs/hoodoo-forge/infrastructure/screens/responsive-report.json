@@ -1,0 +1,167 @@
+[
+  {
+    "viewport": "desktop",
+    "page": "overview",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "height": 1269,
+    "cards": 3,
+    "imgs": 2
+  },
+  {
+    "viewport": "desktop",
+    "page": "north",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "height": 1485,
+    "cards": 0,
+    "imgs": 12
+  },
+  {
+    "viewport": "desktop",
+    "page": "forge",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "height": 1646,
+    "cards": 0,
+    "imgs": 3
+  },
+  {
+    "viewport": "desktop",
+    "page": "base",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "height": 1312,
+    "cards": 0,
+    "imgs": 0
+  },
+  {
+    "viewport": "desktop",
+    "page": "overview-thumbnails",
+    "thumbnails": 2
+  },
+  {
+    "viewport": "desktop",
+    "page": "search",
+    "resultsText": "2026-12-06 21:29:41 AKSTmonitor_restartThe Forge Monitor agent restarted (new process or instance).forge-infrastructure2"
+  },
+  {
+    "viewport": "desktop",
+    "page": "console-errors",
+    "errors": []
+  },
+  {
+    "viewport": "tablet",
+    "page": "overview",
+    "overflowX": false,
+    "scrollWidth": 820,
+    "innerWidth": 820,
+    "height": 2576,
+    "cards": 3,
+    "imgs": 2
+  },
+  {
+    "viewport": "tablet",
+    "page": "north",
+    "overflowX": false,
+    "scrollWidth": 820,
+    "innerWidth": 820,
+    "height": 2183,
+    "cards": 0,
+    "imgs": 12
+  },
+  {
+    "viewport": "tablet",
+    "page": "forge",
+    "overflowX": false,
+    "scrollWidth": 820,
+    "innerWidth": 820,
+    "height": 2877,
+    "cards": 0,
+    "imgs": 3
+  },
+  {
+    "viewport": "tablet",
+    "page": "base",
+    "overflowX": false,
+    "scrollWidth": 820,
+    "innerWidth": 820,
+    "height": 1787,
+    "cards": 0,
+    "imgs": 0
+  },
+  {
+    "viewport": "tablet",
+    "page": "overview-thumbnails",
+    "thumbnails": 2
+  },
+  {
+    "viewport": "tablet",
+    "page": "search",
+    "resultsText": "2026-12-06 21:29:41 AKSTmonitor_restartThe Forge Monitor agent restarted (new process or instance).forge-infrastructure2"
+  },
+  {
+    "viewport": "tablet",
+    "page": "console-errors",
+    "errors": []
+  },
+  {
+    "viewport": "iphone",
+    "page": "overview",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "height": 2628,
+    "cards": 3,
+    "imgs": 2
+  },
+  {
+    "viewport": "iphone",
+    "page": "north",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "height": 2810,
+    "cards": 0,
+    "imgs": 12
+  },
+  {
+    "viewport": "iphone",
+    "page": "forge",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "height": 3262,
+    "cards": 0,
+    "imgs": 3
+  },
+  {
+    "viewport": "iphone",
+    "page": "base",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "height": 2084,
+    "cards": 0,
+    "imgs": 0
+  },
+  {
+    "viewport": "iphone",
+    "page": "overview-thumbnails",
+    "thumbnails": 2
+  },
+  {
+    "viewport": "iphone",
+    "page": "search",
+    "resultsText": "2026-12-06 21:29:41 AKSTmonitor_restartThe Forge Monitor agent restarted (new process or instance).forge-infrastructure2"
+  },
+  {
+    "viewport": "iphone",
+    "page": "console-errors",
+    "errors": []
+  }
+]

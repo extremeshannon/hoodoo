@@ -263,8 +263,19 @@ def accept_heartbeat(db: Session, agent: ForgeAgent, body: dict) -> dict:
     revision = body.get("revision")
     if not isinstance(revision, str):
         raise ForgeReject(400, "invalid_revision", "Heartbeat revision is required.")
+    previous = db.scalar(
+        select(ForgeDocument)
+        .where(ForgeDocument.agent_pk == agent.id, ForgeDocument.kind == "heartbeat")
+        .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc())
+    )
+    previous_body = dict(previous.body) if previous is not None and isinstance(previous.body, dict) else None
+    previous_at = previous.generated_at if previous is not None else None
     result = accept_document(db, agent, "heartbeat", body, when=when, revision=revision)
     if not result["duplicate"]:
+        from app.forge import infrastructure
+
+        if previous_at is not None and when > previous_at:
+            infrastructure.observe(db, agent, body, previous_body, previous_at, when)
         db.commit()
     return result
 

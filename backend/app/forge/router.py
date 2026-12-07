@@ -7,7 +7,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -117,6 +117,44 @@ def revoke_agent(agent_id: str, db: Session = Depends(get_db), user: User = Depe
 @router.get("/monitor")
 def monitor(db: Session = Depends(get_db), user: User = Depends(reader)):
     return service.dashboard(db, user)
+
+
+def _infra_inputs(db: Session):
+    from app.forge.command import _session_payload
+    from app.forge.command_center import assignment_rows, assignment_view
+
+    session = _session_payload(db)
+    return session.get("developers") or [], [assignment_view(row) for row in assignment_rows(db)]
+
+
+@router.get("/infrastructure")
+def infrastructure_status(db: Session = Depends(get_db), user: User = Depends(reader)):
+    """Read-only infrastructure status. Reader access only; nothing here accepts input."""
+    from app.forge import infrastructure
+
+    developers, assignments = _infra_inputs(db)
+    return JSONResponse(infrastructure.build(db, developers, assignments), headers=NO_STORE)
+
+
+@router.get("/infrastructure/computers/{name}")
+def infrastructure_computer(
+    name: str,
+    q: str = "",
+    event_type: str = "",
+    page: int = 1,
+    page_size: int = 20,
+    shot_page: int = 1,
+    shot_size: int = 12,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+):
+    from app.forge import infrastructure
+
+    developers, assignments = _infra_inputs(db)
+    body = infrastructure.detail(db, name[:40], developers, assignments, q=q[:80], event_type=event_type[:40], page=min(max(page, 1), 1000), page_size=page_size, shot_page=min(max(shot_page, 1), 1000), shot_size=shot_size)
+    if body is None:
+        raise HTTPException(status_code=404, detail="Unknown computer")
+    return JSONResponse(body, headers=NO_STORE)
 
 
 @router.get("/screenshots/{shot_id}")
@@ -384,10 +422,21 @@ def forge_production_script():
 @page_router.get("/forge/command/agents")
 @page_router.get("/forge/command/tasks")
 @page_router.get("/forge/command/computers")
+@page_router.get("/forge/command/computers/{name}")
 @page_router.get("/forge/command/approvals")
 @page_router.get("/forge/command/activity")
 def forge_command_control_page():
     return _static("command-center.html", "text/html")
+
+
+@page_router.get("/forge/infrastructure.js")
+def forge_infrastructure_script():
+    return _static("infrastructure.js", "text/javascript")
+
+
+@page_router.get("/forge/infrastructure.css")
+def forge_infrastructure_style():
+    return _static("infrastructure.css", "text/css")
 
 
 @page_router.get("/forge/command-center.js")

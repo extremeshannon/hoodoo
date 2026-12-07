@@ -125,6 +125,7 @@ def build_status_document(
     rows: dict[str, dict[str, Any]] | None = None,
     commit: dict[str, Any] | None = None,
     claude_report: dict[str, Any] | None = None,
+    infrastructure: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     moment = now or datetime.now(UTC)
@@ -226,6 +227,7 @@ def build_status_document(
         },
         "participants": participants,
         "github_inbox": state.get("github") or {"error": "not read yet"},
+        "infrastructure": infrastructure or {"state": "not_reported"},
         "assignments": {
             "current": current,
             "completed": completed[:25],

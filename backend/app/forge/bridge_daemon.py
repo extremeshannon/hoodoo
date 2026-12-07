@@ -1070,7 +1070,14 @@ def publish_status_document(client, db, session: dict[str, Any], state: dict[str
         row.key: assignment_view(row)
         for row in db.scalars(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key.in_(keys))).all()
     } if keys else {}
+    try:
+        from app.forge import infrastructure
+
+        infra = infrastructure.compact(infrastructure.build(db, session.get("developers") or [], [assignment_view(r) for r in db.scalars(select(ForgeCommandAssignment)).all()]))
+    except Exception as exc:  # the status document must still publish
+        infra = {"state": "unavailable", "error": type(exc).__name__}
     document = build_status_document(
+        infrastructure=infra,
         session=session,
         state=state,
         activity=load_cursor_activity(),

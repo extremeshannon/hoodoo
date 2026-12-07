@@ -1,0 +1,22 @@
+[Unit]
+Description=Forge Monitor host telemetry for HOODOO-FORGE (heartbeat, CPU, memory, disk, uptime, application status)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Environment=HOME=/home/ubuntu
+ExecStart=/usr/bin/python3 -u /home/ubuntu/projects/hoodoo/tools/forge-host-telemetry/forge_host_telemetry.py \
+  --agent-id forge-agent-hoodoo-forge --computer HOODOO-FORGE --loop --interval 30 \
+  --token-file /home/ubuntu/hoodoo-secrets/forge-command/monitor.token \
+  --state-file /home/ubuntu/.forge-host-telemetry/HOODOO-FORGE.json \
+  --base-url https://forge.hoodooak.com/api/v1/forge \
+  --watch docker=dockerd --watch nginx=nginx \
+  --watch "Forge Command runner=forge_cursor_runner.py" --watch "Forge Command bridge=app.forge.bridge_daemon"
+Restart=always
+RestartSec=15
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
