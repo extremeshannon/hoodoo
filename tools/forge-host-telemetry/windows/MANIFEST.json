@@ -1,0 +1,25 @@
+{
+  "package": "forge-windows-telemetry",
+  "version": "1.1.0",
+  "collector_version": "1.1.0",
+  "changes": [
+    "collector reads each metric independently and reports unavailable metrics individually",
+    "diagnose mode with full tracebacks",
+    "installer captures output to a diagnostic file and no longer fails on unreadable metrics",
+    "existing credential preserved on re-run"
+  ],
+  "files": {
+    "Install Forge Telemetry - HOODOO-BASE.cmd": "d9b48e94c1f163fd707701c5b28e1ea15fbf73f82595d483566a8930fba20fc8",
+    "Install Forge Telemetry - HOODOO-NORTH.cmd": "08eb414b2544723f782dddfdd068d5818c1e68e84e26bface9149984659c1070",
+    "Install-ForgeTelemetry.ps1": "af4e73de4d06c28911a76c4ca5b60f19c144178ec8a864962add759192013e4e",
+    "README_WINDOWS_INSTALL.md": "4f8dc62e97bba83cd1d7821ede7626841aaa246cc4f8853c60ad4b53991745c6",
+    "Uninstall-ForgeTelemetry.ps1": "2cfce1d26ffbc827c9de5616112702b09f46d9e6c4dcc9c7b189f8f2d53cf1b2",
+    "forge_host_telemetry.py": "b03e8335ddeb5731d4e29176a90a21136aa1096856044c3c26c26ea718c835be"
+  },
+  "computers": {
+    "HOODOO-NORTH": "forge-agent-hoodoo-north-telemetry",
+    "HOODOO-BASE": "forge-agent-hoodoo-base"
+  },
+  "dependencies": "Python 3.9+ standard library only; no pip packages",
+  "contains_secrets": false
+}

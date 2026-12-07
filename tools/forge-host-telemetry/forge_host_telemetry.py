@@ -37,6 +37,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.request
 import uuid
@@ -47,6 +48,7 @@ SCHEMA = "forge.monitor.v1"
 TELEMETRY_SCHEMA = "forge.host.telemetry.v1"
 DEFAULT_BASE = "https://forge.hoodooak.com/api/v1/forge"
 IS_WINDOWS = os.name == "nt"
+COLLECTOR_VERSION = "1.1.0"  # 1.1.0: every metric is collected independently; failures are reported per metric
 MIN_INTERVAL = 5  # the server limits heartbeats to one per 3 seconds per agent
 
 
@@ -56,6 +58,34 @@ def utc_now() -> datetime:
 
 def iso(value: datetime) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class Unavailable:
+    """Per-metric failures. A metric that cannot be read is named here and left out; it never stops the others."""
+
+    def __init__(self):
+        self.reasons = {}
+        self.tracebacks = {}
+
+    def note(self, name, reason, exc=None):
+        self.reasons[name] = str(reason)[:160]
+        if exc is not None:
+            self.tracebacks[name] = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+
+    def call(self, name, fn, *args):
+        try:
+            return fn(*args)
+        except Exception as exc:  # noqa: BLE001 - deliberately broad: one metric must never fail the collector
+            self.note(name, f"{type(exc).__name__}: {exc}", exc)
+            return None
+
+
+def _run(command, timeout):
+    """Run a helper program. Output is decoded leniently: an odd byte in a process or device name is not an error."""
+    done = subprocess.run(command, capture_output=True, timeout=timeout)
+    done.stdout = (done.stdout or b"").decode("utf-8", "replace")
+    done.stderr = (done.stderr or b"").decode("utf-8", "replace")
+    return done
 
 
 # -- Linux ------------------------------------------------------------------------------------------
@@ -173,7 +203,7 @@ def _win_disks():
 
 
 def _win_processes():
-    out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=20).stdout
+    out = _run(["tasklist", "/FO", "CSV", "/NH"], 20).stdout
     names = []
     for line in out.splitlines():
         parts = line.strip('"').split('","')
@@ -200,12 +230,12 @@ def _gpus():
     if not exe:
         return []
     try:
-        out = subprocess.run(
-            [exe, "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=10,
-        ).stdout
+        done = _run([exe, "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"], 10)
     except (OSError, subprocess.SubprocessError):
         return None
+    if done.returncode != 0:
+        raise OSError("nvidia-smi exited %s: %s" % (done.returncode, done.stderr.strip()[:100]))
+    out = done.stdout
     gpus = []
     for line in out.strip().splitlines():
         parts = [item.strip() for item in line.split(",")]
@@ -228,7 +258,7 @@ class Sampler:
     def cpu(self):
         try:
             current = _win_cpu_times() if IS_WINDOWS else _linux_cpu_times()
-        except (OSError, ValueError):
+        except (OSError, ValueError, AttributeError):
             return None
         previous, self.previous = self.previous, current
         if previous is None:
@@ -245,10 +275,7 @@ class Sampler:
 def watch_state(watches):
     if not watches:
         return None
-    try:
-        names = _win_processes() if IS_WINDOWS else _linux_processes()
-    except (OSError, subprocess.SubprocessError):
-        return None
+    names = _win_processes() if IS_WINDOWS else _linux_processes()
     result = []
     for label, needle in watches:
         needle = needle.lower()
@@ -262,7 +289,7 @@ def pending_system_action():
     if IS_WINDOWS:
         return None
     try:
-        out = subprocess.run(["systemctl", "list-jobs", "--no-legend"], capture_output=True, text=True, timeout=5).stdout.lower()
+        out = _run(["systemctl", "list-jobs", "--no-legend"], 5).stdout.lower()
     except (OSError, subprocess.SubprocessError):
         return None
     if "reboot.target" in out or "kexec.target" in out:
@@ -276,7 +303,7 @@ def windows_previous_shutdown() -> str:
     """Windows logs Event 41 (Kernel-Power) or 6008 (unexpected shutdown) at the next boot."""
     query = "*[System[(EventID=41 or EventID=6008) and TimeCreated[timediff(@SystemTime) <= 1200000]]]"
     try:
-        out = subprocess.run(["wevtutil", "qe", "System", f"/q:{query}", "/c:1", "/f:text"], capture_output=True, text=True, timeout=30)
+        out = _run(["wevtutil", "qe", "System", f"/q:{query}", "/c:1", "/f:text"], 30)
     except (OSError, subprocess.SubprocessError):
         return "unknown"
     if out.returncode != 0:
@@ -314,46 +341,81 @@ class History:
             pass
 
 
-def build_telemetry(sampler: Sampler, watches, verdict: str, lifecycle: str) -> dict:
+def _os_info():
+    return {"family": "windows" if IS_WINDOWS else "linux", "name": platform.system(), "version": platform.version()[:80]}
+
+
+def build_telemetry(sampler: Sampler, watches, verdict: str, lifecycle: str, unavailable: Unavailable | None = None) -> dict:
+    """Each metric is read on its own. A failure is recorded under `unavailable` with the reason and the rest is sent."""
+    u = unavailable or Unavailable()
+    uptime = u.call("uptime", _win_uptime if IS_WINDOWS else _linux_uptime)
     boot = None
-    uptime = None
-    memory = None
-    disks = []
-    try:
-        if IS_WINDOWS:
-            uptime = _win_uptime()
-            boot = utc_now().fromtimestamp(time.time() - uptime, timezone.utc).replace(microsecond=0)
-            memory, disks = _win_memory(), _win_disks()
-        else:
-            uptime, boot = _linux_uptime(), _linux_boot_time()
-            memory, disks = _linux_memory(), _linux_disks()
-    except (OSError, ValueError):
-        pass
+    if uptime is not None and IS_WINDOWS:
+        boot = datetime.fromtimestamp(time.time() - uptime, timezone.utc).replace(microsecond=0)
+    elif not IS_WINDOWS:
+        boot = u.call("boot_time", _linux_boot_time)
+    memory = u.call("memory", _win_memory if IS_WINDOWS else _linux_memory)
+    disks = u.call("disks", _win_disks if IS_WINDOWS else _linux_disks)
+    cpu = u.call("cpu", sampler.cpu)
+    gpus = u.call("gpus", _gpus)
+    apps = u.call("applications", watch_state, watches)
+    for name, value in (("uptime", uptime), ("memory", memory), ("cpu", cpu), ("disks", disks)):
+        if not value and name not in u.reasons:
+            u.note(name, "the operating system did not return a value")
+    if gpus is None and "gpus" not in u.reasons:
+        u.note("gpus", "GPU probe could not be completed")
     tel = {
         "schema": TELEMETRY_SCHEMA,
         "collected_at_utc": iso(utc_now()),
-        "os": {"family": "windows" if IS_WINDOWS else "linux", "name": platform.system(), "version": platform.version()[:80]},
+        "os": u.call("os", _os_info) or {"family": "windows" if IS_WINDOWS else "linux"},
         "lifecycle": lifecycle,
         "previous_shutdown": verdict,
+        "collector": {"version": COLLECTOR_VERSION},
     }
     if boot is not None:
         tel["boot_time_utc"] = iso(boot)
     if uptime is not None:
         tel["uptime_s"] = uptime
-    cpu = sampler.cpu()
     if cpu:
         tel["cpu"] = cpu
     if memory:
         tel["memory"] = memory
     if disks:
         tel["disks"] = disks
-    gpus = _gpus()
     if gpus is not None:
         tel["gpus"] = gpus
-    apps = watch_state(watches)
     if apps is not None:
         tel["applications"] = apps
+    if u.reasons:
+        tel["unavailable"] = dict(sorted(u.reasons.items()))
     return tel
+
+
+def diagnose(args, watches) -> int:
+    """Print everything needed to debug a computer: versions, each metric's value or full traceback. Sends nothing."""
+    print(f"forge_host_telemetry {COLLECTOR_VERSION}")
+    print("python", sys.version.replace("\n", " "), "| executable", sys.executable)
+    print("platform", platform.platform(), "| machine", platform.machine(), "| computer", os.environ.get("COMPUTERNAME", platform.node()))
+    print("stdout encoding", getattr(sys.stdout, "encoding", None), "| filesystem encoding", sys.getfilesystemencoding())
+    u = Unavailable()
+    sampler = Sampler()
+    checks = [("uptime", _win_uptime if IS_WINDOWS else _linux_uptime), ("memory", _win_memory if IS_WINDOWS else _linux_memory),
+              ("disks", _win_disks if IS_WINDOWS else _linux_disks), ("cpu", sampler.cpu), ("gpus", _gpus)]
+    if watches:
+        checks.append(("applications", lambda: watch_state(watches)))
+    if IS_WINDOWS:
+        checks.append(("previous_shutdown", windows_previous_shutdown))
+    for name, fn in checks:
+        value = u.call(name, fn)
+        if name in u.tracebacks:
+            print(f"--- {name}: FAILED ({u.reasons[name]})")
+            print(u.tracebacks[name])
+        else:
+            print(f"--- {name}: ok -> {json.dumps(value, default=str)[:300]}")
+    tel = build_telemetry(Sampler(), watches, "unknown", "running")
+    print("--- assembled telemetry keys:", ", ".join(sorted(tel)))
+    print("--- unavailable:", json.dumps(tel.get("unavailable", {})))
+    return 0
 
 
 def post(base: str, token: str, body: dict) -> tuple[int, str]:
@@ -387,6 +449,7 @@ def main(argv) -> int:
     p.add_argument("--watch", action="append", default=[], metavar="LABEL=PROCESS", help="report whether a process exists; repeatable")
     p.add_argument("--state-file", default=str(Path.home() / ".forge-host-telemetry" / f"{os.environ.get('COMPUTERNAME', 'host')}.json"))
     p.add_argument("--dry-run", action="store_true", help="print the heartbeat (no token needed) and send nothing")
+    p.add_argument("--diagnose", action="store_true", help="print each metric's result or full traceback and exit; sends nothing")
     p.add_argument("--once", action="store_true")
     p.add_argument("--loop", action="store_true")
     args = p.parse_args(argv)
@@ -394,6 +457,13 @@ def main(argv) -> int:
     for item in args.watch:
         label, _, needle = item.partition("=")
         watches.append((label.strip(), (needle or label).strip()))
+    try:
+        sys.stdout.reconfigure(errors="replace")
+        sys.stderr.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    if args.diagnose:
+        return diagnose(args, watches)
     token = "" if args.dry_run else load_token(args)
     if not args.dry_run and not token:
         print("No credential. Set FORGE_AGENT_TOKEN or --token-file.", file=sys.stderr)
@@ -415,11 +485,17 @@ def main(argv) -> int:
         lifecycle = "running"
         if stopping["flag"]:
             lifecycle = pending_system_action() or "running"
-        tel = build_telemetry(sampler, watches, "unknown", lifecycle)
-        boot = datetime.fromisoformat(tel["boot_time_utc"].replace("Z", "+00:00")) if tel.get("boot_time_utc") else None
+        u = Unavailable()
+        tel = build_telemetry(sampler, watches, "unknown", lifecycle, u)
+        try:
+            boot = datetime.fromisoformat(tel["boot_time_utc"].replace("Z", "+00:00")) if tel.get("boot_time_utc") else None
+        except ValueError:
+            boot = None
         if verdict_cache["value"] is None:
-            verdict_cache["value"] = history.verdict(boot)
+            verdict_cache["value"] = u.call("previous_shutdown", history.verdict, boot) or "unknown"
         tel["previous_shutdown"] = verdict_cache["value"]
+        if "previous_shutdown" in u.reasons:
+            tel.setdefault("unavailable", {})["previous_shutdown"] = u.reasons["previous_shutdown"]
         history.save(boot, verdict_cache["value"], graceful=False)
         body = {
             "schema_version": SCHEMA,

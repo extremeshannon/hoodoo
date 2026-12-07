@@ -202,6 +202,14 @@ def hardware_view(tel: dict | None, as_of: datetime | None, current: bool) -> di
                 "temperature_c": _number(item.get("temperature_c"), -50, 200),
             })
         base["gpu"] = {"state": "reported", "items": gpus[:8]} if gpus else {"state": "unsupported", "items": [], "note": "The collector found no supported GPU."}
+    raw = tel.get("unavailable") if isinstance(tel.get("unavailable"), dict) else {}
+    reasons = {_text(k, 30): _text(v, 160) for k, v in list(raw.items())[:12] if _text(k, 30)}
+    for metric, key in (("cpu", "cpu"), ("memory", "memory"), ("disks", "disks"), ("gpu", "gpus")):
+        if base[metric]["state"] in {"not_reported", "unsupported"} and reasons.get(key):
+            base[metric]["note"] = "Collector could not read this: " + reasons[key]
+    base["unavailable"] = reasons
+    version = tel.get("collector") if isinstance(tel.get("collector"), dict) else {}
+    base["collector_version"] = _text(version.get("version"), 20) or None
     reported = [base["cpu"]["state"], base["memory"]["state"], base["disks"]["state"]]
     base["state"] = "reported" if all(item == "reported" for item in reported) else ("partial" if "reported" in reported else "not_reported")
     return base

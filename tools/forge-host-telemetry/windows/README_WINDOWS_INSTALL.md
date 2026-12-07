@@ -1,5 +1,7 @@
 # Windows telemetry install (HOODOO-NORTH and HOODOO-BASE)
 
+Package version 1.1.0 (collector 1.1.0). See `MANIFEST.json` for file hashes. 1.1.0: each hardware metric is read on its own; one that cannot be read is named in the report as unavailable and never stops the others or the install.
+
 Each computer has its own identity and its own token. No token is shared and none is stored in this repository.
 
 | Computer | Agent id | Notes |
@@ -64,3 +66,15 @@ Collector and server speak the existing `forge.monitor.v1` heartbeat with the `f
 - The installer stores the token you paste in `C:\ProgramData\Forge\hoodoo-north.token` / `hoodoo-base.token`, locked to SYSTEM and Administrators. To supply a file instead: save the token alone in a text file and add `-TokenFile "C:\path\token.txt"`; delete that file afterwards.
 - To rotate or revoke: revoke the agent on the Agents page, issue a new token, delete the `.token` file and re-run the installer.
 - HOODOO-NORTH's existing Forge Monitor credential is not used or changed.
+
+## If something is unavailable or the check fails
+
+The installer saves the full output, including any Python traceback, to `C:\ProgramData\Forge\telemetry-diagnostic-<computer>.txt`. Unreadable metrics are listed as a warning and the install continues; the dashboard shows that metric as "Not reported" with the reason. Only a collector that cannot build a report at all stops the install, and the message names the diagnostic file.
+
+To collect diagnostics by hand (sends nothing):
+
+```powershell
+python "C:\ProgramData\Forge\telemetry\forge_host_telemetry.py" --agent-id forge-agent-hoodoo-base --computer HOODOO-BASE --diagnose
+```
+
+Re-running the installer keeps an existing valid credential (`hoodoo-base.token`) and replaces only the collector files and its own scheduled task.

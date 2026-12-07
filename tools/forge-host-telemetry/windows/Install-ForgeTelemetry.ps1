@@ -47,7 +47,9 @@ $token = Join-Path $home_dir ("{0}.token" -f $Computer.ToLower())
 if ($TokenFile) {
   if (-not (Test-Path $TokenFile)) { throw "Token file not found: $TokenFile" }
   if ((Resolve-Path $TokenFile).Path -ne $token) { Copy-Item -Force $TokenFile $token }
-} elseif (-not (Test-Path $token)) {
+} elseif (Test-Path $token) {
+  Write-Host "Keeping the existing credential at $token."
+} else {
   $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
   $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
   if (-not $plain.StartsWith("hfm_")) { throw "That does not look like a Forge Monitor token (it starts with hfm_)." }
@@ -58,9 +60,26 @@ icacls $token /inheritance:r /grant:r "SYSTEM:(R)" "Administrators:(R)" | Out-Nu
 
 $script = Join-Path $target "forge_host_telemetry.py"
 $state = Join-Path $home_dir ("{0}.state.json" -f $Computer.ToLower())
+# Check the collector without sending anything. Output goes to files, never through a pipeline, so a traceback or a
+# closed pipe cannot be mistaken for a failure. Unreadable metrics are reported per metric and do not fail the check.
+$diag = Join-Path $home_dir ("telemetry-diagnostic-{0}.txt" -f $Computer.ToLower())
+$watchArgs = @(); foreach ($w in $identities[$Computer].Watch) { $watchArgs += @("--watch", "`"$w`"") }
+function Invoke-Collector([string[]]$extra) {
+  $o = [IO.Path]::GetTempFileName(); $e = [IO.Path]::GetTempFileName()
+  $a = @("`"$script`"", "--agent-id", $agent, "--computer", $Computer, "--state-file", "`"$state`"") + $watchArgs + $extra
+  $p = Start-Process -FilePath $Python -ArgumentList $a -Wait -PassThru -NoNewWindow -RedirectStandardOutput $o -RedirectStandardError $e
+  $r = [pscustomobject]@{ Code = $p.ExitCode; Out = (Get-Content $o -Raw -ErrorAction SilentlyContinue); Err = (Get-Content $e -Raw -ErrorAction SilentlyContinue) }
+  Remove-Item $o, $e -Force -ErrorAction SilentlyContinue
+  return $r
+}
 Write-Host "Checking the collector (nothing is sent)..."
-& $Python $script --agent-id $agent --computer $Computer --dry-run --once | Select-Object -First 12
-if ($LASTEXITCODE -ne 0) { throw "The collector check failed. Nothing was installed as a task." }
+$d = Invoke-Collector @("--diagnose")
+$r = Invoke-Collector @("--dry-run", "--once")
+@("== diagnose (exit $($d.Code)) ==", $d.Out, $d.Err, "== dry-run (exit $($r.Code)) ==", $r.Out, $r.Err) | Out-File -FilePath $diag -Encoding utf8
+$failed = [regex]::Matches($d.Out, "--- (\w+): FAILED") | ForEach-Object { $_.Groups[1].Value }
+if ($failed) { Write-Warning ("Unavailable on this computer (reported individually, collection continues): " + ($failed -join ", ")) }
+if ($r.Code -ne 0) { throw "The collector could not build its report (exit $($r.Code)). Full output and traceback: $diag" }
+Write-Host "Collector check passed. Full diagnostic saved to $diag"
 
 $argsList = @("`"$script`"", "--agent-id", $agent, "--computer", $Computer, "--loop", "--interval", "30",
   "--token-file", "`"$token`"", "--state-file", "`"$state`"", "--base-url", $BaseUrl)
