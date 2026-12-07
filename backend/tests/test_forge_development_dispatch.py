@@ -288,3 +288,30 @@ def test_published_example_validates_and_is_allowed_under_a_grant():
     schema = json.loads((Path(__file__).resolve().parents[2] / "docs/hoodoo-forge/chatgpt/ASSIGNMENT_SCHEMA.json").read_text())
     assert set(example) <= set(schema["properties"])
     assert verdict(example, sess()["development_grant"])[0] == "allow"
+
+
+def test_historical_assignment_is_closed_once_without_losing_history(rig):
+    rig.state["tracked"]["fc-auto-002"] = {"stage": "queued", "assignee": "cursor", "reason": "cursor_invocation_not_enabled", "events": [{"at": "x", "stage": "registered", "detail": "d"}]}
+    rig.state["queues"]["cursor"] = ["fc-auto-002", "fc-keep-001"]
+    bd.reconcile_historical(rig.state)
+    meta = rig.state["tracked"]["fc-auto-002"]
+    assert meta["completed_at"] and meta["stage"] == "historical_closed" and meta["reconciled"]["was_stage"] == "queued"
+    assert meta["events"][0]["stage"] == "registered" and meta["events"][-1]["stage"] == "reconciled"  # history kept
+    assert rig.state["queues"]["cursor"] == ["fc-keep-001"]
+    before = json.dumps(meta, sort_keys=True)
+    bd.reconcile_historical(rig.state)
+    assert json.dumps(rig.state["tracked"]["fc-auto-002"], sort_keys=True) == before  # idempotent
+    assert [e["event"] for e in audit.recent(10, assignment="fc-auto-002")] == ["reconciled"]
+
+
+def test_status_document_reports_acceptance_readiness_and_what_the_owner_must_do(rig):
+    from app.forge.status_document import acceptance_readiness
+
+    rig.state["github"] = {"fetched_at": "2026-12-07T07:00:00Z", "error": None}
+    host = {"installed": True, "authenticated": True}
+    waiting = acceptance_readiness(sess(grant=False, running=False), rig.state, host)
+    assert waiting["ready"] is False and len(waiting["waiting_on_owner"]) == 2
+    ready = acceptance_readiness(sess(), rig.state, host)
+    assert ready["ready"] is True and ready["waiting_on_owner"] == []
+    rig.state["github"]["error"] = "mirror stale"
+    assert acceptance_readiness(sess(), rig.state, host)["other_blockers"]

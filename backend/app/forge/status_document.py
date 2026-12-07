@@ -123,6 +123,31 @@ def _participant(
     }
 
 
+def acceptance_readiness(session: dict[str, Any], state: dict[str, Any], host: dict[str, Any] | None) -> dict[str, Any]:
+    """Is the ChatGPT -> GitHub -> Forge Command -> Cursor -> Dropbox path ready for a live development assignment?
+
+    Reads recorded state only. Items only the owner can do are listed in waiting_on_owner."""
+    grant = session.get("development_grant") or {}
+    github = state.get("github") or {}
+    tracked = {k: v for k, v in (state.get("tracked") or {}).items() if k not in HISTORICAL_ASSIGNMENT_KEYS}
+    open_now = [k for k, v in tracked.items() if not v.get("completed_at") and not finished_assignment(v)]
+    checks = [
+        ("development_session_running", bool(session.get("dispatch_allowed")), "Owner: press Start development on Forge Command."),
+        ("development_grant_active", bool(grant.get("active")), "Owner: issue the ChatGPT development grant (scratch, cursor) on Forge Command."),
+        ("github_inbox_mirror_fresh", bool(github.get("fetched_at")) and not github.get("error"), "GitHub inbox mirror is not fresh; see github_inbox."),
+        ("cursor_cli_ready", bool((host or {}).get("installed")) and bool((host or {}).get("authenticated")), "Cursor CLI host is not ready."),
+        ("no_open_assignment", not open_now, "An assignment is still open: " + ", ".join(open_now[:3])),
+    ]
+    return {
+        "ready": all(ok for _, ok, _ in checks),
+        "checks": [{"check": name, "ok": ok} for name, ok, _ in checks],
+        "waiting_on_owner": [note for name, ok, note in checks if not ok and note.startswith("Owner")],
+        "other_blockers": [note for name, ok, note in checks if not ok and not note.startswith("Owner")],
+        "inbox": "GitHub extremeshannon/hoodoo-forge-command inbox/*.json (or Dropbox Inbox)",
+        "returns": {"status": STATUS_PATH, "reports": f"{ROOT}/Reports/", "deliverables": f"{ROOT}/Deliverables/"},
+    }
+
+
 def build_status_document(
     *,
     session: dict[str, Any],
@@ -134,6 +159,7 @@ def build_status_document(
     commit: dict[str, Any] | None = None,
     claude_report: dict[str, Any] | None = None,
     audit_entries: list[dict[str, Any]] | None = None,
+    cursor_host: dict[str, Any] | None = None,
     infrastructure: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -243,6 +269,7 @@ def build_status_document(
         "participants": participants,
         "github_inbox": state.get("github") or {"error": "not read yet"},
         "infrastructure": infrastructure or {"state": "not_reported"},
+        "acceptance_readiness": acceptance_readiness(session, state, cursor_host),
         "agent_availability": [
             {"id": item["id"], "availability": item.get("availability"), "state": item.get("state"), "enabled": item.get("enabled"), "unattended": (item.get("pickup") or {}).get("unattended"), "current_assignment": item.get("current_assignment"), "last_heartbeat": item.get("last_heartbeat"), "workstation": item.get("workstation")}
             for item in participants

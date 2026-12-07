@@ -61,4 +61,43 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
      && docker exec hoodoo_api tail -n 5 $LOG/bridge.log | grep 'tick status=' | awk -v s="$START" '$1 > s {f=1} END {exit !f}'; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || rollback
-echo "deployed $(cut -d' ' -f1 backend/app/BUILD_COMMIT) previous $PREV backups $B"
+HEADSHA=$(git rev-parse HEAD)
+# release consistency: git HEAD == BUILD_COMMIT file == the file the running container sees == published status document
+FILE_SHA=$(cut -d' ' -f1 backend/app/BUILD_COMMIT)
+RUN_SHA=$(docker exec hoodoo_api cut -d' ' -f1 /app/app/BUILD_COMMIT 2>/dev/null)
+[ "$HEADSHA" = "$FILE_SHA" ] && [ "$HEADSHA" = "$RUN_SHA" ] || { echo "WARN: release mismatch head=$HEADSHA file=$FILE_SHA running=$RUN_SHA"; RC=3; }
+PUB=""
+for i in 1 2 3 4 5 6; do
+  PUB=$(docker exec -w /app -e PYTHONPATH=/app hoodoo_api python /tmp/fetch.py get "/Hoodoo Forge/Forge Command/Status/forge-command-status.json" 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['deployment']['commit'], d['updated_at'])" 2>/dev/null)
+  [ "${PUB%% *}" = "$HEADSHA" ] && break
+  sleep 10
+done
+[ "${PUB%% *}" = "$HEADSHA" ] || { echo "WARN: published status commit '${PUB%% *}' != running $HEADSHA"; RC=3; }
+# fresh heartbeats after the restart: the Cursor/bridge heartbeat and the VPS monitor agent
+HB=$(docker exec -i hoodoo_api python - "$START" <<'PY'
+import json, sys
+from datetime import datetime, timezone
+start = datetime.fromisoformat(sys.argv[1]).replace(tzinfo=timezone.utc)
+out = []
+try:
+    d = json.load(open("/var/lib/hoodoo/mfg/forge-command/cursor-heartbeat.json"))
+    t = datetime.fromisoformat(str(d.get("at") or d.get("updated") or "").replace("Z", "+00:00"))
+    out.append("bridge:" + ("fresh" if t >= start else "stale"))
+except Exception:
+    out.append("bridge:unknown")
+from app.database import SessionLocal
+import app.models
+from app.forge.models import ForgeAgent
+db = SessionLocal()
+a = db.query(ForgeAgent).filter(ForgeAgent.agent_id == "forge-agent-hoodoo-forge").first()
+t = a.last_seen_at if a else None
+if t is not None and t.tzinfo is None:
+    t = t.replace(tzinfo=timezone.utc)
+out.append("vps-monitor:" + ("fresh" if t and t >= start else "stale"))
+print(" ".join(out))
+PY
+)
+echo "heartbeats: $HB"
+case "$HB" in *stale*|*unknown*) echo "WARN: a heartbeat is not fresh yet"; RC=3;; esac
+echo "deployed $HEADSHA previous $PREV backups $B"
+exit ${RC:-0}

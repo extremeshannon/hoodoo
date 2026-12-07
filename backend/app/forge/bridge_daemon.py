@@ -1130,6 +1130,31 @@ def scan_claude(client, state: dict[str, Any], token: str) -> None:
             break
 
 
+def reconcile_historical(state: dict[str, Any]) -> None:
+    """Close, in the bridge's own records only, historical assignments that were never executed or replayed.
+
+    Nothing is deleted: the tracked entry, its events and the audit trail stay; it is only marked closed so it
+    cannot count as open or be picked up again. Done once per assignment.
+    """
+    from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS
+
+    for key in sorted(HISTORICAL_ASSIGNMENT_KEYS):
+        meta = (state.get("tracked") or {}).get(key)
+        if not isinstance(meta, dict) or meta.get("completed_at") or meta.get("reconciled"):
+            continue
+        at = utc_now()
+        meta["reconciled"] = {"at": at, "state": "historical_closed_not_replayed", "was_stage": meta.get("stage"), "was_reason": meta.get("reason")}
+        meta["completed_at"] = at
+        meta["running"] = False
+        meta["stage"] = "historical_closed"
+        note_event(meta, "reconciled", "Historical assignment closed in bridge records; never replayed, history kept")
+        for queue in (state.get("queues") or {}).values():
+            if key in queue:
+                queue.remove(key)
+        audit.record("reconciled", assignment=key, state="historical_closed", code="historical_not_replayed", participant=meta.get("assignee"))
+        log(f"reconciled historical {key}")
+
+
 def manage_claude_queue(client, state: dict[str, Any], session: dict[str, Any]) -> None:
     """Pause and Stop withdraw Claude work that Claude has not acknowledged. Restart restores it.
 
@@ -1169,6 +1194,14 @@ def ensure_folders(client) -> None:
             pass
 
 
+def _read_json(path) -> dict[str, Any]:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def publish_status_document(client, db, session: dict[str, Any], state: dict[str, Any]) -> None:
     from sqlalchemy import select
 
@@ -1191,6 +1224,7 @@ def publish_status_document(client, db, session: dict[str, Any], state: dict[str
     document = build_status_document(
         infrastructure=infra,
         audit_entries=audit.recent(60),
+        cursor_host=_read_json(HOST_STATUS_PATH),
         session=session,
         state=state,
         activity=load_cursor_activity(),
@@ -1274,6 +1308,7 @@ def main() -> None:
                     scan_github(client, session, state, token)
                 observe_host_runs(client, state)
                 correct_uninvoked(client, state)
+                reconcile_historical(state)
                 scan_claude(client, state, token)
                 manage_claude_queue(client, state, session)
                 pending = sync_results(client, state, token)
