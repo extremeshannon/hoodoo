@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -130,6 +131,27 @@ def _session_role(session: dict) -> str | None:
         return user.role if user is not None else None
 
 
+# Static code assets (js/css/fonts/icons) re-check the session on every request, and a single
+# page pulls 10-20 of them. Cache the role decision for a few seconds for those paths only;
+# pages and API calls always do the full lookup so revocation takes effect immediately there.
+_ASSET_ROLE_TTL = 10.0
+_ASSET_SUFFIXES = (".js", ".css", ".svg", ".ico", ".woff", ".woff2", ".png", ".jpg", ".webp", ".map")
+_asset_role_cache: dict[tuple[str, int], tuple[float, str | None]] = {}
+
+
+def _cached_asset_role(session: dict) -> str | None:
+    key = (str(session.get("uid")), int(session.get("cv", 0) or 0))
+    now = time.monotonic()
+    hit = _asset_role_cache.get(key)
+    if hit is not None and now - hit[0] < _ASSET_ROLE_TTL:
+        return hit[1]
+    role = _session_role(session)
+    if len(_asset_role_cache) > 512:
+        _asset_role_cache.clear()
+    _asset_role_cache[key] = (now, role)
+    return role
+
+
 @app.middleware("http")
 async def staff_only_shop_pages(request, call_next):
     path = request.url.path
@@ -138,7 +160,8 @@ async def staff_only_shop_pages(request, call_next):
     customer_path = is_customer_auth_path(path)
     role = None
     if (staff_path or customer_path or path == "/api/guide/chat") and session.get("uid"):
-        role = await run_in_threadpool(_session_role, session)
+        is_asset = request.method == "GET" and path.lower().endswith(_ASSET_SUFFIXES)
+        role = await run_in_threadpool(_cached_asset_role if is_asset else _session_role, session)
         if role is None:
             session.clear()
         else:

@@ -276,11 +276,15 @@ def observe(db: Session, agent: ForgeAgent, body: dict, previous: dict | None, p
 def _latest(db: Session, kind: str, pks: list) -> ForgeDocument | None:
     if not pks:
         return None
-    return db.scalar(
-        select(ForgeDocument)
+    # Sort only narrow columns (never the wide JSONB body) and fetch the single winning row by
+    # primary key. Sorting whole documents across thousands of rows took seconds per call.
+    winner = db.execute(
+        select(ForgeDocument.id)
         .where(ForgeDocument.kind == kind, ForgeDocument.agent_pk.in_(pks))
         .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc())
-    )
+        .limit(1)
+    ).scalar()
+    return db.get(ForgeDocument, winner) if winner is not None else None
 
 
 def _derived_events(db: Session, pks: list, since: datetime) -> list[ForgeEvent]:

@@ -205,6 +205,7 @@ def verify_agent(db: Session, agent_id: str, *, now: datetime | None = None) -> 
     beat = db.scalar(
         select(ForgeDocument).where(ForgeDocument.agent_pk == row.id, ForgeDocument.kind == "heartbeat")
         .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc())
+        .limit(1)
     )
     body = beat.body if beat is not None and isinstance(beat.body, dict) else {}
     seen = row.last_seen_at
@@ -286,6 +287,7 @@ def accept_document(db: Session, agent: ForgeAgent, kind: str, body: dict, *, wh
             ForgeDocument.instance == instance,
         )
         .order_by(ForgeDocument.counter.desc())
+        .limit(1)
     )
     if previous is not None and counter <= previous.counter:
         raise ForgeReject(409, "revision_not_increasing", "A newer revision from this agent instance is already stored.")
@@ -318,6 +320,7 @@ def accept_heartbeat(db: Session, agent: ForgeAgent, body: dict) -> dict:
         select(ForgeDocument)
         .where(ForgeDocument.agent_pk == agent.id, ForgeDocument.kind == "heartbeat")
         .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc())
+        .limit(1)
     )
     previous_body = dict(previous.body) if previous is not None and isinstance(previous.body, dict) else None
     previous_at = previous.generated_at if previous is not None else None
@@ -613,7 +616,7 @@ def _latest_document(db: Session, kind: str, agent_pk: uuid.UUID | None = None) 
     stmt = select(ForgeDocument).where(ForgeDocument.kind == kind)
     if agent_pk is not None:
         stmt = stmt.where(ForgeDocument.agent_pk == agent_pk)
-    return db.scalar(stmt.order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()))
+    return db.scalar(stmt.order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc()).limit(1))
 
 
 def _primary_agent(db: Session) -> ForgeAgent | None:
