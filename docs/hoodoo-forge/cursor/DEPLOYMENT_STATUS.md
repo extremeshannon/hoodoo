@@ -1,5 +1,21 @@
 # Deployment status
 
+## 2026-12-07 later: BASE collector repair, deployment reliability, acceptance readiness
+
+Production `95f6ad1` (previous `2e40bc0`), backup `/home/ubuntu/hoodoo-backups/deploy-20261207T073852/`, 181 tests passed, no migration, no assignment running.
+
+| Item | Implemented | Tested | Committed | Deployed | Production-verified |
+| --- | --- | --- | --- | --- | --- |
+| Collector 1.1.0 (per-metric failures, `--diagnose`, resilient installer), package 1.1.0 in Dropbox `windows-telemetry/` | yes | yes (collector tests); PowerShell not run here | yes | server side yes; package published, hash matches manifest | BASE install pending owner re-run; NORTH untouched and reporting |
+| Deploy script health: bridge tick newer than restart, git HEAD = BUILD_COMMIT = running container = published status commit, fresh bridge and VPS monitor heartbeats | yes | script syntax-checked; exercised by this deploy | yes | yes | all three matched `95f6ad1`; heartbeats fresh |
+| fc-auto-002 reconciled (closed in bridge records, history and audit kept, not replayed) | yes | yes | yes | yes | stage `historical_closed`, audit entry `reconciled` |
+| `acceptance_readiness` in the status document | yes | yes | yes | yes | session running, mirror fresh, Cursor CLI ready, no open assignment; waiting only on the owner's development grant |
+| VPS storage review (read-only) | yes | n/a | yes | n/a | no data changed; recommendation awaits approval |
+
+Rollback: `git reset --hard 2e40bc0` in the production checkout, recreate `hoodoo_api`, restart `forge-command-bridge` and `forge-command-runner`.
+
+---
+
 ## 2026-12-07 deployment report (standing authorization in force)
 
 Previous production commit `11bc63e`. Deployed `32eb56c` (includes `c8392d9` Windows telemetry package, `40bf711` computer registration controls, and the standing-authorization record plus `tools/forge-deploy/deploy.sh`). Authorization: `docs/hoodoo-forge/STANDING_DEPLOYMENT_AUTHORIZATION.md`.
