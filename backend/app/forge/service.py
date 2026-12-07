@@ -181,6 +181,57 @@ def revoke_token(db: Session, agent_id: str) -> dict:
     return {"agent_id": row.agent_id, "revoked": True}
 
 
+def rotate_token(db: Session, user: User, agent_id: str) -> dict:
+    """New credential for an active agent. The registration, history and agent id are unchanged; the old
+    credential stops working at once. The new one is shown once."""
+    row = db.scalar(select(ForgeAgent).where(ForgeAgent.agent_id == agent_id))
+    if row is None:
+        raise ForgeReject(404, "unknown_agent", "No agent is registered with that id.")
+    if row.revoked_at is not None:
+        raise ForgeReject(409, "agent_revoked", "This agent is revoked. Generate a credential to re-enable it.")
+    raw = "hfm_" + secrets.token_urlsafe(32)
+    row.token_hash = _sha(raw.encode())
+    row.token_prefix = raw[:12]
+    db.commit()
+    return {"agent_id": row.agent_id, "name": row.name, "token": raw, "token_prefix": row.token_prefix, "token_shown_once": True, "rotated": True}
+
+
+def verify_agent(db: Session, agent_id: str, *, now: datetime | None = None) -> dict:
+    """Has this agent's credential actually been used? Reads recorded heartbeats only."""
+    moment = now or datetime.now(UTC)
+    row = db.scalar(select(ForgeAgent).where(ForgeAgent.agent_id == agent_id))
+    if row is None:
+        raise ForgeReject(404, "unknown_agent", "No agent is registered with that id.")
+    beat = db.scalar(
+        select(ForgeDocument).where(ForgeDocument.agent_pk == row.id, ForgeDocument.kind == "heartbeat")
+        .order_by(ForgeDocument.generated_at.desc().nullslast(), ForgeDocument.received_at.desc())
+    )
+    body = beat.body if beat is not None and isinstance(beat.body, dict) else {}
+    seen = row.last_seen_at
+    if seen is not None and seen.tzinfo is None:
+        seen = seen.replace(tzinfo=UTC)
+    age = int((moment - seen).total_seconds()) if seen else None
+    if row.revoked_at is not None:
+        state, note = "revoked", "The credential is revoked. Nothing it sends is accepted."
+    elif seen is None:
+        state, note = "never_connected", "No heartbeat has arrived with this credential yet. Install the collector, then verify again."
+    elif age is not None and age <= 180:
+        state, note = "connected", "A heartbeat arrived within the last three minutes."
+    else:
+        state, note = "silent", "This credential was used before, but nothing has arrived for over three minutes."
+    return {
+        "agent_id": row.agent_id,
+        "state": state,
+        "note": note,
+        "credential_prefix": row.token_prefix,
+        "last_seen_at": _iso(row.last_seen_at),
+        "seconds_since_last_seen": age,
+        "heartbeat_recorded": beat is not None,
+        "telemetry_in_heartbeat": isinstance(body.get("telemetry"), dict),
+        "computer_reported": str(body.get("computer") or "")[:80] or None,
+    }
+
+
 def list_agents(db: Session) -> dict:
     rows = db.scalars(select(ForgeAgent).order_by(ForgeAgent.created_at)).all()
     return {

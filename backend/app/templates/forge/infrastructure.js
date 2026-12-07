@@ -115,14 +115,89 @@
     });
   }
 
+  // ---- computer agent registration ---------------------------------------------------------------
+
+  var INSTALL = {
+    "HOODOO-NORTH": { agent: "forge-agent-hoodoo-north-telemetry", name: "HOODOO-NORTH telemetry", launcher: "Install Forge Telemetry - HOODOO-NORTH.cmd", token: "hoodoo-north.token" },
+    "HOODOO-BASE": { agent: "forge-agent-hoodoo-base", name: "HOODOO-BASE", launcher: "Install Forge Telemetry - HOODOO-BASE.cmd", token: "hoodoo-base.token" }
+  };
+  var DROPBOX_DIR = "/Hoodoo Forge/Modules/Forge Monitor/windows-telemetry/";
+
+  function instructions(computer) {
+    var i = INSTALL[computer];
+    if (!i) return '<p class="hf-note">Install the collector for this computer with its own credential. The existing Forge Monitor credential is not reused.</p>';
+    return "<ol><li>Generate the credential below (shown once; copy it).</li>" +
+      "<li>On <strong>" + esc(computer) + "</strong> open the Dropbox folder <code>" + esc(DROPBOX_DIR) + "</code>.</li>" +
+      "<li>Right-click <code>" + esc(i.launcher) + "</code> and choose <em>Run as administrator</em>.</li>" +
+      "<li>Paste the credential at the hidden prompt. It is stored in <code>C:\\ProgramData\\Forge\\" + esc(i.token) + "</code> (SYSTEM and Administrators only).</li>" +
+      "<li>Press <em>Verify connection</em> here. It turns Connected within about a minute.</li></ol>" +
+      '<p class="hf-note">No restart and no application is stopped. Needs Python 3.9+ already on the computer.</p>';
+  }
+
+  function registrationPanel(data) {
+    var byId = {};
+    (data.registrations || []).forEach(function (r) { byId[r.agent_id] = r; });
+    var rows = (data.expected_agents || []).map(function (e) {
+      var r = byId[e.agent_id];
+      var hint = INSTALL[e.computer] && INSTALL[e.computer].agent === e.agent_id ? INSTALL[e.computer] : null;
+      var status = !r ? "not_registered" : r.status === "revoked" ? "revoked" : "active";
+      var buttons = !r
+        ? '<button type="button" data-act="register" data-agent="' + esc(e.agent_id) + '" data-name="' + esc(hint ? hint.name : e.computer) + '">Register computer agent</button>'
+        : status === "revoked"
+          ? '<button type="button" data-act="generate" data-agent="' + esc(e.agent_id) + '" data-name="' + esc(r.name) + '">Generate credential</button>'
+          : '<button type="button" data-act="rotate" data-agent="' + esc(e.agent_id) + '">Rotate credential</button> <button type="button" data-act="revoke" data-agent="' + esc(e.agent_id) + '" data-existing="' + (hint ? "0" : "1") + '">Revoke credential</button>';
+      return "<tr><td>" + esc(e.computer) + "</td><td><code>" + esc(e.agent_id) + "</code>" + (hint ? "" : ' <small>(existing Forge Monitor)</small>') + "</td><td>" + chip(status === "active" ? "healthy" : "not_reported", status.replace("_", " ")) + "</td><td>" + when(r && r.last_seen) + '</td><td class="inf-actions">' + buttons +
+        ' <button type="button" data-act="verify" data-agent="' + esc(e.agent_id) + '"' + (r ? "" : " disabled") + ">Verify connection</button></td></tr>" +
+        '<tr class="inf-reg-detail"><td colspan="5"><details><summary>Installation instructions</summary>' + instructions(e.computer) + '</details><div class="inf-reg-out" id="out-' + esc(e.agent_id) + '" aria-live="polite"></div></td></tr>';
+    }).join("");
+    return '<section class="hf-panel inf-register"><h2>Computer monitoring agents</h2><p class="hf-note">Register a computer agent, then generate, rotate or revoke its credential. A credential is shown once and never stored in readable form. Existing registrations and their history are never changed by these controls except by rotating or revoking the one you choose.</p>' +
+      '<div class="hf-table-wrap"><table><thead><tr><th>Computer</th><th>Agent</th><th>Status</th><th>Last seen</th><th>Controls</th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
+  }
+
+  function bindRegistration(main, reload) {
+    function out(agent) { return document.getElementById("out-" + agent); }
+    function secretBox(target, result) {
+      target.innerHTML = '<p><strong>Credential (shown once):</strong></p><input readonly class="inf-token" value="' + esc(result.token) + '" aria-label="New credential"> <button type="button" data-copy>Copy</button><p class="hf-note">Paste it into the installer on the computer. Leaving this page clears it.</p>';
+      var copy = target.querySelector("[data-copy]");
+      copy.addEventListener("click", function () {
+        var box = target.querySelector("input"); box.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(box.value) : Promise.resolve(document.execCommand("copy"))).then(function () { copy.textContent = "Copied"; });
+      });
+    }
+    main.querySelectorAll(".inf-register [data-act]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var act = b.getAttribute("data-act"), agent = b.getAttribute("data-agent"), target = out(agent);
+        target.textContent = "Working…";
+        var base = "/api/v1/forge/agents";
+        var call;
+        if (act === "register" || act === "generate") call = HoodooShell.send(base, { body: JSON.stringify({ agent_id: agent, name: b.getAttribute("data-name") }) });
+        else if (act === "rotate") {
+          if (!window.confirm("Rotate " + agent + "? The current credential stops working immediately.")) { target.textContent = ""; return; }
+          call = HoodooShell.send(base + "/" + encodeURIComponent(agent) + "/rotate", {});
+        } else if (act === "revoke") {
+          if (!window.confirm("Revoke " + agent + (b.getAttribute("data-existing") === "1" ? " (an existing Forge Monitor registration)" : "") + "? It stops being accepted. History is kept.")) { target.textContent = ""; return; }
+          call = HoodooShell.send(base + "/" + encodeURIComponent(agent) + "/revoke", {});
+        } else call = HoodooShell.send(base + "/" + encodeURIComponent(agent) + "/verify", { method: "GET" });
+        call.then(function (result) {
+          if (!result.ok) { target.textContent = HoodooShell.detail(result.body); return; }
+          if (result.body.token) { secretBox(target, result.body); reload(false); return; }
+          if (act === "verify") { target.innerHTML = chip(result.body.state === "connected" ? "online" : result.body.state === "silent" ? "stale" : "not_reported", result.body.state.replace("_", " ")) + " " + esc(result.body.note) + (result.body.telemetry_in_heartbeat ? " Hardware telemetry is arriving." : "") + (result.body.last_seen_at ? " Last seen " + esc(result.body.last_seen_at) + " UTC." : ""); return; }
+          target.textContent = "Done."; reload(true);
+        });
+      });
+    });
+  }
+
   function overview(main, nav, data) {
     var regs = data.registrations.map(function (r) {
       return "<tr><td>" + esc(r.name) + "</td><td>" + esc(r.agent_id) + "</td><td>" + chip(r.status === "active" ? "healthy" : "not_reported", r.status) + "</td><td>" + esc(r.computer || "—") + "</td><td>" + when(r.last_seen) + "</td><td>" + esc(r.reason || "") + "</td></tr>";
     }).join("");
     main.innerHTML = nav + '<header class="hf-head"><div><h1>Infrastructure</h1><p class="hf-note">All times America/Anchorage (UTC kept in records). Updated ' + when(data.generated_at) + '. Refreshes every 30 seconds. Missing telemetry is shown as Not reported, never as zero.</p></div><button type="button" id="inf-refresh">Refresh</button></header>' +
       summaryCards(data.summary) + '<div class="inf-computers">' + data.computers.map(computerCard).join("") + "</div>" +
+      registrationPanel(data) +
       '<details class="hf-panel inf-regs"><summary>Agent registrations (' + data.registrations.length + ")</summary><div class=\"hf-table-wrap\"><table><thead><tr><th>Name</th><th>Agent</th><th>Status</th><th>Computer</th><th>Last seen</th><th>Note</th></tr></thead><tbody>" + regs + "</tbody></table></div><p class=\"hf-note\">Superseded registrations are kept for audit and are never deleted.</p></details>";
     showShots(main);
+    bindRegistration(main, function (full) { if (full) mountOverview(main, nav); });
     var button = document.getElementById("inf-refresh");
     if (button) button.addEventListener("click", function () { mountOverview(main, nav); });
   }
@@ -218,7 +293,7 @@
         return;
       }
       mountOverview(main, nav);
-      timer = setInterval(function () { if (!document.hidden && !document.querySelector("details[open]")) mountOverview(main, nav); }, 30000);
+      timer = setInterval(function () { if (!document.hidden && !document.querySelector("details[open], .inf-token")) mountOverview(main, nav); }, 30000);
     }
   };
 })();

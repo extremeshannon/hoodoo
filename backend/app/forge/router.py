@@ -99,9 +99,17 @@ def forge_base():
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
 
+def _audit_credential(event: str, user: User, agent_id: str) -> None:
+    from app.forge import audit
+
+    audit.record(event, actor=getattr(user, "email", None) or str(user.id), participant=agent_id)
+
+
 @router.post("/agents")
 def create_agent(body: AgentIn, db: Session = Depends(get_db), user: User = Depends(editor)):
-    return service.issue_token(db, user, body.agent_id, body.name)
+    result = service.issue_token(db, user, body.agent_id, body.name)
+    _audit_credential("credential_issued", user, body.agent_id)
+    return result
 
 
 @router.get("/agents")
@@ -109,9 +117,23 @@ def get_agents(db: Session = Depends(get_db), user: User = Depends(editor)):
     return service.list_agents(db)
 
 
+@router.post("/agents/{agent_id}/rotate")
+def rotate_agent(agent_id: str, db: Session = Depends(get_db), user: User = Depends(editor)):
+    result = service.rotate_token(db, user, agent_id)
+    _audit_credential("credential_rotated", user, agent_id)
+    return result
+
+
+@router.get("/agents/{agent_id}/verify")
+def verify_agent(agent_id: str, db: Session = Depends(get_db), user: User = Depends(editor)):
+    return service.verify_agent(db, agent_id)
+
+
 @router.post("/agents/{agent_id}/revoke")
 def revoke_agent(agent_id: str, db: Session = Depends(get_db), user: User = Depends(editor)):
-    return service.revoke_token(db, agent_id)
+    result = service.revoke_token(db, agent_id)
+    _audit_credential("credential_revoked", user, agent_id)
+    return result
 
 
 @router.get("/monitor")

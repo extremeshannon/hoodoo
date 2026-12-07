@@ -58,3 +58,7 @@
   .inf-two, .inf-layers { grid-template-columns: 1fr; }
   .inf-line { flex-wrap: wrap; }
 }
+
+.inf-register .inf-actions button { margin: 2px 4px 2px 0; }
+.inf-register .inf-token { width: min(100%, 34rem); font-family: ui-monospace, monospace; }
+.inf-register .inf-reg-out, .inf-register .inf-reg-detail td { word-break: break-word; }

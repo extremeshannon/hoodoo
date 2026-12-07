@@ -551,6 +551,7 @@ def build(db: Session, developers: list[dict] | None = None, assignments: list[d
         "summary": summary,
         "computers": computers,
         "registrations": _registrations(db),
+        "expected_agents": [{"agent_id": aid, "computer": c["name"]} for c in COMPUTERS for aid in c["agent_ids"]],
         "definitions": {
             "online": "A heartbeat arrived within the monitor's own limit.",
             "stale": f"No heartbeat beyond the limit but under {OFFLINE_AFTER_S // 60} minutes. Not yet offline.",

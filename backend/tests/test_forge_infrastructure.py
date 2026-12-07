@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
@@ -303,3 +305,52 @@ def test_north_keeps_its_monitor_registration_and_adds_a_separate_telemetry_iden
     service.reset_limits()
     wrong = client.post("/api/v1/forge/agents/heartbeat", headers=collector_auth, json={"schema_version": "forge.monitor.v1", "agent_id": NORTH, "computer": "HOODOO-NORTH", "revision": "x-000001", "ts_utc": "2026-12-07T00:00:00Z"})
     assert wrong.status_code in {400, 401, 403, 409, 422}
+
+
+def test_owner_registration_controls_register_rotate_verify_revoke_and_preserve_history(client):
+    collector = "forge-agent-hoodoo-north-telemetry"
+    admin = _h(_token("admin", "mfg_admin"))
+    reader = _h(_token("staff", "mfg_reader"))
+    # The existing NORTH monitor registration and history.
+    monitor_auth = _register(client, NORTH, "HOODOO-NORTH")
+    _beat(client, monitor_auth, NORTH, "HOODOO-NORTH", instance="mon222")
+    report = client.get("/api/v1/forge/infrastructure", headers=admin).json()
+    expected = {(e["agent_id"], e["computer"]) for e in report["expected_agents"]}
+    assert (collector, "HOODOO-NORTH") in expected and ("forge-agent-hoodoo-base", "HOODOO-BASE") in expected
+    # Controls need an authorized user.
+    assert client.post(f"/api/v1/forge/agents/{collector}/rotate").status_code == 401
+    assert client.get(f"/api/v1/forge/agents/{collector}/verify", headers=reader).status_code in {401, 403, 404}
+    # Register -> credential shown once; verify says never connected.
+    created = client.post("/api/v1/forge/agents", headers=admin, json={"agent_id": collector, "name": "HOODOO-NORTH telemetry"}).json()
+    first = created["token"]
+    assert first.startswith("hfm_") and created["token_shown_once"]
+    assert "token" not in client.get("/api/v1/forge/agents", headers=admin).text.replace("token_prefix", "")
+    verify = client.get(f"/api/v1/forge/agents/{collector}/verify", headers=admin).json()
+    assert verify["state"] == "never_connected" and verify["telemetry_in_heartbeat"] is False
+    # Connect with the first credential.
+    _beat(client, _h(first), collector, "HOODOO-NORTH", telemetry=_tel(), instance="tel222")
+    verify = client.get(f"/api/v1/forge/agents/{collector}/verify", headers=admin).json()
+    assert verify["state"] == "connected" and verify["telemetry_in_heartbeat"] is True and verify["computer_reported"] == "HOODOO-NORTH"
+    # Rotate: same registration, new credential; the old one stops working.
+    rotated = client.post(f"/api/v1/forge/agents/{collector}/rotate", headers=admin).json()
+    assert rotated["token"] != first and rotated["rotated"]
+    service.reset_limits()
+    old = client.post("/api/v1/forge/agents/heartbeat", headers=_h(first), json={"schema_version": "forge.monitor.v1", "agent_id": collector, "computer": "HOODOO-NORTH", "revision": "z-000001", "ts_utc": "2026-12-07T00:00:00Z"})
+    assert old.status_code == 401
+    _beat(client, _h(rotated["token"]), collector, "HOODOO-NORTH", telemetry=_tel(), instance="tel222")
+    # Revoke: kept in the registration list (history intact); rotate refused; generate re-enables it.
+    assert client.post(f"/api/v1/forge/agents/{collector}/revoke", headers=admin).json()["revoked"] is True
+    assert client.post(f"/api/v1/forge/agents/{collector}/rotate", headers=admin).status_code == 409
+    assert client.get(f"/api/v1/forge/agents/{collector}/verify", headers=admin).json()["state"] == "revoked"
+    regs = {r["agent_id"]: r for r in client.get("/api/v1/forge/infrastructure", headers=admin).json()["registrations"]}
+    assert regs[collector]["status"] == "revoked" and regs[NORTH]["status"] == "active"
+    assert client.post("/api/v1/forge/agents", headers=admin, json={"agent_id": collector, "name": "HOODOO-NORTH telemetry"}).status_code == 200
+    # The existing monitor registration was never touched.
+    assert client.get(f"/api/v1/forge/agents/{NORTH}/verify", headers=admin).json()["state"] in {"connected", "silent"}
+    # Unknown ids are refused; no credential value reaches the audit history.
+    assert client.post("/api/v1/forge/agents/nope-agent/rotate", headers=admin).status_code == 404
+    from app.forge import audit
+
+    trail = [(e["event"], e.get("participant")) for e in audit.recent(50)]
+    assert ("credential_issued", collector) in trail and ("credential_rotated", collector) in trail and ("credential_revoked", collector) in trail
+    assert first not in json.dumps(audit.recent(50)) and rotated["token"] not in json.dumps(audit.recent(50))
