@@ -25,3 +25,8 @@
 
 Slowest APIs: `/api/v1/forge/command/overview` p50 31 s, `/forge/monitor` 18 s, `/forge/home` 17 s, `/forge/infrastructure` 18 s (20-56 DB statements each).
 Full per-page data: PERFORMANCE_METRICS.json.
+
+## Phase 2 additions (2026-12-07 evening)
+- Production authenticated baseline taken with a temporary test account (admin + mfg_admin, random credential kept in a 0600 file, never in reports, account deactivated afterwards). Run from the VPS through nginx/TLS, so no WAN latency is included.
+- Production (after phase 1, before phase 2), desktop cold settled ms: Command Center 2,321; Computers 920; AI Agents 926; Forge home 5,109; Forge monitor 960; Products 30,180; Product detail 1,678; Material Library 851; Design Library 5,476; Manufacturing dashboard 2,779; Mfg Files 2,967; other sections 1.2-1.8 s.
+- Host (16:00 UTC): RAM 7.7 GB, 3.7 GB available; swap 3.5/4.0 GB used but si/so ~0 (idle pages parked, no thrashing); load 1.0; disk 95% (4.5 GB free); iostat util ~0.2%; hoodoo_api 1-2% CPU, 158-200 MB RSS; hoodoo_db 512 MB limit, 40% used.
