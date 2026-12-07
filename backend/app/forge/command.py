@@ -296,7 +296,21 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "alerts": monitor.get("alerts") or {"state": "not_reported", "items": []},
         "screenshots": (monitor.get("screenshots") or [])[:6],
         "storage": _storage_compact(),
+        "backup": _backup_compact(db),
     }
+
+
+def _backup_compact(db: Session) -> dict:
+    from app.forge.backup_status import compact, snapshot
+
+    return compact(snapshot(db))
+
+
+@router.get("/backup-status")
+def command_backup_status(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.backup_status import snapshot
+
+    return snapshot(db)
 
 
 @router.get("/storage")

@@ -1,6 +1,6 @@
 # Windows telemetry install (HOODOO-NORTH, HOODOO-BASE, HOODOO-LAPTOP)
 
-Package version **1.1.1** (collector 1.1.0). See `MANIFEST.json` for file hashes.
+Package version **1.1.2** (collector 1.1.0). See `MANIFEST.json` for file hashes.
 
 Each computer has its own identity and its own token. No token is shared and **none is stored in this repository or in Dropbox**.
 
@@ -69,7 +69,8 @@ Protocol: `forge.monitor.v1` + `forge.host.telemetry.v1` on the same API as Forg
 
 - Tokens are created only by the owner in Forge Command, shown once, prefix `hfm_`.
 - Optional file: `-TokenFile "C:\path\token.txt"` then delete the file.
-- Rotate: revoke agent, issue new token, delete the `.token` file, re-run installer.
+- **Rotate (recommended):** Forge Command → Rotate credential, then on the PC run **`Rotate Forge Telemetry Credential - HOODOO-*.cmd`** as administrator (or `Update-ForgeTelemetryCredential.ps1 -Computer HOODOO-LAPTOP -Rotate`). The script replaces the token atomically, keeps SYSTEM/Administrators read ACLs, verifies one live heartbeat, and does not change task ownership.
+- **Re-install:** `Install-ForgeTelemetry.ps1 -RotateCredential` or re-run the install `.cmd` — existing valid tokens are kept; rejected tokens trigger a new prompt (no manual delete).
 
 ## If something fails
 

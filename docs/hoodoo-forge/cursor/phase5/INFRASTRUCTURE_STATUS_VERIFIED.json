@@ -1,0 +1,117 @@
+{
+  "authentication": {
+    "base_401_resolved_after": "2026-12-07T19:53:21Z",
+    "note": "nginx showed last 401 on BASE IP before rotation; subsequent heartbeats HTTP 200"
+  },
+  "computers": [
+    {
+      "ai_agents": [],
+      "collector": "heartbeat_only",
+      "cpu_percent": 4.8,
+      "hardware": "reported",
+      "last_heartbeat": {
+        "local": "2026-12-07 10:57:18 AKST",
+        "utc": "2026-12-07T19:57:18Z"
+      },
+      "last_restart": null,
+      "memory_percent": 30.7,
+      "monitoring": "degraded",
+      "name": "HOODOO-NORTH",
+      "reason": "Heartbeat received 13s ago.",
+      "state": "online",
+      "uptime_seconds": 50010,
+      "warnings": 1
+    },
+    {
+      "ai_agents": [
+        {
+          "current_assignment": null,
+          "id": "claude",
+          "presence": "not_reported",
+          "stale_assignments": []
+        }
+      ],
+      "collector": "host_telemetry",
+      "cpu_percent": 6.8,
+      "hardware": "reported",
+      "last_heartbeat": {
+        "local": "2026-12-07 10:57:28 AKST",
+        "utc": "2026-12-07T19:57:28Z"
+      },
+      "last_restart": null,
+      "memory_percent": 48.5,
+      "monitoring": "healthy",
+      "name": "HOODOO-BASE",
+      "reason": "Heartbeat received 3s ago.",
+      "state": "online",
+      "uptime_seconds": 141095,
+      "warnings": 1
+    },
+    {
+      "ai_agents": [
+        {
+          "current_assignment": null,
+          "id": "cursor",
+          "presence": "not_reported",
+          "stale_assignments": []
+        }
+      ],
+      "collector": "host_telemetry",
+      "cpu_percent": 3.1,
+      "hardware": "reported",
+      "last_heartbeat": {
+        "local": "2026-12-07 10:57:03 AKST",
+        "utc": "2026-12-07T19:57:03Z"
+      },
+      "last_restart": null,
+      "memory_percent": 49.3,
+      "monitoring": "healthy",
+      "name": "HOODOO-LAPTOP",
+      "reason": "Heartbeat received 28s ago.",
+      "state": "online",
+      "uptime_seconds": 3625,
+      "warnings": 0
+    },
+    {
+      "ai_agents": [
+        {
+          "current_assignment": null,
+          "id": "cursor",
+          "presence": "not_reported",
+          "stale_assignments": []
+        }
+      ],
+      "collector": "host_telemetry",
+      "cpu_percent": 17.7,
+      "hardware": "reported",
+      "last_heartbeat": {
+        "local": "2026-12-07 10:57:24 AKST",
+        "utc": "2026-12-07T19:57:24Z"
+      },
+      "last_restart": null,
+      "memory_percent": 47.3,
+      "monitoring": "healthy",
+      "name": "HOODOO-FORGE",
+      "reason": "Heartbeat received 7s ago.",
+      "state": "online",
+      "uptime_seconds": 13079330,
+      "warnings": 0
+    }
+  ],
+  "operational_mode": "STANDBY",
+  "schema": "forge.infrastructure.acceptance.v1",
+  "summary": {
+    "active_ai_assignments": 0,
+    "computers": 4,
+    "offline": 0,
+    "online": 4,
+    "restarting": 0,
+    "stale": 0,
+    "stale_assignments": 0,
+    "unregistered": 0,
+    "unverified": 0,
+    "warnings": 2,
+    "with_hardware_telemetry": 4
+  },
+  "verified_at": "2026-12-07T19:57:31Z"
+}

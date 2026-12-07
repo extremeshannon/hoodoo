@@ -1,21 +1,26 @@
 {
   "package": "forge-windows-telemetry",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "collector_version": "1.1.0",
   "changes": [
-    "HOODOO-LAPTOP installer and identity forge-agent-hoodoo-laptop",
-    "hostname check and cross-identity token/state guards",
-    "post-install connectivity heartbeat verification",
-    "collector reads each metric independently and reports unavailable metrics individually"
+    "Secure credential rotation without manual ACL/ownership changes",
+    "Update-ForgeTelemetryCredential.ps1 and Rotate *.cmd launchers",
+    "Install probes existing token and re-prompts if rejected",
+    "UTF-8 BOM strip on token files in collector"
   ],
   "files": {
     "Install Forge Telemetry - HOODOO-BASE.cmd": "d9b48e94c1f163fd707701c5b28e1ea15fbf73f82595d483566a8930fba20fc8",
     "Install Forge Telemetry - HOODOO-LAPTOP.cmd": "cf3c884936e0255d4821b66cc1eca646c814e598d1037f1b90cf6c6238473fb2",
     "Install Forge Telemetry - HOODOO-NORTH.cmd": "08eb414b2544723f782dddfdd068d5818c1e68e84e26bface9149984659c1070",
-    "Install-ForgeTelemetry.ps1": "b1d1fcbe50639ea38636456bf29a13ed43e8ed202db1c3ed48cbb4a7c610c87f",
-    "README_WINDOWS_INSTALL.md": "147c8933a0950d76b36df012d007890a53668b7fde6a353e80c7e5916ecb8fbd",
+    "Install-ForgeTelemetry.ps1": "0b5aa8b7404facf1031a1f93d9d821242d004ae589838fca08e3b23689269174",
+    "MANIFEST.json": "c4342e2a494c9ab47bf50894e004d08e5122ea68a447386046657457f5d1d77e",
+    "README_WINDOWS_INSTALL.md": "6294f4ef8171faf8538f01697f6a40f2e79cc8ef15468c871e4a6634385a9ead",
+    "Rotate Forge Telemetry Credential - HOODOO-BASE.cmd": "8ceb10e03c1e2d76de7ec68441bb10058585f2d980eb1807666a178d24e2c517",
+    "Rotate Forge Telemetry Credential - HOODOO-LAPTOP.cmd": "f9a72f0f246c44271e9b634cabd1a9ca5f79654e7e03c50a51a25ea636073dfa",
+    "Rotate Forge Telemetry Credential - HOODOO-NORTH.cmd": "5840a6e70042337a0c03808f8aa2c5afb20d1d65a207a645c57045c5c8bffd9b",
     "Uninstall-ForgeTelemetry.ps1": "2cfce1d26ffbc827c9de5616112702b09f46d9e6c4dcc9c7b189f8f2d53cf1b2",
-    "forge_host_telemetry.py": "b03e8335ddeb5731d4e29176a90a21136aa1096856044c3c26c26ea718c835be"
+    "Update-ForgeTelemetryCredential.ps1": "403aec478c933449c0da59f10c28e7a216541a2d72eb024da20e88e77dba3c8b",
+    "forge_host_telemetry.py": "974df9b4b4c3c90f0f79e1a84d4c6b29879147df52da3afe9ceb54855596fa40"
   },
   "computers": {
     "HOODOO-NORTH": "forge-agent-hoodoo-north-telemetry",

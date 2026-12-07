@@ -19,6 +19,7 @@ Claude, Cursor, CLO3D and the existing Forge Monitor. Re-running it is safe: it 
 param(
   [Parameter(Mandatory)] [ValidateSet("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-LAPTOP")] [string]$Computer,
   [string]$TokenFile,
+  [switch]$RotateCredential,
   [string]$Python,
   [string]$BaseUrl = "https://forge.hoodooak.com/api/v1/forge"
 )
@@ -62,23 +63,18 @@ $source = @((Join-Path $PSScriptRoot "forge_host_telemetry.py"), (Join-Path $PSS
 if (-not $source) { throw "forge_host_telemetry.py is not next to this script. Copy the whole windows-telemetry folder." }
 Copy-Item -Force $source (Join-Path $target "forge_host_telemetry.py")
 
-$token = Join-Path $home_dir ("{0}.token" -f $Computer.ToLower())
-if ($TokenFile) {
-  if (-not (Test-Path $TokenFile)) { throw "Token file not found: $TokenFile" }
-  if ((Resolve-Path $TokenFile).Path -ne $token) { Copy-Item -Force $TokenFile $token }
-} elseif (Test-Path $token) {
-  Write-Host "Keeping the existing credential at $token."
-} else {
-  $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
-  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-  if (-not $plain.StartsWith("hfm_")) { throw "That does not look like a Forge Monitor token (it starts with hfm_)." }
-  Set-Content -Path $token -Value $plain -NoNewline -Encoding ascii
-  $plain = $null
-}
-icacls $token /inheritance:r /grant:r "SYSTEM:(R)" "Administrators:(R)" | Out-Null
-
 $script = Join-Path $target "forge_host_telemetry.py"
 $state = Join-Path $home_dir ("{0}.state.json" -f $Computer.ToLower())
+$token = Join-Path $home_dir ("{0}.token" -f $Computer.ToLower())
+
+function Set-SecureToken([string]$path, [string]$plain) {
+  if (-not $plain.StartsWith("hfm_")) { throw "That does not look like a Forge Monitor token (it starts with hfm_)." }
+  $tmp = "$path.new"
+  Set-Content -Path $tmp -Value $plain -NoNewline -Encoding ascii
+  if (Test-Path $path) { Remove-Item -Force $path }
+  Move-Item -Force $tmp $path
+  icacls $path /inheritance:r /grant:r "SYSTEM:(R)" "Administrators:(R)" | Out-Null
+}
 # Check the collector without sending anything. Output goes to files, never through a pipeline, so a traceback or a
 # closed pipe cannot be mistaken for a failure. Unreadable metrics are reported per metric and do not fail the check.
 $diag = Join-Path $home_dir ("telemetry-diagnostic-{0}.txt" -f $Computer.ToLower())
@@ -99,6 +95,32 @@ $failed = [regex]::Matches($d.Out, "--- (\w+): FAILED") | ForEach-Object { $_.Gr
 if ($failed) { Write-Warning ("Unavailable on this computer (reported individually, collection continues): " + ($failed -join ", ")) }
 if ($r.Code -ne 0) { throw "The collector could not build its report (exit $($r.Code)). Full output and traceback: $diag" }
 Write-Host "Collector check passed. Full diagnostic saved to $diag"
+
+if ($TokenFile) {
+  if (-not (Test-Path $TokenFile)) { throw "Token file not found: $TokenFile" }
+  Set-SecureToken $token ((Get-Content -Raw -Path $TokenFile).Trim())
+} elseif ($RotateCredential) {
+  $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+  Set-SecureToken $token $plain
+  $plain = $null
+} elseif (Test-Path $token) {
+  $probe = Invoke-Collector @("--once", "--token-file", "`"$token`"", "--base-url", $BaseUrl)
+  if ($probe.Code -eq 0) {
+    Write-Host "Keeping the existing credential at $token (server accepted it)."
+  } else {
+    Write-Warning "Existing credential was rejected. Paste the current token from Forge Command (Rotate credential if needed)."
+    $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
+    $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+    Set-SecureToken $token $plain
+    $plain = $null
+  }
+} else {
+  $secure = Read-Host "Paste the one-time token for $agent (input is hidden)" -AsSecureString
+  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+  Set-SecureToken $token $plain
+  $plain = $null
+}
 
 $argsList = @("`"$script`"", "--agent-id", $agent, "--computer", $Computer, "--loop", "--interval", "30",
   "--token-file", "`"$token`"", "--state-file", "`"$state`"", "--base-url", $BaseUrl)

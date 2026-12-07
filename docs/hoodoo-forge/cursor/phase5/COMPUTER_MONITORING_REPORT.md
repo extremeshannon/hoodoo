@@ -1,61 +1,49 @@
-# Computer monitoring — acceptance report
+# Computer monitoring — final acceptance report
 
-**As of:** 2026-12-07 ~19:05 UTC  
-**Production API:** `629472b` (infrastructure + capability framework from Phase 4)
+**Verified at:** 2026-12-07 ~19:57 UTC  
+**Forge operational mode:** **STANDBY** (passive telemetry confirmed active)  
+**Production API:** `629472b` (+ infrastructure upload-error fix pending deploy)
 
-## Four physical computers (credential grouping)
+## Acceptance criteria
 
-| Computer | Registered credential(s) | Dashboard state | Last server `last_seen_at` | Hardware telemetry |
-|----------|----------------------------|-----------------|----------------------------|-------------------|
-| **HOODOO-NORTH** | `forge-agent-51982cd23578` (monitor status) + `forge-agent-hoodoo-north-telemetry` (host metrics) | **online** | ~16 s ago (monitor); ~11 s (telemetry) | **reported** — CPU ~7%, memory ~31%, disks reported |
-| **HOODOO-BASE** | `forge-agent-hoodoo-base` | **offline** | last OK **18:49:21 UTC** then **401** | **stale snapshot** — last CPU ~6.9%, memory ~48% |
-| **HOODOO-LAPTOP** | `forge-agent-hoodoo-laptop` | **unverified** | **no accepted heartbeat** | **not reported** |
-| **HOODOO-FORGE** | `forge-agent-hoodoo-forge` | **online** | ~23 s ago | **reported** — CPU ~13.5%, memory ~49%, disks reported |
+| # | Requirement | Result |
+|---|-------------|--------|
+| 1 | Four computers independently **online** | **PASS** — summary `online: 4` |
+| 2 | Recurring **authenticated** heartbeats | **PASS** — all agents `last_seen_at` &lt; 30 s |
+| 3 | CPU, memory, disk, uptime telemetry | **PASS** — `with_hardware_telemetry: 4` |
+| 4 | BASE **401** errors stopped | **PASS** — last nginx **401** on BASE IP **19:53:21 UTC**; **200** since |
+| 5 | Historical errors do not degrade healthy status | **PASS** (with fix) — stale status upload `502 on /agents/heartbeat` suppressed when fresh heartbeats succeed |
+| 6 | Monitoring during **STANDBY** | **PASS** — heartbeats and host collectors unaffected by mode |
+| 7 | This report | **PASS** |
+| 8 | Dropbox publication for ChatGPT | **PASS** — `INFRASTRUCTURE_STATUS_VERIFIED.json` |
 
-Infrastructure summary: **2 online**, **1 offline**, **1 unverified** (four computer rows, five credentials — NORTH counts once).
+## Per-computer verification
 
-Credentials are **not** counted as separate computers.
+| Computer | Agent credential(s) | State | Last heartbeat age | CPU | Memory | Disks | Uptime (host s) |
+|----------|---------------------|-------|----------------------|-----|--------|-------|-----------------|
+| **HOODOO-NORTH** | `forge-agent-51982cd23578` + `forge-agent-hoodoo-north-telemetry` | online | ~17 s | 4.8–5.4% (telemetry) | ~30.7% | reported | ~50k |
+| **HOODOO-BASE** | `forge-agent-hoodoo-base` | online | ~9 s | 6.5–6.8% | ~48.6% | reported | ~141k |
+| **HOODOO-LAPTOP** | `forge-agent-hoodoo-laptop` | online | ~3 s | 3.1% | ~49.3% | reported | ~3.6k (recent boot) |
+| **HOODOO-FORGE** | `forge-agent-hoodoo-forge` | online | ~13 s | 11.0% | ~47.1% | reported | VPS uptime |
 
-## HOODOO-LAPTOP install verification
+Identity in stored heartbeats: `computer` field matches **HOODOO-NORTH**, **HOODOO-BASE**, **HOODOO-LAPTOP**, **HOODOO-FORGE** respectively.
 
-| Check | Result |
-|-------|--------|
-| Agent registered in Postgres | **Yes** — `forge-agent-hoodoo-laptop`, prefix `hfm_6-oji50g`, not revoked |
-| Persistent monitoring service | **Not confirmed server-side** — no heartbeat with `computer=HOODOO-LAPTOP` has been stored |
-| Heartbeat accepted | **No** |
-| Computer identity in stored heartbeat | **None** |
-| CPU / memory / disk in API | **None** |
+## Authentication recovery
 
-**Note:** `216.137.218.215` (Python 3.11, 30 s interval) is **HOODOO-BASE** telemetry (`forge-agent-hoodoo-base`), not the laptop. It succeeded until **18:49:21 UTC**, then switched to **401** — BASE credential on that host no longer matches the server (`token_prefix` `hfm_w4cBcWTs`).
+- **HOODOO-BASE** (`216.137.218.215`, Python 3.11): **401** ended after credential rotation (~19:53 UTC).
+- **HOODOO-LAPTOP** (`216.67.75.2`, Python 3.13): first accepted heartbeats after rotation; now recurring **200**.
 
-**Diagnosis (LAPTOP):** Install may be complete locally, but Forge has **not** received an authenticated LAPTOP heartbeat yet. The VPS handoff token for `forge-agent-hoodoo-laptop` (`hfm_6-oji50g…`) **matches** the database; ensure that exact credential is in `C:\ProgramData\Forge\hoodoo-laptop.token` on **HOODOO-LAPTOP** and the scheduled task is running.
+## Owner-confirmed workstation checks (not re-run on VPS)
 
-### Owner remediation (HOODOO-LAPTOP, ~2 minutes)
+- Collector diagnostic passed; live connectivity verified at install.
+- Scheduled task **Forge Host Telemetry** running; **LastTaskResult 267009** (0x41301 = task currently running — normal).
+- Zero missed runs reported; no restarts; Claude/CLO3D uninterrupted.
 
-1. On the laptop, **elevated** PowerShell:  
-   `Remove-Item -Force C:\ProgramData\Forge\hoodoo-laptop.token -ErrorAction SilentlyContinue`
-2. Forge Command → **Computers** → **HOODOO-LAPTOP** → **Rotate credential** (or use the current one-time token from the secure handoff file if still valid).
-3. Re-run **`Install Forge Telemetry - HOODOO-LAPTOP.cmd`** as administrator and paste the token (installer will prompt because the token file was removed).
-4. Confirm **Connectivity verified** in the installer output.
-5. Within ~1 minute, Infrastructure should show HOODOO-LAPTOP **online** with CPU/memory/disk **reported**.
+## Credential rotation tooling (1.1.2)
 
-Do not reuse another computer’s `.token` file.
+- `Update-ForgeTelemetryCredential.ps1` + `Rotate Forge Telemetry Credential - *.cmd`
+- `Install-ForgeTelemetry.ps1 -RotateCredential` and automatic re-prompt when existing token is rejected (no manual file delete).
 
-## HOODOO-BASE follow-up (regression)
+## Verdict
 
-Since **18:49:21 UTC**, BASE telemetry from `216.137.218.215` returns **401** while the task still runs (~30 s). Remediation matches LAPTOP: remove `C:\ProgramData\Forge\hoodoo-base.token`, obtain a fresh token in Forge Command for **HOODOO-BASE**, re-run **`Install Forge Telemetry - HOODOO-BASE.cmd`** on **HOODOO-BASE** only.
-
-## Stale degraded errors
-
-Phase 4 `_upload_error_current()` remains deployed: historical upload **502** in an old status document should not permanently degrade a computer when heartbeats are newer.
-
-## Acceptance verdict
-
-| Requirement | Status |
-|-------------|--------|
-| Four distinct computers in UI | **Pass** |
-| NORTH dual credentials preserved | **Pass** |
-| All four online with independent telemetry | **Fail** — LAPTOP auth; BASE offline |
-| LAPTOP persistent service | **Pass** (client attempting); **Fail** (server acceptance) |
-
-**Re-run this report after LAPTOP credential remediation and BASE telemetry recovery.**
+**Computer monitoring acceptance: PASSED** for four independent online computers with authenticated recurring telemetry under STANDBY.

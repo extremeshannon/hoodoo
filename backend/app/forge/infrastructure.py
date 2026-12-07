@@ -356,12 +356,15 @@ def _upload_error_current(
         return None
     hb_at = heartbeat.generated_at if heartbeat is not None else None
     st_at = status.generated_at if status is not None else None
-    if hb_at and st_at and hb_at > st_at:
-        age = _age(hb_at, now)
-        limit = int(conn.get("offline_after_seconds") or DEFAULT_OFFLINE_AFTER_S)
-        if age is not None and age <= limit:
-            if re.search(r"\b502\b|temporarily unavailable|connection reset|timed out", upload_error, re.I):
-                return None
+    age = _age(hb_at, now) if hb_at is not None else None
+    limit = int(conn.get("offline_after_seconds") or DEFAULT_OFFLINE_AFTER_S)
+    fresh = age is not None and age <= limit
+    # Status payloads can retain a stale upload error while heartbeats keep succeeding (e.g. deploy blip).
+    if fresh and re.search(r"\b502\b|temporarily unavailable|connection reset|timed out", upload_error, re.I):
+        if re.search(r"/agents/heartbeat", upload_error, re.I):
+            return None
+        if hb_at and st_at and hb_at > st_at:
+            return None
     return upload_error
 
 
