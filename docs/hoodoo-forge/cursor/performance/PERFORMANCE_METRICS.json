@@ -1,0 +1,1468 @@
+{
+ "generated": "2026-12-07",
+ "method": "Playwright/Chromium against an isolated clone of production data (own secret, no production credentials), single uvicorn worker; desktop 1440x900 and iPhone 13 emulation with 4x CPU throttle; cold = fresh browser context; settled = until network idle (500 ms floor included). Wire sizes are pre-nginx-gzip. Manufacturing SPA hash routes: warm values are same-document navigations (not reloads).",
+ "pages": [
+  {
+   "viewport": "desktop",
+   "page": "Command Center",
+   "url": "/forge/command",
+   "before": {
+    "ttfb_ms": 50,
+    "settled_cold_ms": 23588,
+    "settled_warm_ms": 18810,
+    "load_cold_ms": 456,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 22641,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 1080,
+    "settled_cold_ms": 1980,
+    "settled_warm_ms": 760,
+    "load_cold_ms": 1244,
+    "api_calls": 3,
+    "api_slowest_ms": 263,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Computers",
+   "url": "/forge/command/computers",
+   "before": {
+    "ttfb_ms": 34,
+    "settled_cold_ms": 8911,
+    "settled_warm_ms": 9331,
+    "load_cold_ms": 303,
+    "requests": 11,
+    "api_calls": 4,
+    "api_slowest_ms": 8022,
+    "slowest_api": "/api/v1/forge/infrastructure",
+    "total_kb": 83.7,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 1005,
+    "settled_warm_ms": 799,
+    "load_cold_ms": 171,
+    "api_calls": 4,
+    "api_slowest_ms": 231,
+    "slowest_api": "/api/v1/forge/infrastructure",
+    "total_kb": 83.7
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Computer detail",
+   "url": "/forge/command/computers/HOODOO-FORGE",
+   "before": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 833,
+    "settled_warm_ms": 902,
+    "load_cold_ms": 194,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 139,
+    "slowest_api": "/api/v1/forge/infrastructure/computers/HOODOO-FORGE?",
+    "total_kb": 80.0,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 735,
+    "settled_warm_ms": 723,
+    "load_cold_ms": 151,
+    "api_calls": 3,
+    "api_slowest_ms": 83,
+    "slowest_api": "/api/v1/forge/infrastructure/computers/HOODOO-FORGE?",
+    "total_kb": 80.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "AI Agents",
+   "url": "/forge/command/agents",
+   "before": {
+    "ttfb_ms": 12,
+    "settled_cold_ms": 20164,
+    "settled_warm_ms": 19504,
+    "load_cold_ms": 148,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 19517,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 16,
+    "settled_cold_ms": 917,
+    "settled_warm_ms": 793,
+    "load_cold_ms": 168,
+    "api_calls": 3,
+    "api_slowest_ms": 248,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Tasks",
+   "url": "/forge/command/tasks",
+   "before": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 842,
+    "settled_warm_ms": 783,
+    "load_cold_ms": 269,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 75,
+    "slowest_api": "/api/v1/forge/command/assignments?view=all",
+    "total_kb": 89.6,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 16,
+    "settled_cold_ms": 662,
+    "settled_warm_ms": 676,
+    "load_cold_ms": 137,
+    "api_calls": 3,
+    "api_slowest_ms": 39,
+    "slowest_api": "/api/auth/me",
+    "total_kb": 89.6
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Activity",
+   "url": "/forge/command/activity",
+   "before": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 763,
+    "settled_warm_ms": 789,
+    "load_cold_ms": 171,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 91,
+    "slowest_api": "/api/v1/forge/command/activity?",
+    "total_kb": 77.0,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 741,
+    "settled_warm_ms": 672,
+    "load_cold_ms": 141,
+    "api_calls": 3,
+    "api_slowest_ms": 114,
+    "slowest_api": "/api/v1/forge/command/activity?",
+    "total_kb": 77.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Forge home",
+   "url": "/forge",
+   "before": {
+    "ttfb_ms": 27,
+    "settled_cold_ms": 14010,
+    "settled_warm_ms": 13197,
+    "load_cold_ms": 177,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 13335,
+    "slowest_api": "/api/v1/forge/home",
+    "total_kb": 30.5,
+    "js_kb": 16.6,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 924,
+    "settled_warm_ms": 850,
+    "load_cold_ms": 132,
+    "api_calls": 3,
+    "api_slowest_ms": 291,
+    "slowest_api": "/api/v1/forge/home",
+    "total_kb": 30.5
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Forge monitor (mobile dashboard)",
+   "url": "/forge/monitor",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 29288,
+    "settled_warm_ms": 30151,
+    "load_cold_ms": 154,
+    "requests": 5,
+    "api_calls": 2,
+    "api_slowest_ms": 15006,
+    "slowest_api": "/api/v1/forge/monitor",
+    "total_kb": 89.3,
+    "js_kb": 18.6,
+    "js_files": 2
+   },
+   "after": {
+    "ttfb_ms": 24,
+    "settled_cold_ms": 782,
+    "settled_warm_ms": 757,
+    "load_cold_ms": 130,
+    "api_calls": 1,
+    "api_slowest_ms": 150,
+    "slowest_api": "/api/v1/forge/monitor",
+    "total_kb": 56.3
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Credential page",
+   "url": "/forge/agents",
+   "before": {
+    "ttfb_ms": 33,
+    "settled_cold_ms": 767,
+    "settled_warm_ms": 706,
+    "load_cold_ms": 206,
+    "requests": 4,
+    "api_calls": 1,
+    "api_slowest_ms": 62,
+    "slowest_api": "/api/v1/forge/agents",
+    "total_kb": 11.9,
+    "js_kb": 8.7,
+    "js_files": 2
+   },
+   "after": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 603,
+    "settled_warm_ms": 620,
+    "load_cold_ms": 83,
+    "api_calls": 1,
+    "api_slowest_ms": 28,
+    "slowest_api": "/api/v1/forge/agents",
+    "total_kb": 11.9
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Products (forge)",
+   "url": "/forge/products",
+   "before": {
+    "ttfb_ms": 105,
+    "settled_cold_ms": 5206,
+    "settled_warm_ms": 5248,
+    "load_cold_ms": 694,
+    "requests": 22,
+    "api_calls": 17,
+    "api_slowest_ms": 3596,
+    "slowest_api": "/api/mfg/registry/library/HF-PWR-BAG-001/thumbnail",
+    "total_kb": 132.2,
+    "js_kb": 84.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 1047,
+    "settled_warm_ms": 1027,
+    "load_cold_ms": 118,
+    "api_calls": 17,
+    "api_slowest_ms": 343,
+    "slowest_api": "/api/mfg/registry/library/HF-PWR-BAG-001/thumbnail",
+    "total_kb": 132.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Product detail (forge)",
+   "url": "/forge/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+   "before": {
+    "ttfb_ms": 24,
+    "settled_cold_ms": 1163,
+    "settled_warm_ms": 945,
+    "load_cold_ms": 274,
+    "requests": 10,
+    "api_calls": 4,
+    "api_slowest_ms": 241,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+    "total_kb": 98.0,
+    "js_kb": 84.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 721,
+    "settled_warm_ms": 697,
+    "load_cold_ms": 103,
+    "api_calls": 4,
+    "api_slowest_ms": 67,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+    "total_kb": 98.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Material Library",
+   "url": "/forge/materials",
+   "before": {
+    "ttfb_ms": 199,
+    "settled_cold_ms": 2505,
+    "settled_warm_ms": 1873,
+    "load_cold_ms": 1273,
+    "requests": 9,
+    "api_calls": 4,
+    "api_slowest_ms": 456,
+    "slowest_api": "/api/v1/forge/materials",
+    "total_kb": 33.7,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 765,
+    "settled_warm_ms": 691,
+    "load_cold_ms": 149,
+    "api_calls": 4,
+    "api_slowest_ms": 84,
+    "slowest_api": "/api/v1/forge/materials",
+    "total_kb": 33.7
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Design Library",
+   "url": "/forge/vault",
+   "before": {
+    "ttfb_ms": 45,
+    "settled_cold_ms": 1008,
+    "settled_warm_ms": 967,
+    "load_cold_ms": 255,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 257,
+    "slowest_api": "/api/v1/forge/vault",
+    "total_kb": 253.2,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 761,
+    "settled_warm_ms": 733,
+    "load_cold_ms": 110,
+    "api_calls": 3,
+    "api_slowest_ms": 169,
+    "slowest_api": "/api/v1/forge/vault",
+    "total_kb": 253.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Production (forge)",
+   "url": "/forge/production",
+   "before": {
+    "ttfb_ms": 27,
+    "settled_cold_ms": 986,
+    "settled_warm_ms": 855,
+    "load_cold_ms": 181,
+    "requests": 10,
+    "api_calls": 6,
+    "api_slowest_ms": 328,
+    "slowest_api": "/api/v1/forge/flow",
+    "total_kb": 66.2,
+    "js_kb": 30.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 714,
+    "settled_warm_ms": 651,
+    "load_cold_ms": 99,
+    "api_calls": 6,
+    "api_slowest_ms": 132,
+    "slowest_api": "/api/mfg/production/centers",
+    "total_kb": 66.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Orders (forge)",
+   "url": "/forge/orders",
+   "before": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 916,
+    "settled_warm_ms": 904,
+    "load_cold_ms": 161,
+    "requests": 11,
+    "api_calls": 7,
+    "api_slowest_ms": 150,
+    "slowest_api": "/api/v1/forge/approve",
+    "total_kb": 68.2,
+    "js_kb": 29.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 33,
+    "settled_cold_ms": 785,
+    "settled_warm_ms": 682,
+    "load_cold_ms": 149,
+    "api_calls": 7,
+    "api_slowest_ms": 68,
+    "slowest_api": "/api/v1/forge/approve",
+    "total_kb": 68.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Equipment (forge)",
+   "url": "/forge/equipment",
+   "before": {
+    "ttfb_ms": 53,
+    "settled_cold_ms": 819,
+    "settled_warm_ms": 640,
+    "load_cold_ms": 266,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 68,
+    "slowest_api": "/api/v1/forge/equipment",
+    "total_kb": 31.4,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 12,
+    "settled_cold_ms": 637,
+    "settled_warm_ms": 613,
+    "load_cold_ms": 94,
+    "api_calls": 3,
+    "api_slowest_ms": 49,
+    "slowest_api": "/api/v1/forge/equipment",
+    "total_kb": 31.4
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Manufacturing dashboard",
+   "url": "/manufacturing#dashboard",
+   "before": {
+    "ttfb_ms": 11,
+    "settled_cold_ms": 1283,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 783,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 91,
+    "slowest_api": "/api/mfg/summary",
+    "total_kb": 310.5,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 1172,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 670,
+    "api_calls": 2,
+    "api_slowest_ms": 30,
+    "slowest_api": "/api/mfg/summary",
+    "total_kb": 310.5
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Products",
+   "url": "/manufacturing#products",
+   "before": {
+    "ttfb_ms": 11,
+    "settled_cold_ms": 1632,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 662,
+    "requests": 25,
+    "api_calls": 3,
+    "api_slowest_ms": 757,
+    "slowest_api": "/api/mfg/products/dashboard?sort=name&include_archived=false&organization=production",
+    "total_kb": 334.3,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 1583,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 666,
+    "api_calls": 3,
+    "api_slowest_ms": 778,
+    "slowest_api": "/api/mfg/products/dashboard?sort=name&include_archived=false&organization=production",
+    "total_kb": 334.3
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Product detail",
+   "url": "/manufacturing#products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 1242,
+    "settled_warm_ms": 4,
+    "load_cold_ms": 675,
+    "requests": 27,
+    "api_calls": 5,
+    "api_slowest_ms": 273,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6/development",
+    "total_kb": 340.2,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 1172,
+    "settled_warm_ms": 12,
+    "load_cold_ms": 672,
+    "api_calls": 5,
+    "api_slowest_ms": 202,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6/development",
+    "total_kb": 340.2
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Materials",
+   "url": "/manufacturing#materials",
+   "before": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 1166,
+    "settled_warm_ms": 5,
+    "load_cold_ms": 667,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 89,
+    "slowest_api": "/api/mfg/library/materials?q=",
+    "total_kb": 314.0,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1151,
+    "settled_warm_ms": 15,
+    "load_cold_ms": 651,
+    "api_calls": 2,
+    "api_slowest_ms": 77,
+    "slowest_api": "/api/mfg/library/materials?q=",
+    "total_kb": 314.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Files",
+   "url": "/manufacturing#files",
+   "before": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 1189,
+    "settled_warm_ms": 9,
+    "load_cold_ms": 690,
+    "requests": 25,
+    "api_calls": 3,
+    "api_slowest_ms": 162,
+    "slowest_api": "/api/mfg/files",
+    "total_kb": 355.1,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 21,
+    "settled_cold_ms": 1207,
+    "settled_warm_ms": 10,
+    "load_cold_ms": 707,
+    "api_calls": 3,
+    "api_slowest_ms": 138,
+    "slowest_api": "/api/mfg/files",
+    "total_kb": 355.1
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Designs",
+   "url": "/manufacturing#designs",
+   "before": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 1188,
+    "settled_warm_ms": 5,
+    "load_cold_ms": 688,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 49,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 310.0,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 1203,
+    "settled_warm_ms": 5,
+    "load_cold_ms": 703,
+    "api_calls": 2,
+    "api_slowest_ms": 49,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 310.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Inventory",
+   "url": "/manufacturing#inventory",
+   "before": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 1191,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 690,
+    "requests": 26,
+    "api_calls": 4,
+    "api_slowest_ms": 187,
+    "slowest_api": "/api/mfg/inventory/retail",
+    "total_kb": 313.7,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 1133,
+    "settled_warm_ms": 5,
+    "load_cold_ms": 632,
+    "api_calls": 4,
+    "api_slowest_ms": 137,
+    "slowest_api": "/api/mfg/inventory/retail",
+    "total_kb": 313.7
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Production",
+   "url": "/manufacturing#production",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 1194,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 696,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 39,
+    "slowest_api": "/api/mfg/production/centers",
+    "total_kb": 310.1,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1155,
+    "settled_warm_ms": 10,
+    "load_cold_ms": 652,
+    "api_calls": 2,
+    "api_slowest_ms": 37,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 310.1
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Accounts (staff admin)",
+   "url": "/manufacturing#accounts",
+   "before": {
+    "ttfb_ms": 12,
+    "settled_cold_ms": 1174,
+    "settled_warm_ms": 5,
+    "load_cold_ms": 672,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 54,
+    "slowest_api": "/api/admin/accounts",
+    "total_kb": 312.0,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 1137,
+    "settled_warm_ms": 4,
+    "load_cold_ms": 637,
+    "api_calls": 2,
+    "api_slowest_ms": 37,
+    "slowest_api": "/api/admin/accounts",
+    "total_kb": 312.0
+   }
+  },
+  {
+   "viewport": "desktop",
+   "page": "Mfg Setup",
+   "url": "/manufacturing#setup",
+   "before": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1180,
+    "settled_warm_ms": 9,
+    "load_cold_ms": 679,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 74,
+    "slowest_api": "/api/mfg/setup",
+    "total_kb": 313.9,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1147,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 646,
+    "api_calls": 2,
+    "api_slowest_ms": 67,
+    "slowest_api": "/api/mfg/setup",
+    "total_kb": 313.9
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Command Center",
+   "url": "/forge/command",
+   "before": {
+    "ttfb_ms": 18,
+    "settled_cold_ms": 30363,
+    "settled_warm_ms": 30974,
+    "load_cold_ms": 352,
+    "requests": 9,
+    "api_calls": 2,
+    "api_slowest_ms": 69,
+    "slowest_api": "/api/auth/me",
+    "total_kb": 72.8,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 906,
+    "settled_warm_ms": 859,
+    "load_cold_ms": 230,
+    "api_calls": 3,
+    "api_slowest_ms": 186,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Computers",
+   "url": "/forge/command/computers",
+   "before": {
+    "ttfb_ms": 145,
+    "settled_cold_ms": 22689,
+    "settled_warm_ms": 20110,
+    "load_cold_ms": 1103,
+    "requests": 11,
+    "api_calls": 4,
+    "api_slowest_ms": 20741,
+    "slowest_api": "/api/v1/forge/infrastructure",
+    "total_kb": 83.7,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 1070,
+    "settled_warm_ms": 1107,
+    "load_cold_ms": 253,
+    "api_calls": 4,
+    "api_slowest_ms": 164,
+    "slowest_api": "/api/v1/forge/screenshots/34a695ca-04ca-4b5d-9bd9-915ffd3f74f9",
+    "total_kb": 83.7
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Computer detail",
+   "url": "/forge/command/computers/HOODOO-FORGE",
+   "before": {
+    "ttfb_ms": 33,
+    "settled_cold_ms": 1315,
+    "settled_warm_ms": 1321,
+    "load_cold_ms": 502,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 322,
+    "slowest_api": "/api/v1/forge/infrastructure/computers/HOODOO-FORGE?",
+    "total_kb": 80.0,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 903,
+    "settled_warm_ms": 828,
+    "load_cold_ms": 314,
+    "api_calls": 3,
+    "api_slowest_ms": 105,
+    "slowest_api": "/api/v1/forge/infrastructure/computers/HOODOO-FORGE?",
+    "total_kb": 80.0
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "AI Agents",
+   "url": "/forge/command/agents",
+   "before": {
+    "ttfb_ms": 30,
+    "settled_cold_ms": 30679,
+    "settled_warm_ms": 30570,
+    "load_cold_ms": 673,
+    "requests": 9,
+    "api_calls": 2,
+    "api_slowest_ms": 107,
+    "slowest_api": "/api/auth/me",
+    "total_kb": 72.8,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 30,
+    "settled_cold_ms": 1036,
+    "settled_warm_ms": 937,
+    "load_cold_ms": 335,
+    "api_calls": 3,
+    "api_slowest_ms": 214,
+    "slowest_api": "/api/v1/forge/command/overview",
+    "total_kb": 103.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Tasks",
+   "url": "/forge/command/tasks",
+   "before": {
+    "ttfb_ms": 233,
+    "settled_cold_ms": 2398,
+    "settled_warm_ms": 1582,
+    "load_cold_ms": 1218,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 695,
+    "slowest_api": "/api/v1/forge/command/assignments?view=all",
+    "total_kb": 89.6,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 778,
+    "settled_warm_ms": 710,
+    "load_cold_ms": 256,
+    "api_calls": 3,
+    "api_slowest_ms": 59,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 89.6
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Activity",
+   "url": "/forge/command/activity",
+   "before": {
+    "ttfb_ms": 185,
+    "settled_cold_ms": 1496,
+    "settled_warm_ms": 1076,
+    "load_cold_ms": 692,
+    "requests": 10,
+    "api_calls": 3,
+    "api_slowest_ms": 307,
+    "slowest_api": "/api/v1/forge/command/activity?",
+    "total_kb": 77.0,
+    "js_kb": 59.4,
+    "js_files": 4
+   },
+   "after": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 831,
+    "settled_warm_ms": 870,
+    "load_cold_ms": 270,
+    "api_calls": 3,
+    "api_slowest_ms": 67,
+    "slowest_api": "/api/v1/forge/command/activity?",
+    "total_kb": 77.0
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Forge home",
+   "url": "/forge",
+   "before": {
+    "ttfb_ms": 29,
+    "settled_cold_ms": 25496,
+    "settled_warm_ms": 21056,
+    "load_cold_ms": 400,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 24644,
+    "slowest_api": "/api/v1/forge/home",
+    "total_kb": 30.5,
+    "js_kb": 16.6,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 27,
+    "settled_cold_ms": 1137,
+    "settled_warm_ms": 942,
+    "load_cold_ms": 338,
+    "api_calls": 3,
+    "api_slowest_ms": 320,
+    "slowest_api": "/api/v1/forge/home",
+    "total_kb": 30.5
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Forge monitor (mobile dashboard)",
+   "url": "/forge/monitor",
+   "before": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 14613,
+    "settled_warm_ms": 14041,
+    "load_cold_ms": 236,
+    "requests": 4,
+    "api_calls": 1,
+    "api_slowest_ms": 13877,
+    "slowest_api": "/api/v1/forge/monitor",
+    "total_kb": 56.3,
+    "js_kb": 18.6,
+    "js_files": 2
+   },
+   "after": {
+    "ttfb_ms": 25,
+    "settled_cold_ms": 865,
+    "settled_warm_ms": 848,
+    "load_cold_ms": 238,
+    "api_calls": 1,
+    "api_slowest_ms": 128,
+    "slowest_api": "/api/v1/forge/monitor",
+    "total_kb": 56.3
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Credential page",
+   "url": "/forge/agents",
+   "before": {
+    "ttfb_ms": 27,
+    "settled_cold_ms": 762,
+    "settled_warm_ms": 668,
+    "load_cold_ms": 218,
+    "requests": 4,
+    "api_calls": 1,
+    "api_slowest_ms": 43,
+    "slowest_api": "/api/v1/forge/agents",
+    "total_kb": 11.9,
+    "js_kb": 8.7,
+    "js_files": 2
+   },
+   "after": {
+    "ttfb_ms": 19,
+    "settled_cold_ms": 780,
+    "settled_warm_ms": 676,
+    "load_cold_ms": 244,
+    "api_calls": 1,
+    "api_slowest_ms": 33,
+    "slowest_api": "/api/v1/forge/agents",
+    "total_kb": 11.9
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Products (forge)",
+   "url": "/forge/products",
+   "before": {
+    "ttfb_ms": 29,
+    "settled_cold_ms": 1498,
+    "settled_warm_ms": 1388,
+    "load_cold_ms": 369,
+    "requests": 22,
+    "api_calls": 17,
+    "api_slowest_ms": 401,
+    "slowest_api": "/api/mfg/registry/library/HF-PWR-BAG-001/thumbnail",
+    "total_kb": 132.2,
+    "js_kb": 84.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 18,
+    "settled_cold_ms": 1252,
+    "settled_warm_ms": 1305,
+    "load_cold_ms": 206,
+    "api_calls": 17,
+    "api_slowest_ms": 406,
+    "slowest_api": "/api/mfg/registry/library/HF-PRO-VST-002/thumbnail",
+    "total_kb": 132.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Product detail (forge)",
+   "url": "/forge/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+   "before": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 920,
+    "settled_warm_ms": 956,
+    "load_cold_ms": 267,
+    "requests": 10,
+    "api_calls": 4,
+    "api_slowest_ms": 74,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+    "total_kb": 98.0,
+    "js_kb": 84.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 21,
+    "settled_cold_ms": 990,
+    "settled_warm_ms": 749,
+    "load_cold_ms": 295,
+    "api_calls": 4,
+    "api_slowest_ms": 73,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+    "total_kb": 98.0
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Material Library",
+   "url": "/forge/materials",
+   "before": {
+    "ttfb_ms": 27,
+    "settled_cold_ms": 925,
+    "settled_warm_ms": 800,
+    "load_cold_ms": 286,
+    "requests": 9,
+    "api_calls": 4,
+    "api_slowest_ms": 89,
+    "slowest_api": "/api/v1/forge/materials",
+    "total_kb": 33.7,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 776,
+    "settled_warm_ms": 750,
+    "load_cold_ms": 198,
+    "api_calls": 4,
+    "api_slowest_ms": 56,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 33.7
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Design Library",
+   "url": "/forge/vault",
+   "before": {
+    "ttfb_ms": 30,
+    "settled_cold_ms": 1008,
+    "settled_warm_ms": 952,
+    "load_cold_ms": 302,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 209,
+    "slowest_api": "/api/v1/forge/vault",
+    "total_kb": 253.2,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 16,
+    "settled_cold_ms": 830,
+    "settled_warm_ms": 795,
+    "load_cold_ms": 171,
+    "api_calls": 3,
+    "api_slowest_ms": 163,
+    "slowest_api": "/api/v1/forge/vault",
+    "total_kb": 253.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Production (forge)",
+   "url": "/forge/production",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 800,
+    "settled_warm_ms": 840,
+    "load_cold_ms": 215,
+    "requests": 10,
+    "api_calls": 6,
+    "api_slowest_ms": 88,
+    "slowest_api": "/api/v1/forge/flow",
+    "total_kb": 66.2,
+    "js_kb": 30.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 31,
+    "settled_cold_ms": 801,
+    "settled_warm_ms": 902,
+    "load_cold_ms": 213,
+    "api_calls": 6,
+    "api_slowest_ms": 91,
+    "slowest_api": "/api/mfg/products?include_archived=false",
+    "total_kb": 66.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Orders (forge)",
+   "url": "/forge/orders",
+   "before": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 911,
+    "settled_warm_ms": 821,
+    "load_cold_ms": 256,
+    "requests": 11,
+    "api_calls": 7,
+    "api_slowest_ms": 74,
+    "slowest_api": "/api/mfg/products?include_archived=false",
+    "total_kb": 68.2,
+    "js_kb": 29.3,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 16,
+    "settled_cold_ms": 837,
+    "settled_warm_ms": 748,
+    "load_cold_ms": 184,
+    "api_calls": 7,
+    "api_slowest_ms": 77,
+    "slowest_api": "/api/mfg/products?include_archived=false",
+    "total_kb": 68.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Equipment (forge)",
+   "url": "/forge/equipment",
+   "before": {
+    "ttfb_ms": 18,
+    "settled_cold_ms": 869,
+    "settled_warm_ms": 680,
+    "load_cold_ms": 347,
+    "requests": 8,
+    "api_calls": 3,
+    "api_slowest_ms": 72,
+    "slowest_api": "/api/mfg/me",
+    "total_kb": 31.4,
+    "js_kb": 22.2,
+    "js_files": 3
+   },
+   "after": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 692,
+    "settled_warm_ms": 677,
+    "load_cold_ms": 170,
+    "api_calls": 3,
+    "api_slowest_ms": 33,
+    "slowest_api": "/api/auth/me",
+    "total_kb": 31.4
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Manufacturing dashboard",
+   "url": "/manufacturing#dashboard",
+   "before": {
+    "ttfb_ms": 23,
+    "settled_cold_ms": 1299,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 798,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 39,
+    "slowest_api": "/api/mfg/summary",
+    "total_kb": 310.5,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 20,
+    "settled_cold_ms": 1332,
+    "settled_warm_ms": 13,
+    "load_cold_ms": 831,
+    "api_calls": 2,
+    "api_slowest_ms": 30,
+    "slowest_api": "/api/mfg/summary",
+    "total_kb": 310.5
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Products",
+   "url": "/manufacturing#products",
+   "before": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 1603,
+    "settled_warm_ms": 9,
+    "load_cold_ms": 758,
+    "requests": 25,
+    "api_calls": 3,
+    "api_slowest_ms": 604,
+    "slowest_api": "/api/mfg/products/dashboard?sort=name&include_archived=false&organization=production",
+    "total_kb": 334.3,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 12,
+    "settled_cold_ms": 1750,
+    "settled_warm_ms": 9,
+    "load_cold_ms": 735,
+    "api_calls": 3,
+    "api_slowest_ms": 834,
+    "slowest_api": "/api/mfg/products/dashboard?sort=name&include_archived=false&organization=production",
+    "total_kb": 334.3
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Product detail",
+   "url": "/manufacturing#products/fe4375ee-caec-4c89-b3ef-6e9da91474e6",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 1254,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 756,
+    "requests": 27,
+    "api_calls": 5,
+    "api_slowest_ms": 177,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6/development",
+    "total_kb": 340.2,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 11,
+    "settled_cold_ms": 1245,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 745,
+    "api_calls": 5,
+    "api_slowest_ms": 162,
+    "slowest_api": "/api/mfg/products/fe4375ee-caec-4c89-b3ef-6e9da91474e6/development",
+    "total_kb": 340.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Materials",
+   "url": "/manufacturing#materials",
+   "before": {
+    "ttfb_ms": 25,
+    "settled_cold_ms": 1249,
+    "settled_warm_ms": 11,
+    "load_cold_ms": 747,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 82,
+    "slowest_api": "/api/mfg/library/materials?q=",
+    "total_kb": 314.0,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 1248,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 747,
+    "api_calls": 2,
+    "api_slowest_ms": 89,
+    "slowest_api": "/api/mfg/library/materials?q=",
+    "total_kb": 314.0
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Files",
+   "url": "/manufacturing#files",
+   "before": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1287,
+    "settled_warm_ms": 16,
+    "load_cold_ms": 788,
+    "requests": 25,
+    "api_calls": 3,
+    "api_slowest_ms": 121,
+    "slowest_api": "/api/mfg/files",
+    "total_kb": 355.2,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 15,
+    "settled_cold_ms": 1360,
+    "settled_warm_ms": 12,
+    "load_cold_ms": 859,
+    "api_calls": 3,
+    "api_slowest_ms": 111,
+    "slowest_api": "/api/mfg/files",
+    "total_kb": 355.2
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Designs",
+   "url": "/manufacturing#designs",
+   "before": {
+    "ttfb_ms": 22,
+    "settled_cold_ms": 1300,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 798,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 46,
+    "slowest_api": "/api/mfg/branding/designs",
+    "total_kb": 310.0,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 1216,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 716,
+    "api_calls": 2,
+    "api_slowest_ms": 37,
+    "slowest_api": "/api/mfg/branding/designs",
+    "total_kb": 310.0
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Inventory",
+   "url": "/manufacturing#inventory",
+   "before": {
+    "ttfb_ms": 17,
+    "settled_cold_ms": 1252,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 755,
+    "requests": 26,
+    "api_calls": 4,
+    "api_slowest_ms": 164,
+    "slowest_api": "/api/mfg/inventory/retail",
+    "total_kb": 313.7,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 12,
+    "settled_cold_ms": 1276,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 775,
+    "api_calls": 4,
+    "api_slowest_ms": 132,
+    "slowest_api": "/api/mfg/inventory/retail",
+    "total_kb": 313.7
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Production",
+   "url": "/manufacturing#production",
+   "before": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1216,
+    "settled_warm_ms": 16,
+    "load_cold_ms": 716,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 29,
+    "slowest_api": "/api/mfg/production/centers",
+    "total_kb": 310.1,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1245,
+    "settled_warm_ms": 8,
+    "load_cold_ms": 744,
+    "api_calls": 2,
+    "api_slowest_ms": 47,
+    "slowest_api": "/api/mfg/production/centers",
+    "total_kb": 310.1
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Accounts (staff admin)",
+   "url": "/manufacturing#accounts",
+   "before": {
+    "ttfb_ms": 13,
+    "settled_cold_ms": 1212,
+    "settled_warm_ms": 6,
+    "load_cold_ms": 711,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 44,
+    "slowest_api": "/api/admin/accounts",
+    "total_kb": 312.1,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 25,
+    "settled_cold_ms": 1352,
+    "settled_warm_ms": 11,
+    "load_cold_ms": 851,
+    "api_calls": 2,
+    "api_slowest_ms": 38,
+    "slowest_api": "/api/admin/accounts",
+    "total_kb": 312.1
+   }
+  },
+  {
+   "viewport": "mobile",
+   "page": "Mfg Setup",
+   "url": "/manufacturing#setup",
+   "before": {
+    "ttfb_ms": 14,
+    "settled_cold_ms": 1290,
+    "settled_warm_ms": 7,
+    "load_cold_ms": 789,
+    "requests": 24,
+    "api_calls": 2,
+    "api_slowest_ms": 74,
+    "slowest_api": "/api/mfg/setup",
+    "total_kb": 313.9,
+    "js_kb": 186.4,
+    "js_files": 19
+   },
+   "after": {
+    "ttfb_ms": 21,
+    "settled_cold_ms": 1292,
+    "settled_warm_ms": 10,
+    "load_cold_ms": 791,
+    "api_calls": 2,
+    "api_slowest_ms": 122,
+    "slowest_api": "/api/mfg/setup",
+    "total_kb": 313.9
+   }
+  }
+ ],
+ "production_after": {
+  "hoodoo_api_cpu_pct_before": "~100",
+  "hoodoo_api_cpu_pct_after": "1.3",
+  "commit": "00e8617",
+  "gzip": "enabled for forge.hoodooak.com (JS/CSS/JSON/SVG)"
+ }
+}
