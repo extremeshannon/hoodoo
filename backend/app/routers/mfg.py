@@ -247,7 +247,7 @@ def mfg_me(db: Session = Depends(get_db), user: User = Depends(require_mfg_membe
     if not user_can(codes, "mfg.view"):
         for key in list(sections):
             sections[key] = False
-    sections["products"] = sections["products"] and user_can(codes, "mfg.products")
+    sections["products"] = sections["products"] and (user_can(codes, "mfg.products") or user_can(codes, "mfg.registry"))
     sections["purchasing"] = sections["purchasing"] and user_can(codes, "mfg.purchasing")
     sections["sales"] = sections["sales"] and user_can(codes, "mfg.sales")
     sections["inventory"] = sections["inventory"] and user_can(codes, "mfg.inventory")

@@ -843,6 +843,42 @@
   if (!productId && ["development", "apparel-development"].includes(developmentView)) {
     HoodooShell.api("/api/mfg/registry/" + developmentView).then(function (data) {
       developmentLibrary(data.products, developmentView === "apparel-development");
+      if (developmentView !== "development") return;
+      HoodooShell.api("/api/mfg/registry/provisional").then(function (result) {
+        var records = result.records || [];
+        var section = document.createElement("section");
+        section.className = "hf-panel";
+        section.id = "provisional-records";
+        var heading = document.createElement("h2");
+        heading.textContent = "Provisional and planned records (" + records.length + ")";
+        var note = document.createElement("p");
+        note.className = "hf-note";
+        note.textContent = "Registered for visibility only. These have no permanent identifier until the product is confirmed as distinct.";
+        var wrap = document.createElement("div");
+        wrap.className = "hf-table-wrap";
+        var table = document.createElement("table");
+        table.className = "hf-table";
+        var head = table.createTHead().insertRow();
+        ["Intake", "Name", "Class", "Category", "Type", "Status", "Register"].forEach(function (label) {
+          var cell = document.createElement("th");
+          cell.textContent = label;
+          head.appendChild(cell);
+        });
+        var body = table.createTBody();
+        records.forEach(function (row) {
+          var record = row.record || {};
+          var line = body.insertRow();
+          [row.intake_id, record.name, row.record_class, record.category, record.product_type,
+            record.development_status || record.status, "R" + row.register_revision].forEach(function (value) {
+            line.insertCell().textContent = value == null ? "" : String(value);
+          });
+        });
+        wrap.appendChild(table);
+        section.appendChild(heading);
+        section.appendChild(note);
+        section.appendChild(wrap);
+        main.appendChild(section);
+      }).catch(function () { /* the registered list above remains usable */ });
     }).catch(function () { fail("The development library could not be loaded."); });
     return;
   }

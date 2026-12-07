@@ -30,7 +30,7 @@ from app.mfg.connections import (
     set_default_provider,
     start_oauth,
 )
-from app.mfg.deps import permission_codes, require_mfg, user_can
+from app.mfg.deps import permission_codes, require_mfg, require_mfg_any, user_can
 from app.mfg.dropbox_api import DropboxApiError
 from app.mfg.dropbox_paths import PathRejected, enforce_roots, normalize_dropbox_path
 from app.mfg.linking import LinkError, link_paths, synchronize, unlink_version
@@ -280,7 +280,7 @@ def delete_root(root_id: UUID, db: Session = Depends(get_db), _: User = Depends(
 def link_dropbox_files(
     body: LinkIn,
     db: Session = Depends(get_db),
-    user: User = Depends(require_mfg("mfg.admin")),
+    user: User = Depends(require_mfg_any("mfg.admin", "mfg.registry")),
 ):
     try:
         client = client_for(db, "manufacturing")

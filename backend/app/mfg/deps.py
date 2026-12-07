@@ -77,6 +77,23 @@ def require_mfg_member() -> Callable:
     return _dep
 
 
+def require_mfg_any(*accepted: str) -> Callable:
+    """Any one of the listed grants. Administrators keep access through the implied admin grant."""
+
+    def _dep(
+        db: Annotated[Session, Depends(get_db)],
+        user: Annotated[User, Depends(get_current_user)],
+    ) -> User:
+        if user.role not in ("staff", "admin"):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        codes = permission_codes(db, user.id)
+        if not codes or not any(user_can(codes, code) for code in accepted):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        return user
+
+    return _dep
+
+
 def require_mfg(code: str) -> Callable:
     def _dep(
         db: Annotated[Session, Depends(get_db)],

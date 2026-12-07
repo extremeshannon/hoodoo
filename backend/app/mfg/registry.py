@@ -153,6 +153,35 @@ def register(db, permanent_id, kind, manifest, actor_id):
     return {"id": permanent_id, "sequence": manifest["sequence"]}
 
 
+def import_provisional(db, intake_id, revision, record_class, record, actor_id):
+    """Append one provisional register record. Never allocates an identifier."""
+    _lock(db)
+    if db.execute(text("SELECT 1 FROM mfg_registry_products WHERE intake_id=:id"), {"id": intake_id}).first():
+        raise RegistryError("This intake already has a permanent identifier", 409)
+    same = db.execute(text("""SELECT record_class, record FROM mfg_registry_provisional
+        WHERE intake_id=:id AND register_revision=:revision"""), {"id": intake_id, "revision": revision}).mappings().one_or_none()
+    if same is not None:
+        if same["record"] != record or same["record_class"] != record_class:
+            raise RegistryError("Register revision already used for different content", 409)
+        return {"intake_id": intake_id, "register_revision": revision, "unchanged": True}
+    newest = db.execute(text("SELECT coalesce(max(register_revision),0) FROM mfg_registry_provisional WHERE intake_id=:id"),
+                        {"id": intake_id}).scalar()
+    if revision <= newest:
+        raise RegistryError("Stale register revision", 409)
+    db.execute(text("""INSERT INTO mfg_registry_provisional (intake_id,register_revision,record_class,record,imported_by)
+        VALUES (:id,:revision,:class,CAST(:record AS jsonb),:actor)"""),
+        {"id": intake_id, "revision": revision, "class": record_class, "record": json.dumps(record), "actor": actor_id})
+    return {"intake_id": intake_id, "register_revision": revision, "unchanged": False}
+
+
+def provisional_records(db):
+    rows = db.execute(text("""SELECT DISTINCT ON (p.intake_id) p.intake_id, p.register_revision, p.record_class, p.record,
+            p.imported_at, r.permanent_id
+        FROM mfg_registry_provisional p LEFT JOIN mfg_registry_products r ON r.intake_id=p.intake_id
+        ORDER BY p.intake_id, p.register_revision DESC""")).mappings().all()
+    return [dict(row) for row in rows]
+
+
 def allocations(db, query):
     rows = db.execute(text("""
         SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.retired_at,

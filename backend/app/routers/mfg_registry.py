@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg import registry
-from app.mfg.deps import require_mfg
+from app.mfg.deps import require_mfg, require_mfg_any
 from app.mfg.products import ProductError
 from app.models import User
 
@@ -107,7 +107,7 @@ class SKUIn(RegistryInput):
 
 
 @router.get("/terms")
-def terms(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def terms(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     rows = db.execute(text("SELECT dimension,code,label,source FROM mfg_registry_terms ORDER BY dimension,code")).mappings()
     return {"contract": "R001", "terms": [dict(row) for row in rows]}
 
@@ -138,12 +138,12 @@ def _mutate(db, action, *args):
 
 
 @router.post("/allocations")
-def allocate(body: Intake, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.admin"))):
+def allocate(body: Intake, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.registry"))):
     return _mutate(db, registry.allocate, body.model_dump(mode="json", exclude_none=True), user.id)
 
 
 @router.get("/allocations")
-def allocations(q: str = "", db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def allocations(q: str = "", db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     return {"contract": "R001", "allocations": registry.allocations(db, q)}
 
 
@@ -159,12 +159,38 @@ def retire(permanent_id: Identity, db: Session = Depends(get_db), user: User = D
 
 @router.put("/allocations/{permanent_id}/manifests/{kind}")
 def manifest(permanent_id: Identity, kind: Literal["registration", "development"], body: Manifest,
-             db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.admin"))):
+             db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.registry"))):
     return _mutate(db, registry.register, permanent_id, kind, body.model_dump(mode="json", exclude_none=True), user.id)
 
 
+class ProvisionalIn(RegistryInput):
+    register_revision: int = Field(gt=0, le=2147483647)
+    record_class: Annotated[str, StringConstraints(pattern=r"^[A-Z][A-Z0-9_]{2,39}$")]
+    record: dict
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if len(json.dumps(self.record)) > 200_000:
+            raise ValueError("Provisional record is too large")
+        return self
+
+
+IntakeId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,124}$")]
+
+
+@router.put("/provisional/{intake_id}")
+def provisional_import(intake_id: IntakeId, body: ProvisionalIn, db: Session = Depends(get_db),
+                       user: User = Depends(require_mfg("mfg.registry"))):
+    return _mutate(db, registry.import_provisional, intake_id, body.register_revision, body.record_class, body.record, user.id)
+
+
+@router.get("/provisional")
+def provisional_list(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
+    return {"contract": "R001", "records": registry.provisional_records(db)}
+
+
 @router.get("/allocations/{permanent_id}/manifests")
-def history(permanent_id: Identity, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def history(permanent_id: Identity, db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     return registry.history(db, permanent_id)
 
 
@@ -177,17 +203,17 @@ def sku(permanent_id: Identity, body: SKUIn, db: Session = Depends(get_db), _: U
 
 
 @router.get("/apparel-development")
-def apparel(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def apparel(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     return {"products": registry.development_products(db, apparel_only=True)}
 
 
 @router.get("/development")
-def development(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def development(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     return {"products": registry.development_products(db, apparel_only=False)}
 
 
 @router.get("/allocations.csv")
-def allocations_csv(db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def allocations_csv(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     data = io.StringIO(newline="")
     writer = csv.writer(data)
     columns = ("intake_id", "permanent_id", "product_id", "name", "classification", "legacy_aliases", "unresolved_issues")
@@ -206,7 +232,7 @@ def allocations_csv(db: Session = Depends(get_db), _: User = Depends(require_mfg
 
 
 @router.get("/products/{product_id}")
-def product_registry(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+def product_registry(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     identifier = db.execute(text("SELECT permanent_id FROM mfg_registry_products WHERE product_id=:id"), {"id": product_id}).scalar()
     return {"permanent_id": identifier, **(registry.history(db, identifier) if identifier else {"files": [], "manifests": []})}
 
@@ -221,7 +247,7 @@ class FilenameIn(RegistryInput):
 
 @router.post("/allocations/{permanent_id}/filename")
 def generated_filename(permanent_id: Identity, body: FilenameIn, db: Session = Depends(get_db),
-                       _: User = Depends(require_mfg("mfg.products"))):
+                       _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     try:
         if body.size != "ALL":
             registry._term(db, "size", body.size)
