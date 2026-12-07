@@ -182,6 +182,132 @@ def provisional_records(db):
     return [dict(row) for row in rows]
 
 
+THUMBNAIL_DIR = "/Hoodoo Forge/Development Status/Product Library/thumbnails"
+PLANNED = ("PLANNED_WITH_SOURCE_PATTERNS",)
+
+
+def _labels(db, dimension):
+    return dict(db.execute(text("SELECT code,label FROM mfg_registry_terms WHERE dimension=:d"), {"d": dimension}).all())
+
+
+def _thumbnail_versions(db):
+    """Individual thumbnails linked from the Product Library thumbnails folder, keyed by intake id."""
+    rows = db.execute(text("""SELECT r.path, r.file_version_id FROM mfg_remote_files r
+        WHERE r.provider='dropbox' AND r.deleted_remote=false AND lower(r.path) LIKE :prefix"""),
+        {"prefix": THUMBNAIL_DIR.lower() + "/%"}).all()
+    found = {}
+    for path, version in rows:
+        name = path.rsplit("/", 1)[-1]
+        if name.lower().endswith(".jpg"):
+            found[name[:-4].upper()] = version
+    return found
+
+
+def _kind(record_class):
+    if record_class in PLANNED:
+        return "planned"
+    if record_class == "ASSET_NOT_PRODUCT":
+        return "asset"
+    return "provisional"
+
+
+def library(db):
+    """Every registered, provisional and planned record in one list, using HF-STD-001 labels only."""
+    categories, types = _labels(db, "category"), _labels(db, "product_type")
+    thumbs = _thumbnail_versions(db)
+    rows = []
+    permanent = db.execute(text("""
+        SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.request,r.retired_at,r.allocated_at,
+               p.updated_at, p.lifecycle_stage, m.payload
+        FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
+        LEFT JOIN LATERAL (SELECT payload FROM mfg_registry_manifests WHERE permanent_id=r.permanent_id AND kind='development'
+            ORDER BY sequence DESC LIMIT 1) m ON TRUE
+        ORDER BY r.permanent_id""")).mappings().all()
+    for row in permanent:
+        classification = row["classification"] or {}
+        payload = row["payload"] or {}
+        rows.append({
+            "key": row["permanent_id"], "kind": "permanent", "record_class": None, "permanent_id": row["permanent_id"],
+            "intake_id": row["intake_id"], "product_id": row["product_id"], "name": row["name"],
+            "category_code": classification.get("category"), "category": categories.get(classification.get("category")),
+            "product_type_code": classification.get("product_type"), "product_type": types.get(classification.get("product_type")),
+            "status": "Retired" if row["retired_at"] else (payload.get("work_state") or row["request"].get("work_state") or "registered"),
+            "has_thumbnail": row["intake_id"].upper() in thumbs, "updated_at": row["updated_at"] or row["allocated_at"],
+            "source": row["request"].get("intake_id"),
+        })
+    for row in provisional_records(db):
+        if row["permanent_id"]:
+            continue
+        record = row["record"]
+        rows.append({
+            "key": row["intake_id"], "kind": _kind(row["record_class"]), "record_class": row["record_class"],
+            "permanent_id": None, "intake_id": row["intake_id"], "product_id": None, "name": record.get("name") or row["intake_id"],
+            "category_code": record.get("category"), "category": categories.get(record.get("category")),
+            "product_type_code": record.get("product_type"), "product_type": types.get(record.get("product_type")),
+            "status": record.get("development_status") or "Not recorded",
+            "has_thumbnail": row["intake_id"].upper() in thumbs, "updated_at": row["imported_at"],
+            "source": record.get("source_location"),
+        })
+    return rows
+
+
+def _resolve(db, key):
+    """Accept a permanent id, an intake id, or the manufacturing product id."""
+    try:
+        row = db.execute(text("SELECT permanent_id,intake_id FROM mfg_registry_products WHERE product_id=CAST(:k AS uuid)"), {"k": str(UUID(key))}).first()
+    except ValueError:
+        row = db.execute(text("SELECT permanent_id,intake_id FROM mfg_registry_products WHERE intake_id=:k OR permanent_id=upper(:k)"), {"k": key}).first()
+    if row:
+        return {"permanent_id": row[0], "intake_id": row[1]}
+    if db.execute(text("SELECT 1 FROM mfg_registry_provisional WHERE intake_id=:k"), {"k": key}).first():
+        return {"permanent_id": None, "intake_id": key}
+    raise RegistryError("Product record not found", 404)
+
+
+def library_detail(db, key):
+    ref = _resolve(db, key)
+    entry = next((item for item in library(db) if item["intake_id"] == ref["intake_id"]), None)
+    if entry is None:
+        raise RegistryError("Product record not found", 404)
+    if ref["permanent_id"]:
+        found = history(db, ref["permanent_id"])
+        request = db.execute(text("SELECT request FROM mfg_registry_products WHERE permanent_id=:id"), {"id": ref["permanent_id"]}).scalar()
+        entry["detail"] = {
+            "description": request.get("description"), "legacy_aliases": request.get("legacy_aliases", []),
+            "unresolved_issues": request.get("unresolved_issues", []),
+            "manifests": [{"kind": m["kind"], "sequence": m["sequence"], "imported_at": m["imported_at"]} for m in found["manifests"]],
+            "files": [{"role": f["role"], "filename": f["original_filename"], "version": f["version_number"]} for f in found["files"]],
+        }
+    else:
+        record = db.execute(text("""SELECT record FROM mfg_registry_provisional WHERE intake_id=:k
+            ORDER BY register_revision DESC LIMIT 1"""), {"k": ref["intake_id"]}).scalar()
+        entry["detail"] = {
+            "source_location": record.get("source_location"), "master_source_file": record.get("master_source_file"),
+            "outstanding_decisions": record.get("outstanding_decisions", []), "possible_duplicates": record.get("possible_duplicates", []),
+            "reference_images": record.get("images", []),
+        }
+    return entry
+
+
+def thumbnail_version(db, key):
+    ref = _resolve(db, key)
+    version = _thumbnail_versions(db).get(ref["intake_id"].upper())
+    if version is None:
+        raise RegistryError("No thumbnail is stored for this product", 404)
+    return version
+
+
+def attach_photograph(db, identifier, actor_id):
+    """Make the linked individual thumbnail the product's photograph (idempotent)."""
+    ref = _resolve(db, identifier)
+    if not ref["permanent_id"]:
+        raise RegistryError("Only products with a permanent identifier have a photograph", 409)
+    version = db.get(MfgFileVersion, thumbnail_version(db, identifier))
+    product_id = db.execute(text("SELECT product_id FROM mfg_registry_products WHERE permanent_id=:id"), {"id": ref["permanent_id"]}).scalar()
+    attach_product_file(db, product_id, version.file_id, "photograph", actor_id)
+    return {"permanent_id": ref["permanent_id"], "file_id": version.file_id}
+
+
 def allocations(db, query):
     rows = db.execute(text("""
         SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.retired_at,r.allocated_at,

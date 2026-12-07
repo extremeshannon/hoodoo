@@ -189,6 +189,51 @@ def provisional_list(db: Session = Depends(get_db), _: User = Depends(require_mf
     return {"contract": "R001", "records": registry.provisional_records(db)}
 
 
+LibraryKey = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,124}$")]
+
+
+def _read(action, *args):
+    try:
+        return action(*args)
+    except ProductError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
+
+
+@router.get("/library")
+def library(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
+    """The whole manufacturing product library: permanent, provisional, planned and asset records."""
+    rows = registry.library(db)
+    counts = {kind: sum(1 for row in rows if row["kind"] == kind) for kind in ("permanent", "provisional", "planned", "asset")}
+    return {"contract": "R001", "counts": counts, "records": rows}
+
+
+@router.get("/library/{key}")
+def library_item(key: LibraryKey, db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
+    return _read(registry.library_detail, db, key)
+
+
+@router.get("/library/{key}/thumbnail")
+def library_thumbnail(key: LibraryKey, db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
+    """The one thumbnail linked for this record; it authorizes only that exact version."""
+    from app.routers.mfg import file_version_response
+
+    from app.mfg.models import MfgFileVersion
+
+    version_id = _read(registry.thumbnail_version, db, key)
+    version = db.get(MfgFileVersion, version_id)
+    if version is None or (version.mime_type or "") not in ("image/jpeg", "image/png"):
+        raise HTTPException(404, "No thumbnail is stored for this product")
+    response = file_version_response(db, version_id)
+    response.headers["Cache-Control"] = "private, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@router.put("/library/{key}/photograph")
+def library_photograph(key: LibraryKey, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.registry"))):
+    return _mutate(db, registry.attach_photograph, key, user.id)
+
+
 @router.get("/allocations/{permanent_id}/manifests")
 def history(permanent_id: Identity, db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mfg.products", "mfg.registry"))):
     return registry.history(db, permanent_id)
