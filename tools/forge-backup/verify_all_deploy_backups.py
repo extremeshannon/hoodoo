@@ -44,11 +44,11 @@ def main() -> int:
         rsize = int(meta.get("size") or 0)
         if rsize != row.byte_size:
             failures.append({"label": row.deploy_label, "artifact": row.artifact, "reason": "size_mismatch", "remote": rsize, "db": row.byte_size})
-        local = Path(args.backups_root) / row.deploy_label / row.artifact.replace(".txt", "").replace("state-pre.tar.gz", "state-pre.tar.gz")
-        if row.artifact == "db-pre.dump":
-            local = Path(args.backups_root) / row.deploy_label / "db-pre.dump"
-        elif row.artifact.endswith(".txt"):
-            local = Path(args.backups_root) / row.deploy_label / row.artifact.replace(".txt", "")
+        local = Path(args.backups_root) / row.deploy_label / row.artifact
+        if row.artifact in {"prev-commit.txt", "prev-BUILD_COMMIT.txt"}:
+            local = Path(args.backups_root) / row.deploy_label / row.artifact.removesuffix(".txt")
+        elif row.artifact == "state-pre.tar.gz":
+            local = Path(args.backups_root) / row.deploy_label / "state-pre.tar.gz"
         if args.local_sha and local.is_file():
             digest = sha256_file(local)
             if digest != row.sha256:

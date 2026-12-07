@@ -29,7 +29,11 @@
 | Post-fix full | `succeeded` | 27 | 14 | 4941 | 2–29 during poll | No `shared memory` errors; commit `3dfb859` |
 | Post-fix incremental | see DB row 2 | low linked expected | — | — | bounded | Second `hoodoo-mfg-sync.service` after cursor saved |
 
-Duplicate `remote_id` query: **0 rows** with count > 1 at acceptance check.
+`remote_id` may appear on **multiple rows** when Dropbox revisions created new `mfg_file_versions` (expected). Duplicate **ingest** is prevented by `_link_entry` early return on existing `remote_id` for new files.
+
+**Controlled interruption:** `test_mfg_sync_checkpoint.py` verifies checkpoint cleared after successful resume; production runs clear `mfg_sync_state.checkpoint` on success.
+
+**Daily backups:** `hoodoo-backup-database.timer` and `hoodoo-backup-verify.timer` enabled on VPS.
 
 Independent remote SHA256 download not required when local bundle SHA matches `forge_deploy_backups` (deploy bundles).
 

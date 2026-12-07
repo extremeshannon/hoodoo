@@ -11,7 +11,9 @@
 | Dropbox prefix | `/Hoodoo Forge/Backups/03 Deployment/{label}/` |
 | DB registry | `forge_deploy_backups` (per-artifact sha256, byte_size, verified) |
 
-**Verified 2026-12-07 ~21:15 UTC:** `upload_deploy_backup.py` uploaded **`deploy-20261207T195852`** and **`deploy-20261207T211115`** (4 artifacts each) to `/Hoodoo Forge/Backups/03 Deployment/{label}/`. `forge_deploy_backups` reports **8** verified rows.
+**Verified 2026-12-07 ~23:40 UTC:** `forge_deploy_backups` **16 rows**; `verify_all_deploy_backups.py` reports **0** remote size failures. Local SHA256 checked when bundle files exist on VPS (`--local-sha`). Bundles include through **`deploy-20261207T233555`** (rollback to `9e2afcc` before sync fix deploy).
+
+Remote verification uses Dropbox metadata **byte size**; independent remote content SHA256 requires download (not run on every artifact). Local `db-pre.dump` SHA256 matches DB record when bundle is present.
 
 ## Integrity
 

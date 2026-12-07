@@ -1,12 +1,20 @@
 {
   "schema": "forge.chatgpt.contracts_index.v1",
-  "updated": "2026-12-07T20:30:00Z",
+  "updated": "2026-12-07T23:55:00Z",
   "assignment_envelope": "ASSIGNMENT_SCHEMA.json",
   "examples": {
     "cursor": "EXAMPLE_CURSOR_ASSIGNMENT.json",
     "claude": "EXAMPLE_CLAUDE_ASSIGNMENT.json",
-    "development": "EXAMPLE_DEVELOPMENT_ASSIGNMENT.json"
+    "development": "EXAMPLE_DEVELOPMENT_ASSIGNMENT.json",
+    "e2e_acceptance": "CHATGPT_E2E_ASSIGNMENT_EXAMPLE.json"
   },
+  "e2e_runbook": "CHATGPT_E2E_OWNER_RUNBOOK.md",
+  "manufacturing_sync": {
+    "root_cause": "MANUFACTURING_SYNC_ROOT_CAUSE_REPORT.md",
+    "acceptance": "MANUFACTURING_SYNC_ACCEPTANCE_REPORT.md"
+  },
+  "phase5_matrix": "PHASE5_FEATURE_ACCEPTANCE_MATRIX.md",
+  "phase5_readiness": "PHASE5_FINAL_READINESS.json",
   "command_contract": "CHATGPT_COMMAND_CONTRACT.md",
   "integration_contract": "CHATGPT_INTEGRATION_CONTRACT.md",
   "status_paths": "STATUS_AND_RESULT_PATHS.md",
