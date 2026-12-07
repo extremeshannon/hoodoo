@@ -288,8 +288,16 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             client,
             "Errors",
             f"{Path(name).stem}-error.json",
-            {"schema": "forge.command.bridge.error.v1", "code": code, "source": name, "at": utc_now()},
+            {
+                "schema": "forge.command.bridge.error.v1",
+                "code": code,
+                "detail": str(getattr(exc, "message", "") or "")[:400],
+                "source": name,
+                "contract": "/Hoodoo Forge/Forge Command/ChatGPT/ASSIGNMENT_SCHEMA.json",
+                "at": utc_now(),
+            },
         )
+        audit.record("rejected", code=code, detail=str(getattr(exc, "message", "") or "")[:300], origin={"path": name} if name else None)
         seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
         log(f"rejected {name} {code}")
         return

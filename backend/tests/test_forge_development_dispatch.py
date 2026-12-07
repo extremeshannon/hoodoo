@@ -315,3 +315,16 @@ def test_status_document_reports_acceptance_readiness_and_what_the_owner_must_do
     assert ready["ready"] is True and ready["waiting_on_owner"] == []
     rig.state["github"]["error"] = "mirror stale"
     assert acceptance_readiness(sess(), rig.state, host)["other_blockers"]
+
+
+def test_bare_string_scope_is_rejected_with_a_helpful_error_and_no_weakening(rig):
+    bad = dev(id="fc-chatgpt-dev-009", scope="scratch")
+    submit(rig, bad, sess())
+    assert rig.api.rows == {} and not rig.launch.exists()
+    error = json.loads(rig.dbx.files[f"{ROOT}/Errors/fc-chatgpt-dev-009-error.json"])
+    assert error["code"] == "invalid_scope" and '"kind": "scratch"' in error["detail"] and error["contract"].endswith("ASSIGNMENT_SCHEMA.json")
+    assert ("rejected", "invalid_scope") in [(e["event"], e.get("code")) for e in audit.recent(20)]
+    # the corrected form is accepted by the same grant
+    ok = dev(id="fc-chatgpt-dev-010", text="Create .forge-scratch/fc-chatgpt-dev-010/acceptance.txt containing FORGE-OK.", scope={"kind": "scratch", "paths": [".forge-scratch/fc-chatgpt-dev-010/acceptance.txt"]})
+    submit(rig, ok, sess())
+    assert rig.api.rows["fc-chatgpt-dev-010"]["status"] == "open"

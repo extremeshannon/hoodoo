@@ -136,7 +136,11 @@ def _text_list(data: dict[str, Any], key: str) -> tuple[str, ...]:
 def _scope(raw: Any) -> dict[str, Any]:
     """Declared limits of a development assignment. Shape only; authorization decides what is allowed."""
     if not isinstance(raw, dict) or set(raw) - {"kind", "paths"}:
-        raise DropboxSchemaError("invalid_scope", "Field scope must be an object with kind and optional paths.")
+        raise DropboxSchemaError(
+            "invalid_scope",
+            'Field scope must be an object, for example {"kind": "scratch", "paths": [".forge-scratch/<assignment id>/<file>"]}. '
+            "A bare string such as \"scratch\" is not accepted; only kind and paths are allowed keys.",
+        )
     kind = raw.get("kind")
     if kind not in SCOPE_KINDS:
         raise DropboxSchemaError("invalid_scope", "scope.kind must be one of: " + ", ".join(SCOPE_KINDS))
