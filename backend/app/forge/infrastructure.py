@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -52,6 +53,13 @@ COMPUTERS: tuple[dict[str, Any], ...] = (
         "role": "Claude manufacturing application workstation",
         "agent_ids": ("forge-agent-hoodoo-base",),
         "ai": ("claude",),
+    },
+    {
+        "name": "HOODOO-LAPTOP",
+        "os": "windows",
+        "role": "Cursor Desktop development workstation (owner laptop)",
+        "agent_ids": ("forge-agent-hoodoo-laptop",),
+        "ai": ("cursor",),
     },
     {
         "name": "HOODOO-FORGE",
@@ -332,13 +340,46 @@ def connectivity(agent: ForgeAgent | None, heartbeat: ForgeDocument | None, tel:
     return {"state": "offline", "reason": f"No heartbeat for {_human_age(age)}. Last seen {local(heartbeat.generated_at)}.", **result}
 
 
-def monitoring_view(agent: ForgeAgent | None, heartbeat: ForgeDocument | None, status: ForgeDocument | None, conn: dict, tel: dict | None) -> dict[str, Any]:
+def _upload_error_current(
+    upload: dict,
+    *,
+    conn: dict,
+    status: ForgeDocument | None,
+    heartbeat: ForgeDocument | None,
+    now: datetime,
+) -> str | None:
+    upload_error = _text(upload.get("last_error") or upload.get("disabled_reason"), 200) or None
+    if not upload_error or conn.get("state") not in {"online", "restarting"}:
+        return upload_error
+    last_ok = _parse(upload.get("last_success_at") or upload.get("last_ok_at"))
+    if last_ok is not None and (_age(last_ok, now) or 999999) < 3600:
+        return None
+    hb_at = heartbeat.generated_at if heartbeat is not None else None
+    st_at = status.generated_at if status is not None else None
+    if hb_at and st_at and hb_at > st_at:
+        age = _age(hb_at, now)
+        limit = int(conn.get("offline_after_seconds") or DEFAULT_OFFLINE_AFTER_S)
+        if age is not None and age <= limit:
+            if re.search(r"\b502\b|temporarily unavailable|connection reset|timed out", upload_error, re.I):
+                return None
+    return upload_error
+
+
+def monitoring_view(
+    agent: ForgeAgent | None,
+    heartbeat: ForgeDocument | None,
+    status: ForgeDocument | None,
+    conn: dict,
+    tel: dict | None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
     if agent is None:
         return {"state": "not_installed", "reason": "No Forge Monitor agent is registered.", "collector": "none", "monitor_uptime_seconds": None, "monitor_pid": None, "publish_every_seconds": None, "upload_error": None}
     body = heartbeat.body if heartbeat is not None and isinstance(heartbeat.body, dict) else {}
     status_body = status.body if status is not None and isinstance(status.body, dict) else {}
     upload = status_body.get("upload") if isinstance(status_body.get("upload"), dict) else {}
-    upload_error = _text(upload.get("last_error") or upload.get("disabled_reason"), 200) or None
+    moment = now or datetime.now(UTC)
+    upload_error = _upload_error_current(upload, conn=conn, status=status, heartbeat=heartbeat, now=moment)
     if heartbeat is None:
         state, reason = "unverified", "Registered, no heartbeat recorded."
     elif conn["state"] in {"stale", "offline"}:
@@ -480,7 +521,7 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
     week = _derived_events(db, history_pks, now - timedelta(days=7))
     restarts = [item for item in week if item.event_type in {EVENT_RESTART, EVENT_UNEXPECTED}]
     conn = connectivity(agent, heartbeat, tel, restarts, now)
-    mon = monitoring_view(agent, monitor_heartbeat, status, conn, tel)
+    mon = monitoring_view(agent, monitor_heartbeat, status, conn, tel, now)
     as_of = _parse((tel or {}).get("collected_at_utc")) or (heartbeat.generated_at if heartbeat is not None else None)
     hw = hardware_view(tel, as_of, conn["state"] in {"online", "restarting"})
     boot = _parse((tel or {}).get("boot_time_utc"))
@@ -494,6 +535,27 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
     notes = []
     if agent is None and any(item["presence"] == "online" for item in ai):
         notes.append("An AI agent on this computer is sending Forge Command heartbeats, but that does not verify the computer or monitor.")
+    from app.forge.capabilities import build_computer_capabilities
+
+    credentials = [
+        {
+            "agent_id": row.agent_id,
+            "name": row.name,
+            "revoked": row.revoked_at is not None,
+            "last_seen": stamp(row.last_seen_at),
+            "created": stamp(row.created_at),
+        }
+        for row in active
+    ]
+    capabilities = build_computer_capabilities(
+        computer,
+        agents=active,
+        ai_agents=ai,
+        conn=conn,
+        mon=mon,
+        applications=applications,
+        now=now,
+    )
     return {
         "id": computer["name"],
         "name": computer["name"],
@@ -501,6 +563,8 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
         "role": computer["role"],
         "registered": agent is not None,
         "agent_id": None if agent is None else agent.agent_id,
+        "credentials": credentials,
+        "capabilities": capabilities,
         "state": conn["state"],
         "connectivity": conn,
         "monitoring": mon,

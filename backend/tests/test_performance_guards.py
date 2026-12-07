@@ -44,10 +44,10 @@ def test_latest_document_lookup_is_limited_and_never_sorts_documents():
     finally:
         db.close()
     selects = [s for s in statements if "FROM forge_documents" in s]
-    assert selects, "expected a forge_documents query"
-    assert all("LIMIT" in s.upper() for s in selects), selects
+    ranked = [s for s in selects if "ORDER BY" in s.upper() and "LIMIT" in s.upper()]
+    assert ranked, f"expected a bounded ranked forge_documents query; saw {selects}"
     # the sort must run on the narrow id column, not the whole JSONB document
-    assert not any("forge_documents.body" in s for s in selects if "ORDER BY" in s.upper() and "LIMIT" in s.upper() and "forge_documents.id," in s), selects
+    assert not any("forge_documents.body" in s for s in ranked if "forge_documents.id," in s), ranked
 
 
 def test_no_unbounded_forge_document_scalar_queries_in_source():

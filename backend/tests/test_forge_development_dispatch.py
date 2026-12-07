@@ -29,6 +29,18 @@ def audit_file(tmp_path, monkeypatch):
     monkeypatch.setattr(audit, "audit_path", lambda: tmp_path / "audit.jsonl")
 
 
+@pytest.fixture(autouse=True)
+def active_operational_mode_for_grants():
+    from app.database import SessionLocal
+    from app.forge import operational_mode as om
+
+    db = SessionLocal()
+    try:
+        om.set_mode(db, "ACTIVE", changed_by="pytest", reason="development grant API tests")
+    finally:
+        db.close()
+
+
 def dev(**over):
     base = envelope(
         id=KEY,

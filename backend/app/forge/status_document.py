@@ -249,6 +249,7 @@ def build_status_document(
         "updated_at": _iso(moment),
         "session": {
             "mode": session.get("display_status") or session.get("mode"),
+            "operational_mode": session.get("operational_mode") or {"mode": "STANDBY"},
             "dispatch_allowed": bool(session.get("dispatch_allowed")),
             "inbox_polling": bool(session.get("poll_inbox_allowed")),
             "automated_communication": bool(session.get("automated_communication")),

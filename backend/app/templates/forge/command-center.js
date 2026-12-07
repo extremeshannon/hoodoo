@@ -41,6 +41,36 @@
     main.innerHTML = nav() + '<p class="hf-error">' + esc(message) + "</p>";
   }
 
+  function operationalModePanel(mode) {
+    mode = mode || {};
+    var modes = ["ACTIVE", "STANDBY", "MAINTENANCE", "EMERGENCY_STOP"];
+    var resume = mode.mode === "EMERGENCY_STOP" ? '<label><input type="checkbox" id="op-resume"> Resume authorized (required to return to ACTIVE)</label>' : "";
+    return '<section class="hf-panel hf-mode"><h2>Operational mode</h2><p class="hf-note">Server-side mode enforced on assignment dispatch and scheduled token use. Passive telemetry, website, database, Dropbox sync and backups stay up.</p>' +
+      '<p><strong>' + esc(mode.mode || "STANDBY") + "</strong> · " + esc(mode.reason || "No reason recorded") + "</p>" +
+      '<p class="hf-note">Changed ' + when(mode.changed_at) + " by " + text(mode.changed_by) + (mode.acknowledged_at ? " · Ack " + when(mode.acknowledged_at) : "") + "</p>" +
+      '<div class="hf-actions">' + modes.map(function (m) {
+        return '<button type="button" class="hf-btn' + (mode.mode === m ? " primary" : "") + '" data-op-mode="' + m + '">' + m + "</button>";
+      }).join("") + "</div>" +
+      '<label>Reason <input id="op-reason" type="text" maxlength="500" placeholder="Why this mode changed"></label>' + resume +
+      '<p id="op-result" class="hf-note"></p></section>';
+  }
+
+  function bindOperationalMode() {
+    document.querySelectorAll("[data-op-mode]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var mode = button.getAttribute("data-op-mode");
+        var reasonEl = document.getElementById("op-reason");
+        var resumeEl = document.getElementById("op-resume");
+        var body = { mode: mode, reason: reasonEl ? reasonEl.value : "", resume_authorized: !!(resumeEl && resumeEl.checked) };
+        HoodooShell.send("/api/v1/forge/command/operational-mode", { method: "POST", body: JSON.stringify(body) }).then(function (result) {
+          var note = document.getElementById("op-result");
+          note.textContent = result.ok ? "Mode set to " + mode + "." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
+  }
+
   function controls(session) {
     return '<section class="hf-panel"><h2>Session controls</h2><p class="hf-note">These are the existing Start, Pause, Stop, and Check now actions. Automated communication stays off unless the stored session already allows it.</p>' +
       '<div class="hf-actions"><button type="button" id="btn-start">Start development</button><button type="button" id="btn-pause">Pause</button><button type="button" id="btn-stop">Stop</button><button type="button" id="btn-check">Check now</button></div>' +
@@ -131,8 +161,11 @@
       return "<li>" + esc(row.key) + " · " + esc(row.status) + (row.historical ? " · historical, not dispatchable" : "") + "</li>";
     }).join("") || "<li>Not recorded</li>";
     main.className = "hf-main hf-command";
+    var op = data.operational_mode || session.operational_mode || {};
     main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Stored session, assignments, monitor events, and owner actions. Missing fields stay unreported.</p></header>' +
+      operationalModePanel(op) +
       '<div class="hf-cards">' +
+      card("Operational mode", op.mode || "STANDBY") +
       card("Session", session.display_status || session.mode || "stopped") +
       card("Automated communication", session.automated_communication ? "On" : "Off") +
       card("Bridge last seen", session.bridge_last_seen_at ? when(session.bridge_last_seen_at) : "Not recorded") +
@@ -154,6 +187,7 @@
       '<section class="hf-panel"><h2>Current development priorities</h2><p>Phase ' + text(data.phase) + " · Milestone " + text(data.milestone) + "</p>" + plan + "</section>";
     bindControls();
     bindGrant();
+    bindOperationalMode();
   }
 
   function card(label, value) {

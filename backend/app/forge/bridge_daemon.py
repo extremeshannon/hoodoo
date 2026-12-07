@@ -117,13 +117,22 @@ def assignee_enabled(session: dict[str, Any], assignee: str) -> bool:
 
 
 def should_scan_inbox(session: dict[str, Any]) -> bool:
+    from app.forge.operational_mode import allows_inbox_scan
+
+    op = (session.get("operational_mode") or {}).get("mode") or "ACTIVE"
+    manual = bool(session.get("check_now_pending"))
+    if not allows_inbox_scan(op, manual_check_now=manual):
+        return False
     if not session.get("enable_chatgpt", True):
         return False
     return bool(session.get("poll_inbox_allowed") or session.get("check_now_pending"))
 
 
 def should_dispatch(session: dict[str, Any]) -> bool:
-    return bool(session.get("dispatch_allowed"))
+    from app.forge.operational_mode import allows_cursor_dispatch
+
+    op = (session.get("operational_mode") or {}).get("mode") or "ACTIVE"
+    return bool(session.get("dispatch_allowed")) and allows_cursor_dispatch(op)
 
 
 def upload_json(client, folder: str, name: str, payload: dict) -> None:
@@ -343,12 +352,14 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         return
 
     audit.record("submitted", assignment=message.id, operation=message.operation, participant=assignee, origin=origin and {k: origin.get(k) for k in ("transport", "repo", "path", "commit", "author")})
+    op_mode = (session.get("operational_mode") or {}).get("mode") or "ACTIVE"
     if message.operation == "assignment":
         verdict, code, detail = authorize_development(
             message,
             session.get("development_grant") or {},
             open_assignments=open_count(tracked_all),
             assignee=assignee,
+            operational_mode=op_mode,
         )
     else:
         verdict, code, detail = authorize(
@@ -1299,6 +1310,13 @@ def main() -> None:
                 log(f"session unread {status}")
                 time.sleep(sleep_s)
                 continue
+            op = session.get("operational_mode") or {}
+            changed = op.get("changed_at")
+            acked = op.get("acknowledged_at")
+            if changed and (not acked or changed > acked):
+                ack_status, _ = http_json("POST", "/bridge/operational-mode/ack", token, {})
+                if ack_status == 200:
+                    log(f"operational mode {op.get('mode')} acknowledged by bridge")
             sleep_s = float(session.get("poll_interval_s") or 30)
             if not should_scan_inbox(session):
                 sleep_s = min(sleep_s, 60)

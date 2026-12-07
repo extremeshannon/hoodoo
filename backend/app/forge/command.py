@@ -195,10 +195,17 @@ def close_historical_assignment(
 
 
 def _session_payload(db: Session | None = None) -> dict:
+    from app.forge.operational_mode import recent_events, snapshot
+
     session = load_session()
     session.apply_expiration()
     save_session(session)
     payload = session.to_dict()
+    if db is not None:
+        payload["operational_mode"] = snapshot(db)
+        payload["operational_mode_history"] = recent_events(db, limit=8)
+    else:
+        payload["operational_mode"] = {"mode": "STANDBY", "allows_session_start": False}
     from app.forge.cursor_execution import load_activity
 
     root = session_file_path().parent
@@ -251,8 +258,8 @@ def _session_payload(db: Session | None = None) -> dict:
 
 
 @router.get("/bridge/session")
-def get_bridge_session(_: User = Depends(staff_user)):
-    return _session_payload()
+def get_bridge_session(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    return _session_payload(db)
 
 
 @router.get("/overview")
@@ -267,6 +274,7 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
     online = sum(1 for item in monitor.get("workstations") or [] if item.get("connection_state") == "online")
     enabled = sum(1 for item in participants(session) if not item["standby"] and item["enabled"])
     return {
+        "operational_mode": session.get("operational_mode"),
         "session": session,
         "participants": participants(session),
         "enabled_participants": enabled,
@@ -320,11 +328,16 @@ def update_bridge_session(body: SessionConfigIn, _: User = Depends(admin_user)):
 
 
 @router.post("/bridge/session/start")
-def start_bridge_session(_: User = Depends(admin_user)):
+def start_bridge_session(db: Session = Depends(get_db), _: User = Depends(admin_user)):
+    from app.forge.operational_mode import snapshot
+
+    op = snapshot(db)
+    if not op.get("allows_session_start"):
+        raise HTTPException(status_code=409, detail=f"Development cannot start while operational mode is {op.get('mode')}.")
     session = load_session()
     session.start()
     save_session(session)
-    return session.to_dict()
+    return _session_payload(db)
 
 
 @router.post("/bridge/session/pause")
@@ -385,12 +398,19 @@ class DevelopmentGrantIn(BaseModel):
 
 
 @router.post("/bridge/development-grant")
-def grant_development(body: DevelopmentGrantIn, user: User = Depends(admin_user)):
+def grant_development(body: DevelopmentGrantIn, db: Session = Depends(get_db), user: User = Depends(admin_user)):
     """Owner action. Separate from the read-only grant. Never authorizes deployment, restarts, termination,
     destructive operations or manufacturing release; those have no grant at all."""
     from app.forge import audit
+    from app.forge.operational_mode import snapshot
     from app.forge.submission import DEVELOPMENT_SCOPES, SCOPE_ASSIGNEE
 
+    op = snapshot(db)
+    if op.get("mode") != "ACTIVE":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Development grants require ACTIVE operational mode (current: {op.get('mode')}).",
+        )
     scopes = body.scopes if body.scopes is not None else ["scratch"]
     bad = [item for item in scopes if item not in DEVELOPMENT_SCOPES]
     if bad or not scopes:
@@ -416,6 +436,62 @@ def revoke_development(user: User = Depends(admin_user)):
     save_session(session)
     audit.record("grant_revoked", grant_kind="development", actor=user.email if getattr(user, "email", None) else str(user.id))
     return session.to_dict()
+
+
+class OperationalModeIn(BaseModel):
+    mode: str = Field(min_length=4, max_length=32)
+    reason: str = Field(default="", max_length=2000)
+    resume_authorized: bool = False
+
+
+@router.get("/operational-mode")
+def get_operational_mode(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.operational_mode import recent_events, snapshot
+
+    return {"current": snapshot(db), "history": recent_events(db)}
+
+
+@router.post("/operational-mode")
+def set_operational_mode(body: OperationalModeIn, db: Session = Depends(get_db), user: User = Depends(admin_user)):
+    from app.forge import audit
+    from app.forge.operational_mode import ALL_MODES, apply_emergency_effects, set_mode
+
+    if body.mode not in ALL_MODES:
+        raise HTTPException(status_code=422, detail="Unsupported operational mode.")
+    checkpoint = apply_emergency_effects() if body.mode == "EMERGENCY_STOP" else None
+    who = user.email if getattr(user, "email", None) else str(user.id)
+    try:
+        current = set_mode(
+            db,
+            body.mode,
+            changed_by=who,
+            reason=body.reason,
+            resume_authorized=body.resume_authorized,
+            checkpoint=checkpoint or {},
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    audit.record("operational_mode_changed", mode=body.mode, actor=who, reason=body.reason[:240])
+    if body.mode != "ACTIVE":
+        session = load_session()
+        session.stop()
+        save_session(session)
+    return current
+
+
+@router.post("/operational-mode/ack")
+def ack_operational_mode(db: Session = Depends(get_db), user: User = Depends(staff_user)):
+    from app.forge.operational_mode import acknowledge
+
+    who = user.email if getattr(user, "email", None) else str(user.id)
+    return acknowledge(db, actor=who)
+
+
+@router.post("/bridge/operational-mode/ack")
+def bridge_ack_operational_mode(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.operational_mode import acknowledge
+
+    return acknowledge(db, actor="forge-command-bridge")
 
 
 @router.get("/audit")

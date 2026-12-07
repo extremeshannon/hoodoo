@@ -119,7 +119,9 @@
 
   var INSTALL = {
     "HOODOO-NORTH": { agent: "forge-agent-hoodoo-north-telemetry", name: "HOODOO-NORTH telemetry", launcher: "Install Forge Telemetry - HOODOO-NORTH.cmd", token: "hoodoo-north.token" },
-    "HOODOO-BASE": { agent: "forge-agent-hoodoo-base", name: "HOODOO-BASE", launcher: "Install Forge Telemetry - HOODOO-BASE.cmd", token: "hoodoo-base.token" }
+    "HOODOO-BASE": { agent: "forge-agent-hoodoo-base", name: "HOODOO-BASE", launcher: "Install Forge Telemetry - HOODOO-BASE.cmd", token: "hoodoo-base.token" },
+    "HOODOO-LAPTOP": { agent: "forge-agent-hoodoo-laptop", name: "HOODOO-LAPTOP", launcher: "Install Forge Telemetry - HOODOO-LAPTOP.cmd", token: "hoodoo-laptop.token" },
+    "HOODOO-FORGE": { agent: "forge-agent-hoodoo-forge", name: "HOODOO-FORGE", launcher: "Install Forge Telemetry - HOODOO-FORGE.cmd", token: "hoodoo-forge.token" }
   };
   var DROPBOX_DIR = "/Hoodoo Forge/Modules/Forge Monitor/windows-telemetry/";
 
@@ -234,6 +236,12 @@
   function detail(main, nav, name, payload, query) {
     var c = payload.computer;
     var apps = c.applications.items.length ? "<ul>" + c.applications.items.map(function (a) { return "<li>" + esc(a.name) + " " + chip(a.state === "running" ? "healthy" : a.state === "not running" ? "offline" : "not_reported", a.state) + " <small>" + esc(a.source) + "</small></li>"; }).join("") + "</ul>" : '<p class="hf-empty">No application status reported.</p>';
+    var creds = (c.credentials || []).length ? "<ul>" + c.credentials.map(function (cr) {
+      return "<li><code>" + esc(cr.agent_id) + "</code> · " + esc(cr.name) + " · " + (cr.revoked ? chip("offline", "revoked") : chip("healthy", "active")) + " · last " + when(cr.last_seen) + "</li>";
+    }).join("") + "</ul>" : '<p class="hf-empty">No active credentials.</p>';
+    var caps = (c.capabilities || []).length ? "<table><thead><tr><th>Capability</th><th>State</th><th>Detail</th></tr></thead><tbody>" + c.capabilities.map(function (cap) {
+      return "<tr><td>" + esc(cap.id) + "</td><td>" + chip(cap.state === "verified" ? "healthy" : cap.state === "unavailable" ? "offline" : "stale", cap.state) + "</td><td>" + esc(cap.detail || "") + "</td></tr>";
+    }).join("") + "</tbody></table>" : '<p class="hf-empty">No capability report.</p>';
     var ai = c.ai_agents.length ? c.ai_agents.map(function (a) {
       return "<p><b>" + esc(a.id) + "</b> " + chip(a.presence === "online" ? "online" : a.presence === "offline" ? "offline" : "not_reported", a.presence) + "</p><p class=\"hf-note\">Activity: " + esc(a.activity || "not reported") + " · Assignment: " + esc(a.current_assignment || "none") + " · Heartbeat " + when(a.last_heartbeat) + "</p><p class=\"hf-note\">Open: " + esc(a.open_assignments.join(", ") || "none") + (a.stale_assignments.length ? " · Stale: " + esc(a.stale_assignments.join(", ")) : "") + "</p><p class=\"hf-note\">" + esc(a.source) + "</p>";
     }).join("") : '<p class="hf-empty">No AI agent is assigned to this computer.</p>';
@@ -244,6 +252,8 @@
     var evPages = Math.max(1, Math.ceil(c.events.total / c.events.page_size));
     main.innerHTML = nav + '<p class="hf-crumb"><a href="/forge/command/computers">Infrastructure</a> / ' + esc(c.name) + "</p>" +
       '<header class="hf-head"><div><h1>' + esc(c.name) + " " + chip(c.state) + '</h1><p class="hf-note">' + esc(c.role) + " · " + esc(c.os) + " · " + esc(c.agent_id || "no agent registered") + ". Times America/Anchorage.</p><p>" + esc(c.connectivity.reason) + "</p></div></header>" +
+      '<section class="hf-panel"><h2>Monitoring credentials on this computer</h2>' + creds + '<p class="hf-note">Multiple credentials may belong to one physical computer (for example monitor status vs host telemetry).</p></section>' +
+      '<section class="hf-panel"><h2>Agent capabilities</h2><p class="hf-note">Computer online does not imply connector health. States: verified, unavailable, stale, unknown.</p>' + caps + "</section>" +
       '<div class="inf-layers">' +
       layer("Computer connectivity", c.state, "<p>Last heartbeat " + when(c.connectivity.last_heartbeat) + " (" + ago(c.connectivity.age_seconds) + "). Limit " + (c.connectivity.offline_after_seconds || "n/a") + "s.</p>") +
       layer("Monitoring service", c.monitoring.state, "<p>" + esc(c.monitoring.reason) + "</p><p class=\"hf-note\">Collector: " + esc(c.monitoring.collector.replace("_", " ")) + " · monitor uptime " + span(c.monitoring.monitor_uptime_seconds) + " · publishes every " + (c.monitoring.publish_every_seconds || "?") + "s</p>") +

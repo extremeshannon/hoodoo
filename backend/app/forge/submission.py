@@ -115,12 +115,18 @@ def authorize_development(
     *,
     open_assignments: int,
     assignee: str,
+    operational_mode: str = "ACTIVE",
 ) -> tuple[str, str, str]:
     """Return (decision, code, detail) for an `assignment` envelope. allow, hold or reject.
 
     Order matters: identity and shape first, then the owner grant, then scope, then content, then capacity.
     A hold keeps the file for a later scan; a reject spends the id.
     """
+    if operational_mode != "ACTIVE":
+        from app.forge.operational_mode import hold_code
+
+        code, detail = hold_code(operational_mode)
+        return "hold", code, detail
     if message.sender not in DEVELOPMENT_SENDERS:
         return "reject", "sender_not_authorized", f"Development assignments are accepted only from {', '.join(DEVELOPMENT_SENDERS)}."
     extra = message.extra()

@@ -118,7 +118,8 @@ def _by_name(report, name):
 
 def test_unregistered_and_unverified_are_not_offline_and_never_zero(client):
     report = _status(client)
-    assert [c["state"] for c in report["computers"]] == ["unregistered"] * 3
+    assert len(report["computers"]) == 4
+    assert [c["state"] for c in report["computers"]] == ["unregistered"] * 4
     base = _by_name(report, "HOODOO-BASE")
     assert base["hardware"]["cpu"]["percent"] is None and base["hardware"]["state"] == "not_reported"
     assert base["uptime"]["computer_seconds"] is None and base["uptime"]["restarts_7d"] is None
