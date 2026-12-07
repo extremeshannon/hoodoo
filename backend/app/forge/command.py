@@ -194,6 +194,12 @@ def close_historical_assignment(
     return _out(row)
 
 
+def _storage_compact() -> dict:
+    from app.forge.storage_monitor import compact, load_snapshot
+
+    return compact(load_snapshot())
+
+
 def _session_payload(db: Session | None = None) -> dict:
     from app.forge.operational_mode import recent_events, snapshot
 
@@ -289,7 +295,15 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "milestone": monitor.get("milestone"),
         "alerts": monitor.get("alerts") or {"state": "not_reported", "items": []},
         "screenshots": (monitor.get("screenshots") or [])[:6],
+        "storage": _storage_compact(),
     }
+
+
+@router.get("/storage")
+def command_storage(_: User = Depends(staff_user)):
+    from app.forge.storage_monitor import load_snapshot
+
+    return load_snapshot()
 
 
 @router.get("/activity")

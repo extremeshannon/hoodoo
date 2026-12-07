@@ -3,7 +3,8 @@ Installs the Forge host telemetry collector on ONE Windows computer under that c
 
   HOODOO-NORTH -> agent forge-agent-hoodoo-north-telemetry (the existing Forge Monitor registration,
                   forge-agent-51982cd23578, is not touched and keeps its history)
-  HOODOO-BASE  -> agent forge-agent-hoodoo-base (registered independently)
+  HOODOO-BASE   -> agent forge-agent-hoodoo-base (registered independently)
+  HOODOO-LAPTOP -> agent forge-agent-hoodoo-laptop (owner Cursor workstation)
 
 Run once per computer in an elevated PowerShell. It:
   - copies forge_host_telemetry.py to C:\ProgramData\Forge\telemetry\
@@ -16,18 +17,21 @@ It never restarts the computer and never stops, starts or changes any other prog
 Claude, Cursor, CLO3D and the existing Forge Monitor. Re-running it is safe: it replaces only its own task.
 #>
 param(
-  [Parameter(Mandatory)] [ValidateSet("HOODOO-NORTH", "HOODOO-BASE")] [string]$Computer,
+  [Parameter(Mandatory)] [ValidateSet("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-LAPTOP")] [string]$Computer,
   [string]$TokenFile,
   [string]$Python,
   [string]$BaseUrl = "https://forge.hoodooak.com/api/v1/forge"
 )
 $ErrorActionPreference = "Stop"
 $identities = @{
-  "HOODOO-NORTH" = @{ Agent = "forge-agent-hoodoo-north-telemetry"; Watch = @("CLO3D=CLO3D.exe") }
-  "HOODOO-BASE"  = @{ Agent = "forge-agent-hoodoo-base"; Watch = @("Claude=claude.exe", "Cursor=Cursor.exe", "CLO3D=CLO3D.exe") }
+  "HOODOO-NORTH"  = @{ Agent = "forge-agent-hoodoo-north-telemetry"; Watch = @("CLO3D=CLO3D.exe") }
+  "HOODOO-BASE"   = @{ Agent = "forge-agent-hoodoo-base"; Watch = @("Claude=claude.exe", "Cursor=Cursor.exe", "CLO3D=CLO3D.exe") }
+  "HOODOO-LAPTOP" = @{ Agent = "forge-agent-hoodoo-laptop"; Watch = @("Cursor=Cursor.exe") }
 }
 $agent = $identities[$Computer].Agent
-if ($env:COMPUTERNAME -ne $Computer) { throw "This is $env:COMPUTERNAME. Run the $Computer installer only on $Computer." }
+if ($env:COMPUTERNAME -ne $Computer) {
+  throw "Hostname check failed: this computer is '$env:COMPUTERNAME'. Run Install Forge Telemetry - $Computer.cmd only on $Computer (rename the PC first if needed)."
+}
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw "Open PowerShell as Administrator." }
 
 if (-not $Python) {
@@ -39,6 +43,21 @@ if (-not $Python) {
 $home_dir = "C:\ProgramData\Forge"
 $target = Join-Path $home_dir "telemetry"
 New-Item -ItemType Directory -Force -Path $target | Out-Null
+$expectedStateName = "{0}.state.json" -f $Computer.ToLower()
+foreach ($other in Get-ChildItem $home_dir -Filter "*.state.json" -ErrorAction SilentlyContinue) {
+  if ($other.Name -eq $expectedStateName) { continue }
+  throw "Another Forge telemetry state file exists ($($other.Name)). Uninstall the other identity first (Uninstall-ForgeTelemetry.ps1)."
+}
+foreach ($other in Get-ChildItem $home_dir -Filter "hoodoo-*.token" -ErrorAction SilentlyContinue) {
+  $mine = "{0}.token" -f $Computer.ToLower()
+  if ($other.Name -ne $mine) {
+    throw "Another Forge credential is present ($($other.Name)). This package installs one computer identity only; remove other tokens or uninstall first."
+  }
+}
+$existing = Get-ScheduledTask -TaskName "Forge Host Telemetry" -ErrorAction SilentlyContinue
+if ($existing -and -not (Test-Path (Join-Path $home_dir $expectedStateName))) {
+  Write-Warning "Scheduled task 'Forge Host Telemetry' exists without a matching state file; it will be replaced for $Computer."
+}
 $source = @((Join-Path $PSScriptRoot "forge_host_telemetry.py"), (Join-Path $PSScriptRoot "..\forge_host_telemetry.py")) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $source) { throw "forge_host_telemetry.py is not next to this script. Copy the whole windows-telemetry folder." }
 Copy-Item -Force $source (Join-Path $target "forge_host_telemetry.py")
@@ -91,5 +110,12 @@ $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New
   -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName "Forge Host Telemetry" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName "Forge Host Telemetry"
-Write-Host "Installed for $Computer as $agent. The computer was not restarted and no other program was touched."
+Write-Host "Sending one heartbeat to verify connectivity (not a dry run)..."
+$verifyArgs = @("--once", "--token-file", "`"$token`"", "--base-url", $BaseUrl)
+$live = Invoke-Collector $verifyArgs
+if ($live.Code -ne 0) {
+  @("== connectivity verify (exit $($live.Code)) ==", $live.Out, $live.Err) | Add-Content -Path $diag -Encoding utf8
+  throw "Connectivity verification failed (exit $($live.Code)). Token, network and agent registration were checked; see $diag"
+}
+Write-Host "Connectivity verified. Installed for $Computer as $agent. The computer was not restarted and no other program was touched."
 Write-Host "Verify: Get-ScheduledTask 'Forge Host Telemetry' | Get-ScheduledTaskInfo ; then open Infrastructure in the Forge dashboard."

@@ -177,6 +177,7 @@
       card("Historical still open", String(counts.historical_open)) +
       card("Blocked assignments", counts.blocked == null ? "Not stored" : String(counts.blocked)) +
       card("Pending owner actions", owner.state === "reported" ? String(owner.open_count) : "Not reported") +
+      card("VPS disk", (data.storage && data.storage.used_percent != null) ? (data.storage.used_percent + "% · " + (data.storage.alert_level || "normal")) : "Not collected") +
       "</div>" +
       controls(session) +
       grantPanel(session) +
