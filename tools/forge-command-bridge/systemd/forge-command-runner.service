@@ -1,0 +1,17 @@
+[Unit]
+Description=Forge Command host runner (Cursor CLI launcher and read-only GitHub mirror, no model while stopped)
+After=docker.service network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/projects/hoodoo/tools/forge-command-bridge
+Environment=HOME=/home/ubuntu
+ExecStart=/usr/bin/python3 -u /home/ubuntu/projects/hoodoo/tools/forge-command-bridge/forge_cursor_runner.py
+Restart=always
+RestartSec=10
+# A restart of the runner must not kill a Cursor CLI assignment that is already running.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

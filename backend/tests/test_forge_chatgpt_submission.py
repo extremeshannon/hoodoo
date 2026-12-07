@@ -420,3 +420,70 @@ def test_published_contract_matches_the_implementation():
         grant = DevelopmentSession.defaults()
         grant.grant(operations=["read_only"], assignees=["cursor", "claude"], duration_s=60, max_open=1, granted_by="o")
         assert authorize(message, grant.grant_view(), open_assignments=0, assignee=assignee)[0] == "allow"
+
+
+# ---- GitHub inbox ingestion -------------------------------------------------------------
+
+
+def _mirror(tmp_path, monkeypatch, files: dict, *, age_s=5, error=None):
+    from datetime import timedelta
+
+    (tmp_path / "github-inbox" / "inbox").mkdir(parents=True, exist_ok=True)
+    index_files = {}
+    for name, payload in files.items():
+        (tmp_path / "github-inbox" / "inbox" / name).write_text(json.dumps(payload))
+        index_files[name] = {"path": f"inbox/{name}", "commit": "c" * 40, "blob": "b" * 40, "author": "extremeshannon", "committed_at": "2026-12-07T05:20:00Z"}
+    stamp = (datetime.now(UTC) - timedelta(seconds=age_s)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    (tmp_path / "github-inbox-index.json").write_text(
+        json.dumps({"repo": "extremeshannon/hoodoo-forge-command", "branch": "main", "head": "h" * 40, "fetched_at": stamp, "error": error, "files": index_files})
+    )
+
+
+def test_github_envelope_uses_the_same_grant_pipeline_and_records_provenance(rig, tmp_path, monkeypatch):
+    payload = envelope(id="fc-chatgpt-gh-t01")
+    _mirror(tmp_path, monkeypatch, {"fc-chatgpt-gh-t01.json": payload})
+    # No grant: held, nothing registered, no Dropbox Inbox write, provenance kept on the hold.
+    bd.scan_github(rig.dbx, session(grant=False), rig.state, "t")
+    assert rig.api.rows == {} and rig.state["held"]["fc-chatgpt-gh-t01"]["origin"]["commit"] == "c" * 40
+    assert not any("/Inbox/" in path for path in rig.dbx.files)
+    # Grant active but session stopped: still held.
+    bd.scan_github(rig.dbx, session(running=False), rig.state, "t")
+    assert rig.state["held"]["fc-chatgpt-gh-t01"]["reason"] == "development_not_running" and rig.api.rows == {}
+    # Authorized: registered once, launched once, provenance on the record and the ack.
+    s = session()
+    bd.scan_github(rig.dbx, s, rig.state, "t")
+    key = "fc-chatgpt-gh-t01"
+    meta = rig.state["tracked"][key]
+    assert (rig.launch / f"{key}.json").exists() and meta["origin"]["transport"] == "github"
+    assert meta["origin"]["path"] == f"inbox/{key}.json" and meta["origin"]["author"] == "extremeshannon"
+    ack = json.loads(rig.dbx.files[f"{ROOT}/Acknowledged/{key}-ack.json"])
+    assert ack["origin"]["commit"] == "c" * 40
+    assert json.loads(rig.dbx.files[f"{ROOT}/Acknowledged/{key}.json"])["id"] == key
+    # The file stays in the read-only repository: later scans never launch it again.
+    (rig.launch / f"{key}.json").unlink()
+    bd.scan_github(rig.dbx, s, rig.state, "t")
+    bd.scan_github(rig.dbx, s, rig.state, "t")
+    assert not (rig.launch / f"{key}.json").exists()
+    assert rig.state["seen"][f"github:{key}.json"]["phase"] == "acknowledged"
+    # The result carries the provenance.
+    bd.publish_terminal(rig.dbx, rig.state, meta, key, {"id": key, "stage": "completed", "result_text": "ok FORGE-X-OK", "exit_code": 0, "pid": 3})
+    assert json.loads(rig.dbx.files[f"{ROOT}/Results/{key}.json"])["origin"]["commit"] == "c" * 40
+    doc = build_status_document(session=s, state=rig.state, activity=None, cursor_heartbeat={}, claude_heartbeat={}, rows={})
+    assert doc["assignments"]["completed"][0]["origin"]["repo"] == "extremeshannon/hoodoo-forge-command"
+    assert doc["github_inbox"]["head"] == "h" * 40
+
+
+def test_github_rejects_forbidden_keys_and_ignores_stale_or_failed_mirrors(rig, tmp_path, monkeypatch):
+    bad = envelope(id="fc-chatgpt-gh-t02")
+    bad["cmd"] = "rm -rf /"
+    _mirror(tmp_path, monkeypatch, {"fc-chatgpt-gh-t02.json": bad})
+    bd.scan_github(rig.dbx, session(), rig.state, "t")
+    assert rig.api.rows == {}
+    assert json.loads(rig.dbx.files[f"{ROOT}/Errors/fc-chatgpt-gh-t02-error.json"])["code"] == "forbidden_keys"
+    good = envelope(id="fc-chatgpt-gh-t03")
+    _mirror(tmp_path, monkeypatch, {"fc-chatgpt-gh-t03.json": good}, age_s=900)
+    bd.scan_github(rig.dbx, session(), rig.state, "t")
+    assert rig.api.rows == {} and rig.state["github"]["error"] == "mirror stale"
+    _mirror(tmp_path, monkeypatch, {"fc-chatgpt-gh-t03.json": good}, error="CalledProcessError")
+    bd.scan_github(rig.dbx, session(), rig.state, "t")
+    assert rig.api.rows == {}

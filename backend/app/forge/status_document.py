@@ -162,6 +162,7 @@ def build_status_document(
             "participant": meta.get("recipient") or meta.get("assignee"),
             "operation": meta.get("operation"),
             "priority": meta.get("priority") or "normal",
+            "origin": meta.get("origin"),
             "state": status,
             "stage": meta.get("stage"),
             "reason": meta.get("reason"),
@@ -224,6 +225,7 @@ def build_status_document(
             "watchdog": "disabled",
         },
         "participants": participants,
+        "github_inbox": state.get("github") or {"error": "not read yet"},
         "assignments": {
             "current": current,
             "completed": completed[:25],

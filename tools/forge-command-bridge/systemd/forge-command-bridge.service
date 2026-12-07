@@ -1,0 +1,19 @@
+[Unit]
+Description=Forge Command bridge (Dropbox and GitHub transport, no model calls)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=ubuntu
+Restart=always
+RestartSec=10
+TimeoutStartSec=300
+# Wait for the API container, then run the existing bridge daemon in it, in the foreground.
+ExecStartPre=/bin/sh -c 'until [ "$(docker inspect -f {{.State.Running}} hoodoo_api 2>/dev/null)" = true ]; do sleep 3; done'
+ExecStart=/usr/bin/docker exec -w /app hoodoo_api python -m app.forge.bridge_daemon
+# docker exec does not forward SIGTERM; stop the daemon inside the container explicitly.
+ExecStop=/home/ubuntu/projects/hoodoo/tools/forge-command-bridge/systemd/stop_bridge_in_container.sh
+
+[Install]
+WantedBy=multi-user.target

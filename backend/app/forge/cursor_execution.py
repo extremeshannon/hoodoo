@@ -566,8 +566,8 @@ def security_prompt(
     if profile == "testing":
         lines.append("The only approved test commands are exactly: python -m pytest and python3 -m pytest, with arguments.")
     if facts:
-        lines.append("Deterministic read-only facts, collected without a model:")
-        for key in ("head", "short_head", "subject", "status", "gitlink"):
+        lines.append("Deterministic read-only facts, collected on the host without a model. deployed_commit and permanent_product_registry_count describe production. head, subject and status describe the read-only snapshot workspace, not production:")
+        for key in ("deployed_commit", "permanent_product_registry_count", "head", "short_head", "subject", "status", "gitlink"):
             value = str(facts.get(key) or "").strip()
             if value:
                 lines.append(f"{key}: {value}")
@@ -593,6 +593,29 @@ def _limited_git_text(workspace: str, args: list[str]) -> str:
     return (done.stdout or "").strip()[:FACT_TEXT_LIMIT]
 
 
+def _deployed_commit() -> str:
+    """The deploy marker written at deploy time. The read-only workspace is a snapshot, so it cannot say this."""
+    try:
+        marker = (Path(__file__).resolve().parents[1] / "BUILD_COMMIT").read_text(encoding="utf-8").split()
+    except OSError:
+        return "unavailable: no deploy marker"
+    return marker[0][:FACT_TEXT_LIMIT] if marker else "unavailable: empty deploy marker"
+
+
+def _registry_count() -> str:
+    """Count of active permanent product registrations, read on the host. One read-only query, no model."""
+    sql = "select count(*) from mfg_registry_products where retired_at is null"
+    try:
+        done = subprocess.run(
+            ["docker", "exec", "hoodoo_db", "sh", "-c", 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "$0"', sql],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"unavailable: {type(exc).__name__}"
+    out = (done.stdout or "").strip()
+    return out if done.returncode == 0 and out.isdigit() else "unavailable: query failed"
+
+
 def collect_readonly_facts(workspace: str) -> dict:
     """Read Git facts on the host. This does not call a model or a sandbox user."""
     root = Path(workspace)
@@ -605,6 +628,8 @@ def collect_readonly_facts(workspace: str) -> dict:
     else:
         gitlink = "absent"
     return {
+        "deployed_commit": _deployed_commit(),
+        "permanent_product_registry_count": _registry_count(),
         "workspace": workspace,
         "gitlink": gitlink,
         "head": _limited_git_text(workspace, ["rev-parse", "HEAD"]),

@@ -7,8 +7,10 @@ until that process exits, and it never retries an assignment.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -44,6 +46,14 @@ from app.forge.cursor_execution import (  # noqa: E402
 )
 
 PROCESSES: dict[str, subprocess.Popen] = {}
+
+# Read-only mirror of the private GitHub command repository. The bridge reads the mirror and the index;
+# nothing here writes to GitHub. The deploy key is read-only and valid for this one repository.
+GITHUB_REPO = "git@github.com:extremeshannon/hoodoo-forge-command.git"
+GITHUB_KEY = Path("/home/ubuntu/hoodoo-secrets/forge-command/github-inbox-deploy-key")
+MIRROR = ROOT / "github-inbox"
+INDEX = ROOT / "github-inbox-index.json"
+GITHUB_INTERVAL_S = 30
 
 
 def log(message: str) -> None:
@@ -346,8 +356,56 @@ def start_one(path: Path) -> None:
     log(f"launching {assignment_id} pid={process.pid} profile={profile}")
 
 
+def _git(*args: str, timeout: int = 40, env: dict | None = None) -> str:
+    done = subprocess.run(["git", *args], capture_output=True, text=True, timeout=timeout, env=env, check=True)
+    return done.stdout.strip()
+
+
+def sync_github_inbox() -> dict:
+    """Fetch main and index inbox/*.json with the last commit that touched each file."""
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    if not GITHUB_KEY.is_file():
+        return {"schema": "forge.command.github-inbox.v1", "fetched_at": stamp, "error": "deploy key not installed", "files": {}}
+    env = {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_SSH_COMMAND": f"ssh -i {GITHUB_KEY} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/home/ubuntu/.ssh/known_hosts",
+    }
+    try:
+        if not (MIRROR / ".git").is_dir():
+            subprocess.run(["git", "clone", "--quiet", "--branch", "main", GITHUB_REPO, str(MIRROR)], capture_output=True, timeout=90, env=env, check=True)
+        _git("-C", str(MIRROR), "fetch", "--quiet", "origin", "main", env=env)
+        _git("-C", str(MIRROR), "reset", "--quiet", "--hard", "origin/main")
+        head = _git("-C", str(MIRROR), "rev-parse", "HEAD")
+        files = {}
+        for path in sorted((MIRROR / "inbox").glob("*.json")):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size > 65_536:
+                continue
+            rel = f"inbox/{path.name}"
+            commit, author, email, when = _git("-C", str(MIRROR), "log", "-1", "--format=%H%x09%an%x09%ae%x09%cI", "--", rel).split("\t")
+            files[path.name] = {
+                "path": rel,
+                "commit": commit,
+                "author": author,
+                "author_email": email,
+                "committed_at": when,
+                "blob": _git("-C", str(MIRROR), "rev-parse", f"HEAD:{rel}"),
+                "size": path.stat().st_size,
+            }
+        return {"schema": "forge.command.github-inbox.v1", "repo": "extremeshannon/hoodoo-forge-command", "branch": "main", "head": head, "fetched_at": stamp, "error": None, "files": files}
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        return {"schema": "forge.command.github-inbox.v1", "fetched_at": stamp, "error": type(exc).__name__, "files": {}}
+
+
+def github_loop() -> None:
+    while True:
+        write_json(INDEX, sync_github_inbox())
+        time.sleep(GITHUB_INTERVAL_S)
+
+
 def main() -> None:
     LAUNCH.mkdir(parents=True, exist_ok=True)
+    threading.Thread(target=github_loop, daemon=True).start()
     argv = command_argv(GROK, "prompt", profile="acceptance")
     log(
         "acceptance profile "

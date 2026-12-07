@@ -182,7 +182,7 @@ def dependency_done(state: dict[str, Any], key: str, token: str) -> bool:
     return status == 200 and bool(row) and row.get("status") == "done" and bool(row.get("result"))
 
 
-def hold_message(client, state, message, name: str, code: str, detail: str, owner_action: str | None) -> None:
+def hold_message(client, state, message, name: str, code: str, detail: str, owner_action: str | None, origin: dict | None = None) -> None:
     """Keep the Inbox file for a later scan and tell ChatGPT why, once per reason."""
     held = state.setdefault("held", {})
     entry = held.get(message.id)
@@ -202,6 +202,7 @@ def hold_message(client, state, message, name: str, code: str, detail: str, owne
         "priority": extra.get("priority"),
         "depends_on": list(message.depends_on),
         "held_at": utc_now(),
+        "origin": origin,
     }
     upload_json(
         client,
@@ -216,14 +217,67 @@ def hold_message(client, state, message, name: str, code: str, detail: str, owne
             "reason": code,
             "detail": detail,
             "owner_action": owner_action,
+            "origin": origin,
             "at": utc_now(),
         },
     )
     log(f"held {message.id} {code}")
 
 
-def handle_file(client, session, state, token, name: str, raw: bytes, digest: str) -> None:
+GITHUB_INDEX_MAX_AGE_S = 300
+
+
+def scan_github(client, session: dict[str, Any], state: dict[str, Any], token: str) -> None:
+    """Feed inbox/*.json from the read-only GitHub mirror through the same validation and grant pipeline.
+
+    The host runner fetches the mirror. This reads it, records commit provenance, and never writes to GitHub.
+    """
+    index_path = STATE_PATH.parent / "github-inbox-index.json"
+    mirror = STATE_PATH.parent / "github-inbox"
+    try:
+        index = json.loads(index_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    state["github"] = {k: index.get(k) for k in ("repo", "branch", "head", "fetched_at", "error")}
+    if index.get("error") or not isinstance(index.get("files"), dict):
+        return
+    try:
+        age = (datetime.now(UTC) - datetime.fromisoformat(str(index.get("fetched_at")).replace("Z", "+00:00"))).total_seconds()
+    except ValueError:
+        return
+    if age > GITHUB_INDEX_MAX_AGE_S:
+        state["github"]["error"] = "mirror stale"
+        return
     seen = state.setdefault("seen", {})
+    for name, info in sorted(index["files"].items()):
+        path = mirror / "inbox" / name
+        if "/" in name or not name.endswith(".json") or path.is_symlink() or not path.is_file():
+            continue
+        raw = path.read_bytes()
+        if not raw or len(raw) > 65_536:
+            continue
+        digest = hashlib.sha256(raw).hexdigest()
+        key = f"github:{name}"
+        if seen.get(key, {}).get("sha256") == digest and seen[key].get("phase") in {"acknowledged", "error", "skipped_conflict"}:
+            continue
+        origin = {
+            "transport": "github",
+            "key": key,
+            "repo": index.get("repo"),
+            "branch": index.get("branch"),
+            "path": info.get("path"),
+            "commit": info.get("commit"),
+            "blob": info.get("blob"),
+            "author": info.get("author"),
+            "committed_at": info.get("committed_at"),
+            "mirror_head": index.get("head"),
+        }
+        handle_file(client, session, state, token, name, raw, digest, origin)
+
+
+def handle_file(client, session, state, token, name: str, raw: bytes, digest: str, origin: dict | None = None) -> None:
+    seen = state.setdefault("seen", {})
+    skey = origin["key"] if origin else name
     try:
         payload = json.loads(raw.decode("utf-8"))
         message = validate_message_payload(payload)
@@ -235,7 +289,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             f"{Path(name).stem}-error.json",
             {"schema": "forge.command.bridge.error.v1", "code": code, "source": name, "at": utc_now()},
         )
-        seen[name] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
         log(f"rejected {name} {code}")
         return
 
@@ -247,7 +301,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             f"{message.id}-error.json",
             {"schema": "forge.command.bridge.error.v1", "code": "channel_disabled", "id": message.id, "at": utc_now()},
         )
-        seen[name] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
         log(f"channel disabled {message.id} {assignee}")
         return
 
@@ -270,11 +324,12 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "at": utc_now(),
                 },
             )
-            seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now(), "duplicate": True}
-            archive_inbox(client, name)
+            seen[skey] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now(), "duplicate": True}
+            if not origin:
+                archive_inbox(client, name)
             log(f"duplicate delivery ignored {message.id}")
         else:
-            seen[name] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
+            seen[skey] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
             log(f"already registered with different text {message.id}")
         return
 
@@ -292,18 +347,18 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": message.id, "at": utc_now()},
         )
         state.setdefault("held", {}).pop(message.id, None)
-        seen[name] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
         log(f"rejected {message.id} {code}")
         return
     if verdict == "hold":
-        hold_message(client, state, message, name, code, detail, "Issue an Inbox submission grant" if code == "submission_grant_required" else "Close or finish an open assignment")
+        hold_message(client, state, message, name, code, detail, "Issue an Inbox submission grant" if code == "submission_grant_required" else "Close or finish an open assignment", origin)
         return
     if not should_dispatch(session):
-        hold_message(client, state, message, name, "development_not_running", "Development is not running.", "Start development")
+        hold_message(client, state, message, name, "development_not_running", "Development is not running.", "Start development", origin)
         return
     waiting = [dep for dep in message.depends_on if not dependency_done(state, dep, token)]
     if waiting:
-        hold_message(client, state, message, name, "waiting_on_dependency", "Waiting for a result from: " + ", ".join(waiting), None)
+        hold_message(client, state, message, name, "waiting_on_dependency", "Waiting for a result from: " + ", ".join(waiting), None, origin)
         return
     state.setdefault("held", {}).pop(message.id, None)
 
@@ -322,7 +377,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "at": utc_now(),
                 },
             )
-            seen[name] = {"sha256": digest, "phase": "error", "at": utc_now()}
+            seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
             log(f"workstream locked {message.id}")
             return
 
@@ -333,7 +388,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         {"key": message.id, "assignment": assignment_body(message)},
     )
     if status == 409:
-        seen[name] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
+        seen[skey] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
         log(f"already registered with different text {message.id}")
         return
     if status not in (200, 201):
@@ -369,6 +424,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             "api_status": (registered or {}).get("status"),
             "registered_at": utc_now(),
             "stage": decision.stage,
+            "origin": origin,
             "recipient": recipient,
             "adapter": decision.adapter,
             "dispatched": False,
@@ -397,9 +453,10 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         "priority": message.extra().get("priority") or "normal",
         "owner_actions": list(message.extra().get("owner_actions") or ()),
         "assignment_sha256": hashlib.sha256(assignment_body(message).encode("utf-8")).hexdigest(),
+        "origin": origin,
     }
     note_event(state["tracked"][message.id], "registered", f"{decision.stage}:{decision.reason}")
-    seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
+    seen[skey] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
     if decision.write_queue:
         try:
             client.create_folder(f"{ROOT}/Queues/{decision.queue}")
@@ -457,17 +514,21 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             state["tracked"][message.id]["ack_corrected"] = True
             note_event(state["tracked"][message.id], "launch_requested", "cursor")
             log(f"cursor launch requested {message.id}")
-    try:
-        client.rpc(
-            "files/move_v2",
-            {
-                "from_path": f"{ROOT}/Inbox/{name}",
-                "to_path": f"{ROOT}/Acknowledged/{name}",
-                "autorename": True,
-            },
-        )
-    except Exception:
-        log(f"ack written; inbox copy kept for {message.id}")
+    if origin:
+        # The GitHub repository is read-only here. Keep a Dropbox copy of the exact envelope beside the ack.
+        client.upload(f"{ROOT}/Acknowledged/{name}", raw, mode="overwrite")
+    else:
+        try:
+            client.rpc(
+                "files/move_v2",
+                {
+                    "from_path": f"{ROOT}/Inbox/{name}",
+                    "to_path": f"{ROOT}/Acknowledged/{name}",
+                    "autorename": True,
+                },
+            )
+        except Exception:
+            log(f"ack written; inbox copy kept for {message.id}")
     log(f"acknowledged {message.id}")
 
 
@@ -607,6 +668,7 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
                     "duration_s": record.get("duration_s"),
                     "usage": meta.get("usage"),
                     "category": meta.get("category") or None,
+                    "origin": meta.get("origin"),
                     "counts": record.get("counts"),
                     "checksums": record.get("checksums"),
                     "observation": record.get("observation"),
@@ -1089,6 +1151,7 @@ def main() -> None:
                 cleared = bool(session.get("check_now_pending")) and scanned
                 if scanned:
                     scan_inbox(client, session, state, token)
+                    scan_github(client, session, state, token)
                 observe_host_runs(client, state)
                 correct_uninvoked(client, state)
                 scan_claude(client, state, token)
