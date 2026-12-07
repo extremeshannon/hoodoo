@@ -23,3 +23,4 @@ __pycache__/
 tools/forge-command-bridge/**/outbox/
 tools/forge-command-bridge/**/outbox-done/
 tools/forge-command-bridge/**/outbox-failed/
+backend/app/BUILD_COMMIT

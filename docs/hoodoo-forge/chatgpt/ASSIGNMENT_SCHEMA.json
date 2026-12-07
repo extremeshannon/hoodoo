@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forge.command.assignment.v2",
+  "title": "Forge Command assignment envelope v2",
+  "description": "Published by ChatGPT to /Hoodoo Forge/Forge Command/Inbox/{id}.json. The bridge validates it with the same code that implements this schema (backend/app/forge/dropbox_schema.py). Any key not listed is rejected. The keys command, shell, cmd, script, argv and exec are rejected at any depth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "sender", "operation", "assignee", "text", "title"],
+  "properties": {
+    "schema": { "const": "forge.command.assignment.v2" },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{8,80}$",
+      "description": "Unique assignment id. Never reuse an id. A historical id is refused."
+    },
+    "sender": { "enum": ["chatgpt"], "description": "ChatGPT publishes through the Inbox. The value is recorded, not trusted: the owner grant is what authorizes." },
+    "originator": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._:@-]{1,63}$",
+      "description": "Optional lowercase label of the human or agent behind the request, for example chatgpt:coordinator."
+    },
+    "operation": {
+      "enum": ["read_only", "question", "review", "heartbeat", "blocker", "handoff", "completion", "assignment"],
+      "description": "Only operations named in the owner's active grant are accepted. The default grant is read_only, question, review and heartbeat. assignment (full development) needs the owner to name it."
+    },
+    "assignee": { "enum": ["cursor", "claude"] },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "priority": { "enum": ["low", "normal", "high", "urgent"], "default": "normal" },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The instructions. Plain language. Never executed as a command. Text plus every list item plus 900 characters must fit in 8,000 characters."
+    },
+    "workstream": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "description": "One active developer per workstream." },
+    "depends_on": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{8,80}$" },
+      "description": "Assignment ids that must each have a stored result before this one is registered. Until then it is held, not run."
+    },
+    "allowed_operations": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "read_repository",
+          "read_dropbox_forge_command",
+          "read_website_api",
+          "write_forge_command_result",
+          "write_scratch_file"
+        ]
+      },
+      "description": "Capabilities the participant must stay inside. They are declarations passed to the participant, not shell commands. write_scratch_file is refused for read-only operations."
+    },
+    "deliverables": {
+      "type": "array", "maxItems": 10,
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 },
+      "description": "What the result must contain."
+    },
+    "completion_criteria": {
+      "type": "array", "maxItems": 10,
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 },
+      "description": "How ChatGPT will decide the assignment is finished, for example an exact closing token."
+    },
+    "owner_actions": {
+      "type": "array", "maxItems": 10,
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 },
+      "description": "Decisions or actions Shannon must take. They appear in the status document under required_owner_decisions."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "forge.command.assignment.v2",
+  "id": "fc-example-claude-0001",
+  "sender": "chatgpt",
+  "originator": "chatgpt:coordinator",
+  "operation": "read_only",
+  "assignee": "claude",
+  "title": "Read the shared contract and report two facts",
+  "priority": "normal",
+  "text": "In an attended session, read Development Status/Cursor/FORGE_COMMAND_CLAUDE_CONTRACT.md. Quote its first heading exactly and name the heartbeat schema it defines. Do not change any file other than your own acknowledgement, result and heartbeat files.",
+  "allowed_operations": ["read_dropbox_forge_command", "write_forge_command_result"],
+  "deliverables": ["The first heading, quoted exactly", "The heartbeat schema name"],
+  "completion_criteria": ["The result names both facts", "The result ends with the token FORGE-EXAMPLE-CLAUDE-OK"]
+}

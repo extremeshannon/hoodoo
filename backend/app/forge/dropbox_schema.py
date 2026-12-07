@@ -30,6 +30,20 @@ KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{8,80}$")
 WORKSTREAM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 MAX_TEXT = 8000
 SCHEMA_NAME = "forge.command.dropbox.v1"
+SCHEMA_V2 = "forge.command.assignment.v2"
+ACCEPTED_SCHEMAS = frozenset({SCHEMA_NAME, SCHEMA_V2})
+PRIORITIES = ("low", "normal", "high", "urgent")
+# Declarative constraints a participant must stay inside. They are never executed.
+CAPABILITIES = (
+    "read_repository",
+    "read_dropbox_forge_command",
+    "read_website_api",
+    "write_forge_command_result",
+    "write_scratch_file",
+)
+ORIGINATOR_RE = re.compile(r"^[a-z0-9][a-z0-9._:@-]{1,63}$")
+MAX_LIST_ITEMS = 10
+MAX_ITEM_TEXT = 400
 
 
 class DropboxSchemaError(ValueError):
@@ -49,10 +63,14 @@ class ValidatedForgeCommandMessage:
     workstream: str | None
     recipient: str | None = None
     depends_on: tuple[str, ...] = ()
+    structured: tuple[tuple[str, Any], ...] = ()
+
+    def extra(self) -> dict[str, Any]:
+        return {key: value for key, value in self.structured}
 
     def to_public_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "schema": SCHEMA_NAME,
+            "schema": SCHEMA_V2 if self.structured else SCHEMA_NAME,
             "id": self.id,
             "sender": self.sender,
             "operation": self.operation,
@@ -66,6 +84,8 @@ class ValidatedForgeCommandMessage:
             payload["workstream"] = self.workstream
         if self.depends_on:
             payload["depends_on"] = list(self.depends_on)
+        for key, value in self.structured:
+            payload[key] = list(value) if isinstance(value, tuple) else value
         return payload
 
 
@@ -82,6 +102,64 @@ def forbidden_keys_present(value: Any, *, _path: str = "") -> list[str]:
         for index, child in enumerate(value):
             found.extend(forbidden_keys_present(child, _path=f"{_path}[{index}]"))
     return found
+
+
+STRUCTURED_FIELDS = (
+    "title",
+    "originator",
+    "priority",
+    "allowed_operations",
+    "deliverables",
+    "completion_criteria",
+    "owner_actions",
+)
+
+
+def _text_list(data: dict[str, Any], key: str) -> tuple[str, ...]:
+    raw = data.get(key)
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or len(raw) > MAX_LIST_ITEMS:
+        raise DropboxSchemaError(f"invalid_{key}", f"Field {key} must be a list of at most {MAX_LIST_ITEMS} strings.")
+    out = []
+    for item in raw:
+        if not isinstance(item, str) or not item.strip() or len(item) > MAX_ITEM_TEXT:
+            raise DropboxSchemaError(f"invalid_{key}", f"Each {key} entry must be 1 to {MAX_ITEM_TEXT} characters.")
+        out.append(item.strip())
+    return tuple(out)
+
+
+def _structured(data: dict[str, Any]) -> tuple[tuple[str, Any], ...]:
+    out: list[tuple[str, Any]] = []
+    title = data.get("title")
+    if title is not None:
+        if not isinstance(title, str) or not title.strip() or len(title) > 120:
+            raise DropboxSchemaError("invalid_title", "Field title must be 1 to 120 characters.")
+        out.append(("title", title.strip()))
+    originator = data.get("originator")
+    if originator is not None:
+        if not isinstance(originator, str) or not ORIGINATOR_RE.fullmatch(originator.strip().lower()):
+            raise DropboxSchemaError("invalid_originator", "Field originator must be a short lowercase identifier.")
+        out.append(("originator", originator.strip().lower()))
+    priority = data.get("priority")
+    if priority is not None:
+        if priority not in PRIORITIES:
+            raise DropboxSchemaError("invalid_priority", "Field priority must be one of: " + ", ".join(PRIORITIES))
+        out.append(("priority", priority))
+    capabilities = _text_list(data, "allowed_operations")
+    unknown = [item for item in capabilities if item not in CAPABILITIES]
+    if unknown:
+        raise DropboxSchemaError(
+            "invalid_allowed_operations",
+            "Unsupported allowed_operations: " + ", ".join(unknown) + ". Supported: " + ", ".join(CAPABILITIES),
+        )
+    if capabilities:
+        out.append(("allowed_operations", tuple(dict.fromkeys(capabilities))))
+    for key in ("deliverables", "completion_criteria", "owner_actions"):
+        values = _text_list(data, key)
+        if values:
+            out.append((key, values))
+    return tuple(out)
 
 
 def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
@@ -159,9 +237,24 @@ def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
     if op == "handoff" and not recipient:
         raise DropboxSchemaError("handoff_requires_recipient", "handoff messages require recipient.")
 
-    extra = set(data.keys()) - {"id", "sender", "operation", "text", "assignee", "workstream", "recipient", "depends_on"}
+    declared = data.get("schema")
+    if declared is not None and declared not in ACCEPTED_SCHEMAS:
+        raise DropboxSchemaError("invalid_schema", "Field schema must be " + " or ".join(sorted(ACCEPTED_SCHEMAS)))
+    extra = set(data.keys()) - {
+        "schema", "id", "sender", "operation", "text", "assignee", "workstream", "recipient", "depends_on",
+        *STRUCTURED_FIELDS,
+    }
     if extra:
         raise DropboxSchemaError("unknown_fields", f"Unknown fields: {', '.join(sorted(extra))}")
+    structured = _structured(data)
+    if structured:
+        listed = sum(len(item) for key, value in structured if isinstance(value, tuple) for item in value)
+        if len(body) + listed + 900 > MAX_TEXT:
+            raise DropboxSchemaError("assignment_too_long", "Instructions plus lists must fit in 7,000 characters.")
+    if declared == SCHEMA_V2 and "title" not in dict(structured):
+        raise DropboxSchemaError("v2_requires_title", "A v2 assignment needs a title.")
+    if declared == SCHEMA_V2 and not assignee:
+        raise DropboxSchemaError("v2_requires_assignee", "A v2 assignment needs assignee cursor or claude.")
 
     return ValidatedForgeCommandMessage(
         id=message_id,
@@ -172,6 +265,7 @@ def validate_message_payload(data: Any) -> ValidatedForgeCommandMessage:
         workstream=workstream,
         recipient=recipient,
         depends_on=depends_on,
+        structured=structured,
     )
 
 
@@ -184,7 +278,7 @@ def parse_assignment_body(text: str) -> dict[str, Any] | None:
         parsed = json.loads(text)
     except json.JSONDecodeError:
         return None
-    if not isinstance(parsed, dict) or parsed.get("schema") != SCHEMA_NAME:
+    if not isinstance(parsed, dict) or parsed.get("schema") not in ACCEPTED_SCHEMAS:
         return None
     return parsed
 

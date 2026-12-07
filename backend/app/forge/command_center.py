@@ -19,6 +19,9 @@ EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-FORGE")
 def assignment_view(row: ForgeCommandAssignment) -> dict:
     historical = row.key in HISTORICAL_ASSIGNMENT_KEYS
     finished = row.status in {"done", "closed"}
+    from app.forge.dropbox_schema import parse_assignment_body
+
+    envelope = parse_assignment_body(row.assignment) or {}
     return {
         "key": row.key,
         "assignment": row.assignment,
@@ -26,8 +29,11 @@ def assignment_view(row: ForgeCommandAssignment) -> dict:
         "status": row.status,
         "historical": historical,
         "dispatchable": False if historical or row.status != "open" else True,
-        "participant": None,
-        "priority": None,
+        "participant": envelope.get("recipient") or envelope.get("assignee"),
+        "priority": envelope.get("priority"),
+        "title": envelope.get("title"),
+        "originator": envelope.get("originator") or envelope.get("sender"),
+        "operation": envelope.get("operation"),
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "completed_at": row.updated_at.isoformat() if finished and row.updated_at else None,

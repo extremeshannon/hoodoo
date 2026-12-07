@@ -53,3 +53,39 @@ def dropbox_heartbeat(db, queue: str, *, now=time.monotonic, fetch=None) -> dict
 
 def clear_cache() -> None:
     _cache.clear()
+    _progress_cache[0], _progress_cache[1] = 0.0, {}
+
+
+PROGRESS_PATH = "/Hoodoo Forge/Development Status/Claude/PROGRESS_LATEST.json"
+PROGRESS_SCHEMA = "hoodoo-forge.claude-progress.v1"
+PROGRESS_FIELDS = (
+    "updated", "computer", "application", "product", "assignment", "development_stage",
+    "activity", "blockers", "owner_actions", "latest_report",
+)
+_progress_cache: list = [0.0, {}]
+
+
+def _fetch_progress(db) -> dict[str, Any]:
+    from app.mfg.connections import client_for
+
+    client = client_for(db, "manufacturing")
+    meta = client.metadata(PROGRESS_PATH)
+    if meta.get(".tag") != "file" or int(meta.get("size") or 0) > 65_536:
+        return {}
+    payload = json.loads(b"".join(client.download_id(meta["id"], meta["rev"])))
+    if not isinstance(payload, dict) or payload.get("schema") != PROGRESS_SCHEMA:
+        return {}
+    return {key: payload.get(key) for key in PROGRESS_FIELDS if key in payload}
+
+
+def claude_progress_report(db, *, now=time.monotonic, fetch=None) -> dict[str, Any]:
+    """Claude's own progress report, read-only. Any failure reads as no report."""
+    moment = now()
+    if _progress_cache[0] and moment - _progress_cache[0] < 60:
+        return _progress_cache[1]
+    try:
+        value = (fetch or _fetch_progress)(db)
+    except Exception:
+        value = {}
+    _progress_cache[0], _progress_cache[1] = moment, value
+    return value

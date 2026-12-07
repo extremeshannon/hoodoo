@@ -25,6 +25,8 @@ from app.forge.command_lifecycle import finished_assignment, without_queued
 from app.forge.cursor_delivery import cursor_cli_available, key_available
 from app.forge.cursor_limits import CursorLimits, allow_cursor_run, host_status, write_launch_request
 from app.forge.participants import public_roster
+from app.forge.status_document import STATUS_PATH, build_status_document
+from app.forge.submission import authorize, note_event, open_count, render_instructions
 from app.forge.dropbox_schema import (
     DropboxSchemaError,
     assignment_body,
@@ -162,6 +164,64 @@ def scan_inbox(client, session: dict[str, Any], state: dict[str, Any], token: st
         handle_file(client, session, state, token, name, raw, digest)
 
 
+def archive_inbox(client, name: str) -> None:
+    try:
+        client.rpc(
+            "files/move_v2",
+            {"from_path": f"{ROOT}/Inbox/{name}", "to_path": f"{ROOT}/Archive/{name}", "autorename": True},
+        )
+    except Exception:
+        log(f"inbox copy kept for {name}")
+
+
+def dependency_done(state: dict[str, Any], key: str, token: str) -> bool:
+    """A dependency is done when it has a stored result. Historical ids have none and never satisfy it."""
+    if (state.get("tracked") or {}).get(key, {}).get("completed_at"):
+        return True
+    status, row = http_json("GET", f"/assignments/{urllib.parse.quote(key)}", token)
+    return status == 200 and bool(row) and row.get("status") == "done" and bool(row.get("result"))
+
+
+def hold_message(client, state, message, name: str, code: str, detail: str, owner_action: str | None) -> None:
+    """Keep the Inbox file for a later scan and tell ChatGPT why, once per reason."""
+    held = state.setdefault("held", {})
+    entry = held.get(message.id)
+    if entry and entry.get("reason") == code:
+        return
+    extra = message.extra()
+    held[message.id] = {
+        "reason": code,
+        "detail": detail,
+        "owner_action": owner_action,
+        "source": name,
+        "recipient": message.recipient or message.assignee,
+        "operation": message.operation,
+        "sender": message.sender,
+        "title": extra.get("title"),
+        "originator": extra.get("originator"),
+        "priority": extra.get("priority"),
+        "depends_on": list(message.depends_on),
+        "held_at": utc_now(),
+    }
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{message.id}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": message.id,
+            "source": name,
+            "stage": "held",
+            "dispatched": False,
+            "reason": code,
+            "detail": detail,
+            "owner_action": owner_action,
+            "at": utc_now(),
+        },
+    )
+    log(f"held {message.id} {code}")
+
+
 def handle_file(client, session, state, token, name: str, raw: bytes, digest: str) -> None:
     seen = state.setdefault("seen", {})
     try:
@@ -191,9 +251,61 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         log(f"channel disabled {message.id} {assignee}")
         return
 
-    if message.operation in {"assignment", "question", "blocker", "review"} and not should_dispatch(session):
-        log(f"held {message.id} until development is running")
+    tracked_all = state.setdefault("tracked", {})
+    prior = tracked_all.get(message.id)
+    if prior is not None:
+        if prior.get("sha256") == digest:
+            # Duplicate delivery of an id that is already registered. It never plans or launches again.
+            note_event(prior, "duplicate_ignored", name)
+            upload_json(
+                client,
+                "Acknowledged",
+                f"{message.id}-duplicate.json",
+                {
+                    "schema": "forge.command.ack.v1",
+                    "id": message.id,
+                    "stage": "duplicate_ignored",
+                    "dispatched": False,
+                    "reason": "duplicate_delivery_not_executed",
+                    "at": utc_now(),
+                },
+            )
+            seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now(), "duplicate": True}
+            archive_inbox(client, name)
+            log(f"duplicate delivery ignored {message.id}")
+        else:
+            seen[name] = {"sha256": digest, "phase": "skipped_conflict", "key": message.id, "at": utc_now()}
+            log(f"already registered with different text {message.id}")
         return
+
+    verdict, code, detail = authorize(
+        message,
+        session.get("submission_grant") or {},
+        open_assignments=open_count(tracked_all),
+        assignee=assignee,
+    )
+    if verdict == "reject":
+        upload_json(
+            client,
+            "Errors",
+            f"{message.id}-error.json",
+            {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": message.id, "at": utc_now()},
+        )
+        state.setdefault("held", {}).pop(message.id, None)
+        seen[name] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        log(f"rejected {message.id} {code}")
+        return
+    if verdict == "hold":
+        hold_message(client, state, message, name, code, detail, "Issue an Inbox submission grant" if code == "submission_grant_required" else "Close or finish an open assignment")
+        return
+    if not should_dispatch(session):
+        hold_message(client, state, message, name, "development_not_running", "Development is not running.", "Start development")
+        return
+    waiting = [dep for dep in message.depends_on if not dependency_done(state, dep, token)]
+    if waiting:
+        hold_message(client, state, message, name, "waiting_on_dependency", "Waiting for a result from: " + ", ".join(waiting), None)
+        return
+    state.setdefault("held", {}).pop(message.id, None)
 
     workstreams = state.setdefault("workstreams", {})
     if message.workstream and operation_acquires_workstream_lock(message.operation):
@@ -280,7 +392,13 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         "stage": decision.stage,
         "dispatched": False,
         "reason": decision.reason,
+        "title": message.extra().get("title"),
+        "originator": message.extra().get("originator"),
+        "priority": message.extra().get("priority") or "normal",
+        "owner_actions": list(message.extra().get("owner_actions") or ()),
+        "assignment_sha256": hashlib.sha256(assignment_body(message).encode("utf-8")).hexdigest(),
     }
+    note_event(state["tracked"][message.id], "registered", f"{decision.stage}:{decision.reason}")
     seen[name] = {"sha256": digest, "phase": "acknowledged", "key": message.id, "at": utc_now()}
     if decision.write_queue:
         try:
@@ -298,7 +416,7 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                 "recipient": recipient,
                 "adapter": decision.adapter,
                 "operation": message.operation,
-                "text": message.text,
+                "text": render_instructions(message, claude=recipient == "claude"),
                 "stage": decision.stage,
                 "depends_on": list(message.depends_on),
             },
@@ -331,12 +449,13 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
                     "operation": message.operation,
                     "category": operation_category(message.operation),
                     "profile": profile_for_operation(message.operation),
-                    "text": message.text,
+                    "text": render_instructions(message),
                 },
             )
             state["tracked"][message.id]["stage"] = "queued"
             state["tracked"][message.id]["reason"] = "launch_requested"
             state["tracked"][message.id]["ack_corrected"] = True
+            note_event(state["tracked"][message.id], "launch_requested", "cursor")
             log(f"cursor launch requested {message.id}")
     try:
         client.rpc(
@@ -409,6 +528,7 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             meta["invocation_id"] = str(record.get("pid") or "")
             meta["reason"] = stage
             meta["running"] = True
+            note_event(meta, stage, "cursor")
             upload_json(
                 client,
                 "Acknowledged",
@@ -448,6 +568,7 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
     meta["invocation_id"] = str(record.get("pid") or meta.get("invocation_id") or "")
     meta["reason"] = str(record.get("failure_reason") or record.get("stop_reason") or stage)
     meta["exit_code"] = record.get("exit_code")
+    note_event(meta, stage, answer[:120])
     meta["session_id"] = record.get("session_id") or None
     meta["duration_s"] = record.get("duration_s")
     meta["usage"] = record.get("usage") if isinstance(record.get("usage"), dict) else None
@@ -722,6 +843,183 @@ def correct_uninvoked(client, state: dict[str, Any]) -> None:
         log(f"corrected false dispatch {key}")
 
 
+def _read_entry(client, entry: dict, limit: int = 65_536) -> dict | None:
+    size = int(entry.get("size") or 0)
+    if size <= 0 or size > limit or not str(entry.get("id") or "").startswith("id:"):
+        return None
+    raw = b"".join(client.download_id(entry["id"], entry.get("rev") or ""))
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _folder_files(client, folder: str) -> dict[str, dict]:
+    try:
+        return {
+            str(item.get("name")): item
+            for item in client.list_folder(f"{ROOT}/{folder}")
+            if item.get(".tag") == "file"
+        }
+    except Exception:
+        return {}
+
+
+def _short_list(value: Any, limit: int = 5) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item)[:300] for item in value[:limit] if isinstance(item, (str, int, float))]
+
+
+CLAUDE_ACK_STAGES = {"acknowledged", "running", "waiting", "completed", "failed", "cancelled"}
+
+
+def scan_claude(client, state: dict[str, Any], token: str) -> None:
+    """Read the files Claude's attended session writes for assignments we queued.
+
+    Claude writes Acknowledged/{id}-ack.json (stage acknowledged, running, waiting, completed, failed),
+    Results/{id}.json or Errors/{id}.json, and the heartbeat. A bridge acknowledgement never uses those
+    stage names, so the two writers cannot be confused. The bridge records Claude's outcome in the
+    authoritative API once; nothing in a file is executed.
+    """
+    historical = CursorLimits.load().historical_ids
+    mine = {
+        key: meta
+        for key, meta in state.get("tracked", {}).items()
+        if (meta.get("recipient") or meta.get("assignee")) == "claude"
+        and not meta.get("completed_at")
+        and key not in historical
+    }
+    if not mine:
+        return
+    acks = _folder_files(client, "Acknowledged")
+    results = _folder_files(client, "Results")
+    errors = _folder_files(client, "Errors")
+    for key, meta in mine.items():
+        entry = acks.get(f"{key}-ack.json")
+        if entry and meta.get("claude_ack_rev") != entry.get("rev"):
+            data = _read_entry(client, entry)
+            stage = str((data or {}).get("stage") or "")
+            if data and data.get("id") == key and stage in CLAUDE_ACK_STAGES:
+                meta["claude_ack_rev"] = entry.get("rev")
+                meta["acknowledged_by_participant"] = True
+                reason = str(data.get("reason") or data.get("note") or "")[:300]
+                if stage == "running":
+                    meta["stage"], meta["running"], meta["blockers"] = "running", True, []
+                elif stage == "waiting":
+                    paused = reason.startswith("paused_by_owner")
+                    meta["stage"], meta["running"] = ("waiting" if paused else "blocked"), False
+                    meta["blockers"] = [] if paused else [reason.removeprefix("blocked:").strip() or "waiting"]
+                elif stage == "acknowledged" and meta.get("stage") in {"queued", "registered"}:
+                    meta["stage"] = "acknowledged"
+                note_event(meta, stage, reason)
+                log(f"claude ack {key} {stage}")
+        for folder, files, failed in (("Results", results, False), ("Errors", errors, True)):
+            entry = files.get(f"{key}.json")
+            if not entry or meta.get("api_published"):
+                continue
+            data = _read_entry(client, entry)
+            if not data or data.get("id") != key:
+                continue
+            if not failed and data.get("participant") != "claude":
+                continue
+            text = data.get("result") or data.get("error") or data.get("reason")
+            if not isinstance(text, str) or not text.strip():
+                continue
+            failed = failed or str(data.get("stage") or "completed") in {"failed", "refused"}
+            body = ("FAILED: " if failed else "") + text.strip()
+            status, _row = http_json(
+                "POST",
+                f"/assignments/{urllib.parse.quote(key)}/result",
+                token,
+                {"result": body[:8000]},
+            )
+            if status not in {200, 201, 409}:
+                log(f"claude result not stored {key} {status}")
+                continue
+            meta.update(
+                api_published=True,
+                dropbox_published=True,
+                result_published=True,
+                completed_at=utc_now(),
+                running=False,
+                blockers=[],
+                failed=failed,
+                stage="failed" if failed else "result_published",
+                reason="claude_result",
+            )
+            note_event(meta, "failed" if failed else "completed", "claude " + folder.lower() + " file ingested")
+            release_completed_queue(client, state, key, meta)
+            log(f"claude result recorded {key}")
+            break
+
+
+def manage_claude_queue(client, state: dict[str, Any], session: dict[str, Any]) -> None:
+    """Pause and Stop withdraw Claude work that Claude has not acknowledged. Restart restores it.
+
+    This does not interrupt an assignment Claude already started.
+    """
+    allow = should_dispatch(session)
+    for key in list((state.get("queues") or {}).get("claude") or []):
+        meta = state.get("tracked", {}).get(key)
+        if not meta or finished_assignment(meta) or meta.get("acknowledged_by_participant") or meta.get("running"):
+            continue
+        try:
+            if not allow and not meta.get("withheld"):
+                client.rpc(
+                    "files/move_v2",
+                    {"from_path": f"{ROOT}/Queues/claude/{key}.json", "to_path": f"{ROOT}/Queues/claude-held/{key}.json", "autorename": False},
+                )
+                meta["withheld"] = True
+                note_event(meta, "withheld", "development not running")
+                log(f"claude queue withheld {key}")
+            elif allow and meta.get("withheld"):
+                client.rpc(
+                    "files/move_v2",
+                    {"from_path": f"{ROOT}/Queues/claude-held/{key}.json", "to_path": f"{ROOT}/Queues/claude/{key}.json", "autorename": False},
+                )
+                meta["withheld"] = False
+                note_event(meta, "restored", "development running")
+                log(f"claude queue restored {key}")
+        except Exception:
+            log(f"claude queue move skipped {key}")
+
+
+def ensure_folders(client) -> None:
+    for folder in ("Queues/claude-held", "ChatGPT"):
+        try:
+            client.create_folder(f"{ROOT}/{folder}")
+        except Exception:
+            pass
+
+
+def publish_status_document(client, db, session: dict[str, Any], state: dict[str, Any]) -> None:
+    from sqlalchemy import select
+
+    from app.forge.command_center import assignment_view
+    from app.forge.developer_status import load_heartbeat
+    from app.forge.dropbox_heartbeat import claude_progress_report, dropbox_heartbeat
+    from app.forge.models import ForgeCommandAssignment
+
+    keys = list((state.get("tracked") or {}).keys())
+    rows = {
+        row.key: assignment_view(row)
+        for row in db.scalars(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key.in_(keys))).all()
+    } if keys else {}
+    document = build_status_document(
+        session=session,
+        state=state,
+        activity=load_cursor_activity(),
+        cursor_heartbeat=load_heartbeat(STATE_PATH.parent / "cursor-heartbeat.json"),
+        claude_heartbeat=dropbox_heartbeat(db, "claude"),
+        claude_report=claude_progress_report(db),
+        rows=rows,
+    )
+    body = (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    client.upload(STATUS_PATH, body, mode="overwrite")
+
+
 def publish_status(client, session: dict[str, Any], pending: int) -> None:
     upload_json(
         client,
@@ -764,6 +1062,7 @@ def hold_lock():
 def main() -> None:
     lock = hold_lock()
     log("bridge started; development polling follows the owner session")
+    ensured = False
     while True:
         sleep_s = 60
         cleared = False
@@ -781,6 +1080,9 @@ def main() -> None:
             db = SessionLocal()
             try:
                 client = client_for(db, "manufacturing", unrestricted=True)
+                if not ensured:
+                    ensure_folders(client)
+                    ensured = True
                 state = load_state()
                 scanned = should_scan_inbox(session)
                 cleared = bool(session.get("check_now_pending")) and scanned
@@ -788,8 +1090,14 @@ def main() -> None:
                     scan_inbox(client, session, state, token)
                 observe_host_runs(client, state)
                 correct_uninvoked(client, state)
+                scan_claude(client, state, token)
+                manage_claude_queue(client, state, session)
                 pending = sync_results(client, state, token)
                 publish_status(client, session, pending)
+                try:
+                    publish_status_document(client, db, session, state)
+                except Exception as exc:
+                    log(f"status document failed {type(exc).__name__}")
                 save_state(state)
             finally:
                 db.close()

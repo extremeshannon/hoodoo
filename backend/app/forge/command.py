@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.forge.command_center import CLOSED_WITHOUT_EXECUTION, assignment_view
-from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS
+from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS, finished_assignment
 from app.forge.command_session_store import load_session, save_session, session_file_path
 from app.forge.models import ForgeCommandAssignment
 from app.forge.router import _staff
@@ -74,6 +74,13 @@ class SessionConfigIn(BaseModel):
     enable_chatgpt: bool | None = None
     enable_cursor: bool | None = None
     enable_claude: bool | None = None
+
+
+class GrantIn(BaseModel):
+    operations: list[str] | None = None
+    assignees: list[str] | None = None
+    duration_s: int = Field(default=3600, ge=60, le=86400)
+    max_open: int = Field(default=2, ge=1, le=10)
 
 
 class BridgeHeartbeatIn(BaseModel):
@@ -228,6 +235,18 @@ def _session_payload(db: Session | None = None) -> dict:
     )
     for card in payload["developers"]:
         card["heartbeat_source"] = claude_source if card["id"] == "claude" else None
+    from app.forge.status_document import RUNNING_STAGES
+
+    payload["running_work"] = sorted(
+        key
+        for key, meta in tracked.items()
+        if not finished_assignment(meta) and (meta.get("running") or meta.get("stage") in RUNNING_STAGES)
+    )
+    payload["pause_stop_interrupts_running_work"] = False
+    payload["pause_stop_note"] = (
+        "Pause and Stop block new dispatch. A running Cursor CLI process finishes or reaches its timeout; "
+        "an attended Claude session is not interrupted."
+    )
     return payload
 
 
@@ -330,6 +349,71 @@ def check_now_bridge_session(_: User = Depends(admin_user)):
     session.request_check_now()
     save_session(session)
     return session.to_dict()
+
+
+@router.post("/bridge/submission-grant")
+def grant_submissions(body: GrantIn, user: User = Depends(admin_user)):
+    """Owner action. Dropbox write access alone never authorizes work; this grant does, for a limited time."""
+    from app.forge.submission import DEFAULT_GRANT_OPERATIONS, GRANTABLE_ASSIGNEES, GRANTABLE_OPERATIONS
+
+    operations = body.operations if body.operations is not None else list(DEFAULT_GRANT_OPERATIONS)
+    assignees = body.assignees if body.assignees is not None else list(GRANTABLE_ASSIGNEES)
+    bad = [item for item in operations if item not in GRANTABLE_OPERATIONS]
+    bad_assignees = [item for item in assignees if item not in GRANTABLE_ASSIGNEES]
+    if bad or bad_assignees or not operations or not assignees:
+        raise HTTPException(status_code=422, detail="Unsupported grant operations or assignees.")
+    session = load_session()
+    session.grant(
+        operations=operations,
+        assignees=assignees,
+        duration_s=body.duration_s,
+        max_open=body.max_open,
+        granted_by=user.email if hasattr(user, "email") and user.email else str(user.id),
+    )
+    save_session(session)
+    return session.to_dict()
+
+
+@router.post("/bridge/submission-grant/revoke")
+def revoke_submissions(_: User = Depends(admin_user)):
+    session = load_session()
+    session.revoke_grant()
+    save_session(session)
+    return session.to_dict()
+
+
+@router.get("/status-document")
+def status_document(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    """The same consolidated document the bridge publishes to Dropbox, built from stored records."""
+    from app.forge.developer_status import load_heartbeat
+    from app.forge.status_document import build_status_document
+
+    session = _session_payload(db)
+    root = session_file_path().parent
+    state_path = root / "bridge-state.json"
+    state: dict = {}
+    if state_path.is_file():
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            state = {}
+    claude = next((c for c in session.get("developers") or [] if c["id"] == "claude"), {})
+    keys = list((state.get("tracked") or {}).keys())
+    rows = {
+        row.key: assignment_view(row)
+        for row in db.scalars(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key.in_(keys))).all()
+    } if keys else {}
+    from app.forge.dropbox_heartbeat import claude_progress_report, dropbox_heartbeat
+
+    return build_status_document(
+        session=session,
+        state=state if isinstance(state, dict) else {},
+        activity=session.get("cursor_execution"),
+        cursor_heartbeat=load_heartbeat(root / "cursor-heartbeat.json"),
+        claude_heartbeat=load_heartbeat(root / "claude-heartbeat.json") or dropbox_heartbeat(db, "claude") or {"at": claude.get("last_heartbeat")},
+        claude_report=claude_progress_report(db),
+        rows=rows,
+    )
 
 
 @router.post("/bridge/heartbeat")

@@ -1,0 +1,14 @@
+{
+  "schema": "forge.command.assignment.v2",
+  "id": "fc-example-cursor-0001",
+  "sender": "chatgpt",
+  "originator": "chatgpt:coordinator",
+  "operation": "read_only",
+  "assignee": "cursor",
+  "title": "Read one file and report its first heading",
+  "priority": "normal",
+  "text": "Read docs/hoodoo-forge/cursor/API_CONTRACTS.md in the workspace. Quote its first heading exactly. Then report the git HEAD with git rev-parse HEAD. Do not edit any file.",
+  "allowed_operations": ["read_repository", "write_forge_command_result"],
+  "deliverables": ["The first heading, quoted exactly", "The git HEAD hash"],
+  "completion_criteria": ["The result quotes the heading and the hash", "The result ends with the token FORGE-EXAMPLE-CURSOR-OK"]
+}

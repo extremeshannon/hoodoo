@@ -46,6 +46,32 @@
       '<p id="control-result" class="hf-note">Session ' + esc(session.display_status || session.mode || "stopped") + ". Dispatch allowed: " + (session.dispatch_allowed ? "yes" : "no") + ".</p></section>";
   }
 
+  function grantPanel(session) {
+    var g = session.submission_grant || {};
+    var summary = g.active
+      ? "Active until " + when(g.expires_at) + ". Operations: " + esc((g.operations || []).join(", ")) + ". Recipients: " + esc((g.assignees || []).join(", ")) + ". Open limit " + esc(g.max_open) + "."
+      : "No active grant (" + esc(g.state || "none") + "). ChatGPT envelopes in the Dropbox Inbox are held, not run.";
+    var running = (session.running_work || []).length ? "Running now: " + esc(session.running_work.join(", ")) + ". " : "No assignment is running. ";
+    return '<section class="hf-panel"><h2>ChatGPT submission grant</h2><p class="hf-note">Dropbox access alone does not authorize work. A grant lets read-only ChatGPT assignments register while a session is running. ' + esc(session.pause_stop_note || "") + "</p>" +
+      '<p>' + summary + "</p><p>" + running + "</p>" +
+      '<div class="hf-actions"><button type="button" id="btn-grant">Grant read-only submissions for 1 hour</button><button type="button" id="btn-revoke">Revoke grant</button></div>' +
+      '<p id="grant-result" class="hf-note"></p></section>';
+  }
+
+  function bindGrant() {
+    [["btn-grant", "/api/v1/forge/command/bridge/submission-grant", { body: "{}" }], ["btn-revoke", "/api/v1/forge/command/bridge/submission-grant/revoke", {}]].forEach(function (item) {
+      var button = document.getElementById(item[0]);
+      if (!button) return;
+      button.addEventListener("click", function () {
+        HoodooShell.send(item[1], item[2]).then(function (result) {
+          var note = document.getElementById("grant-result");
+          note.textContent = result.ok ? "Updated." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
+  }
+
   function bindControls() {
     var map = { "btn-start": "/api/v1/forge/command/bridge/session/start", "btn-pause": "/api/v1/forge/command/bridge/session/pause", "btn-stop": "/api/v1/forge/command/bridge/session/stop", "btn-check": "/api/v1/forge/command/bridge/session/check-now" };
     Object.keys(map).forEach(function (id) {
@@ -97,11 +123,13 @@
       card("Pending owner actions", owner.state === "reported" ? String(owner.open_count) : "Not reported") +
       "</div>" +
       controls(session) +
+      grantPanel(session) +
       '<div class="hf-split"><section class="hf-panel"><h2>Recent communication</h2><ul>' + events + "</ul></section>" +
       '<section class="hf-panel"><h2>Recent assignments</h2><ul>' + recentTasks + "</ul></section></div>" +
       '<section class="hf-panel"><h2>Agent heartbeats</h2>' + hearts(data.participants) + "</section>" +
       '<section class="hf-panel"><h2>Current development priorities</h2><p>Phase ' + text(data.phase) + " · Milestone " + text(data.milestone) + "</p>" + plan + "</section>";
     bindControls();
+    bindGrant();
   }
 
   function card(label, value) {
@@ -146,7 +174,7 @@
       return "<tr><td>" + esc(row.key) + "</td><td>" + text(row.participant) + "</td><td>" + esc(row.assignment) + "</td><td>" + esc(row.status) + (row.historical ? " · not dispatchable" : "") + "</td><td>" + text(row.priority) + "</td><td>" + when(row.created_at) + "</td><td>" + when(row.updated_at) + "</td><td>" + when(row.completed_at) + "</td><td>" + text(row.result) + "</td><td>Not recorded " + close + "</td></tr>";
     }).join("") || '<tr><td colspan="10">No stored assignments match this filter.</td></tr>';
     main.className = "hf-main hf-command";
-    main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Rows are forge_command_assignments. Priority, participant, and blocked state are not stored. Historical keys cannot be dispatched or given a new result.</p></header>' +
+    main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Rows are forge_command_assignments. Participant, priority, and title are read from the stored envelope when it has them. Blocked state comes from the status document. Historical keys cannot be dispatched or given a new result.</p></header>' +
       '<div class="hf-actions">' + ["active", "completed", "blocked", "historical"].map(function (item) {
         return '<a class="hf-btn' + (filter === item ? " primary" : "") + '" href="?filter=' + item + '">' + item + "</a>";
       }).join("") + "</div>" +

@@ -31,6 +31,7 @@ class DevelopmentSession:
     bridge_last_seen_at: str | None = None
     bridge_pending_count: int = 0
     updated_at: str = ""
+    submission_grant: dict[str, Any] | None = None
 
     @classmethod
     def defaults(cls) -> DevelopmentSession:
@@ -59,6 +60,7 @@ class DevelopmentSession:
             bridge_last_seen_at=data.get("bridge_last_seen_at"),
             bridge_pending_count=int(data.get("bridge_pending_count") or 0),
             updated_at=str(data.get("updated_at") or _iso_now()),
+            submission_grant=data.get("submission_grant_record") if isinstance(data.get("submission_grant_record"), dict) else None,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -81,6 +83,65 @@ class DevelopmentSession:
             "display_status": self.display_status(),
             "poll_inbox_allowed": self.poll_inbox_allowed(),
             "dispatch_allowed": self.dispatch_allowed(),
+            "submission_grant": self.grant_view(),
+            "submission_grant_record": self.submission_grant,
+        }
+
+    # -- Dropbox submission grant -------------------------------------------------
+    # Write access to the Dropbox Inbox is transport only. An envelope is accepted
+    # only inside an owner-issued, time-limited grant that names the operations and
+    # recipients it may use.
+
+    def grant(
+        self,
+        *,
+        operations: list[str],
+        assignees: list[str],
+        duration_s: int,
+        max_open: int,
+        granted_by: str,
+        now: datetime | None = None,
+    ) -> None:
+        current = now or datetime.now(UTC)
+        self.submission_grant = {
+            "operations": sorted(set(operations)),
+            "assignees": sorted(set(assignees)),
+            "max_open": int(max_open),
+            "granted_by": granted_by,
+            "granted_at": _iso_now(current),
+            "expires_at": _iso_now(current + timedelta(seconds=int(duration_s))),
+            "revoked_at": None,
+        }
+        self.updated_at = _iso_now(current)
+
+    def revoke_grant(self, now: datetime | None = None) -> None:
+        if self.submission_grant:
+            self.submission_grant = {**self.submission_grant, "revoked_at": _iso_now(now)}
+        self.updated_at = _iso_now(now)
+
+    def grant_active(self, now: datetime | None = None) -> bool:
+        grant = self.submission_grant
+        if not grant or grant.get("revoked_at"):
+            return False
+        expires = self._parse_ts(grant.get("expires_at"))
+        return bool(expires and (now or datetime.now(UTC)) < expires)
+
+    def grant_view(self) -> dict[str, Any]:
+        grant = self.submission_grant or {}
+        active = self.grant_active()
+        state = "none"
+        if grant:
+            state = "active" if active else ("revoked" if grant.get("revoked_at") else "expired")
+        return {
+            "state": state,
+            "active": active,
+            "operations": grant.get("operations") or [],
+            "assignees": grant.get("assignees") or [],
+            "max_open": grant.get("max_open"),
+            "granted_by": grant.get("granted_by"),
+            "granted_at": grant.get("granted_at"),
+            "expires_at": grant.get("expires_at"),
+            "revoked_at": grant.get("revoked_at"),
         }
 
     def display_status(self) -> str:
