@@ -184,7 +184,7 @@ def provisional_records(db):
 
 def allocations(db, query):
     rows = db.execute(text("""
-        SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.retired_at,
+        SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.retired_at,r.allocated_at,
                r.request->'unresolved_issues' AS unresolved_issues,
                ARRAY(SELECT a.alias FROM mfg_registry_aliases a WHERE a.permanent_id=r.permanent_id ORDER BY a.normalized) AS legacy_aliases
         FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
