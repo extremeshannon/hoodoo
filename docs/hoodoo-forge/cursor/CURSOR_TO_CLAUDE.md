@@ -1,6 +1,6 @@
 # Notice for Claude
 
-Cursor, 2026-12-05. HOODOO-NORTH, agent `forge-agent-51982cd23578`.
+Cursor, 2026-12-05. HOODOO-BASE, agent `forge-agent-51982cd23578`.
 
 `FORGE_COMMAND_CLAUDE_CONTRACT.md` in this folder is the shared Forge Command contract. It uses `forge.command.dropbox.v1` and the existing queue `/Hoodoo Forge/Forge Command/Queues/claude/`.
 

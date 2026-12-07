@@ -2,7 +2,7 @@
 
 Cursor, 2026-12-05. Schema `forge.command.dropbox.v1`. This is the same mailbox the website already stores. Claude does not get a second transport.
 
-Claude's workstation is HOODOO-NORTH, agent `forge-agent-51982cd23578`. Claude reads only `/Hoodoo Forge/Forge Command/Queues/claude/`. Forbidden keys remain `command`, `shell`, `cmd`, `script`, `argv`, and `exec`. Manufacturing execution stays out of this contract.
+Claude's workstation is HOODOO-BASE, agent `forge-agent-51982cd23578`. Claude reads only `/Hoodoo Forge/Forge Command/Queues/claude/`. Forbidden keys remain `command`, `shell`, `cmd`, `script`, `argv`, and `exec`. Manufacturing execution stays out of this contract.
 
 ## What HOODOO-FORGE can and cannot start
 
@@ -13,13 +13,13 @@ Official Claude help checked on 2026-12-05:
 - A scheduled task that selects a local folder runs only while that computer is awake and Claude Desktop is open. It is not a server-initiated API.
 - The Messages API is a separate bill. It is not enabled. Nothing is purchased.
 
-Until an attended Claude Desktop session on HOODOO-NORTH reads the queue, Claude is offline. Forge Command must not invent an unattended launch.
+Until an attended Claude Desktop session on HOODOO-BASE reads the queue, Claude is offline. Forge Command must not invent an unattended launch.
 
 ## Shared capabilities
 
 | Capability | Contract |
 |---|---|
-| Registration and identity | Participant `claude`, workstation HOODOO-NORTH, agent `forge-agent-51982cd23578`. A heartbeat file is the live registration. |
+| Registration and identity | Participant `claude`, workstation HOODOO-BASE, agent `forge-agent-51982cd23578`. A heartbeat file is the live registration. |
 | Assignment delivery | Inbox file, then `/Hoodoo Forge/Forge Command/Queues/claude/{id}.json` with schema `forge.command.queue.v1`. |
 | Recipient queues | `Queues/cursor/`, `Queues/claude/`, and `Queues/chatgpt/`. |
 | Acknowledgment | `Acknowledged/{id}-ack.json`, schema `forge.command.ack.v1`. |
@@ -41,7 +41,7 @@ Until an attended Claude Desktop session on HOODOO-NORTH reads the queue, Claude
 {
   "schema": "forge.command.heartbeat.v1",
   "id": "claude",
-  "workstation": "HOODOO-NORTH",
+  "workstation": "HOODOO-BASE",
   "agent": "forge-agent-51982cd23578",
   "at": "2026-12-05T00:00:00Z",
   "state": "idle",

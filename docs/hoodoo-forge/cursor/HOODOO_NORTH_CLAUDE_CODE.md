@@ -1,12 +1,12 @@
-# HOODOO-NORTH Claude Code findings
+# HOODOO-BASE Claude Code findings
 
-Cursor, 2026-12-05. Claude Code is not installed on HOODOO-FORGE. This host cannot see HOODOO-NORTH, so whether Claude Code is installed there is not known. Nothing was purchased, and no Anthropic API key was stored.
+Cursor, 2026-12-05. Claude Code is not installed on HOODOO-FORGE. This host cannot see HOODOO-BASE, so whether Claude Code is installed there is not known. Nothing was purchased, and no Anthropic API key was stored.
 
 ## Execution interface
 
 Official Claude Code documentation checked on 2026-12-05:
 
-- Headless execution is `claude -p` on the npm CLI `@anthropic-ai/claude-code`. On Windows, the Desktop app's `claude.exe` is not that CLI and does not support `--print`. The command to install later, on HOODOO-NORTH only, is `npm install -g @anthropic-ai/claude-code`, then use `claude.cmd`.
+- Headless execution is `claude -p` on the npm CLI `@anthropic-ai/claude-code`. On Windows, the Desktop app's `claude.exe` is not that CLI and does not support `--print`. The command to install later, on HOODOO-BASE only, is `npm install -g @anthropic-ai/claude-code`, then use `claude.cmd`.
 - A Claude Pro, Max, Ultra, Team, or Enterprise subscription signs in with `claude auth login`. `claude auth login --console` selects separately billed API usage. `--bare` does not use the subscription login and requires `ANTHROPIC_API_KEY`.
 - `claude auth status` reports `authMethod`. The acceptable value for the existing subscription is `claude.ai`. `api_key` means separate billing.
 - Desktop MCP settings do not transfer to Claude Code. Connectors stored on claude.ai load only when `claude.ai` is the active authentication method. A local server still has to be added with `claude mcp` or `--mcp-config`. The manufacturing connectors are unchanged and are not registered by this work.
@@ -20,7 +20,7 @@ Separately billed usage is kept off by leaving `ANTHROPIC_API_KEY` unset, not si
 
 The isolated acceptance stand-in on this server is `/home/ubuntu/projects/hoodoo-claude-accept`. It is not the production checkout and not the Cursor workspace. FC-LIVE-011 can be answered there without a model. FC-LIVE-012 through FC-LIVE-017 are not started.
 
-## Actions for Shannon, on HOODOO-NORTH
+## Actions for Shannon, on HOODOO-BASE
 
 1. Install the npm Claude Code CLI if `claude auth status` is not already available. Do not use the Desktop `claude.exe` as the headless command.
 2. Run `claude auth login` with the existing Claude subscription. Do not use `--console`.

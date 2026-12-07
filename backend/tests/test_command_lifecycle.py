@@ -51,7 +51,7 @@ def test_claude_heartbeat_operation_has_no_shell_key():
             "sender": "chatgpt",
             "recipient": "claude",
             "operation": "heartbeat",
-            "text": "Register HOODOO-NORTH and write a heartbeat. Do not call a model.",
+            "text": "Register HOODOO-BASE and write a heartbeat. Do not call a model.",
         }
     )
     assert message.operation == "heartbeat"

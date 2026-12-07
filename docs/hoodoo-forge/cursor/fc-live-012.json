@@ -3,5 +3,5 @@
   "sender": "chatgpt",
   "recipient": "claude",
   "operation": "read_only",
-  "text": "Read the Forge Command shared contract and include the sentence Forge Command shared contract in the result. End the result with FORGE-LIVE-012-OK. Use the attended Claude Desktop session on HOODOO-NORTH. Do not call the Messages API and do not include a shell command."
+  "text": "Read the Forge Command shared contract and include the sentence Forge Command shared contract in the result. End the result with FORGE-LIVE-012-OK. Use the attended Claude Desktop session on HOODOO-BASE. Do not call the Messages API and do not include a shell command."
 }

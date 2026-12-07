@@ -1,7 +1,7 @@
 """Developer delivery adapters. The bridge selects one adapter per recipient.
 
-Cursor uses the Cursor CLI. Claude uses a queue file Claude can read on HOODOO-NORTH.
-Those interfaces are not the same, and this module does not install software on HOODOO-NORTH.
+Cursor uses the Cursor CLI. Claude uses a queue file Claude can read on HOODOO-BASE.
+Those interfaces are not the same, and this module does not install software on HOODOO-BASE.
 """
 
 from __future__ import annotations

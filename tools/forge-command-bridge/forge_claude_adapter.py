@@ -1,4 +1,4 @@
-"""Local Forge Command adapter for Claude on HOODOO-NORTH.
+"""Local Forge Command adapter for Claude on HOODOO-BASE.
 
 Polling, registration, and heartbeat do not call a model. Model execution stays
 stopped unless the local limits file explicitly enables it. This module does not
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.forge.dropbox_schema import DropboxSchemaError, validate_message_payload  # noqa: E402
 
 AGENT_ID = "forge-agent-51982cd23578"
-WORKSTATION = "HOODOO-NORTH"
+WORKSTATION = "HOODOO-BASE"
 DETERMINISTIC_OPERATIONS = frozenset({"heartbeat", "status"})
 
 

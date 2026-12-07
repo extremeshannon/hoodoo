@@ -18,7 +18,7 @@ PARTICIPANTS: dict[str, dict[str, Any]] = {
         "queue": "cursor",
     },
     "claude": {
-        "workstation": "HOODOO-NORTH",
+        "workstation": "HOODOO-BASE",
         "owns": "manufacturing application development",
         "adapter": "claude_queue",
         "queue": "claude",

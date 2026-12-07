@@ -20,7 +20,7 @@ def test_registration_and_heartbeat_do_not_request_a_model(tmp_path: Path):
         "sender": "chatgpt",
         "recipient": "claude",
         "operation": "heartbeat",
-        "text": "Register HOODOO-NORTH and write a heartbeat. Do not call a model.",
+        "text": "Register HOODOO-BASE and write a heartbeat. Do not call a model.",
     }
     queue = tmp_path / "queue"
     queue.mkdir()
@@ -29,7 +29,7 @@ def test_registration_and_heartbeat_do_not_request_a_model(tmp_path: Path):
     assert first == [{"id": "fc-live-011", "stage": "completed", "reason": "heartbeat", "model": "not_called"}]
     heartbeat = json.loads((tmp_path / "heartbeat.json").read_text(encoding="utf-8"))
     assert heartbeat["agent"] == "forge-agent-51982cd23578"
-    assert heartbeat["workstation"] == "HOODOO-NORTH"
+    assert heartbeat["workstation"] == "HOODOO-BASE"
     assert heartbeat["model"] == "not_called"
     result = json.loads((tmp_path / "results" / "fc-live-011.json").read_text(encoding="utf-8"))
     assert result["usage"] is None
