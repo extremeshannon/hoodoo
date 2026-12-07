@@ -27,6 +27,7 @@ def main() -> int:
         synchronize(db, client, roots_for(db), None)
         return 0
     except Exception as exc:
+        db.rollback()
         print(str(exc)[:300])
         return 1
     finally:

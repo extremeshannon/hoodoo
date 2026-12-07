@@ -15,9 +15,14 @@ from tests.test_mfg_dropbox import PNG
 class StubClient:
     def __init__(self, listing):
         self.listing = listing
+        self.commit_calls = 0
 
     def list_folder(self, path, recursive=False):
         return [item for item in self.listing if item["path_display"].lower().startswith(path.lower() + "/")]
+
+    def iter_folder_pages(self, path, recursive=False, cursor=None):
+        entries = self.list_folder(path, recursive=recursive)
+        yield entries, "stub-cursor", False
 
     def download_id(self, remote_id, rev):
         yield PNG

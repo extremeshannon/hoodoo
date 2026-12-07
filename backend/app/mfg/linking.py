@@ -339,89 +339,220 @@ def _link_entry(db, client, entry, roots, category_id, description, tags, user_i
     )
 
 
-SYNC_COMMIT_EVERY = 10
+# Bounded transactions: no savepoints (begin_nested) — those held row locks for the whole crawl.
+SYNC_COMMIT_EVERY = 20
+SYNC_ITERATION_FLUSH_EVERY = 250
+MARK_MISSING_BATCH = 300
+
+
+def _flush_run_counters(db: Session, run_id, stats: dict) -> None:
+    from sqlalchemy import update
+
+    db.execute(
+        update(MfgSyncRun)
+        .where(MfgSyncRun.id == run_id)
+        .values(
+            linked=stats["linked"],
+            drafts_created=stats["drafts_created"],
+            renamed=stats["renamed"],
+            missing=stats["missing"],
+        )
+    )
+
+
+def _maybe_log_lock_pressure(db: Session, *, label: str) -> None:
+    import os
+
+    if os.environ.get("SYNC_LOCK_MONITOR", "").lower() not in {"1", "true", "yes"}:
+        return
+    try:
+        from sqlalchemy import text
+
+        row = db.execute(
+            text("SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND granted")
+        ).scalar()
+        log.info("mfg_sync_locks %s granted=%s", label, row)
+    except Exception:
+        pass
+
+
+def _peek_unchanged(current: MfgRemoteFile | None, entry: dict, path: str) -> bool:
+    if current is None:
+        return False
+    rev = entry.get("rev") or ""
+    if current.rev == rev and current.content_hash == entry.get("content_hash") and current.path == path:
+        return True
+    return False
+
+
+def _iter_entries(client: DropboxClient, folder: str, *, cursor: str | None):
+    if hasattr(client, "iter_folder_pages"):
+        yield from client.iter_folder_pages(folder, recursive=True, cursor=cursor)
+        return
+    yield client.list_folder(folder, recursive=True), "", False
 
 
 def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -> MfgSyncRun:
+    from app.mfg.sync_state import clear_checkpoint, load_state, root_cursor, save_checkpoint, save_root_cursor
+
+    if not roots:
+        raise LinkError("Choose at least one manufacturing root before synchronizing", 409)
+
+    state = load_state(db)
+    checkpoint = dict(state.checkpoint or {}) if isinstance(state.checkpoint, dict) else {}
     run = MfgSyncRun(status="running")
     db.add(run)
-    db.flush()
+    db.commit()
     run_id = run.id
+
+    stats = {"linked": 0, "drafts_created": 0, "renamed": 0, "missing": 0}
     seen: set[str] = set()
     skipped: list[str] = []
     not_ingested = 0
     changed_since_commit = 0
+    iterations = 0
+    full_crawl_any = False
+
     try:
-        if not roots:
-            raise LinkError("Choose at least one manufacturing root before synchronizing", 409)
-        # New files are linked automatically only under roots that already hold linked files.
-        # A root with no linked files stays readable and is linked file by file.
         linked_paths = db.scalars(select(MfgRemoteFile.path)).all()
         ingest_roots = [root for root in roots if any(is_under_root(item, root) for item in linked_paths)]
+
         for root in roots:
             folder = normalize_dropbox_path(root)
-            for entry in client.list_folder(folder, recursive=True):
-                tag = entry.get(".tag")
-                remote_id = entry.get("id") or ""
-                if tag == "deleted":
-                    _mark_deleted(db, remote_id or entry.get("path_lower") or "")
-                    run.missing += 1
-                    continue
-                if tag != "file" or not remote_id:
-                    continue
-                seen.add(remote_id)
-                path = entry.get("path_display") or ""
-                try:
-                    enforce_roots(path, roots)
-                except PathRejected:
-                    continue
-                try:
-                    with db.begin_nested():
+            meta = root_cursor(state, folder)
+            incremental = meta.get("mode") == "incremental" and bool(meta.get("cursor"))
+            resume_root = checkpoint.get("root") == folder
+            start_cursor = None
+            if resume_root and checkpoint.get("cursor"):
+                start_cursor = checkpoint["cursor"]
+            elif incremental and not checkpoint.get("force_full"):
+                start_cursor = meta.get("cursor")
+            else:
+                full_crawl_any = True
+
+            final_cursor = start_cursor or ""
+            for entries, page_cursor, has_more in _iter_entries(client, folder, cursor=start_cursor):
+                if page_cursor:
+                    final_cursor = page_cursor
+                for entry in entries:
+                    iterations += 1
+                    tag = entry.get(".tag")
+                    remote_id = entry.get("id") or ""
+                    if tag == "deleted":
+                        _mark_deleted(db, remote_id or entry.get("path_lower") or "")
+                        stats["missing"] += 1
+                        _flush_run_counters(db, run_id, stats)
+                        db.commit()
+                        continue
+                    if tag != "file" or not remote_id:
+                        continue
+                    seen.add(remote_id)
+                    path_raw = entry.get("path_display") or ""
+                    try:
+                        path = enforce_roots(path_raw, roots)
+                    except PathRejected:
+                        continue
+                    current = _latest_remote(db, remote_id)
+                    if _peek_unchanged(current, entry, path):
+                        continue
+                    try:
                         outcome = _apply_remote_change(db, client, entry, roots, user_id, ingest_roots)
-                except LinkError as exc:
-                    skipped.append(f"{entry.get('name') or path}: {exc}")
-                    continue
-                if outcome == "not_ingested":
-                    not_ingested += 1
-                elif outcome == "renamed":
-                    run.renamed += 1
-                    changed_since_commit += 1
-                elif outcome == "draft":
-                    run.drafts_created += 1
-                    changed_since_commit += 1
-                elif outcome == "linked":
-                    run.linked += 1
-                    changed_since_commit += 1
-                # Commit in small batches. One transaction for the whole crawl (it can run for an hour or
-                # more) piles up savepoints, and every reader of mfg_files/versions/remote_files then pays
-                # for the uncommitted rows, which made the Forge pages take seconds while a sync ran.
-                if changed_since_commit >= SYNC_COMMIT_EVERY:
-                    db.commit()
-                    changed_since_commit = 0
-        run.missing += _mark_missing(db, roots, seen)
+                    except LinkError as exc:
+                        db.rollback()
+                        skipped.append(f"{entry.get('name') or path}: {exc}")
+                        continue
+                    wrote = False
+                    if outcome == "not_ingested":
+                        not_ingested += 1
+                    elif outcome == "renamed":
+                        stats["renamed"] += 1
+                        wrote = True
+                    elif outcome == "draft":
+                        stats["drafts_created"] += 1
+                        wrote = True
+                    elif outcome == "linked":
+                        stats["linked"] += 1
+                        wrote = True
+
+                    if wrote:
+                        _flush_run_counters(db, run_id, stats)
+                        db.commit()
+                        changed_since_commit += 1
+
+                    if changed_since_commit >= SYNC_COMMIT_EVERY or iterations % SYNC_ITERATION_FLUSH_EVERY == 0:
+                        save_checkpoint(
+                            db,
+                            state,
+                            {
+                                "run_id": str(run_id),
+                                "root": folder,
+                                "cursor": page_cursor or final_cursor,
+                                "full_crawl": full_crawl_any or not incremental,
+                                "resume": True,
+                            },
+                        )
+                        changed_since_commit = 0
+                        _maybe_log_lock_pressure(db, label=f"iter={iterations}")
+
+                if has_more and page_cursor:
+                    save_checkpoint(
+                        db,
+                        state,
+                        {
+                            "run_id": str(run_id),
+                            "root": folder,
+                            "cursor": page_cursor,
+                            "full_crawl": full_crawl_any or not incremental,
+                            "resume": True,
+                        },
+                    )
+
+            if final_cursor:
+                save_root_cursor(
+                    db,
+                    state,
+                    folder,
+                    cursor=final_cursor,
+                    mode="incremental" if not full_crawl_any else "incremental",
+                )
+                db.commit()
+
+        if full_crawl_any:
+            stats["missing"] += _mark_missing_isolated(roots, seen)
+
         notes = []
         if skipped:
             notes.append(f"{len(skipped)} files could not be linked (first: {skipped[0]})")
         if not_ingested:
             notes.append(f"{not_ingested} files in roots without linked files were left unlinked")
-        if notes:
-            run.error = "; ".join(notes)[:300]
+        run = db.get(MfgSyncRun, run_id)
+        if run is None:
+            raise LinkError("Synchronization run record was lost", 500)
+        run.linked = stats["linked"]
+        run.drafts_created = stats["drafts_created"]
+        run.renamed = stats["renamed"]
+        run.missing = stats["missing"]
+        run.error = "; ".join(notes)[:300] if notes else None
         run.status = "succeeded"
         run.finished_at = datetime.now(timezone.utc)
         db.commit()
+        clear_checkpoint(db, state)
+        return run
     except Exception as exc:
         log.exception("Manufacturing file synchronization failed")
         db.rollback()
-        failed = MfgSyncRun(status="failed", error=public_sync_error(str(exc))[:300], finished_at=datetime.now(timezone.utc))
-        db.add(failed)
-        started = db.get(MfgSyncRun, run_id)  # present only when an earlier batch committed it
-        if started is not None and started.status == "running":
+        started = db.get(MfgSyncRun, run_id)
+        message = public_sync_error(str(exc))[:300]
+        if started is not None:
             started.status = "failed"
-            started.error = failed.error
-            started.finished_at = failed.finished_at
-        db.commit()
+            started.error = message
+            started.finished_at = datetime.now(timezone.utc)
+            started.linked = stats["linked"]
+            started.drafts_created = stats["drafts_created"]
+            started.renamed = stats["renamed"]
+            started.missing = stats["missing"]
+            db.commit()
         raise
-    return run
 
 
 def _latest_remote(db: Session, remote_id: str) -> MfgRemoteFile | None:
@@ -505,21 +636,43 @@ def _mark_deleted(db: Session, remote_id: str) -> None:
         row.updated_at = datetime.now(timezone.utc)
 
 
-def _mark_missing(db: Session, roots: list[str], seen: set[str]) -> int:
+def _mark_missing_batched(db: Session, roots: list[str], seen: set[str]) -> int:
     count = 0
-    rows = db.scalars(select(MfgRemoteFile)).all()
-    for row in rows:
+    pending = 0
+    for row in db.scalars(select(MfgRemoteFile).where(MfgRemoteFile.deleted_remote.is_(False))):
         try:
             enforce_roots(row.path, roots)
         except PathRejected:
             continue
-        if row.remote_id in seen or row.deleted_remote:
+        if row.remote_id in seen:
             continue
-        if not row.missing:
-            row.missing = True
-            row.updated_at = datetime.now(timezone.utc)
-            count += 1
+        if row.missing:
+            continue
+        row.missing = True
+        row.updated_at = datetime.now(timezone.utc)
+        count += 1
+        pending += 1
+        if pending >= MARK_MISSING_BATCH:
+            db.commit()
+            pending = 0
+            _maybe_log_lock_pressure(db, label="mark_missing")
+    if pending:
+        db.commit()
     return count
+
+
+def _mark_missing_isolated(roots: list[str], seen: set[str]) -> int:
+    from app.database import SessionLocal
+
+    isolated = SessionLocal()
+    try:
+        return _mark_missing_batched(isolated, roots, seen)
+    finally:
+        isolated.close()
+
+
+def _mark_missing(db: Session, roots: list[str], seen: set[str]) -> int:
+    return _mark_missing_batched(db, roots, seen)
 
 
 def unlink_version(db: Session, version_id) -> None:

@@ -316,6 +316,17 @@ class MfgRemoteFile(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class MfgSyncState(Base):
+    """Singleton row (id=1): Dropbox cursors and in-run resume checkpoint."""
+
+    __tablename__ = "mfg_sync_state"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    dropbox_cursors: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    checkpoint: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 class MfgSyncRun(Base):
     __tablename__ = "mfg_sync_runs"
 

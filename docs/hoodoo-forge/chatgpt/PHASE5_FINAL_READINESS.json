@@ -1,0 +1,26 @@
+{
+  "schema": "forge.phase5.final_readiness.v1",
+  "generated_at": "2026-12-07T23:45:00Z",
+  "operational_mode": "STANDBY",
+  "production_commit": "9e2afcc9132f464f53c7dac3ed6f938050f560c8",
+  "pending_commit": "includes_sync_fix_e3c7a9b12f40",
+  "alembic_heads": ["d4a8f1c02e11", "e3c7a9b12f40"],
+  "computers_online": 4,
+  "chatgpt_e2e": {
+    "ready_for_owner_execution": true,
+    "assignment_id": "fc-e2e-phase5-accept-01",
+    "runbook": "CHATGPT_E2E_OWNER_RUNBOOK.md",
+    "example": "CHATGPT_E2E_ASSIGNMENT_EXAMPLE.json",
+    "simulated_chatgpt": false
+  },
+  "manufacturing_sync": {
+    "root_cause_documented": true,
+    "fix_deployed": "pending_deploy",
+    "production_sync_succeeded": "pending_verification"
+  },
+  "deploy_backups_verified_rows": 12,
+  "blockers": [
+    "Owner must execute ChatGPT E2E runbook",
+    "Production manufacturing sync must complete once after fix deploy"
+  ]
+}

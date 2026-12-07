@@ -152,19 +152,43 @@ class DropboxClient:
         used = int(data.get("used") or 0)
         return {"used": used, "allocated": allocated, "available": max(allocated - used, 0)}
 
-    def list_folder(self, path: str, *, recursive: bool = False) -> list[dict]:
+    def list_folder_start(self, path: str, *, recursive: bool = False) -> dict:
         folder = self._guard(path) if path else ("" if self.allowed_roots is None else self._guard(path))
         if path:
             folder = self._guard(path)
-        result = self.rpc(
+        return self.rpc(
             "files/list_folder",
             {"path": folder, "recursive": recursive, "include_deleted": True, "limit": 2000},
         )
+
+    def list_folder_continue(self, cursor: str) -> dict:
+        return self.rpc("files/list_folder/continue", {"cursor": cursor})
+
+    def list_folder(self, path: str, *, recursive: bool = False) -> list[dict]:
+        result = self.list_folder_start(path, recursive=recursive)
         entries = list(result.get("entries") or [])
         while result.get("has_more"):
-            result = self.rpc("files/list_folder/continue", {"cursor": result.get("cursor")})
+            result = self.list_folder_continue(result.get("cursor") or "")
             entries.extend(result.get("entries") or [])
         return entries
+
+    def iter_folder_pages(
+        self,
+        path: str,
+        *,
+        recursive: bool = False,
+        cursor: str | None = None,
+    ):
+        """Yield (entries, page_cursor, has_more) for resumable crawls."""
+        result = self.list_folder_continue(cursor) if cursor else self.list_folder_start(path, recursive=recursive)
+        while True:
+            entries = list(result.get("entries") or [])
+            page_cursor = str(result.get("cursor") or "")
+            has_more = bool(result.get("has_more"))
+            yield entries, page_cursor, has_more
+            if not has_more:
+                break
+            result = self.list_folder_continue(page_cursor)
 
     def metadata(self, path: str) -> dict:
         folder = self._guard(path)
