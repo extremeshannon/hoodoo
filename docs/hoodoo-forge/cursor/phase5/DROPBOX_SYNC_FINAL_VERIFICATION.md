@@ -9,7 +9,7 @@
 |--------|-------|
 | Active run | `running` (started 17:11:38 UTC) |
 | Elapsed | ~1h 32m+ |
-| `linked` | **7090+** (increasing) |
+| `linked` | **8600+** (increasing; verified 19:05 UTC) |
 | `missing` | **274** (stable) |
 | `status = succeeded` | **Not yet** — verification continues until completion |
 

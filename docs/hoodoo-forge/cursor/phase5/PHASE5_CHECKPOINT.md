@@ -1,36 +1,25 @@
-# Phase 5 checkpoint — 2026-12-07 UTC
+# Phase 5 checkpoint — updated 2026-12-07 ~19:06 UTC
 
 **Operational mode:** STANDBY (unchanged)  
-**Production:** `629472b` (Phase 4); Phase 5 work on branch `cursor/forge-command-on-registry` — not fully deployed yet.
+**Production API:** `629472b` · **Branch work:** `4d60cca+` (storage monitor not deployed to prod)
 
-## Completed this session
+## Completed
 
-| Priority | Item | Status |
-|----------|------|--------|
-| P0 | HOODOO-LAPTOP installer published to Dropbox | **Done** — notify owner |
-| P0 | Sync verification | **In progress** — run still `running`, integrity OK |
-| P0 | Storage monitoring foundation | **Started** — host snapshot + API `/storage` (pending deploy) |
-| — | Phase 5 report folder + initial docs | **Started** |
+- HOODOO-LAPTOP installer published (Dropbox `windows-telemetry/` 1.1.1).
+- Computer monitoring acceptance report updated with **verified** API/nginx evidence.
+- Sync still `running` (~8600+ linked); integrity checks clean.
+- Host storage snapshot collector (pending prod deploy).
 
-## Blocked / owner
+## Blockers (owner)
 
-- LAPTOP install on physical machine (owner).
-- VPS disk expansion — **not approved**.
-- Automatic backup retention deletion — **not approved**.
-- Docker volume prune — **needs approval**.
-- Independent ChatGPT E2E acceptance — **requires ChatGPT**.
+1. **HOODOO-LAPTOP** — no `HOODOO-LAPTOP` heartbeat stored yet; re-verify token + scheduled task on the laptop.
+2. **HOODOO-BASE** — host telemetry **401 since 18:49 UTC** (task still polling); re-install BASE token.
+3. Independent ChatGPT E2E acceptance — still requires ChatGPT.
 
-## Next engineering (order)
+## Next engineering
 
-1. Finish sync verification when run succeeds.
-2. VPS storage audit report (`VPS_STORAGE_ARCHITECTURE.md`) — mfg blob vs metadata on VPS.
-3. Dropbox `Hoodoo Forge/Backups/` structure reconciliation + automation hardening.
-4. Operational mode verification report + tests.
-5. Assignment lifecycle + development queue models.
-6. ChatGPT integration contract v1 docs.
-7. Mobile Command Center panels (storage, backup, queue).
-8. AI usage/budget recording schema.
-
-## Git
-
-Installer + storage monitor commits pending push/deploy after tests.
+1. Close sync verification when `status=succeeded`.
+2. `VPS_STORAGE_ARCHITECTURE.md` + Dropbox `Backups/` reconciliation.
+3. Deploy `4d60cca` storage API after backup gate.
+4. Operational mode verification doc + tests.
+5. ChatGPT supervisor contract + assignment lifecycle.

@@ -435,7 +435,7 @@ def load_token(args) -> str:
     token = os.environ.get("FORGE_AGENT_TOKEN", "")
     path = args.token_file or os.environ.get("FORGE_AGENT_TOKEN_FILE")
     if not token and path:
-        token = Path(path).read_text(encoding="utf-8").strip()
+        token = Path(path).read_text(encoding="utf-8-sig").strip()
     return token
 
 
