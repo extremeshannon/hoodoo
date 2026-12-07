@@ -1,0 +1,7 @@
+---
+description: Standing owner authorization and mandatory procedure for deploying Hoodoo Forge
+alwaysApply: true
+---
+Read `docs/hoodoo-forge/STANDING_DEPLOYMENT_AUTHORIZATION.md` before any deployment. Routine deployments are pre-authorized;
+the listed exceptions still need explicit owner approval. Deploy with `tools/forge-deploy/deploy.sh <branch>`, and report
+implemented / tested / committed / deployed / production-verified separately.
