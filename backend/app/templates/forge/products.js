@@ -960,6 +960,16 @@
     paint();
   }
 
+  function assetRole(file) {
+    return /^(thumbs_\d+|LIBRARY_THUMBNAILS)/i.test(file.filename) ? "contact sheet (reference)" : file.role;
+  }
+
+  function assetSummary(files) {
+    var counts = {};
+    files.forEach(function (file) { var role = assetRole(file); counts[role] = (counts[role] || 0) + 1; });
+    return '<p class="hf-note">' + Object.keys(counts).sort().map(function (role) { return esc(role) + " " + counts[role]; }).join(" · ") + "</p>";
+  }
+
   function listItems(values) {
     return values && values.length ? "<ul>" + values.map(function (value) { return "<li>" + esc(value) + "</li>"; }).join("") + "</ul>" : '<p class="hf-note">None recorded.</p>';
   }
@@ -982,8 +992,8 @@
       '<section class="hf-panel"><h2>Description</h2><p>' + esc(d.description || "No description is stored.") + "</p></section>" +
       '<section class="hf-panel"><h2>Known as</h2>' + listItems(d.legacy_aliases) + "</section>" +
       '<section class="hf-panel"><h2>Unresolved issues</h2>' + listItems((d.unresolved_issues || []).map(function (issue) { return typeof issue === "string" ? issue : JSON.stringify(issue); })) + "</section>" +
-      '<section class="hf-panel"><h2>Registered assets</h2>' + (d.files && d.files.length ?
-        "<ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(/^(thumbs_\d+|LIBRARY_THUMBNAILS)/i.test(file.filename) ? "contact sheet (reference)" : file.role) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul>" :
+      '<section class="hf-panel"><h2>Registered assets (' + (d.files ? d.files.length : 0) + ')</h2>' + (d.files && d.files.length ?
+        assetSummary(d.files) + "<details" + (d.files.length <= 12 ? " open" : "") + "><summary>All " + d.files.length + " assets</summary><ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(assetRole(file)) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul></details>" :
         '<p class="hf-note">No manufacturing assets are associated yet. They are added as manifests are published.</p>') + "</section>" :
       '<section class="hf-panel"><h2>Decisions needed</h2>' + listItems(d.outstanding_decisions) + "</section>" +
       '<section class="hf-panel"><h2>Possible duplicates</h2>' + listItems((d.possible_duplicates || []).map(function (item) { return typeof item === "string" ? item : JSON.stringify(item); })) + "</section>" +

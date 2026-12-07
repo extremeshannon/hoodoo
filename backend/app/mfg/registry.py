@@ -276,7 +276,8 @@ def library_detail(db, key):
             "description": request.get("description"), "legacy_aliases": request.get("legacy_aliases", []),
             "unresolved_issues": request.get("unresolved_issues", []),
             "manifests": [{"kind": m["kind"], "sequence": m["sequence"], "imported_at": m["imported_at"]} for m in found["manifests"]],
-            "files": [{"role": f["role"], "filename": f["original_filename"], "version": f["version_number"]} for f in found["files"]],
+            "files": list({(f["version_id"], f["role"]): {"role": f["role"], "filename": f["original_filename"], "version": f["version_number"]}
+                           for f in found["files"]}.values()),
         }
     else:
         record = db.execute(text("""SELECT record FROM mfg_registry_provisional WHERE intake_id=:k

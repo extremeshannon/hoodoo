@@ -36,3 +36,5 @@
 
 .hf-panel li { overflow-wrap: anywhere; }
 .hf-panel p { overflow-wrap: anywhere; }
+.hf-panel details { margin-top: 6px; }
+.hf-panel summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
