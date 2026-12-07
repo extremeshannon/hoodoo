@@ -44,6 +44,7 @@ rollback() {
   fail "deployment rolled back; backups in $B"
 }
 
+START=$(date -u +%Y-%m-%dT%H:%M:%S)
 git merge -q --ff-only FETCH_HEAD || fail "not a fast-forward"
 NEW=$(git rev-parse HEAD)
 printf '%s %s\n' "$NEW" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > backend/app/BUILD_COMMIT
@@ -57,7 +58,7 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 10
   code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8004/api/v1/forge/command/status-document)
   if [ "$code" = 401 ] && systemctl is-active --quiet forge-command-bridge && systemctl is-active --quiet forge-command-runner \
-     && docker exec hoodoo_api tail -n 3 $LOG/bridge.log | grep -q 'tick status='; then ok=1; break; fi
+     && docker exec hoodoo_api tail -n 5 $LOG/bridge.log | grep 'tick status=' | awk -v s="$START" '$1 > s {f=1} END {exit !f}'; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || rollback
 echo "deployed $(cut -d' ' -f1 backend/app/BUILD_COMMIT) previous $PREV backups $B"
