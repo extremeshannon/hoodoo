@@ -76,10 +76,25 @@
     if (!handled) location.href = "/forge/products?q=" + encodeURIComponent(query);
   });
 
+  // Identical GETs that are in flight at the same moment share one network request (no stale
+  // caching: the entry is removed as soon as the response arrives). Each caller parses its own copy.
+  var inflight = {};
   async function api(path, options) {
-    var headers = { Accept: "application/json" };
-    if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
-    var response = await fetch(path, { headers: headers, credentials: "same-origin", cache: "no-store", signal: options && options.signal });
+    var signal = options && options.signal;
+    var shared = !signal && inflight[path];
+    if (!shared) {
+      var headers = { Accept: "application/json" };
+      if (window.HoodooApi && HoodooApi.getToken && HoodooApi.getToken()) headers.Authorization = "Bearer " + HoodooApi.getToken();
+      shared = fetch(path, { headers: headers, credentials: "same-origin", cache: "no-store", signal: signal }).then(function (response) {
+        return response.text().then(function (text) { return { status: response.status, ok: response.ok, text: text }; });
+      });
+      if (!signal) {
+        inflight[path] = shared;
+        var clear = function () { if (inflight[path] === shared) delete inflight[path]; };
+        shared.then(clear, clear);
+      }
+    }
+    var response = await shared;
     if (response.status === 401) {
       location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search);
       throw new Error("unauthorized");
@@ -89,7 +104,7 @@
       error.status = response.status;
       throw error;
     }
-    return response.json();
+    return JSON.parse(response.text);
   }
 
   api("/api/auth/me").then(function (user) {

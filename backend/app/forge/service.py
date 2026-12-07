@@ -273,7 +273,7 @@ def accept_document(db: Session, agent: ForgeAgent, kind: str, body: dict, *, wh
             ForgeDocument.agent_pk == agent.id,
             ForgeDocument.kind == kind,
             ForgeDocument.revision == revision,
-        )
+        ).limit(1)  # unique per (agent, kind, revision); the limit keeps the guard honest
     )
     if existing is not None:
         if existing.body_sha256 != digest:

@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
+import os
+import re
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
@@ -674,6 +678,32 @@ def download_version(
     return file_version_response(db, version_id)
 
 
+_REMOTE_CACHE_MAX_BYTES = 2 * 1024 * 1024  # small images only (thumbnails, photographs); never large models
+_remote_locks: dict[str, "threading.Lock"] = {}
+_remote_locks_guard = threading.Lock()
+
+
+def _remote_cache_path(remote) -> Path:
+    """Cache key is the Dropbox file id and revision, so a changed file can never be served stale."""
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", f"{remote.remote_id}-{remote.rev or 'norev'}")
+    return Path(_root()) / "remote-cache" / safe[:180]
+
+
+def _remote_cache_lock(remote_id: str):
+    with _remote_locks_guard:
+        return _remote_locks.setdefault(remote_id, threading.Lock())
+
+
+def _remote_cache_write(path: Path, payload: bytes) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+        tmp.write_bytes(payload)
+        os.replace(tmp, path)
+    except OSError:
+        pass  # a full disk must never fail the request; the bytes are still returned
+
+
 def file_version_response(db: Session, version_id: UUID):
     """Build the download after the calling route has authorized the exact version."""
     version = db.get(MfgFileVersion, version_id)
@@ -691,14 +721,27 @@ def file_version_response(db: Session, version_id: UUID):
         remote = db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.file_version_id == version.id))
         if remote is None or remote.missing or remote.deleted_remote:
             raise HTTPException(status_code=404, detail="Stored file is missing")
+        headers = download_headers(version.mime_type, version.original_filename)
+        media_type = version.mime_type or "application/octet-stream"
+        cached = _remote_cache_path(remote)
+        cacheable = (version.mime_type or "").startswith("image/") and (version.byte_size or 0) <= _REMOTE_CACHE_MAX_BYTES
+        if cacheable and cached.is_file():
+            return FileResponse(cached, media_type=media_type, headers=headers)
+        remote_id, rev, expected_sha = remote.remote_id, remote.rev, version.sha256
+        db.rollback()  # do not hold a database transaction open while waiting on Dropbox
         try:
-            remote_client = client_for(db, "manufacturing")
-            payload = b"".join(remote_client.download_id(remote.remote_id, remote.rev))
+            with _remote_cache_lock(remote_id):
+                if cacheable and cached.is_file():  # another request fetched it while this one waited
+                    return FileResponse(cached, media_type=media_type, headers=headers)
+                remote_client = client_for(db, "manufacturing")
+                payload = b"".join(remote_client.download_id(remote_id, rev))
+                if cacheable and len(payload) <= _REMOTE_CACHE_MAX_BYTES and hashlib.sha256(payload).hexdigest() == (expected_sha or "").lower():
+                    _remote_cache_write(cached, payload)
         except (SecretError, Exception) as exc:
             if isinstance(exc, SecretError):
                 raise HTTPException(status_code=409, detail="The approved copy is not on this server and Dropbox is not connected") from exc
             raise HTTPException(status_code=502, detail="Dropbox could not provide this file") from exc
-        return Response(content=payload, media_type=version.mime_type or "application/octet-stream", headers=download_headers(version.mime_type, version.original_filename))
+        return Response(content=payload, media_type=media_type, headers=headers)
     return FileResponse(
         path,
         media_type=version.mime_type or "application/octet-stream",

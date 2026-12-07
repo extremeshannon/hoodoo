@@ -848,16 +848,36 @@
     return thumbCache.get(key);
   }
 
-  function paintThumbs(scope) {
-    scope.querySelectorAll("img[data-thumb]").forEach(function (image) {
-      loadThumb(image.getAttribute("data-thumb")).then(function (url) {
-        if (!url || !image.isConnected) return;
-        image.src = url;
-        image.hidden = false;
-        var empty = image.parentNode.querySelector(".hf-thumb-empty");
-        if (empty) empty.hidden = true;
-      });
+  // Thumbnails load only when they scroll near the viewport (one request each, cached per key).
+  var thumbObserver = null;
+  function paintThumb(image) {
+    loadThumb(image.getAttribute("data-thumb")).then(function (url) {
+      if (!url || !image.isConnected) return;
+      image.src = url;
+      image.hidden = false;
+      var empty = image.parentNode.querySelector(".hf-thumb-empty");
+      if (empty) empty.hidden = true;
     });
+  }
+
+  function paintThumbs(scope) {
+    var images = scope.querySelectorAll("img[data-thumb]");
+    if (!("IntersectionObserver" in window)) {
+      images.forEach(paintThumb);
+      return;
+    }
+    if (!thumbObserver) {
+      thumbObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          thumbObserver.unobserve(entry.target);
+          var image = entry.target.querySelector("img[data-thumb]");
+          if (image) paintThumb(image);
+        });
+      }, { rootMargin: "200px" });
+    }
+    // Hidden images never intersect, so observe their visible wrapper.
+    images.forEach(function (image) { thumbObserver.observe(image.parentNode); });
   }
 
   function thumbBox(key, has, large) {

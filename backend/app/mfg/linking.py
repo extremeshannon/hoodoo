@@ -339,13 +339,18 @@ def _link_entry(db, client, entry, roots, category_id, description, tags, user_i
     )
 
 
+SYNC_COMMIT_EVERY = 10
+
+
 def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -> MfgSyncRun:
     run = MfgSyncRun(status="running")
     db.add(run)
     db.flush()
+    run_id = run.id
     seen: set[str] = set()
     skipped: list[str] = []
     not_ingested = 0
+    changed_since_commit = 0
     try:
         if not roots:
             raise LinkError("Choose at least one manufacturing root before synchronizing", 409)
@@ -380,10 +385,19 @@ def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -
                     not_ingested += 1
                 elif outcome == "renamed":
                     run.renamed += 1
+                    changed_since_commit += 1
                 elif outcome == "draft":
                     run.drafts_created += 1
+                    changed_since_commit += 1
                 elif outcome == "linked":
                     run.linked += 1
+                    changed_since_commit += 1
+                # Commit in small batches. One transaction for the whole crawl (it can run for an hour or
+                # more) piles up savepoints, and every reader of mfg_files/versions/remote_files then pays
+                # for the uncommitted rows, which made the Forge pages take seconds while a sync ran.
+                if changed_since_commit >= SYNC_COMMIT_EVERY:
+                    db.commit()
+                    changed_since_commit = 0
         run.missing += _mark_missing(db, roots, seen)
         notes = []
         if skipped:
@@ -400,6 +414,11 @@ def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -
         db.rollback()
         failed = MfgSyncRun(status="failed", error=public_sync_error(str(exc))[:300], finished_at=datetime.now(timezone.utc))
         db.add(failed)
+        started = db.get(MfgSyncRun, run_id)  # present only when an earlier batch committed it
+        if started is not None and started.status == "running":
+            started.status = "failed"
+            started.error = failed.error
+            started.finished_at = failed.finished_at
         db.commit()
         raise
     return run

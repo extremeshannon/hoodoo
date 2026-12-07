@@ -243,6 +243,9 @@ def _scope(variant_id) -> str:
 
 
 def _requirements(db: Session, product_id) -> list[MfgProductRequirement]:
+    memo = db.info.get("_requirements_memo")  # set only for the duration of dashboard()
+    if memo is not None and product_id in memo:
+        return list(memo[product_id])
     return list(
         db.scalars(
             select(MfgProductRequirement)
@@ -1011,6 +1014,28 @@ def development_view(db: Session, product_id) -> dict:
 
 def dashboard(db: Session, filters: dict) -> dict:
     products = list(db.scalars(select(MfgProduct).order_by(MfgProduct.name)).all())
+    # Bulk-load what the per-product loop would otherwise fetch one product at a time.
+    memo: dict = {product.id: [] for product in products}
+    for row in db.scalars(
+        select(MfgProductRequirement).order_by(MfgProductRequirement.sort_order, MfgProductRequirement.title)
+    ).all():
+        if row.product_id in memo:
+            memo[row.product_id].append(row)
+    tasks_by_product: dict = {}
+    for task in db.scalars(select(MfgProductTask)).all():
+        tasks_by_product.setdefault(task.product_id, []).append(task)
+    file_counts = dict(
+        db.execute(select(MfgProductFile.product_id, func.count()).group_by(MfgProductFile.product_id)).all()
+    )
+    categories = {cat.id: cat for cat in db.scalars(select(MfgProductCategory)).all()}
+    db.info["_requirements_memo"] = memo
+    try:
+        return _dashboard(db, filters, products, tasks_by_product, file_counts, categories)
+    finally:
+        db.info.pop("_requirements_memo", None)
+
+
+def _dashboard(db: Session, filters: dict, products, tasks_by_product, file_counts, categories) -> dict:
     cards = []
     for product in products:
         rows = _requirements(db, product.id)
@@ -1018,8 +1043,8 @@ def dashboard(db: Session, filters: dict) -> dict:
         applicable = _applicable(rows)
         remaining = [row for row in applicable if not _done(row)]
         blocked = [row for row in rows if row.status == "blocked"]
-        tasks = list(db.scalars(select(MfgProductTask).where(MfgProductTask.product_id == product.id)).all())
-        category = db.get(MfgProductCategory, product.category_id)
+        tasks = tasks_by_product.get(product.id, [])
+        category = categories.get(product.category_id)
         working = _latest_revision(db, product.id)
         approved = readiness["approved_revision"]
         assigned = {row.responsible_user_id for row in rows if row.responsible_user_id} | {
@@ -1036,9 +1061,7 @@ def dashboard(db: Session, filters: dict) -> dict:
                 "lifecycle_stage": product.lifecycle_stage,
                 "lifecycle_label": LIFECYCLE_LABELS.get(product.lifecycle_stage, product.lifecycle_stage),
                 "organization_stage": product.organization_stage,
-                "file_count": int(
-                    db.scalar(select(func.count()).select_from(MfgProductFile).where(MfgProductFile.product_id == product.id)) or 0
-                ),
+                "file_count": int(file_counts.get(product.id, 0)),
                 "progress": progress_percent(rows),
                 "working_revision": working.revision_number if working else None,
                 "approved_revision": approved.revision_number if approved else None,

@@ -74,7 +74,43 @@
     });
   }
 
+  // Section scripts load on first use instead of all 17 on every page view.
+  var SECTION_SCRIPTS = {
+    products: ["products"], patterns: ["patterns"], materials: ["library"], thread: ["library"],
+    inventory: ["inventory"], purchasing: ["inventory"], sales: ["sales"], equipment: ["equipment"],
+    bom: ["costing"], configurator: ["configurator"], store: ["commerce"], production: ["production"],
+    shipping: ["fulfillment"], reports: ["reports"], floor: ["floor"], setup: ["setup"], shop: ["shop"],
+    accounts: ["accounts"]
+  };
+  var scriptLoads = {};
+
+  function loadScript(name) {
+    if (!scriptLoads[name]) {
+      scriptLoads[name] = new Promise(function (resolve) {
+        var tag = document.createElement("script");
+        tag.src = "/manufacturing/" + name + ".js";
+        tag.onload = tag.onerror = function () { resolve(); };  // a failed load shows the normal "not available" view
+        document.head.appendChild(tag);
+      });
+    }
+    return scriptLoads[name];
+  }
+
+  function sectionScripts(section) {
+    var names = (SECTION_SCRIPTS[section] || []).filter(function (name) { return !scriptLoads[name] || !scriptLoads[name].done; });
+    if (!names.length) return null;
+    return Promise.all(names.map(function (name) {
+      return loadScript(name).then(function () { scriptLoads[name].done = true; });
+    }));
+  }
+
   function openFromHash() {
+    var early = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean)[0];
+    var pending = early && labels[early] ? sectionScripts(early) : null;
+    if (pending) {
+      pending.then(openFromHash);
+      return;
+    }
     var bits = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean);
     var section = bits[0] && labels[bits[0]] ? bits[0] : "dashboard";
     var sections = (state.me && state.me.sections) || {};
