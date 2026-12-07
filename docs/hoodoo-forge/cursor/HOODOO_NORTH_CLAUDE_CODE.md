@@ -16,7 +16,7 @@ Separately billed usage is kept off by leaving `ANTHROPIC_API_KEY` unset, not si
 
 ## Local adapter
 
-`tools/forge-command-bridge/forge_claude_adapter.py` polls a local queue for agent `forge-agent-51982cd23578`. Registration and heartbeat write `heartbeat.json` and do not call Claude. Model assignments are held while `state/limits.json` has `model_execution` false, which is the default. Duplicate assignment bytes are not processed again.
+`tools/forge-command-bridge/forge_claude_adapter.py` polls a local queue for Claude on HOODOO-BASE, whose heartbeat agent is `null`. Registration and heartbeat write `heartbeat.json` and do not call Claude. Model assignments are held while `state/limits.json` has `model_execution` false, which is the default. Duplicate assignment bytes are not processed again.
 
 The isolated acceptance stand-in on this server is `/home/ubuntu/projects/hoodoo-claude-accept`. It is not the production checkout and not the Cursor workspace. FC-LIVE-011 can be answered there without a model. FC-LIVE-012 through FC-LIVE-017 are not started.
 

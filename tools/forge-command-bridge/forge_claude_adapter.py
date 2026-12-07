@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.forge.dropbox_schema import DropboxSchemaError, validate_message_payload  # noqa: E402
 
-AGENT_ID = "forge-agent-51982cd23578"
+AGENT_ID = None  # HOODOO-BASE has no Forge Monitor agent; forge-agent-51982cd23578 belongs to HOODOO-NORTH
 WORKSTATION = "HOODOO-BASE"
 DETERMINISTIC_OPERATIONS = frozenset({"heartbeat", "status"})
 
