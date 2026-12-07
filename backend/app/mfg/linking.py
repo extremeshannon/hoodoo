@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 import app.models  # noqa: F401  registers users before mfg_files.created_by is resolved
 
 from app.mfg.dropbox_api import DropboxApiError, DropboxClient
-from app.mfg.dropbox_paths import PathRejected, enforce_roots, normalize_dropbox_path
+from app.mfg.dropbox_paths import PathRejected, enforce_roots, is_under_root, normalize_dropbox_path
 from app.mfg.models import (
     MfgFile,
     MfgFileCategory,
@@ -344,9 +344,15 @@ def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -
     db.add(run)
     db.flush()
     seen: set[str] = set()
+    skipped: list[str] = []
+    not_ingested = 0
     try:
         if not roots:
             raise LinkError("Choose at least one manufacturing root before synchronizing", 409)
+        # New files are linked automatically only under roots that already hold linked files.
+        # A root with no linked files stays readable and is linked file by file.
+        linked_paths = db.scalars(select(MfgRemoteFile.path)).all()
+        ingest_roots = [root for root in roots if any(is_under_root(item, root) for item in linked_paths)]
         for root in roots:
             folder = normalize_dropbox_path(root)
             for entry in client.list_folder(folder, recursive=True):
@@ -364,14 +370,28 @@ def synchronize(db: Session, client: DropboxClient, roots: list[str], user_id) -
                     enforce_roots(path, roots)
                 except PathRejected:
                     continue
-                outcome = _apply_remote_change(db, client, entry, roots, user_id)
-                if outcome == "renamed":
+                try:
+                    with db.begin_nested():
+                        outcome = _apply_remote_change(db, client, entry, roots, user_id, ingest_roots)
+                except LinkError as exc:
+                    skipped.append(f"{entry.get('name') or path}: {exc}")
+                    continue
+                if outcome == "not_ingested":
+                    not_ingested += 1
+                elif outcome == "renamed":
                     run.renamed += 1
                 elif outcome == "draft":
                     run.drafts_created += 1
                 elif outcome == "linked":
                     run.linked += 1
         run.missing += _mark_missing(db, roots, seen)
+        notes = []
+        if skipped:
+            notes.append(f"{len(skipped)} files could not be linked (first: {skipped[0]})")
+        if not_ingested:
+            notes.append(f"{not_ingested} files in roots without linked files were left unlinked")
+        if notes:
+            run.error = "; ".join(notes)[:300]
         run.status = "succeeded"
         run.finished_at = datetime.now(timezone.utc)
         db.commit()
@@ -398,12 +418,14 @@ def _latest_remote(db: Session, remote_id: str) -> MfgRemoteFile | None:
     return versions.get(latest.id)
 
 
-def _apply_remote_change(db, client, entry, roots, user_id) -> str:
+def _apply_remote_change(db, client, entry, roots, user_id, ingest_roots=None) -> str:
     remote_id = entry["id"]
     path = enforce_roots(entry.get("path_display") or "", roots)
     rev = entry.get("rev") or ""
     current = _latest_remote(db, remote_id)
     if current is None:
+        if ingest_roots is not None and not any(is_under_root(path, root) for root in ingest_roots):
+            return "not_ingested"
         _link_entry(db, client, entry, roots, None, "", [], user_id)
         return "linked"
     version = db.get(MfgFileVersion, current.file_version_id)

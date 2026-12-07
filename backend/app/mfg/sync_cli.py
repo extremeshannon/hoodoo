@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import app.models  # noqa: F401  registers users before mfg_files.created_by is resolved
 from app.database import SessionLocal
 from app.mfg.connections import client_for, roots_for
 from app.mfg.linking import synchronize
