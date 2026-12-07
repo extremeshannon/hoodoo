@@ -220,9 +220,9 @@ def library_thumbnail(key: LibraryKey, db: Session = Depends(get_db), _: User = 
     from app.mfg.models import MfgFileVersion
 
     version_id = _read(registry.thumbnail_version, db, key)
-    version = db.get(MfgFileVersion, version_id)
+    version = db.get(MfgFileVersion, version_id) if version_id else None
     if version is None or (version.mime_type or "") not in ("image/jpeg", "image/png"):
-        raise HTTPException(404, "No thumbnail is stored for this product")
+        return Response(status_code=204)  # a known record without a thumbnail is not an error
     response = file_version_response(db, version_id)
     response.headers["Cache-Control"] = "private, max-age=300"
     response.headers["X-Content-Type-Options"] = "nosniff"

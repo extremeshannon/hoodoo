@@ -291,10 +291,7 @@ def library_detail(db, key):
 
 def thumbnail_version(db, key):
     ref = _resolve(db, key)
-    version = _thumbnail_versions(db).get(ref["intake_id"].upper())
-    if version is None:
-        raise RegistryError("No thumbnail is stored for this product", 404)
-    return version
+    return _thumbnail_versions(db).get(ref["intake_id"].upper())
 
 
 def attach_photograph(db, identifier, actor_id):
@@ -302,7 +299,10 @@ def attach_photograph(db, identifier, actor_id):
     ref = _resolve(db, identifier)
     if not ref["permanent_id"]:
         raise RegistryError("Only products with a permanent identifier have a photograph", 409)
-    version = db.get(MfgFileVersion, thumbnail_version(db, identifier))
+    found = thumbnail_version(db, identifier)
+    if found is None:
+        raise RegistryError("No thumbnail is stored for this product", 404)
+    version = db.get(MfgFileVersion, found)
     product_id = db.execute(text("SELECT product_id FROM mfg_registry_products WHERE permanent_id=:id"), {"id": ref["permanent_id"]}).scalar()
     attach_product_file(db, product_id, version.file_id, "photograph", actor_id)
     return {"permanent_id": ref["permanent_id"], "file_id": version.file_id}

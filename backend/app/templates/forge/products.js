@@ -97,7 +97,7 @@
       return '<tr data-id="' + esc(row.id) + '"' + (String(row.id) === selected ? ' class="selected"' : "") + ">" +
         '<td><a href="' + href + '">' + esc(row.name) + "</a>" +
         (row.permanent_id && row.permanent_id !== row.code ? "<br>" + esc(row.permanent_id) : "") + "</td>" +
-        "<td>" + esc(row.code) + "</td><td>" + esc(category ? category.name : "Not recorded") + "</td><td>" + esc(variants) + "</td><td>" + chip("Not recorded", "na") + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
+        "<td>" + esc(row.code) + "</td><td>" + esc(row.registry_category || (category ? category.name : "Not recorded")) + "</td><td>" + esc(variants) + "</td><td>" + chip("Not recorded", "na") + "</td><td>" + statusChip(row) + "</td><td>" + when(row.updated_at) + "</td>" +
         '<td><a class="hf-btn" href="' + href + '">Open</a></td></tr>';
     }).join("");
     var chips = ["production", "in_work", "archive", "unstaged", "all"].map(function (key) {
@@ -110,8 +110,8 @@
       return '<button type="button" class="' + (organization === key ? "primary" : "") + '" data-org="' + key + '">' + label + " (" + total + ")</button>";
     }).join("");
     main.innerHTML =
-      '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1><p class="hf-note">Manufacturing product library. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
-      '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=development">In Development</a><a class="hf-btn primary" href="/forge/products#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
+      '<p class="hf-crumb"><a href="/forge/products">Products</a> · Manufacturing records</p><header class="hf-head"><div><h1>Manufacturing records</h1><p class="hf-note">Manufacturing product records. Shop products stay separate. Inventory and price are not on this list.</p></div>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/forge/products">Product library</a><a class="hf-btn" href="/forge/products?view=development">In Development</a><a class="hf-btn primary" href="/forge/products?view=records#create-product-panel">New product</a><button type="button" disabled>Templates · Not available</button><button type="button" disabled>Import · Not available</button><button type="button" disabled>Export · Not available</button></div></header>' +
       '<section class="hf-panel" id="create-product-panel"><h2>Create product</h2><p class="hf-note" id="create-result">A new product starts in development. Existing product stages are not changed.</p><form id="create-product" class="hf-actions"><label>Category <select name="category_id" required>' + cats + '</select></label><label>Code <input name="code" required></label><label>Name <input name="name" required></label><label>Type <select name="product_type"><option>manufactured</option><option>custom</option><option>prototype</option><option>subassembly</option><option>purchased</option><option>blank</option></select></label><label>Fulfillment <select name="fulfillment_type"><option>made_to_order</option><option>configured</option><option>quote_required</option><option>stocked</option></select></label><button class="primary" type="submit">Create product</button></form></section>' +
       '<div class="hf-cards"><section class="hf-card"><h2>Products</h2><p class="hf-stat">' + esc(summary ? summary.products : "…") + '</p></section><section class="hf-card"><h2>Variants</h2><p class="hf-stat">' + esc(summary ? summary.variants : "…") + '</p></section><section class="hf-card"><h2>Categories</h2><p class="hf-stat">' + esc(summary ? summary.categories : "…") + '</p></section><section class="hf-card"><h2>Archived</h2><p class="hf-note">Hidden unless Include archived is on. The summary excludes archived products.</p></section></div>' +
       '<div class="hf-filters">' + chips +
@@ -153,7 +153,7 @@
       else query.delete("include_archived");
       location.search = query.toString();
     });
-    main.querySelector("#clear").addEventListener("click", function () { location.href = "/forge/products?organization=all"; });
+    main.querySelector("#clear").addEventListener("click", function () { location.href = "/forge/products?view=records&organization=all"; });
     main.querySelector("#prev").addEventListener("click", function () { page -= 1; renderList(); });
     main.querySelector("#next").addEventListener("click", function () { page += 1; renderList(); });
     main.querySelectorAll("[data-sort]").forEach(function (button) {
@@ -182,8 +182,9 @@
     HoodooShell.api("/api/mfg/products/" + encodeURIComponent(selected)).then(function (row) {
       var variants = (row.variants || []).length;
       var files = ((row.files || {}).effective || (row.files || {}).shared || []).length;
-      box.innerHTML = '<div class="hf-preview">No preview image is stored.</div><h2>' + esc(row.name) + "</h2><p>" + esc(row.code) + " · " + statusChip(row) + "</p><p>" + esc(row.description || "No description is stored.") + "</p><p>Variants " + variants + ". Files " + files + ".</p><p>Inventory, price, and lead time are not recorded on this product.</p>" +
+      box.innerHTML = previewBox(row) + '<h2>' + esc(row.name) + "</h2><p>" + esc(row.code) + " · " + statusChip(row) + "</p><p>" + esc(row.description || "No description is stored.") + "</p><p>Variants " + variants + ". Files " + files + ".</p><p>Inventory, price, and lead time are not recorded on this product.</p>" +
         '<p><a class="hf-btn primary" href="/forge/products/' + encodeURIComponent(row.id) + '">Open product</a></p>';
+      paintThumbs(box);
     }).catch(function () {
       box.innerHTML = '<p class="hf-error">The selected product could not be loaded.</p>';
     });
@@ -214,7 +215,7 @@
     var variants = row.variants || [];
     var files = ((row.files || {}).shared || []);
     return header(row) + tabs(row, "overview") +
-      '<div class="hf-split"><section class="hf-panel"><div class="hf-preview">No product image is stored.</div><h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
+      '<div class="hf-split"><section class="hf-panel">' + previewBox(row) + '<h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
       (row.permanent_id ? "<p>Permanent identifier " + esc(row.permanent_id) + "</p>" : "<p>Permanent identifier Not assigned</p>") +
       "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
       '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
@@ -696,8 +697,8 @@
       '<th>Product</th><th>Classification</th><th>Priority</th><th>Status</th><th>Stage</th><th>Checklist</th><th>Blocker</th><th>Updated</th><th>Readiness</th>' +
       '</tr></thead><tbody id="apparel-rows"></tbody></table></div><p id="apparel-empty" class="hf-empty" hidden>No registered products match these filters.</p></section>';
     var columns = [
-      ["Category", function (row) { return row.classification.category; }],
-      ["Type", function (row) { return row.classification.product_type; }],
+      ["Category", function (row) { return termLabel.category[row.classification.category] || row.classification.category; }],
+      ["Type", function (row) { return termLabel.product_type[row.classification.product_type] || row.classification.product_type; }],
       ["Fit", function (row) { return row.classification.fit; }],
       ["Age group", function (row) { return row.classification.age_group; }],
       ["Stage", function (row) { return row.stage; }],
@@ -716,26 +717,12 @@
       main.querySelector("#apparel-filters").appendChild(label);
       return {input: input, value: column[1]};
     });
-    var thumbs = new Map();
-    async function thumbnail(image) {
-      var id = image.dataset.version;
-      if (!thumbs.has(id)) {
-        thumbs.set(id, (async function () {
-          var response = await fetch(HoodooApi.apiUrl("/mfg/file-versions/" + encodeURIComponent(id) + "/content"), {
-            headers: {Authorization: "Bearer " + HoodooApi.getToken()}
-          });
-          if (!response.ok || !/^image\/(png|jpeg|webp|gif)$/.test(response.headers.get("Content-Type"))) return null;
-          return URL.createObjectURL(await response.blob());
-        })().catch(function () { return null; }));
-      }
-      var url = await thumbs.get(id);
-      if (url && image.isConnected) { image.src = url; image.hidden = false; }
-    }
     function matchesDevelopmentQuery(row, query) {
       if (!query) return true;
       var classification = row.classification || {};
       var haystack = [row.name, row.permanent_id, row.work_state, row.stage, row.blocker,
-        classification.category, classification.product_type, classification.fit, classification.age_group]
+        classification.category, termLabel.category[classification.category], classification.product_type,
+        termLabel.product_type[classification.product_type], classification.fit, classification.age_group]
         .filter(Boolean).join(" ").toLowerCase();
       return haystack.indexOf(query) >= 0;
     }
@@ -745,10 +732,10 @@
         return matchesDevelopmentQuery(row, queryText) && filters.every(function (filter) { return !filter.input.value || filter.input.value === String(filter.value(row)); });
       });
       main.querySelector("#apparel-rows").innerHTML = visible.map(function (row) {
-        var photo = row.photograph && row.photograph.version_id;
-        return '<tr><td>' + (photo ? '<img hidden width="56" alt="" data-version="' + esc(photo) + '">' : '') +
+        var photo = row.photograph && row.photograph.file_id;
+        return '<tr><td>' + (photo ? '<img hidden width="56" alt="" data-thumb="' + esc(row.permanent_id) + '">' : '') +
           '<a href="/forge/products/' + encodeURIComponent(row.id) + '">' + esc(row.name) + '</a><br>' + esc(row.permanent_id) +
-          '</td><td>' + esc([row.classification.product_type, row.classification.fit, row.classification.age_group].filter(Boolean).join(" · ")) +
+          '</td><td>' + esc([termLabel.product_type[row.classification.product_type] || row.classification.product_type, row.classification.fit, row.classification.age_group].filter(Boolean).join(" · ")) +
           '</td><td>' + esc(row.priority ?? "Unprioritized") + '</td><td>' + esc(row.work_state) + '</td><td>' + esc(row.stage) +
           '</td><td>' + esc(row.progress == null ? "No requirements" : row.progress + "% · " + row.missing + " remaining") +
           '</td><td>' + esc(row.blocker || "None recorded") + '</td><td>' + when(row.updated_at) +
@@ -756,7 +743,7 @@
       }).join("");
       main.querySelector("#apparel-empty").hidden = visible.length > 0;
       main.querySelector("#apparel-count").textContent = visible.length + " of " + products.length + " registered products";
-      main.querySelectorAll("img[data-version]").forEach(thumbnail);
+      paintThumbs(main.querySelector("#apparel-rows"));
     }
     window.addEventListener("pagehide", function (event) {
       if (!event.persisted) thumbs.forEach(function (result) {
@@ -820,7 +807,201 @@
     } else {
       main.innerHTML = overview(row);
       bindActions(row);
+      paintThumbs(main);
     }
+  }
+
+  // ---- Product library: permanent, provisional and planned records, HF-STD-001 names only ----
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var LIB_KINDS = {
+    permanent: ["Permanent ID", "ok"], provisional: ["Provisional", "warn"],
+    planned: ["Planned", "na"], asset: ["Asset, not a product", "na"]
+  };
+  // Legacy filing categories keep their records, but users only see HF-STD-001 category names.
+  var STD_CATEGORY = {
+    APPAREL: "Apparel", SKY: "Skydiving", BAGS: "Bags and storage", DOG: "Powersports",
+    RND: "Research and development", CUSTOM: "Other products"
+  };
+  var termLabel = { category: {}, product_type: {} };
+  var thumbCache = new Map();
+  var libraryPaint = null;
+  var libraryPage = 1;
+
+  function stdCategory(cat) {
+    return cat ? (STD_CATEGORY[cat.code] || cat.name) : "Not recorded";
+  }
+
+  function pretty(value) {
+    var text = String(value == null ? "" : value).replace(/^(PROVISIONAL|PLANNED)_/, "").replace(/_/g, " ").toLowerCase();
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : "Not recorded";
+  }
+
+  function loadThumb(key) {
+    if (!thumbCache.has(key)) {
+      thumbCache.set(key, fetch(HoodooApi.apiUrl("/mfg/registry/library/" + encodeURIComponent(key) + "/thumbnail"), {
+        headers: { Authorization: "Bearer " + HoodooApi.getToken() }
+      }).then(function (response) {
+        if (!response.ok || !/^image\/(png|jpeg)/.test(response.headers.get("Content-Type") || "")) return null;
+        return response.blob().then(function (blob) { return URL.createObjectURL(blob); });
+      }).catch(function () { return null; }));
+    }
+    return thumbCache.get(key);
+  }
+
+  function paintThumbs(scope) {
+    scope.querySelectorAll("img[data-thumb]").forEach(function (image) {
+      loadThumb(image.getAttribute("data-thumb")).then(function (url) {
+        if (!url || !image.isConnected) return;
+        image.src = url;
+        image.hidden = false;
+        var empty = image.parentNode.querySelector(".hf-thumb-empty");
+        if (empty) empty.hidden = true;
+      });
+    });
+  }
+
+  function thumbBox(key, has, large) {
+    return '<span class="hf-thumb' + (large ? " large" : "") + '">' +
+      (has ? '<img hidden alt="" data-thumb="' + esc(key) + '">' : "") + '<span class="hf-thumb-empty">No image yet</span></span>';
+  }
+
+  function previewBox(row) {
+    if (!row.permanent_id) return '<div class="hf-preview">No product image is stored.</div>';
+    return '<div class="hf-preview"><img hidden alt="' + esc(row.name) + '" data-thumb="' + esc(row.permanent_id) + '"><span class="hf-thumb-empty">No product image is stored.</span></div>';
+  }
+
+  function libraryHref(row) {
+    return "/forge/products/" + encodeURIComponent(row.product_id || row.key);
+  }
+
+  function libraryView(data, canManage) {
+    main.classList.add("hf-main", "hf-library");
+    var all = data.records;
+    var counts = data.counts;
+    var size = 24;
+    var scopes = [
+      ["all", "All", all.length], ["permanent", "Permanent", counts.permanent], ["provisional", "Provisional", counts.provisional],
+      ["planned", "Planned", counts.planned], ["asset", "Assets", counts.asset]
+    ];
+    var seen = {};
+    all.forEach(function (row) { seen[row.category_code || ""] = row.category || "Not classified"; });
+    var cats = Object.keys(seen).sort(function (a, b) { return seen[a].localeCompare(seen[b]); }).map(function (code) {
+      return '<option value="' + esc(code) + '">' + esc(seen[code]) + "</option>";
+    }).join("");
+    main.innerHTML = '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1>' +
+      '<p class="hf-note">The complete manufacturing product library: registered products with permanent identifiers, and provisional and planned records awaiting decisions.</p></div>' +
+      '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=development">In Development</a>' +
+      (canManage ? '<a class="hf-btn" href="/forge/products?view=records">Manufacturing records</a>' : "") + '</div></header>' +
+      '<div class="hf-scopes" id="lib-scopes" role="group" aria-label="Product scope"></div>' +
+      '<div class="hf-filters"><label>Category <select id="lib-category"><option value="">All categories</option>' + cats + '</select></label>' +
+      '<button type="button" id="lib-clear">Clear filters</button><span class="hf-note" id="lib-count" role="status"></span></div>' +
+      '<div class="hf-pgrid" id="lib-grid"></div><nav class="hf-actions" id="lib-pager" aria-label="Pages"></nav>';
+    var category = main.querySelector("#lib-category");
+    category.value = params().get("category") || "";
+
+    function paint() {
+      var query = params();
+      var scope = query.get("scope") || "all";
+      var code = query.get("category") || "";
+      var text = (query.get("q") || "").toLowerCase();
+      var list = all.filter(function (row) {
+        if (scope !== "all" && row.kind !== scope) return false;
+        if (code && (row.category_code || "") !== code) return false;
+        return !text || [row.name, row.permanent_id, row.intake_id, row.category, row.product_type].join(" ").toLowerCase().indexOf(text) >= 0;
+      });
+      var pages = Math.max(1, Math.ceil(list.length / size));
+      if (libraryPage > pages) libraryPage = pages;
+      var slice = list.slice((libraryPage - 1) * size, libraryPage * size);
+      main.querySelector("#lib-scopes").innerHTML = scopes.map(function (item) {
+        return '<button type="button" data-scope="' + item[0] + '" aria-pressed="' + (scope === item[0]) + '">' + item[1] + " (" + item[2] + ")</button>";
+      }).join("");
+      main.querySelector("#lib-grid").innerHTML = slice.map(function (row) {
+        var kind = LIB_KINDS[row.kind] || LIB_KINDS.provisional;
+        return '<a class="hf-pcard" href="' + esc(libraryHref(row)) + '">' + thumbBox(row.key, row.has_thumbnail) +
+          '<span class="hf-pname">' + esc(row.name) + '</span><span class="hf-pid">' + esc(row.permanent_id || row.intake_id) + "</span>" +
+          '<span class="hf-pmeta">' + esc([row.category, row.product_type].filter(Boolean).join(" · ") || "Category not recorded") + "</span>" +
+          '<span class="hf-pchips">' + chip(kind[0], kind[1]) + chip(pretty(row.status), "na") + "</span></a>";
+      }).join("") || '<p class="hf-empty">No products match these filters.</p>';
+      main.querySelector("#lib-count").textContent = list.length ? "Showing " + ((libraryPage - 1) * size + 1) + "–" + Math.min(libraryPage * size, list.length) + " of " + list.length : "0 products";
+      main.querySelector("#lib-pager").innerHTML = pages > 1 ?
+        '<button type="button" data-page="-1"' + (libraryPage <= 1 ? " disabled" : "") + '>Previous</button><span>Page ' + libraryPage + " of " + pages + '</span><button type="button" data-page="1"' + (libraryPage >= pages ? " disabled" : "") + ">Next</button>" : "";
+      paintThumbs(main.querySelector("#lib-grid"));
+    }
+
+    function setParam(key, value) {
+      var query = params();
+      if (value && !(key === "scope" && value === "all")) query.set(key, value);
+      else query.delete(key);
+      history.replaceState(null, "", location.pathname + (query.toString() ? "?" + query.toString() : ""));
+      libraryPage = 1;
+      paint();
+    }
+    main.querySelector("#lib-scopes").addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-scope]");
+      if (button) setParam("scope", button.getAttribute("data-scope"));
+    });
+    main.querySelector("#lib-pager").addEventListener("click", function (event) {
+      var button = event.target.closest("button[data-page]");
+      if (!button) return;
+      libraryPage += Number(button.getAttribute("data-page"));
+      paint();
+      main.querySelector("h1").scrollIntoView();
+    });
+    category.addEventListener("change", function () { setParam("category", category.value); });
+    main.querySelector("#lib-clear").addEventListener("click", function () {
+      history.replaceState(null, "", location.pathname);
+      category.value = "";
+      document.getElementById("hf-q").value = "";
+      libraryPage = 1;
+      paint();
+    });
+    document.getElementById("hf-q").value = params().get("q") || "";
+    libraryPaint = function () { libraryPage = 1; paint(); };
+    paint();
+  }
+
+  function listItems(values) {
+    return values && values.length ? "<ul>" + values.map(function (value) { return "<li>" + esc(value) + "</li>"; }).join("") + "</ul>" : '<p class="hf-note">None recorded.</p>';
+  }
+
+  function baseName(path) {
+    return String(path || "").split("/").pop();
+  }
+
+  // The registry view of one record. It reads only registry endpoints, so a registry-only account can open it.
+  function registryProduct(row) {
+    main.classList.add("hf-main");
+    var d = row.detail || {};
+    var kind = LIB_KINDS[row.kind] || LIB_KINDS.provisional;
+    var facts = [
+      ["Permanent identifier", row.permanent_id || "Not assigned yet"], ["Intake reference", row.intake_id],
+      ["Category", row.category || "Not recorded"], ["Product type", row.product_type || "Not recorded"],
+      ["Status", pretty(row.status)], ["Record class", row.record_class ? pretty(row.record_class) : "Registered product"]
+    ].map(function (pair) { return "<p><strong>" + esc(pair[0]) + "</strong><br>" + esc(pair[1]) + "</p>"; }).join("");
+    var right = row.permanent_id ?
+      '<section class="hf-panel"><h2>Description</h2><p>' + esc(d.description || "No description is stored.") + "</p></section>" +
+      '<section class="hf-panel"><h2>Known as</h2>' + listItems(d.legacy_aliases) + "</section>" +
+      '<section class="hf-panel"><h2>Unresolved issues</h2>' + listItems((d.unresolved_issues || []).map(function (issue) { return typeof issue === "string" ? issue : JSON.stringify(issue); })) + "</section>" +
+      '<section class="hf-panel"><h2>Registered assets</h2>' + (d.files && d.files.length ?
+        "<ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(file.role) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul>" :
+        '<p class="hf-note">No manufacturing assets are associated yet. They are added as manifests are published.</p>') + "</section>" :
+      '<section class="hf-panel"><h2>Decisions needed</h2>' + listItems(d.outstanding_decisions) + "</section>" +
+      '<section class="hf-panel"><h2>Possible duplicates</h2>' + listItems((d.possible_duplicates || []).map(function (item) { return typeof item === "string" ? item : JSON.stringify(item); })) + "</section>" +
+      '<section class="hf-panel"><h2>Source records</h2><p class="hf-note">Recorded locations only. The source files are not connected to this workspace.</p>' +
+      "<p><strong>Location</strong><br>" + esc(d.source_location || "Not recorded") + "</p><p><strong>Master file</strong><br>" + esc(d.master_source_file || "Not recorded") + "</p>" +
+      (d.reference_images && d.reference_images.length ? "<p><strong>Reference images</strong></p>" + listItems(d.reference_images.map(baseName)) : "") + "</section>";
+    main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a> · ' + esc(row.name) + '</p><header class="hf-head"><div><div class="hf-product-title"><h1>' + esc(row.name) +
+      "</h1>" + chip(kind[0], kind[1]) + '</div><p class="hf-note">' + esc(row.permanent_id || row.intake_id) + (row.category ? " · " + esc(row.category) : "") +
+      '</p></div><div class="hf-actions"><a class="hf-btn" href="/forge/products">Back to products</a><a class="hf-btn" href="/forge/products?view=development">In Development</a></div></header>' +
+      '<div class="hf-split"><section class="hf-panel">' + thumbBox(row.key, row.has_thumbnail, true) + "<h2>Record</h2>" + facts + "</section><div>" + right + "</div></div>";
+    paintThumbs(main);
+  }
+
+  function openRegistryRecord(key) {
+    HoodooShell.api("/api/mfg/registry/library/" + encodeURIComponent(key)).then(registryProduct).catch(function (error) {
+      if (error.message === "unauthorized") return;
+      fail(error.status === 404 ? "Product not found." : "This product is not available to this account.");
+    });
   }
 
   var developmentView = params().get("view");
@@ -829,6 +1010,14 @@
   window.addEventListener("hf-search", function (event) {
     if (productId) return;
     event.preventDefault();
+    if (libraryPaint) {
+      var libraryQuery = params();
+      if (event.detail.q) libraryQuery.set("q", event.detail.q);
+      else libraryQuery.delete("q");
+      history.replaceState(null, "", location.pathname + (libraryQuery.toString() ? "?" + libraryQuery.toString() : ""));
+      libraryPaint();
+      return;
+    }
     if (onDevelopment) {
       var query = params();
       if (event.detail.q) query.set("q", event.detail.q);
@@ -841,7 +1030,11 @@
   });
 
   if (!productId && ["development", "apparel-development"].includes(developmentView)) {
-    HoodooShell.api("/api/mfg/registry/" + developmentView).then(function (data) {
+    HoodooShell.api("/api/mfg/registry/terms").then(function (found) {
+      (found.terms || []).forEach(function (term) { if (termLabel[term.dimension]) termLabel[term.dimension][term.code] = term.label; });
+    }).catch(function () { /* codes are shown when labels are unavailable */ }).then(function () {
+      return HoodooShell.api("/api/mfg/registry/" + developmentView);
+    }).then(function (data) {
       developmentLibrary(data.products, developmentView === "apparel-development");
       if (developmentView !== "development") return;
       HoodooShell.api("/api/mfg/registry/provisional").then(function (result) {
@@ -868,9 +1061,16 @@
         records.forEach(function (row) {
           var record = row.record || {};
           var line = body.insertRow();
-          [row.intake_id, record.name, row.record_class, record.category, record.product_type,
-            record.development_status || record.status, "R" + row.register_revision].forEach(function (value) {
-            line.insertCell().textContent = value == null ? "" : String(value);
+          [row.intake_id, record.name, pretty(row.record_class), termLabel.category[record.category] || record.category,
+            termLabel.product_type[record.product_type] || record.product_type,
+            pretty(record.development_status || record.status), "R" + row.register_revision].forEach(function (value, index) {
+            var cell = line.insertCell();
+            if (index === 1) {
+              var link = document.createElement("a");
+              link.href = "/forge/products/" + encodeURIComponent(row.intake_id);
+              link.textContent = value == null ? "" : String(value);
+              cell.appendChild(link);
+            } else cell.textContent = value == null ? "" : String(value);
           });
         });
         wrap.appendChild(table);
@@ -883,26 +1083,53 @@
     return;
   }
 
-  if (!productId) {
+  function canManageProducts() {
+    return HoodooShell.api("/api/mfg/me").then(function (me) {
+      var codes = me.permissions || [];
+      return codes.indexOf("mfg.products") >= 0 || codes.indexOf("mfg.admin") >= 0;
+    }).catch(function () { return false; });
+  }
+
+  if (!productId && params().get("view") === "records") {
+    // The manufacturing-record list. It reads the product endpoints, so it needs the products permission.
     var archived = params().get("include_archived") === "1";
     Promise.all([
       HoodooShell.api("/api/mfg/products?include_archived=" + (archived ? "true" : "false")),
       HoodooShell.api("/api/mfg/products/categories"),
-      HoodooShell.api("/api/mfg/products/summary")
+      HoodooShell.api("/api/mfg/products/summary"),
+      HoodooShell.api("/api/mfg/registry/library").catch(function () { return null; })
     ]).then(function (result) {
       rows = result[0];
-      categories = result[1];
+      categories = result[1].map(function (cat) { return Object.assign({}, cat, { name: stdCategory(cat) }); });
       summary = result[2];
+      if (result[3]) {
+        var byProduct = {};
+        result[3].records.forEach(function (record) { if (record.product_id) byProduct[record.product_id] = record.category; });
+        rows.forEach(function (row) { if (byProduct[row.id]) row.registry_category = byProduct[row.id]; });
+      }
       renderList();
     }).catch(function (error) {
       if (error.message === "unauthorized") return;
-      fail(error.status === 403 ? "Products are not available to this account." : "Products could not be loaded.");
+      fail(error.status === 403 || error.status === 404 ? "Manufacturing records are not available to this account. Use the product library instead." : "Products could not be loaded.");
     });
     return;
   }
 
-  HoodooShell.api("/api/mfg/products/" + encodeURIComponent(productId)).then(renderProduct).catch(function (error) {
-    if (error.message === "unauthorized") return;
-    fail(error.status === 404 ? "Product not found." : "This product is not available to this account.");
+  if (!productId) {
+    Promise.all([HoodooShell.api("/api/mfg/registry/library"), canManageProducts()]).then(function (result) {
+      libraryView(result[0], result[1]);
+    }).catch(function (error) {
+      if (error.message === "unauthorized") return;
+      fail(error.status === 403 || error.status === 404 ? "The product library is not available to this account." : "The product library could not be loaded.");
+    });
+    return;
+  }
+
+  canManageProducts().then(function (canManage) {
+    if (!canManage || !UUID.test(productId)) return openRegistryRecord(productId);
+    return HoodooShell.api("/api/mfg/products/" + encodeURIComponent(productId)).then(renderProduct).catch(function (error) {
+      if (error.message === "unauthorized") return;
+      fail(error.status === 404 ? "Product not found." : "This product could not be loaded.");
+    });
   });
 })();

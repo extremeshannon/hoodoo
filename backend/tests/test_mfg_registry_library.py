@@ -73,7 +73,8 @@ def _thumbnail(intake, mime="image/jpeg"):
 
 def test_thumbnail_is_per_product_images_only_and_sets_the_photograph(client):
     admin, registry, suffix, allocated = _setup(client)
-    assert client.get(ROOT + f"/library/{allocated['permanent_id']}/thumbnail", headers=registry).status_code == 404
+    assert client.get(ROOT + f"/library/{allocated['permanent_id']}/thumbnail", headers=registry).status_code == 204
+    assert client.get(ROOT + "/library/NOT-A-RECORD/thumbnail", headers=registry).status_code == 404
     assert client.put(ROOT + f"/library/{allocated['permanent_id']}/photograph", headers=registry).status_code == 404
 
     file_id, _ = _thumbnail(f"TEST-LIB-{suffix}")
@@ -93,4 +94,4 @@ def test_thumbnail_is_per_product_images_only_and_sets_the_photograph(client):
 
     # Anything that is not a plain image is never served through the thumbnail route.
     _thumbnail(f"TEST-LIB-P-{suffix}", "application/pdf")
-    assert client.get(ROOT + f"/library/TEST-LIB-P-{suffix}/thumbnail", headers=registry).status_code == 404
+    assert client.get(ROOT + f"/library/TEST-LIB-P-{suffix}/thumbnail", headers=registry).status_code == 204
