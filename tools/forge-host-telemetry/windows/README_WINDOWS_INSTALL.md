@@ -10,18 +10,18 @@ Each computer has its own identity and its own token. No token is shared and non
 ## Owner steps (about two minutes per computer)
 
 1. In the Forge dashboard, Agents page: register `forge-agent-hoodoo-north-telemetry` (name `HOODOO-NORTH telemetry`) and `forge-agent-hoodoo-base` (name `HOODOO-BASE`). Each token is shown once; copy it.
-2. On the computer, copy the `tools\forge-host-telemetry` folder (it contains `forge_host_telemetry.py` and `windows\`).
-3. Open PowerShell **as Administrator** and run (on HOODOO-NORTH):
+2. On the computer, copy the Dropbox folder `/Hoodoo Forge/Modules/Forge Monitor/windows-telemetry/` (Dropbox sync does this if the folder is synced). It already contains `forge_host_telemetry.py`; there are no other dependencies beyond Python 3.9+ (the existing Forge Monitor already uses Python).
+3. Easiest: right-click `Install Forge Telemetry - HOODOO-NORTH.cmd` (or `-BASE`) and choose Run as administrator, paste the token, done. Or open PowerShell **as Administrator** and run (on HOODOO-NORTH):
 
 ```powershell
-cd <path>\tools\forge-host-telemetry\windows
+cd "<Dropbox>\Hoodoo Forge\Modules\Forge Monitor\windows-telemetry"
 powershell -ExecutionPolicy Bypass -File .\Install-ForgeTelemetry.ps1 -Computer HOODOO-NORTH
 ```
 
    On HOODOO-BASE:
 
 ```powershell
-cd <path>\tools\forge-host-telemetry\windows
+cd "<Dropbox>\Hoodoo Forge\Modules\Forge Monitor\windows-telemetry"
 powershell -ExecutionPolicy Bypass -File .\Install-ForgeTelemetry.ps1 -Computer HOODOO-BASE
 ```
 
@@ -54,4 +54,13 @@ Then open Infrastructure in the dashboard: the computer shows hardware telemetry
 
 ## Compatibility
 
+Dropbox location: `/Hoodoo Forge/Modules/Forge Monitor/windows-telemetry/`. Files are listed with SHA-256 in `MANIFEST.json`.
+
 Collector and server speak the existing `forge.monitor.v1` heartbeat with the `forge.host.telemetry.v1` block, validated by the same endpoint the Forge Monitor uses. Verified by `tests/test_forge_infrastructure.py::test_north_keeps_its_monitor_registration_and_adds_a_separate_telemetry_identity`. Live visual acceptance on the two Windows computers is still pending the owner's install.
+
+## Credential configuration
+
+- Tokens are created only on the Forge Agents page by the owner, shown once, and start with `hfm_`. They are never stored in Dropbox, GitHub or this package.
+- The installer stores the token you paste in `C:\ProgramData\Forge\hoodoo-north.token` / `hoodoo-base.token`, locked to SYSTEM and Administrators. To supply a file instead: save the token alone in a text file and add `-TokenFile "C:\path\token.txt"`; delete that file afterwards.
+- To rotate or revoke: revoke the agent on the Agents page, issue a new token, delete the `.token` file and re-run the installer.
+- HOODOO-NORTH's existing Forge Monitor credential is not used or changed.

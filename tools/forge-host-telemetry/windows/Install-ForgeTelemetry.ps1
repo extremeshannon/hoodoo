@@ -39,7 +39,9 @@ if (-not $Python) {
 $home_dir = "C:\ProgramData\Forge"
 $target = Join-Path $home_dir "telemetry"
 New-Item -ItemType Directory -Force -Path $target | Out-Null
-Copy-Item -Force (Join-Path $PSScriptRoot "..\forge_host_telemetry.py") (Join-Path $target "forge_host_telemetry.py")
+$source = @((Join-Path $PSScriptRoot "forge_host_telemetry.py"), (Join-Path $PSScriptRoot "..\forge_host_telemetry.py")) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $source) { throw "forge_host_telemetry.py is not next to this script. Copy the whole windows-telemetry folder." }
+Copy-Item -Force $source (Join-Path $target "forge_host_telemetry.py")
 
 $token = Join-Path $home_dir ("{0}.token" -f $Computer.ToLower())
 if ($TokenFile) {
