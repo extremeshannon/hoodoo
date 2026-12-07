@@ -1,7 +1,7 @@
 # Phase 5 checkpoint — updated 2026-12-07 ~21:20 UTC
 
 **Operational mode:** STANDBY (unchanged)  
-**Production API:** `79f232f` (Phase 5 code applied in-container pending git merge)  
+**Production API:** `9e2afcc` (deployed via `deploy-20261207T221640`)  
 **Alembic:** `d4a8f1c02e11`
 
 ## Completed this session
@@ -15,7 +15,6 @@
 
 ## Remaining for full acceptance
 
-- **Git:** Commit and `deploy.sh` merge so Phase 5 survives the next API image rebuild (current prod is hot-patched).
 - **ChatGPT E2E:** Owner ACTIVE session + grant + independent inbox assignment test.
 - **Manufacturing sync:** Close when Dropbox sync reports `succeeded`.
 

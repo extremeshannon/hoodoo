@@ -17,7 +17,7 @@
 - [x] Migration `d4a8f1c02e11` applied on production database
 - [x] Upload `deploy-20261207T195852` (+ `deploy-20261207T211115`) verified in `forge_deploy_backups`
 - [x] Phase 5 reports published to Dropbox
-- [ ] **Durable deploy:** commit Phase 5 to `cursor/forge-command-on-registry` and run `deploy.sh` (hot-patch is not persistent)
+- [x] Durable deploy: `9e2afcc` via `deploy-20261207T221640`
 - [ ] Independent ChatGPT supervisory E2E (owner session + grant + inbox)
 
 ## Explicit non-goals (this phase)
