@@ -15,6 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.forge.command_center import CLOSED_WITHOUT_EXECUTION, assignment_view
+from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS
 from app.forge.command_session_store import load_session, save_session, session_file_path
 from app.forge.models import ForgeCommandAssignment
 from app.forge.router import _staff
@@ -47,14 +49,7 @@ def _check_key(key: str) -> str:
 
 
 def _out(row: ForgeCommandAssignment) -> dict:
-    return {
-        "key": row.key,
-        "assignment": row.assignment,
-        "result": row.result,
-        "status": row.status,
-        "created_at": row.created_at.isoformat() if row.created_at else None,
-        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-    }
+    return assignment_view(row)
 
 
 def staff_user(
@@ -93,6 +88,8 @@ def submit_assignment(
     user: User = Depends(staff_user),
 ):
     key = _check_key(body.key)
+    if key in HISTORICAL_ASSIGNMENT_KEYS:
+        raise HTTPException(status_code=409, detail="Historical assignments cannot be replayed.")
     digest = _sha(body.assignment)
     existing = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == key))
     if existing is not None:
@@ -129,15 +126,15 @@ def read_assignment(
 
 
 @router.get("/assignments")
-def list_open(
+def list_assignments(
+    view: str = "open",
     db: Session = Depends(get_db),
     _: User = Depends(staff_user),
 ):
-    rows = db.scalars(
-        select(ForgeCommandAssignment)
-        .where(ForgeCommandAssignment.status == "open")
-        .order_by(ForgeCommandAssignment.created_at)
-    ).all()
+    stmt = select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.created_at)
+    if view != "all":
+        stmt = stmt.where(ForgeCommandAssignment.status == "open")
+    rows = db.scalars(stmt).all()
     return {"assignments": [_out(row) for row in rows]}
 
 
@@ -149,6 +146,8 @@ def submit_result(
     _: User = Depends(staff_user),
 ):
     cleaned = _check_key(key)
+    if cleaned in HISTORICAL_ASSIGNMENT_KEYS:
+        raise HTTPException(status_code=409, detail="Historical assignments cannot be replayed.")
     row = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == cleaned))
     if row is None:
         raise HTTPException(status_code=404, detail="Assignment not found")
@@ -165,8 +164,30 @@ def submit_result(
     return _out(row)
 
 
-@router.get("/bridge/session")
-def get_bridge_session(_: User = Depends(staff_user)):
+@router.post("/assignments/{key}/close")
+def close_historical_assignment(
+    key: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(admin_user),
+):
+    """Close a historical open assignment without dispatching or replaying it."""
+    cleaned = _check_key(key)
+    if cleaned not in HISTORICAL_ASSIGNMENT_KEYS:
+        raise HTTPException(status_code=409, detail="Only a historical assignment can be closed without execution.")
+    row = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == cleaned))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Assignment not found")
+    if row.status == "open":
+        row.status = "closed"
+        row.result = CLOSED_WITHOUT_EXECUTION
+        row.result_sha256 = _sha(CLOSED_WITHOUT_EXECUTION)
+        row.updated_at = datetime.now(UTC)
+        db.commit()
+        db.refresh(row)
+    return _out(row)
+
+
+def _session_payload() -> dict:
     session = load_session()
     session.apply_expiration()
     save_session(session)
@@ -198,6 +219,67 @@ def get_bridge_session(_: User = Depends(staff_user)):
         claude_heartbeat=load_heartbeat(root / "claude-heartbeat.json"),
     )
     return payload
+
+
+@router.get("/bridge/session")
+def get_bridge_session(_: User = Depends(staff_user)):
+    return _session_payload()
+
+
+@router.get("/overview")
+def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_user)):
+    from app.forge.command_center import assignment_counts, computers, participants
+    from app.forge.service import dashboard
+
+    session = _session_payload()
+    rows = [assignment_view(row) for row in db.scalars(select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.updated_at.desc())).all()]
+    monitor = dashboard(db, user)
+    owner = monitor.get("owner_actions") or {"state": "not_reported", "open_count": None, "items": []}
+    online = sum(1 for item in monitor.get("workstations") or [] if item.get("connection_state") == "online")
+    enabled = sum(1 for item in participants(session) if not item["standby"] and item["enabled"])
+    return {
+        "session": session,
+        "participants": participants(session),
+        "enabled_participants": enabled,
+        "computers": computers(db, monitor.get("workstations") or []),
+        "connected_computers": online,
+        "assignments": assignment_counts(rows),
+        "assignment_rows": rows[:12],
+        "owner_actions": owner,
+        "recent_events": (monitor.get("events") or [])[:8],
+        "roadmap": monitor.get("roadmap") or {"state": "not_reported", "phases": [], "plan": []},
+        "phase": monitor.get("phase"),
+        "milestone": monitor.get("milestone"),
+        "alerts": monitor.get("alerts") or {"state": "not_reported", "items": []},
+        "screenshots": (monitor.get("screenshots") or [])[:6],
+    }
+
+
+@router.get("/activity")
+def command_activity(
+    page: int = 1,
+    page_size: int = 20,
+    participant: str = "",
+    computer: str = "",
+    event_type: str = "",
+    day: str = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(staff_user),
+):
+    from app.forge.command_center import activity
+
+    safe_page = min(max(page, 1), 1000)
+    safe_size = min(max(page_size, 1), 50)
+    return activity(
+        db,
+        _session_payload(),
+        page=safe_page,
+        page_size=safe_size,
+        participant=participant[:80],
+        computer=computer[:80],
+        event_type=event_type[:40],
+        day=day[:10],
+    )
 
 
 @router.put("/bridge/session")

@@ -1,0 +1,278 @@
+"""Read-only Command Center views. Counts come from stored rows."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS
+from app.forge.models import ForgeActionResolution, ForgeAgent, ForgeCommandAssignment, ForgeEvent, ForgeScreenshot
+from app.forge.participants import PARTICIPANTS
+from app.forge.service import _alerts, _list_state
+
+CLOSED_WITHOUT_EXECUTION = "Closed without execution. This historical assignment was not replayed."
+EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-FORGE")
+
+
+def assignment_view(row: ForgeCommandAssignment) -> dict:
+    historical = row.key in HISTORICAL_ASSIGNMENT_KEYS
+    finished = row.status in {"done", "closed"}
+    return {
+        "key": row.key,
+        "assignment": row.assignment,
+        "result": row.result,
+        "status": row.status,
+        "historical": historical,
+        "dispatchable": False if historical or row.status != "open" else True,
+        "participant": None,
+        "priority": None,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        "completed_at": row.updated_at.isoformat() if finished and row.updated_at else None,
+    }
+
+
+def assignment_rows(db: Session) -> list[ForgeCommandAssignment]:
+    return list(db.scalars(select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.created_at.desc())).all())
+
+
+def _iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).isoformat()
+
+
+def computers(db: Session, workstations: list[dict]) -> list[dict]:
+    agents = list(db.scalars(select(ForgeAgent).where(ForgeAgent.revoked_at.is_(None))).all())
+    shots = list(db.scalars(select(ForgeScreenshot).order_by(ForgeScreenshot.received_at.desc()).limit(60)).all())
+    by_agent: dict = {}
+    for shot in shots:
+        by_agent.setdefault(shot.agent_pk, []).append(shot)
+    listed = []
+    seen = set()
+    for name in EXPECTED_COMPUTERS:
+        agent = next((item for item in agents if name in item.name.upper()), None)
+        listed.append(_computer(db, name, agent, workstations, by_agent))
+        if agent is not None:
+            seen.add(agent.id)
+    for agent in agents:
+        if agent.id in seen:
+            continue
+        listed.append(_computer(db, agent.name, agent, workstations, by_agent))
+        seen.add(agent.id)
+    return listed
+
+
+def _computer(db: Session, name: str, agent: ForgeAgent | None, workstations: list[dict], shots: dict) -> dict:
+    if agent is None:
+        return {
+            "name": name,
+            "registered": False,
+            "agent_id": None,
+            "connection_state": "not_registered",
+            "last_heartbeat": None,
+            "activity": None,
+            "applications": {"state": "not_reported", "items": []},
+            "resource_utilization": None,
+            "warnings": {"state": "not_reported", "items": []},
+            "screenshots": [],
+        }
+    station = next((item for item in workstations if item.get("agent_id") == agent.agent_id), None)
+    from app.forge.service import _latest_document
+
+    status = _latest_document(db, "status", agent.id)
+    body = status.body if status is not None and isinstance(status.body, dict) else {}
+    applications = _list_state(body, "applications")
+    if applications["state"] == "reported":
+        applications["items"] = [
+            {"name": str(item.get("name") or item.get("id") or "Unnamed")[:80], "state": str(item.get("state") or "not reported")[:80]}
+            for item in applications["items"]
+            if isinstance(item, dict)
+        ]
+    resources = body.get("resources") if isinstance(body.get("resources"), dict) else None
+    return {
+        "name": agent.name,
+        "registered": True,
+        "agent_id": agent.agent_id,
+        "connection_state": None if station is None else station.get("connection_state"),
+        "last_heartbeat": None if station is None else station.get("generated_at_utc"),
+        "activity": None if station is None else station.get("task"),
+        "applications": applications,
+        "resource_utilization": resources,
+        "warnings": _alerts(body),
+        "screenshots": [
+            {
+                "id": str(shot.id),
+                "kind": shot.kind,
+                "app": shot.app_name,
+                "captured_at": _iso(shot.captured_at),
+                "url": f"/api/v1/forge/screenshots/{shot.id}",
+            }
+            for shot in shots.get(agent.id, [])[:8]
+        ],
+    }
+
+
+def participants(session: dict) -> list[dict]:
+    cards = {card.get("id"): card for card in session.get("developers") or []}
+    rows = []
+    for key, meta in PARTICIPANTS.items():
+        card = cards.get(key) or {}
+        heartbeat = card.get("last_heartbeat")
+        rows.append(
+            {
+                "id": key,
+                "standby": False,
+                "role": meta["owns"],
+                "enabled": bool(session.get(f"enable_{key}", True)),
+                "communication": "automated" if session.get("automated_communication") and session.get("dispatch_allowed") else "manual",
+                "telemetry": "heartbeat" if heartbeat else "unavailable",
+                "presence": card.get("presence"),
+                "activity": card.get("activity"),
+                "current_assignment": card.get("current_assignment"),
+                "last_heartbeat": heartbeat,
+                "last_result": card.get("last_result"),
+                "error": card.get("error"),
+                "pending": card.get("pending") or [],
+                "blockers": card.get("dependencies") or [],
+                "completed_assignments": None,
+            }
+        )
+    rows.append(
+        {
+            "id": "codex",
+            "standby": True,
+            "role": "Standby. Not an active participant.",
+            "enabled": False,
+            "communication": "unavailable",
+            "telemetry": "unavailable",
+            "presence": None,
+            "activity": None,
+            "current_assignment": None,
+            "last_heartbeat": None,
+            "last_result": None,
+            "error": None,
+            "pending": [],
+            "blockers": [],
+            "completed_assignments": None,
+        }
+    )
+    return rows
+
+
+def assignment_counts(rows: list[dict]) -> dict:
+    return {
+        "active": sum(1 for row in rows if row["status"] == "open" and not row["historical"]),
+        "completed": sum(1 for row in rows if row["status"] == "done"),
+        "closed": sum(1 for row in rows if row["status"] == "closed"),
+        "historical_open": sum(1 for row in rows if row["status"] == "open" and row["historical"]),
+        "blocked": None,
+    }
+
+
+def activity(
+    db: Session,
+    session: dict,
+    *,
+    page: int,
+    page_size: int,
+    participant: str,
+    computer: str,
+    event_type: str,
+    day: str,
+) -> dict:
+    items: list[dict] = []
+    event_rows = db.execute(
+        select(ForgeEvent, ForgeAgent)
+        .join(ForgeAgent, ForgeEvent.agent_pk == ForgeAgent.id)
+        .order_by(ForgeEvent.received_at.desc())
+        .limit(200)
+    ).all()
+    for event, agent in event_rows:
+        items.append(
+            {
+                "at": _iso(event.ts_utc or event.received_at),
+                "type": "event",
+                "event_type": event.event_type,
+                "participant": event.source,
+                "computer": agent.name,
+                "summary": event.message or event.event_type,
+            }
+        )
+    for row in assignment_rows(db):
+        items.append(
+            {
+                "at": row.updated_at.isoformat() if row.updated_at else None,
+                "type": "assignment",
+                "event_type": row.status,
+                "participant": None,
+                "computer": None,
+                "summary": row.key + " · " + row.status,
+            }
+        )
+    resolutions = db.execute(
+        select(ForgeActionResolution, ForgeAgent)
+        .join(ForgeAgent, ForgeActionResolution.agent_pk == ForgeAgent.id)
+        .order_by(ForgeActionResolution.resolved_at.desc())
+        .limit(100)
+    ).all()
+    for resolution, agent in resolutions:
+        items.append(
+            {
+                "at": _iso(resolution.resolved_at),
+                "type": "resolution",
+                "event_type": resolution.state,
+                "participant": None,
+                "computer": agent.name,
+                "summary": resolution.client_id + " · " + resolution.state,
+            }
+        )
+    screenshots = db.execute(
+        select(ForgeScreenshot, ForgeAgent)
+        .join(ForgeAgent, ForgeScreenshot.agent_pk == ForgeAgent.id)
+        .order_by(ForgeScreenshot.received_at.desc())
+        .limit(40)
+    ).all()
+    for shot, agent in screenshots:
+        items.append(
+            {
+                "at": _iso(shot.captured_at or shot.received_at),
+                "type": "screenshot",
+                "event_type": shot.kind,
+                "participant": None,
+                "computer": agent.name,
+                "summary": (shot.app_name or shot.kind) + " screenshot",
+                "url": f"/api/v1/forge/screenshots/{shot.id}",
+            }
+        )
+    items.append(
+        {
+            "at": session.get("updated_at") or None,
+            "type": "session",
+            "event_type": session.get("mode") or "stopped",
+            "participant": None,
+            "computer": None,
+            "summary": "Current session is " + str(session.get("display_status") or session.get("mode") or "stopped") + ". Earlier session changes are not stored.",
+        }
+    )
+    participant_q = participant.strip().lower()
+    computer_q = computer.strip().lower()
+    type_q = event_type.strip().lower()
+    filtered = []
+    for item in items:
+        if participant_q and participant_q not in str(item.get("participant") or "").lower():
+            continue
+        if computer_q and computer_q not in str(item.get("computer") or "").lower():
+            continue
+        if type_q and type_q not in {str(item.get("type") or "").lower(), str(item.get("event_type") or "").lower()}:
+            continue
+        if day and not str(item.get("at") or "").startswith(day):
+            continue
+        filtered.append(item)
+    filtered.sort(key=lambda item: item.get("at") or "", reverse=True)
+    start = max(0, (page - 1) * page_size)
+    return {"total": len(filtered), "page": page, "page_size": page_size, "items": filtered[start : start + page_size]}

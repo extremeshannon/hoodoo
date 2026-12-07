@@ -13,6 +13,11 @@
     { id: "approvals", href: "/forge/orders?tab=approvals", label: "Approvals" },
     { id: "monitor", href: "/forge/monitor", label: "Monitor" },
     { id: "command", href: "/forge/command", label: "Command" },
+    { id: "command-agents", href: "/forge/command/agents", label: "Agents" },
+    { id: "command-tasks", href: "/forge/command/tasks", label: "Tasks" },
+    { id: "command-computers", href: "/forge/command/computers", label: "Computers" },
+    { id: "command-approvals", href: "/forge/command/approvals", label: "Owner actions" },
+    { id: "command-activity", href: "/forge/command/activity", label: "Activity" },
     { id: "settings", href: "/manufacturing#settings", label: "Settings" }
   ];
 

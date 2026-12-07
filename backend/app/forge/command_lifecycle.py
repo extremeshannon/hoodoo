@@ -5,6 +5,19 @@ from __future__ import annotations
 TERMINAL_ACK_STAGES = frozenset(
     {"completed", "failed", "cancelled", "timed_out", "result_published", "startup_failed"}
 )
+HISTORICAL_ASSIGNMENT_KEYS = frozenset(
+    {
+        "fc-readonly-001",
+        "fc-auto-002",
+        "fc-live-003",
+        "fc-live-004",
+        "fc-live-005",
+        "fc-live-006",
+        "fc-live-007",
+        "fc-live-009",
+        "fc-live-010",
+    }
+)
 
 
 def finished_assignment(meta: dict | None) -> bool:

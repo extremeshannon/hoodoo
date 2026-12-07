@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
+from app.forge.models import ForgeCommandAssignment
 from app.mfg.models import MfgRole, MfgUserRole
 from app.models import User
 from app.security import create_access_token, hash_password
@@ -97,3 +100,42 @@ def test_chatgpt_submits_and_reads_cursor_result(client: TestClient):
     assert fetched.json()["assignment"] == "Reply with the word pong."
     assert fetched.json()["result"] == "pong"
     assert client.get("/api/v1/forge/command/assignments", headers=cursor).json()["assignments"] == []
+
+
+def test_command_center_reads_records_and_blocks_historical_replay(client: TestClient):
+    admin = {"Authorization": f"Bearer {_staff()}"}
+    reader = {"Authorization": f"Bearer {_staff('staff', 'mfg_reader')}"}
+    assert client.get("/forge/command", follow_redirects=False).status_code == 302
+    assert client.post("/api/v1/forge/command/assignments", headers=admin, json={"key": "fc-auto-002", "assignment": "do not run"}).status_code == 409
+    now = datetime.now(UTC)
+    with SessionLocal.begin() as db:
+        db.add(ForgeCommandAssignment(
+            id=uuid4(), key="fc-auto-002", assignment="historical", assignment_sha256="a" * 64,
+            status="open", created_at=now, updated_at=now,
+        ))
+    replay = client.post("/api/v1/forge/command/assignments/fc-auto-002/result", headers=admin, json={"result": "ran"})
+    assert replay.status_code == 409
+    denied = client.post("/api/v1/forge/command/assignments/fc-auto-002/close", headers=reader)
+    assert denied.status_code == 404
+    closed = client.post("/api/v1/forge/command/assignments/fc-auto-002/close", headers=admin)
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "closed"
+    assert closed.json()["dispatchable"] is False
+    again = client.post("/api/v1/forge/command/assignments/fc-auto-002/close", headers=admin)
+    assert again.status_code == 200 and again.json()["status"] == "closed"
+    overview = client.get("/api/v1/forge/command/overview", headers=admin)
+    assert overview.status_code == 200, overview.text
+    body = overview.json()
+    assert body["session"]["automated_communication"] is False
+    assert body["assignments"]["blocked"] is None
+    assert any(row["id"] == "codex" and row["standby"] for row in body["participants"])
+    assert any(row["name"] == "HOODOO-BASE" and row["registered"] is False for row in body["computers"])
+    activity = client.get("/api/v1/forge/command/activity", headers=admin)
+    assert activity.status_code == 200 and activity.json()["total"] >= 1
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "app/templates/forge/command-center.js").read_text()
+    shell = (root / "app/templates/forge/shell.js").read_text()
+    for label in ("Command Center", "Agents", "Tasks", "Computers", "Approvals", "Activity"):
+        assert label in script
+    for href in ("/forge/command/agents", "/forge/command/tasks", "/forge/command/computers", "/forge/command/approvals", "/forge/command/activity"):
+        assert href in shell
