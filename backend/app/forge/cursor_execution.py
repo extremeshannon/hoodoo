@@ -566,6 +566,7 @@ def security_prompt(
     if profile == "testing":
         lines.append("The only approved test commands are exactly: python -m pytest and python3 -m pytest, with arguments.")
     if facts:
+        lines.append("You have only two turns. If the facts below answer the assignment, answer immediately in your first turn without searching or calling any tool, and include any requested closing marker verbatim.")
         lines.append("Deterministic read-only facts, collected on the host without a model. deployed_commit and permanent_product_registry_count describe production. head, subject and status describe the read-only snapshot workspace, not production:")
         for key in ("deployed_commit", "permanent_product_registry_count", "head", "short_head", "subject", "status", "gitlink"):
             value = str(facts.get(key) or "").strip()
