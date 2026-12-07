@@ -1,0 +1,8 @@
+.hf-command-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.hf-command-nav a { min-height: 44px; }
+.hf-command .hf-note { overflow-wrap: anywhere; }
+.hf-command img { max-width: 100%; height: auto; }
+.hf-command .hf-table { min-width: 640px; }
+.hf-command .hf-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.hf-command .hf-filters label { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 140px; }
+.hf-command .hf-filters input, .hf-command .hf-filters select { width: 100%; min-height: 44px; }

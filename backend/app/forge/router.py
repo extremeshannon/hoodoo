@@ -381,8 +381,23 @@ def forge_production_script():
 
 
 @page_router.get("/forge/command")
+@page_router.get("/forge/command/agents")
+@page_router.get("/forge/command/tasks")
+@page_router.get("/forge/command/computers")
+@page_router.get("/forge/command/approvals")
+@page_router.get("/forge/command/activity")
 def forge_command_control_page():
-    return _static("command.html", "text/html")
+    return _static("command-center.html", "text/html")
+
+
+@page_router.get("/forge/command-center.js")
+def forge_command_center_script():
+    return _static("command-center.js", "text/javascript")
+
+
+@page_router.get("/forge/command-center.css")
+def forge_command_center_style():
+    return _static("command-center.css", "text/css")
 
 
 @page_router.get("/forge/command/app.js")
