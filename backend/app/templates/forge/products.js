@@ -732,7 +732,7 @@
         return matchesDevelopmentQuery(row, queryText) && filters.every(function (filter) { return !filter.input.value || filter.input.value === String(filter.value(row)); });
       });
       main.querySelector("#apparel-rows").innerHTML = visible.map(function (row) {
-        var photo = row.photograph && row.photograph.file_id;
+        var photo = row.has_thumbnail;
         return '<tr><td>' + (photo ? '<img hidden width="56" alt="" data-thumb="' + esc(row.permanent_id) + '">' : '') +
           '<a href="/forge/products/' + encodeURIComponent(row.id) + '">' + esc(row.name) + '</a><br>' + esc(row.permanent_id) +
           '</td><td>' + esc([termLabel.product_type[row.classification.product_type] || row.classification.product_type, row.classification.fit, row.classification.age_group].filter(Boolean).join(" · ")) +
@@ -746,7 +746,7 @@
       paintThumbs(main.querySelector("#apparel-rows"));
     }
     window.addEventListener("pagehide", function (event) {
-      if (!event.persisted) thumbs.forEach(function (result) {
+      if (!event.persisted) thumbCache.forEach(function (result) {
         result.then(function (url) { if (url) URL.revokeObjectURL(url); });
       });
     });
@@ -983,7 +983,7 @@
       '<section class="hf-panel"><h2>Known as</h2>' + listItems(d.legacy_aliases) + "</section>" +
       '<section class="hf-panel"><h2>Unresolved issues</h2>' + listItems((d.unresolved_issues || []).map(function (issue) { return typeof issue === "string" ? issue : JSON.stringify(issue); })) + "</section>" +
       '<section class="hf-panel"><h2>Registered assets</h2>' + (d.files && d.files.length ?
-        "<ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(file.role) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul>" :
+        "<ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(/^(thumbs_\d+|LIBRARY_THUMBNAILS)/i.test(file.filename) ? "contact sheet (reference)" : file.role) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul>" :
         '<p class="hf-note">No manufacturing assets are associated yet. They are added as manifests are published.</p>') + "</section>" :
       '<section class="hf-panel"><h2>Decisions needed</h2>' + listItems(d.outstanding_decisions) + "</section>" +
       '<section class="hf-panel"><h2>Possible duplicates</h2>' + listItems((d.possible_duplicates || []).map(function (item) { return typeof item === "string" ? item : JSON.stringify(item); })) + "</section>" +

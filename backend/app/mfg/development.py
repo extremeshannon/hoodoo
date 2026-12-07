@@ -22,6 +22,7 @@ from app.mfg.models import (
     MfgProduct,
     MfgProductCategory,
     MfgProductFile,
+    MfgRemoteFile,
     MfgProductLifecycleEvent,
     MfgProductOption,
     MfgProductRelease,
@@ -823,17 +824,28 @@ def _metrics(db: Session, product: MfgProduct) -> dict:
     }
 
 
+_CONTACT_SHEET = ("thumbs_", "library_thumbnails")
+_THUMBNAILS = "/hoodoo forge/development status/product library/thumbnails/"
+
+
 def _photograph(db: Session, product_id) -> dict:
-    link = db.scalar(
-        select(MfgProductFile).where(MfgProductFile.product_id == product_id, MfgProductFile.role == "photograph").limit(1)
-    )
-    if link is None:
+    """The product photograph: its own thumbnail first; a whole contact sheet is never a photograph."""
+    links = db.execute(
+        select(MfgProductFile.file_id, MfgRemoteFile.path)
+        .join(MfgFileVersion, MfgFileVersion.file_id == MfgProductFile.file_id)
+        .outerjoin(MfgRemoteFile, MfgRemoteFile.file_version_id == MfgFileVersion.id)
+        .where(MfgProductFile.product_id == product_id, MfgProductFile.role == "photograph")
+    ).all()
+    own = [row for row in links if (row.path or "").lower().startswith(_THUMBNAILS)]
+    plain = [row for row in links if not (row.path or "").rsplit("/", 1)[-1].lower().startswith(_CONTACT_SHEET)]
+    chosen = (own or plain or [None])[0]
+    if chosen is None:
         return {"file_id": None, "version_id": None, "filename": None}
     version = db.scalar(
-        select(MfgFileVersion).where(MfgFileVersion.file_id == link.file_id).order_by(MfgFileVersion.version_number.desc()).limit(1)
+        select(MfgFileVersion).where(MfgFileVersion.file_id == chosen.file_id).order_by(MfgFileVersion.version_number.desc()).limit(1)
     )
     return {
-        "file_id": link.file_id,
+        "file_id": chosen.file_id,
         "version_id": version.id if version else None,
         "filename": version.original_filename if version else None,
     }

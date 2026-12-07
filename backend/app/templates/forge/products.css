@@ -33,3 +33,6 @@
   .hf-thumb.large { max-width: none; }
 }
 @media (max-width: 380px) { .hf-pgrid { grid-template-columns: 1fr; } }
+
+.hf-panel li { overflow-wrap: anywhere; }
+.hf-panel p { overflow-wrap: anywhere; }

@@ -55,7 +55,7 @@ def test_library_lists_every_record_with_standard_labels_to_a_registry_only_acco
     assert client.get(ROOT + "/library/not%20valid!", headers=registry).status_code in (404, 422)
 
 
-def _thumbnail(intake, mime="image/jpeg"):
+def _thumbnail(intake, mime="image/jpeg", folder="thumbnails"):
     """A linked thumbnail the way the sync records one: file, version and remote path."""
     with SessionLocal() as db:
         category = db.execute(text("SELECT id FROM mfg_file_categories ORDER BY id LIMIT 1")).scalar_one()
@@ -66,7 +66,7 @@ def _thumbnail(intake, mime="image/jpeg"):
             {"v": version_id, "f": file_id, "n": f"{intake}.jpg", "k": uuid4().hex, "m": mime, "h": sha256(b"abc").hexdigest()})
         db.execute(text("""INSERT INTO mfg_remote_files (id,file_version_id,provider,remote_id,path,rev)
             VALUES (:i,:v,'dropbox',:r,:p,'r1')"""), {"i": uuid4(), "v": version_id, "r": f"id:{uuid4().hex}",
-            "p": f"/Hoodoo Forge/Development Status/Product Library/thumbnails/{intake}.jpg"})
+            "p": f"/Hoodoo Forge/Development Status/Product Library/{folder}/{intake}.jpg"})
         db.commit()
         return file_id, version_id
 
@@ -95,3 +95,22 @@ def test_thumbnail_is_per_product_images_only_and_sets_the_photograph(client):
     # Anything that is not a plain image is never served through the thumbnail route.
     _thumbnail(f"TEST-LIB-P-{suffix}", "application/pdf")
     assert client.get(ROOT + f"/library/TEST-LIB-P-{suffix}/thumbnail", headers=registry).status_code == 204
+
+
+def test_a_whole_contact_sheet_is_never_the_product_photograph(client):
+    admin, registry, suffix, allocated = _setup(client)
+    sheet, _ = _thumbnail("thumbs_2", folder="evidence")
+    with SessionLocal() as db:
+        db.execute(text("INSERT INTO mfg_product_files (id,product_id,file_id,role) VALUES (:i,:p,:f,'photograph')"),
+                   {"i": uuid4(), "p": allocated["product_id"], "f": sheet})
+        db.commit()
+    mine = f"/api/mfg/registry/development"
+
+    def developed():
+        rows = client.get(mine, headers=registry).json()["products"]
+        return next(row for row in rows if row["permanent_id"] == allocated["permanent_id"])
+
+    assert developed()["photograph"]["file_id"] is None and developed()["has_thumbnail"] is False
+    own, _ = _thumbnail(f"TEST-LIB-{suffix}")
+    assert client.put(ROOT + f"/library/{allocated['permanent_id']}/photograph", headers=registry).status_code == 200
+    assert developed()["photograph"]["file_id"] == str(own) and developed()["has_thumbnail"] is True

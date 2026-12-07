@@ -356,7 +356,7 @@ def development_products(db, apparel_only):
     from app.mfg.development import _applicable, _done, _photograph, _readiness, _requirements, progress_percent
 
     rows = db.execute(text("""
-        SELECT r.permanent_id,r.product_id,r.classification,r.request,r.allocated_at,m.payload,m.imported_at
+        SELECT r.permanent_id,r.intake_id,r.product_id,r.classification,r.request,r.allocated_at,m.payload,m.imported_at
         FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
         LEFT JOIN LATERAL (SELECT payload,imported_at FROM mfg_registry_manifests
             WHERE permanent_id=r.permanent_id AND kind='development'
@@ -366,6 +366,7 @@ def development_products(db, apparel_only):
         ORDER BY r.permanent_id
     """), {"apparel_only": apparel_only}).mappings().all()
     result = []
+    thumbs = _thumbnail_versions(db)
     for row in rows:
         product = db.get(MfgProduct, row["product_id"])
         requirements = _requirements(db, product.id)
@@ -382,6 +383,7 @@ def development_products(db, apparel_only):
             "progress": progress_percent(requirements),
             "missing": sum(not _done(item) for item in _applicable(requirements)),
             "ready": readiness, "photograph": _photograph(db, product.id),
+            "has_thumbnail": row["intake_id"].upper() in thumbs,
             "updated_at": max(value for value in (product.updated_at, row["imported_at"], row["allocated_at"]) if value),
         })
     return result
