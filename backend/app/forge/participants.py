@@ -12,7 +12,7 @@ PARTICIPANTS: dict[str, dict[str, Any]] = {
         "queue": "chatgpt",
     },
     "cursor": {
-        "workstation": "HOODOO-LAPTOP",
+        "workstation": "HOODOO-FORGE",
         "owns": "website, database, and backend",
         "adapter": "cursor_cli",
         "queue": "cursor",

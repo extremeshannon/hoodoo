@@ -77,9 +77,11 @@ def _participant(
         }
         next_check = _parse_time(heartbeat.get("next_check_at"))
         until = _parse_time(heartbeat.get("checkins_until"))
-        if not online and seen and next_check and next_check > now and (not until or until > now):
+        # Attended check-ins drift. Five minutes past the planned check-in is still "scheduled", flagged overdue.
+        if not online and seen and next_check and (now - next_check).total_seconds() < 300 and (not until or until > now):
             availability = "scheduled_checkins"
             pickup["next_check_at"] = heartbeat.get("next_check_at")
+            pickup["check_in_overdue"] = next_check <= now
         if heartbeat.get("checkins_until"):
             pickup["checkins_until"] = heartbeat.get("checkins_until")
     else:

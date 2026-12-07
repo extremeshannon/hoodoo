@@ -520,7 +520,8 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             continue
         stage = str(record.get("stage") or record.get("phase") or "")
         if stage in {"completed", "failed", "cancelled", "timed_out"}:
-            publish_terminal(client, state, meta, key, record)
+            if not meta.get("result_published"):
+                publish_terminal(client, state, meta, key, record)
             continue
         if stage in {"launching", "initialized", "running"} and meta.get("stage") != stage:
             meta["stage"] = stage
