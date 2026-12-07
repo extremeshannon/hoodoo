@@ -42,5 +42,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP TABLE forge_operational_mode_events")
-    op.execute("DROP TABLE forge_operational_mode")
+    raise NotImplementedError("Operational mode tables are not dropped in production rollback.")
