@@ -171,6 +171,7 @@
       return '<section class="hf-panel"><h2>' + esc(row.name) + "</h2>" +
         "<p>" + (row.registered ? "Registered" : "Not registered") + " · " + text(row.connection_state) + "</p>" +
         "<p>Agent " + text(row.agent_id) + "</p>" +
+        (row.reported_by ? "<p>Reported by " + esc(row.reported_by) + "</p>" : "") +
         "<p>Last heartbeat " + when(row.last_heartbeat) + "</p>" +
         "<p>Activity " + text(row.activity && row.activity.text) + "</p>" +
         "<p>Applications " + apps + "</p>" +

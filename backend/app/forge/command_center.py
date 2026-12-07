@@ -46,7 +46,15 @@ def _iso(value: datetime | None) -> str | None:
     return value.astimezone(UTC).isoformat()
 
 
-def computers(db: Session, workstations: list[dict]) -> list[dict]:
+def _reported(name: str, developers: list[dict] | None) -> dict | None:
+    """A computer with no Forge Monitor agent can still be named by a developer's own heartbeat."""
+    for card in developers or []:
+        if str(card.get("workstation") or "").upper() == name and card.get("last_heartbeat"):
+            return card
+    return None
+
+
+def computers(db: Session, workstations: list[dict], developers: list[dict] | None = None) -> list[dict]:
     agents = list(db.scalars(select(ForgeAgent).where(ForgeAgent.revoked_at.is_(None))).all())
     shots = list(db.scalars(select(ForgeScreenshot).order_by(ForgeScreenshot.received_at.desc()).limit(60)).all())
     by_agent: dict = {}
@@ -56,7 +64,17 @@ def computers(db: Session, workstations: list[dict]) -> list[dict]:
     seen = set()
     for name in EXPECTED_COMPUTERS:
         agent = next((item for item in agents if name in item.name.upper()), None)
-        listed.append(_computer(db, name, agent, workstations, by_agent))
+        item = _computer(db, name, agent, workstations, by_agent)
+        card = _reported(name, developers) if agent is None else None
+        if card is not None:
+            who = str(card["id"]).title()
+            item.update({
+                "connection_state": card["presence"],
+                "last_heartbeat": card["last_heartbeat"],
+                "activity": {"text": f"{who} is {card['activity']}" + (f" on {card['current_assignment']}" if card.get("current_assignment") else "")},
+                "reported_by": f"{who} heartbeat from Forge Command (attended session, no Forge Monitor agent)",
+            })
+        listed.append(item)
         if agent is not None:
             seen.add(agent.id)
     for agent in agents:

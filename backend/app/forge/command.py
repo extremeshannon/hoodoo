@@ -187,7 +187,7 @@ def close_historical_assignment(
     return _out(row)
 
 
-def _session_payload() -> dict:
+def _session_payload(db: Session | None = None) -> dict:
     session = load_session()
     session.apply_expiration()
     save_session(session)
@@ -210,14 +210,24 @@ def _session_payload() -> dict:
         if isinstance(state, dict):
             tracked = state.get("tracked") if isinstance(state.get("tracked"), dict) else {}
             queues = state.get("queues") if isinstance(state.get("queues"), dict) else {}
+    claude_heartbeat = load_heartbeat(root / "claude-heartbeat.json")
+    claude_source = "bridge" if claude_heartbeat else None
+    if not claude_heartbeat and db is not None:
+        # Nothing copies the heartbeat while the bridge is stopped: read the one Dropbox file, read-only.
+        from app.forge.dropbox_heartbeat import dropbox_heartbeat
+
+        claude_heartbeat = dropbox_heartbeat(db, "claude")
+        claude_source = "dropbox" if claude_heartbeat else None
     payload["developers"] = developer_cards(
         session=payload,
         activity=activity,
         queues=queues,
         tracked=tracked,
         cursor_heartbeat=load_heartbeat(root / "cursor-heartbeat.json"),
-        claude_heartbeat=load_heartbeat(root / "claude-heartbeat.json"),
+        claude_heartbeat=claude_heartbeat,
     )
+    for card in payload["developers"]:
+        card["heartbeat_source"] = claude_source if card["id"] == "claude" else None
     return payload
 
 
@@ -231,7 +241,7 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
     from app.forge.command_center import assignment_counts, computers, participants
     from app.forge.service import dashboard
 
-    session = _session_payload()
+    session = _session_payload(db)
     rows = [assignment_view(row) for row in db.scalars(select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.updated_at.desc())).all()]
     monitor = dashboard(db, user)
     owner = monitor.get("owner_actions") or {"state": "not_reported", "open_count": None, "items": []}
@@ -241,7 +251,7 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "session": session,
         "participants": participants(session),
         "enabled_participants": enabled,
-        "computers": computers(db, monitor.get("workstations") or []),
+        "computers": computers(db, monitor.get("workstations") or [], session.get("developers")),
         "connected_computers": online,
         "assignments": assignment_counts(rows),
         "assignment_rows": rows[:12],

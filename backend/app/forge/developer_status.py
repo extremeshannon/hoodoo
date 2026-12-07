@@ -75,6 +75,8 @@ def developer_cards(
                     last_result = key
                 if isinstance(meta.get("usage"), dict):
                     usage = meta.get("usage")
+        if last_result is None and developer == "claude" and heartbeat.get("last_completed"):
+            last_result = str(heartbeat["last_completed"])[:80]
         working = bool(current.get("running")) if developer == "cursor" else str(heartbeat.get("state") or "") == "working"
         seen = str(heartbeat.get("at") or "")
         pending = [
@@ -91,6 +93,7 @@ def developer_cards(
                 "current_assignment": current.get("assignment_id") if developer == "cursor" and working else heartbeat.get("current_assignment"),
                 "progress": current.get("stage") if developer == "cursor" and working else heartbeat.get("progress"),
                 "last_heartbeat": seen or None,
+                "workstation": heartbeat.get("workstation"),
                 "last_result": last_result,
                 "error": current.get("failure_reason") if developer == "cursor" and current.get("stage") == "failed" else last_error,
                 "usage": usage if developer == "cursor" else heartbeat.get("usage"),
