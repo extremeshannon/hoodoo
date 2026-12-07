@@ -423,7 +423,16 @@ def _ai_agents(computer: dict, developers: list[dict], assignments: list[dict], 
     cards = {str(card.get("id")): card for card in developers or []}
     result = []
     for agent_id in computer["ai"]:
-        card = cards.get(agent_id) or {}
+        card = dict(cards.get(agent_id) or {})
+        ws = str(card.get("workstation") or "").upper()
+        if ws and ws != computer["name"].upper():
+            card = {
+                **card,
+                "presence": "not_reported",
+                "activity": "not_reported",
+                "scoped_away": True,
+                "scope_note": f"Heartbeat targets {ws}, not {computer['name']}.",
+            }
         mine = [row for row in assignments if row.get("participant") == agent_id and row.get("status") == "open" and not row.get("historical")]
         stale = []
         for row in mine:
@@ -492,7 +501,16 @@ def _agents_for(db: Session, computer: dict) -> list[ForgeAgent]:
     return [row for row in rows if row.agent_id in wanted or row.name.upper() == computer["name"]]
 
 
-def _computer(db: Session, computer: dict, developers: list[dict], assignments: list[dict], now: datetime) -> dict[str, Any]:
+def _computer(
+    db: Session,
+    computer: dict,
+    developers: list[dict],
+    assignments: list[dict],
+    now: datetime,
+    *,
+    claude_report: dict[str, Any] | None = None,
+    operational_mode: str = "STANDBY",
+) -> dict[str, Any]:
     all_agents = _agents_for(db, computer)
     active = [row for row in all_agents if row.revoked_at is None]
     agent = active[0] if active else None
@@ -558,6 +576,18 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
         mon=mon,
         applications=applications,
         now=now,
+        claude_report=claude_report if computer["name"] == "HOODOO-BASE" else None,
+    )
+    from app.forge.readiness_layers import build_readiness_layers
+
+    readiness_layers = build_readiness_layers(
+        computer["name"],
+        conn=conn,
+        mon=mon,
+        ai_agents=ai,
+        capabilities=capabilities,
+        claude_report=claude_report if computer["name"] == "HOODOO-BASE" else None,
+        operational_mode=operational_mode,
     )
     return {
         "id": computer["name"],
@@ -568,6 +598,7 @@ def _computer(db: Session, computer: dict, developers: list[dict], assignments: 
         "agent_id": None if agent is None else agent.agent_id,
         "credentials": credentials,
         "capabilities": capabilities,
+        "readiness_layers": readiness_layers,
         "state": conn["state"],
         "connectivity": conn,
         "monitoring": mon,
@@ -611,8 +642,24 @@ def _registrations(db: Session) -> list[dict[str, Any]]:
 
 
 def build(db: Session, developers: list[dict] | None = None, assignments: list[dict] | None = None, now: datetime | None = None) -> dict[str, Any]:
+    from app.forge.dropbox_heartbeat import claude_progress_report
+    from app.forge.operational_mode import snapshot
+
     moment = now or datetime.now(UTC)
-    computers = [_computer(db, item, developers or [], assignments or [], moment) for item in COMPUTERS]
+    claude_report = claude_progress_report(db)
+    operational_mode = snapshot(db).get("mode") or "STANDBY"
+    computers = [
+        _computer(
+            db,
+            item,
+            developers or [],
+            assignments or [],
+            moment,
+            claude_report=claude_report,
+            operational_mode=operational_mode,
+        )
+        for item in COMPUTERS
+    ]
     states = [item["state"] for item in computers]
     summary = {
         "computers": len(computers),

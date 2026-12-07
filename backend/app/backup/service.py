@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from app.backup.crypto import decrypt_file, encrypt_file
 from app.backup.retention import Generation, removable_points
 from app.mfg.dropbox_api import content_hash
+from app.backup.forge_paths import canonical_archive_path
 from app.mfg.dropbox_paths import named_backup_path
 from app.mfg.secrets import load_key
 
@@ -132,7 +133,10 @@ def encrypt_and_upload(
     plaintext_sha = sha256_file(source)
     encrypt_file(source, dest_cipher, key)
     ciphertext = dest_cipher.read_bytes()
-    remote = named_backup_path(recovery_point, kind)
+    try:
+        remote = canonical_archive_path(recovery_point, kind)
+    except Exception:
+        remote = named_backup_path(recovery_point, kind)
     uploaded = upload(remote, ciphertext)
     remote_hash = (uploaded or {}).get("content_hash") or content_hash(ciphertext)
     if int((uploaded or {}).get("size") or len(ciphertext)) != len(ciphertext):

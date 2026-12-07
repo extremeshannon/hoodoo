@@ -22,6 +22,7 @@ from app.backup.service import (
     verify_plaintext,
     write_manifest,
 )
+from app.backup.forge_paths import canonical_archive_path, canonical_manifest_path, legacy_archive_path
 from app.mfg.dropbox_paths import named_backup_path
 from app.mfg.models import MfgBackupRun, MfgRemoteFile
 
@@ -111,7 +112,10 @@ def publish_manifest(db: Session, point: str, upload) -> str:
             if row.kind in KINDS and row.dropbox_path
         ],
     }
-    remote = named_backup_path(point, "manifest")
+    try:
+        remote = canonical_manifest_path(point)
+    except Exception:
+        remote = named_backup_path(point, "manifest")
     payload = json.dumps(body, sort_keys=True).encode("utf-8")
     upload(remote, payload)
     return remote

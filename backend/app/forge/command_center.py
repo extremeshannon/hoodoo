@@ -37,6 +37,12 @@ def assignment_view(row: ForgeCommandAssignment) -> dict:
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "completed_at": row.updated_at.isoformat() if finished and row.updated_at else None,
+        "lifecycle_state": getattr(row, "lifecycle_state", None) or "QUEUED",
+        "queue_category": getattr(row, "queue_category", None) or "documentation",
+        "priority": getattr(row, "priority", None) or 50,
+        "workstation": getattr(row, "workstation", None),
+        "agent_target": getattr(row, "agent_target", None),
+        "lifecycle_meta": getattr(row, "lifecycle_meta", None) or {},
     }
 
 

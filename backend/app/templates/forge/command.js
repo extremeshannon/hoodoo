@@ -62,9 +62,36 @@ function render(session) {
   document.getElementById("session-hours").value = hoursFromSeconds(session.session_duration_s || 14400);
 }
 
+function renderMobileSummary(overview) {
+  const modeEl = document.getElementById("operational-mode");
+  const backupEl = document.getElementById("backup-summary");
+  const queueEl = document.getElementById("queue-summary");
+  if (!overview) return;
+  const op = overview.operational_mode || (overview.session && overview.session.operational_mode) || {};
+  if (modeEl) modeEl.textContent = op.mode || "STANDBY";
+  const backup = overview.backup || {};
+  if (backupEl) {
+    backupEl.textContent = backup.last_success_at
+      ? "Last backup " + backup.last_success_at + (backup.deploy_labels && backup.deploy_labels.length ? " · deploy " + backup.deploy_labels.join(", ") : "")
+      : backup.deploy_verified_artifacts
+        ? "Deploy artifacts verified: " + backup.deploy_verified_artifacts
+        : "Not reported";
+  }
+  const queue = overview.development_queue && overview.development_queue.counts;
+  if (queueEl && queue) {
+    queueEl.textContent = "Queued " + (queue.queued || 0) + " · active " + (queue.active || 0) + " · review " + (queue.review || 0);
+  }
+}
+
 async function refresh() {
   const session = await api("GET", "/api/v1/forge/command/bridge/session");
   render(session);
+  try {
+    const overview = await api("GET", "/api/v1/forge/command/overview");
+    renderMobileSummary(overview);
+  } catch {
+    renderMobileSummary(null);
+  }
 }
 
 async function action(path) {

@@ -1,6 +1,6 @@
 # ChatGPT Command Supervisor — Phase 5 foundation
 
-**Status:** In progress · **Mode:** STANDBY (supervisor dispatch gated; read-only status retrieval remains available via existing channels)
+**Status:** Engineering complete · **Mode:** STANDBY (supervisor dispatch gated; read-only status retrieval remains available via existing channels)
 
 ## Established channels (reuse)
 
@@ -16,7 +16,7 @@
 1. **Read** — operational mode, computers, capabilities, assignments, blockers (via status document + API snapshots).
 2. **Submit** — authorized assignments through GitHub inbox (existing `forge.command.assignment.v2`).
 3. **Review** — structured acceptance/revision envelopes (lifecycle spec in progress).
-4. **Scheduled** — only when mode **ACTIVE** and budget allows; documented in `SCHEDULED_SUPERVISION_REPORT.md` (pending).
+4. **Scheduled** — only when mode **ACTIVE** and budget allows; `GET /supervision` + `SCHEDULED_SUPERVISION.md`.
 
 ## Limitations (honest)
 
@@ -24,8 +24,12 @@
 - Token-consuming scheduled runs are **off** in STANDBY.
 - Independent ChatGPT E2E acceptance requires ChatGPT, not Cursor simulation.
 
-## Next deliverables
+## Delivered
 
-- `CHATGPT_INTEGRATION_CONTRACT.md` (versioned schemas)
-- `ASSIGNMENT_LIFECYCLE_SPECIFICATION.md`
+- `docs/hoodoo-forge/chatgpt/CHATGPT_INTEGRATION_CONTRACT.md`
+- `docs/hoodoo-forge/chatgpt/ASSIGNMENT_LIFECYCLE_SPECIFICATION.md`
 - `DEVELOPMENT_QUEUE_IMPLEMENTATION.md`
+
+## Remaining acceptance
+
+- Independent ChatGPT E2E with owner ACTIVE session + grant (cannot be simulated by Cursor).

@@ -138,6 +138,45 @@ class ForgeCommandAssignment(Base):
     result: Mapped[str | None] = mapped_column(Text)
     result_sha256: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="open", server_default="open")
+    lifecycle_state: Mapped[str] = mapped_column(String(32), nullable=False, default="QUEUED", server_default="QUEUED")
+    queue_category: Mapped[str] = mapped_column(String(40), nullable=False, default="documentation", server_default="documentation")
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, default=50, server_default="50")
+    workstation: Mapped[str | None] = mapped_column(String(40))
+    agent_target: Mapped[str | None] = mapped_column(String(32))
+    lifecycle_meta: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
+
+
+class ForgeDeployBackup(Base):
+    __tablename__ = "forge_deploy_backups"
+    __table_args__ = (UniqueConstraint("deploy_label", "artifact", name="uq_forge_deploy_backup_artifact"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    deploy_label: Mapped[str] = mapped_column(String(80), nullable=False)
+    artifact: Mapped[str] = mapped_column(String(120), nullable=False)
+    dropbox_path: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="uploaded")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ForgeAiUsageEntry(Base):
+    __tablename__ = "forge_ai_usage_entries"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    application: Mapped[str] = mapped_column(String(40), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(80))
+    assignment_key: Mapped[str | None] = mapped_column(String(80))
+    workstation: Mapped[str | None] = mapped_column(String(40))
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="owner_entered")
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    total_tokens: Mapped[int | None] = mapped_column(Integer)
+    cost_usd: Mapped[str | None] = mapped_column(String(24))
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

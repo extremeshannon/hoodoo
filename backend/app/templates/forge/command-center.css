@@ -6,3 +6,8 @@
 .hf-command .hf-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .hf-command .hf-filters label { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 140px; }
 .hf-command .hf-filters input, .hf-command .hf-filters select { width: 100%; min-height: 44px; }
+.hf-mobile-bar { display: none; position: sticky; bottom: 0; z-index: 3; gap: 8px; padding: 10px 0 4px; margin-top: 12px; background: linear-gradient(180deg, transparent, var(--hf-bg, #0d0f12) 24%); }
+@media (max-width: 720px) {
+  .hf-command-mobile { display: flex; }
+  .hf-command-mobile .hf-btn { flex: 1; min-height: 48px; }
+}

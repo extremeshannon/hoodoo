@@ -2,7 +2,7 @@
 
 **Verified at:** 2026-12-07 ~19:57 UTC  
 **Forge operational mode:** **STANDBY** (passive telemetry confirmed active)  
-**Production API:** `629472b` (+ infrastructure upload-error fix pending deploy)
+**Production API:** `79f232f` (deploy `20261207T195852`)
 
 ## Acceptance criteria
 
@@ -21,7 +21,7 @@
 
 | Computer | Agent credential(s) | State | Last heartbeat age | CPU | Memory | Disks | Uptime (host s) |
 |----------|---------------------|-------|----------------------|-----|--------|-------|-----------------|
-| **HOODOO-NORTH** | `forge-agent-51982cd23578` + `forge-agent-hoodoo-north-telemetry` | online | ~17 s | 4.8–5.4% (telemetry) | ~30.7% | reported | ~50k |
+| **HOODOO-NORTH** | `forge-agent-51982cd23578` + `forge-agent-hoodoo-north-telemetry` | online · monitor **healthy** | ~17 s | 4.8–5.4% (telemetry) | ~30.7% | reported | ~50k |
 | **HOODOO-BASE** | `forge-agent-hoodoo-base` | online | ~9 s | 6.5–6.8% | ~48.6% | reported | ~141k |
 | **HOODOO-LAPTOP** | `forge-agent-hoodoo-laptop` | online | ~3 s | 3.1% | ~49.3% | reported | ~3.6k (recent boot) |
 | **HOODOO-FORGE** | `forge-agent-hoodoo-forge` | online | ~13 s | 11.0% | ~47.1% | reported | VPS uptime |

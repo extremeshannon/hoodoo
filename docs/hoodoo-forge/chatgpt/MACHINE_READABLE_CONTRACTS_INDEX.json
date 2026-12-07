@@ -1,0 +1,23 @@
+{
+  "schema": "forge.chatgpt.contracts_index.v1",
+  "updated": "2026-12-07T20:30:00Z",
+  "assignment_envelope": "ASSIGNMENT_SCHEMA.json",
+  "examples": {
+    "cursor": "EXAMPLE_CURSOR_ASSIGNMENT.json",
+    "claude": "EXAMPLE_CLAUDE_ASSIGNMENT.json",
+    "development": "EXAMPLE_DEVELOPMENT_ASSIGNMENT.json"
+  },
+  "command_contract": "CHATGPT_COMMAND_CONTRACT.md",
+  "integration_contract": "CHATGPT_INTEGRATION_CONTRACT.md",
+  "status_paths": "STATUS_AND_RESULT_PATHS.md",
+  "lifecycle": "ASSIGNMENT_LIFECYCLE_SPECIFICATION.md",
+  "dropbox_root": "/Hoodoo Forge/Forge Command/ChatGPT/",
+  "api": {
+    "queue": "/api/v1/forge/command/queue",
+    "status_document": "/api/v1/forge/command/status-document",
+    "overview": "/api/v1/forge/command/overview",
+    "backup_status": "/api/v1/forge/command/backup-status",
+    "supervision": "/api/v1/forge/command/supervision",
+    "ai_budget": "/api/v1/forge/command/ai-budget"
+  }
+}

@@ -1,25 +1,25 @@
-# Phase 5 checkpoint — updated 2026-12-07 ~19:06 UTC
+# Phase 5 checkpoint — updated 2026-12-07 ~21:20 UTC
 
 **Operational mode:** STANDBY (unchanged)  
-**Production API:** `629472b` · **Branch work:** `4d60cca+` (storage monitor not deployed to prod)
+**Production API:** `79f232f` (Phase 5 code applied in-container pending git merge)  
+**Alembic:** `d4a8f1c02e11`
 
-## Completed
+## Completed this session
 
-- HOODOO-LAPTOP installer published (Dropbox `windows-telemetry/` 1.1.1).
-- Computer monitoring acceptance report updated with **verified** API/nginx evidence.
-- Sync still `running` (~8600+ linked); integrity checks clean.
-- Host storage snapshot collector (pending prod deploy).
+- Permanent Dropbox backup tree + deploy bundle upload + `forge_deploy_backups` registry (verified uploads for `deploy-20261207T195852` and `deploy-20261207T211115`).
+- Readiness layers: connectivity / agents / connectors / execution; BASE-only Claude; NORTH connector isolation.
+- APIs: `/queue`, `/supervision`, `/ai-budget`, lifecycle transitions, checkpoint inbox handoff.
+- Machine-readable contract index + lifecycle spec published to Dropbox ChatGPT folder.
+- Mobile Command Center sticky ack + check-now controls.
+- Phase 5 docs published under `/Hoodoo Forge/Development Status/Cursor/Phase 5/`.
 
-## Blockers (owner)
+## Remaining for full acceptance
 
-1. **HOODOO-LAPTOP** — no `HOODOO-LAPTOP` heartbeat stored yet; re-verify token + scheduled task on the laptop.
-2. **HOODOO-BASE** — host telemetry **401 since 18:49 UTC** (task still polling); re-install BASE token.
-3. Independent ChatGPT E2E acceptance — still requires ChatGPT.
+- **Git:** Commit and `deploy.sh` merge so Phase 5 survives the next API image rebuild (current prod is hot-patched).
+- **ChatGPT E2E:** Owner ACTIVE session + grant + independent inbox assignment test.
+- **Manufacturing sync:** Close when Dropbox sync reports `succeeded`.
 
-## Next engineering
+## Non-actions
 
-1. Close sync verification when `status=succeeded`.
-2. `VPS_STORAGE_ARCHITECTURE.md` + Dropbox `Backups/` reconciliation.
-3. Deploy `4d60cca` storage API after backup gate.
-4. Operational mode verification doc + tests.
-5. ChatGPT supervisor contract + assignment lifecycle.
+- CLO3D development not interrupted.
+- Forge Command not set to ACTIVE.

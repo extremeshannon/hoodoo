@@ -1,117 +1,1535 @@
 {
-  "authentication": {
-    "base_401_resolved_after": "2026-12-07T19:53:21Z",
-    "note": "nginx showed last 401 on BASE IP before rotation; subsequent heartbeats HTTP 200"
+  "schema_version": "forge.infrastructure.v1",
+  "generated_at": {
+    "utc": "2026-12-07T22:15:40Z",
+    "local": "2026-12-07 13:15:40 AKST"
+  },
+  "timezone": "America/Anchorage",
+  "read_only": true,
+  "summary": {
+    "computers": 4,
+    "online": 4,
+    "offline": 0,
+    "stale": 0,
+    "unregistered": 0,
+    "unverified": 0,
+    "restarting": 0,
+    "warnings": 2,
+    "stale_assignments": 0,
+    "active_ai_assignments": 0,
+    "with_hardware_telemetry": 4
   },
   "computers": [
     {
-      "ai_agents": [],
-      "collector": "heartbeat_only",
-      "cpu_percent": 4.8,
-      "hardware": "reported",
-      "last_heartbeat": {
-        "local": "2026-12-07 10:57:18 AKST",
-        "utc": "2026-12-07T19:57:18Z"
-      },
-      "last_restart": null,
-      "memory_percent": 30.7,
-      "monitoring": "degraded",
+      "id": "HOODOO-NORTH",
       "name": "HOODOO-NORTH",
-      "reason": "Heartbeat received 13s ago.",
-      "state": "online",
-      "uptime_seconds": 50010,
-      "warnings": 1
-    },
-    {
-      "ai_agents": [
+      "os": "windows",
+      "role": "CLO3D and Forge Monitor host",
+      "registered": true,
+      "agent_id": "forge-agent-51982cd23578",
+      "credentials": [
         {
-          "current_assignment": null,
-          "id": "claude",
-          "presence": "not_reported",
-          "stale_assignments": []
+          "agent_id": "forge-agent-51982cd23578",
+          "name": "HOODOO-NORTH",
+          "revoked": false,
+          "last_seen": {
+            "utc": "2026-12-07T22:15:36Z",
+            "local": "2026-12-07 13:15:36 AKST"
+          },
+          "created": {
+            "utc": "2026-12-04T20:51:45Z",
+            "local": "2026-12-04 11:51:45 AKST"
+          }
+        },
+        {
+          "agent_id": "forge-agent-hoodoo-north-telemetry",
+          "name": "HOODOO-NORTH telemetry",
+          "revoked": false,
+          "last_seen": {
+            "utc": "2026-12-07T22:15:39Z",
+            "local": "2026-12-07 13:15:39 AKST"
+          },
+          "created": {
+            "utc": "2026-12-07T07:12:21Z",
+            "local": "2026-12-06 22:12:21 AKST"
+          }
         }
       ],
-      "collector": "host_telemetry",
-      "cpu_percent": 6.8,
-      "hardware": "reported",
-      "last_heartbeat": {
-        "local": "2026-12-07 10:57:28 AKST",
-        "utc": "2026-12-07T19:57:28Z"
+      "capabilities": [
+        {
+          "id": "computer_connectivity",
+          "state": "verified",
+          "detail": "Heartbeat received 1s ago.",
+          "verified_at": "2026-12-07T22:15:39Z",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        {
+          "id": "agent_connectivity",
+          "state": "stale",
+          "detail": "The monitor reports an upload problem: network: timed out; retry in 5s",
+          "verified_at": null,
+          "source": "forge_monitor",
+          "evidence": {}
+        },
+        {
+          "id": "agent_session_identity",
+          "state": "verified",
+          "detail": "2 active credential(s) on HOODOO-NORTH",
+          "verified_at": null,
+          "source": "forge_agents",
+          "evidence": {
+            "credentials": [
+              {
+                "agent_id": "forge-agent-51982cd23578",
+                "name": "HOODOO-NORTH",
+                "last_seen": "2026-12-07T22:15:36.128815Z"
+              },
+              {
+                "agent_id": "forge-agent-hoodoo-north-telemetry",
+                "name": "HOODOO-NORTH telemetry",
+                "last_seen": "2026-12-07T22:15:39.801070Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "assigned_workstation",
+          "state": "verified",
+          "detail": "HOODOO-NORTH",
+          "verified_at": null,
+          "source": "infrastructure_registry",
+          "evidence": {}
+        },
+        {
+          "id": "local_shell",
+          "state": "unknown",
+          "detail": "Not probed remotely; report via workstation agent when available.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "github",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "dropbox",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d_bridge",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d",
+          "state": "unknown",
+          "detail": "Use NORTH monitor telemetry only; never inherited from BASE.",
+          "verified_at": null,
+          "source": "workstation_scope",
+          "evidence": {}
+        },
+        {
+          "id": "illustrator",
+          "state": "unknown",
+          "detail": "Use NORTH monitor telemetry only; never inherited from BASE.",
+          "verified_at": null,
+          "source": "workstation_scope",
+          "evidence": {}
+        },
+        {
+          "id": "photoshop",
+          "state": "unknown",
+          "detail": "Use NORTH monitor telemetry only; never inherited from BASE.",
+          "verified_at": null,
+          "source": "workstation_scope",
+          "evidence": {}
+        },
+        {
+          "id": "indesign",
+          "state": "unknown",
+          "detail": "Use NORTH monitor telemetry only; never inherited from BASE.",
+          "verified_at": null,
+          "source": "workstation_scope",
+          "evidence": {}
+        },
+        {
+          "id": "cursor_cli",
+          "state": "unknown",
+          "detail": "No recent Cursor Forge Command heartbeat.",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "current_ai_model",
+          "state": "unknown",
+          "detail": "Model identity is not reported by connectors yet.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "active_assignment",
+          "state": "unavailable",
+          "detail": "No open assignment",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "last_checkpoint",
+          "state": "unknown",
+          "detail": "Checkpoint reporting will be supplied by manufacturing agents.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "blocking_conditions",
+          "state": "verified",
+          "detail": "network: timed out; retry in 5s",
+          "verified_at": null,
+          "source": "monitoring_and_assignments",
+          "evidence": {}
+        }
+      ],
+      "readiness_layers": {
+        "schema": "forge.readiness_layers.v1",
+        "computer_connectivity": {
+          "state": "verified",
+          "detail": "Heartbeat received 1s ago.",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        "agent_availability": {
+          "state": "unknown",
+          "detail": "No AI agent heartbeat for this workstation.",
+          "source": "not_reported",
+          "evidence": {}
+        },
+        "connector_availability": {
+          "state": "unknown",
+          "detail": "NORTH connectors are local to NORTH; never inherited from BASE Claude reports.",
+          "source": "workstation_scope",
+          "evidence": {}
+        },
+        "assignment_execution_readiness": {
+          "state": "blocked",
+          "detail": "Operational mode STANDBY.",
+          "source": "operational_mode_and_agents",
+          "evidence": {}
+        }
       },
-      "last_restart": null,
-      "memory_percent": 48.5,
-      "monitoring": "healthy",
+      "state": "online",
+      "connectivity": {
+        "state": "online",
+        "reason": "Heartbeat received 1s ago.",
+        "last_heartbeat": {
+          "utc": "2026-12-07T22:15:39Z",
+          "local": "2026-12-07 13:15:39 AKST"
+        },
+        "age_seconds": 1,
+        "offline_after_seconds": 120
+      },
+      "monitoring": {
+        "state": "degraded",
+        "reason": "The monitor reports an upload problem: network: timed out; retry in 5s",
+        "collector": "heartbeat_only",
+        "monitor_uptime_seconds": 58262,
+        "monitor_pid": 16696,
+        "publish_every_seconds": 30,
+        "upload_error": "network: timed out; retry in 5s"
+      },
+      "hardware": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:39Z",
+          "local": "2026-12-07 13:15:39 AKST"
+        },
+        "current": true,
+        "cpu": {
+          "state": "reported",
+          "percent": 3.9,
+          "cores": 32
+        },
+        "memory": {
+          "state": "reported",
+          "percent": 30.8,
+          "used_bytes": 21083844608,
+          "total_bytes": 68447428608
+        },
+        "disks": {
+          "state": "reported",
+          "items": [
+            {
+              "mount": "C:",
+              "percent": 46.3,
+              "used_bytes": 925791830016,
+              "total_bytes": 1999236534272
+            }
+          ]
+        },
+        "gpu": {
+          "state": "reported",
+          "items": [
+            {
+              "name": "NVIDIA GeForce RTX 3070 Ti",
+              "percent": 35.0,
+              "memory_percent": 31.6,
+              "temperature_c": 47.0
+            }
+          ]
+        },
+        "unavailable": {},
+        "collector_version": null
+      },
+      "uptime": {
+        "computer_seconds": 58311,
+        "computer_seconds_last_known": 58311,
+        "boot_time": {
+          "utc": "2026-12-07T06:03:48Z",
+          "local": "2026-12-06 21:03:48 AKST"
+        },
+        "monitor_seconds": 58262,
+        "state": "reported",
+        "last_restart": null,
+        "restarts_7d": 0,
+        "unexpected_shutdowns_7d": 0,
+        "previous_shutdown": "unknown"
+      },
+      "applications": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:39Z",
+          "local": "2026-12-07 13:15:39 AKST"
+        },
+        "items": [
+          {
+            "name": "CLO3D",
+            "state": "not running",
+            "source": "process check"
+          },
+          {
+            "name": "Claude Desktop",
+            "state": "Not running",
+            "source": "monitor status"
+          },
+          {
+            "name": "Illustrator",
+            "state": "Not running",
+            "source": "monitor status"
+          },
+          {
+            "name": "Photoshop",
+            "state": "Not running",
+            "source": "monitor status"
+          },
+          {
+            "name": "InDesign",
+            "state": "Not running",
+            "source": "monitor status"
+          },
+          {
+            "name": "LightBurn",
+            "state": "Not running",
+            "source": "monitor status"
+          },
+          {
+            "name": "Wasatch SoftRIP",
+            "state": "Not running",
+            "source": "monitor status"
+          }
+        ]
+      },
+      "ai_agents": [],
+      "warnings": {
+        "count": 1,
+        "info_count": 0,
+        "historical_count": 5,
+        "items": [
+          {
+            "code": "monitor_degraded",
+            "severity": "warning",
+            "message": "The monitor reports an upload problem: network: timed out; retry in 5s",
+            "scope": "current",
+            "since": {
+              "utc": null,
+              "local": null
+            }
+          },
+          {
+            "code": "application_stopped",
+            "severity": "warning",
+            "message": "Illustrator is no longer running (closed or crashed).",
+            "scope": "historical",
+            "since": {
+              "utc": "2026-12-04T23:03:37Z",
+              "local": "2026-12-04 14:03:37 AKST"
+            }
+          },
+          {
+            "code": "application_stopped",
+            "severity": "warning",
+            "message": "CLO3D is no longer running (closed or crashed).",
+            "scope": "historical",
+            "since": {
+              "utc": "2026-12-04T22:21:31Z",
+              "local": "2026-12-04 13:21:31 AKST"
+            }
+          },
+          {
+            "code": "application_stopped",
+            "severity": "warning",
+            "message": "LightBurn is no longer running (closed or crashed).",
+            "scope": "historical",
+            "since": {
+              "utc": "2026-12-04T22:21:16Z",
+              "local": "2026-12-04 13:21:16 AKST"
+            }
+          },
+          {
+            "code": "application_stopped",
+            "severity": "warning",
+            "message": "Illustrator is no longer running (closed or crashed).",
+            "scope": "historical",
+            "since": {
+              "utc": "2026-12-04T22:21:16Z",
+              "local": "2026-12-04 13:21:16 AKST"
+            }
+          },
+          {
+            "code": "application_stopped",
+            "severity": "warning",
+            "message": "Illustrator is no longer running (closed or crashed).",
+            "scope": "historical",
+            "since": {
+              "utc": "2026-12-04T21:18:25Z",
+              "local": "2026-12-04 12:18:25 AKST"
+            }
+          }
+        ]
+      },
+      "latest_screenshot": {
+        "id": "34a695ca-04ca-4b5d-9bd9-915ffd3f74f9",
+        "kind": "2d",
+        "app": "clo3d",
+        "captured_at": {
+          "utc": "2026-12-06T03:28:40Z",
+          "local": "2026-12-05 18:28:40 AKST"
+        },
+        "url": "/api/v1/forge/screenshots/34a695ca-04ca-4b5d-9bd9-915ffd3f74f9"
+      },
+      "screenshot_count": 47,
+      "notes": []
+    },
+    {
+      "id": "HOODOO-BASE",
       "name": "HOODOO-BASE",
-      "reason": "Heartbeat received 3s ago.",
+      "os": "windows",
+      "role": "Claude manufacturing application workstation",
+      "registered": true,
+      "agent_id": "forge-agent-hoodoo-base",
+      "credentials": [
+        {
+          "agent_id": "forge-agent-hoodoo-base",
+          "name": "HOODOO-BASE",
+          "revoked": false,
+          "last_seen": {
+            "utc": "2026-12-07T22:15:27Z",
+            "local": "2026-12-07 13:15:27 AKST"
+          },
+          "created": {
+            "utc": "2026-12-07T07:17:01Z",
+            "local": "2026-12-06 22:17:01 AKST"
+          }
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "computer_connectivity",
+          "state": "verified",
+          "detail": "Heartbeat received 13s ago.",
+          "verified_at": "2026-12-07T22:15:27Z",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        {
+          "id": "agent_connectivity",
+          "state": "verified",
+          "detail": "The monitor is reporting on schedule.",
+          "verified_at": null,
+          "source": "forge_monitor",
+          "evidence": {}
+        },
+        {
+          "id": "agent_session_identity",
+          "state": "verified",
+          "detail": "1 active credential(s) on HOODOO-BASE",
+          "verified_at": null,
+          "source": "forge_agents",
+          "evidence": {
+            "credentials": [
+              {
+                "agent_id": "forge-agent-hoodoo-base",
+                "name": "HOODOO-BASE",
+                "last_seen": "2026-12-07T22:15:27.724773Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "assigned_workstation",
+          "state": "verified",
+          "detail": "HOODOO-BASE",
+          "verified_at": null,
+          "source": "infrastructure_registry",
+          "evidence": {}
+        },
+        {
+          "id": "local_shell",
+          "state": "unavailable",
+          "detail": "Claude reports local shell unavailable in the current session.",
+          "verified_at": null,
+          "source": "claude_progress",
+          "evidence": {}
+        },
+        {
+          "id": "github",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "dropbox",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d_bridge",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d",
+          "state": "available",
+          "detail": "Reported in Claude BASE progress.",
+          "verified_at": null,
+          "source": "claude_progress",
+          "evidence": {}
+        },
+        {
+          "id": "illustrator",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "photoshop",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "indesign",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "cursor_cli",
+          "state": "unknown",
+          "detail": "No recent Cursor Forge Command heartbeat.",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "current_ai_model",
+          "state": "unknown",
+          "detail": "Model identity is not reported by connectors yet.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "active_assignment",
+          "state": "unavailable",
+          "detail": "No open assignment",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "last_checkpoint",
+          "state": "unknown",
+          "detail": "Checkpoint reporting will be supplied by manufacturing agents.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "blocking_conditions",
+          "state": "unavailable",
+          "detail": "None reported",
+          "verified_at": null,
+          "source": "monitoring_and_assignments",
+          "evidence": {}
+        }
+      ],
+      "readiness_layers": {
+        "schema": "forge.readiness_layers.v1",
+        "computer_connectivity": {
+          "state": "verified",
+          "detail": "Heartbeat received 13s ago.",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        "agent_availability": {
+          "state": "unknown",
+          "detail": "Claude Forge Command presence: not_reported",
+          "source": "dropbox_heartbeat",
+          "evidence": {
+            "workstation": null,
+            "last_heartbeat": {
+              "utc": null,
+              "local": null
+            }
+          }
+        },
+        "connector_availability": {
+          "state": "degraded",
+          "detail": "No local shell in this Claude session (Forge Nest/Cut/Print, pytest, >25 MB copies deferred); Cursor server-side copies pending (9 CLO files >25 MB, first-shirt folder); Legacy catalog source paths unresolved (Dropbox folder ids)",
+          "source": "claude_progress",
+          "evidence": {
+            "connectors": {
+              "clo3d": "available"
+            }
+          }
+        },
+        "assignment_execution_readiness": {
+          "state": "blocked",
+          "detail": "Operational mode STANDBY.",
+          "source": "operational_mode_and_agents",
+          "evidence": {}
+        }
+      },
       "state": "online",
-      "uptime_seconds": 141095,
-      "warnings": 1
-    },
-    {
+      "connectivity": {
+        "state": "online",
+        "reason": "Heartbeat received 13s ago.",
+        "last_heartbeat": {
+          "utc": "2026-12-07T22:15:27Z",
+          "local": "2026-12-07 13:15:27 AKST"
+        },
+        "age_seconds": 13,
+        "offline_after_seconds": 120
+      },
+      "monitoring": {
+        "state": "healthy",
+        "reason": "The monitor is reporting on schedule.",
+        "collector": "host_telemetry",
+        "monitor_uptime_seconds": 8405,
+        "monitor_pid": 4760,
+        "publish_every_seconds": 30,
+        "upload_error": null
+      },
+      "hardware": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:27Z",
+          "local": "2026-12-07 13:15:27 AKST"
+        },
+        "current": true,
+        "cpu": {
+          "state": "reported",
+          "percent": 7.0,
+          "cores": 32
+        },
+        "memory": {
+          "state": "reported",
+          "percent": 50.0,
+          "used_bytes": 34207264768,
+          "total_bytes": 68447768576
+        },
+        "disks": {
+          "state": "reported",
+          "items": [
+            {
+              "mount": "C:",
+              "percent": 36.0,
+              "used_bytes": 718944468992,
+              "total_bytes": 1999240163328
+            }
+          ]
+        },
+        "gpu": {
+          "state": "reported",
+          "items": [
+            {
+              "name": "NVIDIA GeForce RTX 4070 Ti",
+              "percent": 0.0,
+              "memory_percent": 38.9,
+              "temperature_c": 39.0
+            }
+          ]
+        },
+        "unavailable": {},
+        "collector_version": "1.1.0"
+      },
+      "uptime": {
+        "computer_seconds": 149373,
+        "computer_seconds_last_known": 149373,
+        "boot_time": {
+          "utc": "2026-12-06T04:45:53Z",
+          "local": "2026-12-05 19:45:53 AKST"
+        },
+        "monitor_seconds": 8405,
+        "state": "reported",
+        "last_restart": null,
+        "restarts_7d": 0,
+        "unexpected_shutdowns_7d": 0,
+        "previous_shutdown": "unknown"
+      },
+      "applications": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:27Z",
+          "local": "2026-12-07 13:15:27 AKST"
+        },
+        "items": [
+          {
+            "name": "Claude",
+            "state": "running",
+            "source": "process check"
+          },
+          {
+            "name": "Cursor",
+            "state": "not running",
+            "source": "process check"
+          },
+          {
+            "name": "CLO3D",
+            "state": "running",
+            "source": "process check"
+          }
+        ]
+      },
       "ai_agents": [
         {
-          "current_assignment": null,
-          "id": "cursor",
+          "id": "claude",
+          "source": "Forge Command heartbeat (attended session or CLI adapter), not a process check",
           "presence": "not_reported",
+          "activity": null,
+          "current_assignment": null,
+          "last_heartbeat": {
+            "utc": null,
+            "local": null
+          },
+          "open_assignments": [],
           "stale_assignments": []
         }
       ],
-      "collector": "host_telemetry",
-      "cpu_percent": 3.1,
-      "hardware": "reported",
-      "last_heartbeat": {
-        "local": "2026-12-07 10:57:03 AKST",
-        "utc": "2026-12-07T19:57:03Z"
+      "warnings": {
+        "count": 1,
+        "info_count": 0,
+        "historical_count": 0,
+        "items": [
+          {
+            "code": "heartbeat_gap",
+            "severity": "warning",
+            "message": "No heartbeat between 2026-12-07T18:49:21Z and 2026-12-07T19:55:23Z.",
+            "scope": "current",
+            "since": {
+              "utc": "2026-12-07T19:55:23Z",
+              "local": "2026-12-07 10:55:23 AKST"
+            }
+          }
+        ]
       },
-      "last_restart": null,
-      "memory_percent": 49.3,
-      "monitoring": "healthy",
+      "latest_screenshot": null,
+      "screenshot_count": 0,
+      "notes": []
+    },
+    {
+      "id": "HOODOO-LAPTOP",
       "name": "HOODOO-LAPTOP",
-      "reason": "Heartbeat received 28s ago.",
+      "os": "windows",
+      "role": "Cursor Desktop development workstation (owner laptop)",
+      "registered": true,
+      "agent_id": "forge-agent-hoodoo-laptop",
+      "credentials": [
+        {
+          "agent_id": "forge-agent-hoodoo-laptop",
+          "name": "HOODOO-LAPTOP",
+          "revoked": false,
+          "last_seen": {
+            "utc": "2026-12-07T22:15:23Z",
+            "local": "2026-12-07 13:15:23 AKST"
+          },
+          "created": {
+            "utc": "2026-12-07T18:20:09Z",
+            "local": "2026-12-07 09:20:09 AKST"
+          }
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "computer_connectivity",
+          "state": "verified",
+          "detail": "Heartbeat received 17s ago.",
+          "verified_at": "2026-12-07T22:15:23Z",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        {
+          "id": "agent_connectivity",
+          "state": "verified",
+          "detail": "The monitor is reporting on schedule.",
+          "verified_at": null,
+          "source": "forge_monitor",
+          "evidence": {}
+        },
+        {
+          "id": "agent_session_identity",
+          "state": "verified",
+          "detail": "1 active credential(s) on HOODOO-LAPTOP",
+          "verified_at": null,
+          "source": "forge_agents",
+          "evidence": {
+            "credentials": [
+              {
+                "agent_id": "forge-agent-hoodoo-laptop",
+                "name": "HOODOO-LAPTOP",
+                "last_seen": "2026-12-07T22:15:23.979293Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "assigned_workstation",
+          "state": "verified",
+          "detail": "HOODOO-LAPTOP",
+          "verified_at": null,
+          "source": "infrastructure_registry",
+          "evidence": {}
+        },
+        {
+          "id": "local_shell",
+          "state": "unknown",
+          "detail": "Not probed remotely; report via workstation agent when available.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "github",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "dropbox",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d_bridge",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "illustrator",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "photoshop",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "indesign",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "cursor_cli",
+          "state": "unknown",
+          "detail": "No recent Cursor Forge Command heartbeat.",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "current_ai_model",
+          "state": "unknown",
+          "detail": "Model identity is not reported by connectors yet.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "active_assignment",
+          "state": "unavailable",
+          "detail": "No open assignment",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "last_checkpoint",
+          "state": "unknown",
+          "detail": "Checkpoint reporting will be supplied by manufacturing agents.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "blocking_conditions",
+          "state": "unavailable",
+          "detail": "None reported",
+          "verified_at": null,
+          "source": "monitoring_and_assignments",
+          "evidence": {}
+        }
+      ],
+      "readiness_layers": {
+        "schema": "forge.readiness_layers.v1",
+        "computer_connectivity": {
+          "state": "verified",
+          "detail": "Heartbeat received 17s ago.",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        "agent_availability": {
+          "state": "unknown",
+          "detail": "Cursor Forge Command presence: not_reported",
+          "source": "forge_command",
+          "evidence": {}
+        },
+        "connector_availability": {
+          "state": "unknown",
+          "detail": "Connectors not reported for this workstation.",
+          "source": "not_reported",
+          "evidence": {}
+        },
+        "assignment_execution_readiness": {
+          "state": "blocked",
+          "detail": "Operational mode STANDBY.",
+          "source": "operational_mode_and_agents",
+          "evidence": {}
+        }
+      },
       "state": "online",
-      "uptime_seconds": 3625,
-      "warnings": 0
-    },
-    {
+      "connectivity": {
+        "state": "online",
+        "reason": "Heartbeat received 17s ago.",
+        "last_heartbeat": {
+          "utc": "2026-12-07T22:15:23Z",
+          "local": "2026-12-07 13:15:23 AKST"
+        },
+        "age_seconds": 17,
+        "offline_after_seconds": 120
+      },
+      "monitoring": {
+        "state": "healthy",
+        "reason": "The monitor is reporting on schedule.",
+        "collector": "host_telemetry",
+        "monitor_uptime_seconds": 8760,
+        "monitor_pid": 4156,
+        "publish_every_seconds": 30,
+        "upload_error": null
+      },
+      "hardware": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:23Z",
+          "local": "2026-12-07 13:15:23 AKST"
+        },
+        "current": true,
+        "cpu": {
+          "state": "reported",
+          "percent": 3.3,
+          "cores": 24
+        },
+        "memory": {
+          "state": "reported",
+          "percent": 50.9,
+          "used_bytes": 17165991936,
+          "total_bytes": 33752997888
+        },
+        "disks": {
+          "state": "reported",
+          "items": [
+            {
+              "mount": "C:",
+              "percent": 44.4,
+              "used_bytes": 453292212224,
+              "total_bytes": 1021821579264
+            }
+          ]
+        },
+        "gpu": {
+          "state": "reported",
+          "items": [
+            {
+              "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+              "percent": 94.0,
+              "memory_percent": 4.2,
+              "temperature_c": 51.0
+            }
+          ]
+        },
+        "unavailable": {},
+        "collector_version": "1.1.0"
+      },
+      "uptime": {
+        "computer_seconds": 11924,
+        "computer_seconds_last_known": 11924,
+        "boot_time": {
+          "utc": "2026-12-07T18:56:38Z",
+          "local": "2026-12-07 09:56:38 AKST"
+        },
+        "monitor_seconds": 8760,
+        "state": "reported",
+        "last_restart": null,
+        "restarts_7d": 0,
+        "unexpected_shutdowns_7d": 0,
+        "previous_shutdown": "unknown"
+      },
+      "applications": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:23Z",
+          "local": "2026-12-07 13:15:23 AKST"
+        },
+        "items": [
+          {
+            "name": "Cursor",
+            "state": "running",
+            "source": "process check"
+          }
+        ]
+      },
       "ai_agents": [
         {
-          "current_assignment": null,
           "id": "cursor",
+          "source": "Forge Command heartbeat (attended session or CLI adapter), not a process check",
           "presence": "not_reported",
+          "activity": null,
+          "current_assignment": null,
+          "last_heartbeat": {
+            "utc": null,
+            "local": null
+          },
+          "open_assignments": [],
           "stale_assignments": []
         }
       ],
-      "collector": "host_telemetry",
-      "cpu_percent": 17.7,
-      "hardware": "reported",
-      "last_heartbeat": {
-        "local": "2026-12-07 10:57:24 AKST",
-        "utc": "2026-12-07T19:57:24Z"
+      "warnings": {
+        "count": 0,
+        "info_count": 0,
+        "historical_count": 0,
+        "items": []
       },
-      "last_restart": null,
-      "memory_percent": 47.3,
-      "monitoring": "healthy",
+      "latest_screenshot": null,
+      "screenshot_count": 0,
+      "notes": []
+    },
+    {
+      "id": "HOODOO-FORGE",
       "name": "HOODOO-FORGE",
-      "reason": "Heartbeat received 7s ago.",
+      "os": "linux",
+      "role": "Cursor website, database and backend host (VPS)",
+      "registered": true,
+      "agent_id": "forge-agent-hoodoo-forge",
+      "credentials": [
+        {
+          "agent_id": "forge-agent-hoodoo-forge",
+          "name": "HOODOO-FORGE",
+          "revoked": false,
+          "last_seen": {
+            "utc": "2026-12-07T22:15:21Z",
+            "local": "2026-12-07 13:15:21 AKST"
+          },
+          "created": {
+            "utc": "2026-12-05T03:11:46Z",
+            "local": "2026-12-04 18:11:46 AKST"
+          }
+        }
+      ],
+      "capabilities": [
+        {
+          "id": "computer_connectivity",
+          "state": "verified",
+          "detail": "Heartbeat received 19s ago.",
+          "verified_at": "2026-12-07T22:15:21Z",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        {
+          "id": "agent_connectivity",
+          "state": "verified",
+          "detail": "The monitor is reporting on schedule.",
+          "verified_at": null,
+          "source": "forge_monitor",
+          "evidence": {}
+        },
+        {
+          "id": "agent_session_identity",
+          "state": "verified",
+          "detail": "1 active credential(s) on HOODOO-FORGE",
+          "verified_at": null,
+          "source": "forge_agents",
+          "evidence": {
+            "credentials": [
+              {
+                "agent_id": "forge-agent-hoodoo-forge",
+                "name": "HOODOO-FORGE",
+                "last_seen": "2026-12-07T22:15:21.887011Z"
+              }
+            ]
+          }
+        },
+        {
+          "id": "assigned_workstation",
+          "state": "verified",
+          "detail": "HOODOO-FORGE",
+          "verified_at": null,
+          "source": "infrastructure_registry",
+          "evidence": {}
+        },
+        {
+          "id": "local_shell",
+          "state": "unknown",
+          "detail": "Not probed remotely; report via workstation agent when available.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "github",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "dropbox",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d_bridge",
+          "state": "unknown",
+          "detail": "Awaiting explicit capability probe from manufacturing environment.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "clo3d",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "illustrator",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "photoshop",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "indesign",
+          "state": "unknown",
+          "detail": "No application record from monitor telemetry.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "cursor_cli",
+          "state": "unknown",
+          "detail": "No recent Cursor Forge Command heartbeat.",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "current_ai_model",
+          "state": "unknown",
+          "detail": "Model identity is not reported by connectors yet.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "active_assignment",
+          "state": "unavailable",
+          "detail": "No open assignment",
+          "verified_at": null,
+          "source": "forge_command",
+          "evidence": {}
+        },
+        {
+          "id": "last_checkpoint",
+          "state": "unknown",
+          "detail": "Checkpoint reporting will be supplied by manufacturing agents.",
+          "verified_at": null,
+          "source": "not_reported",
+          "evidence": {}
+        },
+        {
+          "id": "blocking_conditions",
+          "state": "unavailable",
+          "detail": "None reported",
+          "verified_at": null,
+          "source": "monitoring_and_assignments",
+          "evidence": {}
+        }
+      ],
+      "readiness_layers": {
+        "schema": "forge.readiness_layers.v1",
+        "computer_connectivity": {
+          "state": "verified",
+          "detail": "Heartbeat received 19s ago.",
+          "source": "forge_monitor_heartbeat",
+          "evidence": {}
+        },
+        "agent_availability": {
+          "state": "unknown",
+          "detail": "Cursor Forge Command presence: not_reported",
+          "source": "forge_command",
+          "evidence": {}
+        },
+        "connector_availability": {
+          "state": "unknown",
+          "detail": "Connectors not reported for this workstation.",
+          "source": "not_reported",
+          "evidence": {}
+        },
+        "assignment_execution_readiness": {
+          "state": "blocked",
+          "detail": "Operational mode STANDBY.",
+          "source": "operational_mode_and_agents",
+          "evidence": {}
+        }
+      },
       "state": "online",
-      "uptime_seconds": 13079330,
-      "warnings": 0
+      "connectivity": {
+        "state": "online",
+        "reason": "Heartbeat received 19s ago.",
+        "last_heartbeat": {
+          "utc": "2026-12-07T22:15:21Z",
+          "local": "2026-12-07 13:15:21 AKST"
+        },
+        "age_seconds": 19,
+        "offline_after_seconds": 120
+      },
+      "monitoring": {
+        "state": "healthy",
+        "reason": "The monitor is reporting on schedule.",
+        "collector": "host_telemetry",
+        "monitor_uptime_seconds": 56403,
+        "monitor_pid": 911637,
+        "publish_every_seconds": 30,
+        "upload_error": null
+      },
+      "hardware": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:21Z",
+          "local": "2026-12-07 13:15:21 AKST"
+        },
+        "current": true,
+        "cpu": {
+          "state": "reported",
+          "percent": 22.3,
+          "cores": 4
+        },
+        "memory": {
+          "state": "reported",
+          "percent": 46.0,
+          "used_bytes": 3738161152,
+          "total_bytes": 8127721472
+        },
+        "disks": {
+          "state": "reported",
+          "items": [
+            {
+              "mount": "/",
+              "percent": 77.7,
+              "used_bytes": 63747657728,
+              "total_bytes": 82086711296
+            }
+          ]
+        },
+        "gpu": {
+          "state": "unsupported",
+          "items": [],
+          "note": "The collector found no supported GPU."
+        },
+        "unavailable": {},
+        "collector_version": null
+      },
+      "uptime": {
+        "computer_seconds": 13087608,
+        "computer_seconds_last_known": 13087608,
+        "boot_time": {
+          "utc": "2026-07-09T10:48:33Z",
+          "local": "2026-07-09 02:48:33 AKDT"
+        },
+        "monitor_seconds": 56403,
+        "state": "reported",
+        "last_restart": null,
+        "restarts_7d": 0,
+        "unexpected_shutdowns_7d": 0,
+        "previous_shutdown": "unknown"
+      },
+      "applications": {
+        "state": "reported",
+        "as_of": {
+          "utc": "2026-12-07T22:15:21Z",
+          "local": "2026-12-07 13:15:21 AKST"
+        },
+        "items": [
+          {
+            "name": "docker",
+            "state": "running",
+            "source": "process check"
+          },
+          {
+            "name": "nginx",
+            "state": "running",
+            "source": "process check"
+          },
+          {
+            "name": "Forge Command runner",
+            "state": "running",
+            "source": "process check"
+          },
+          {
+            "name": "Forge Command bridge",
+            "state": "running",
+            "source": "process check"
+          }
+        ]
+      },
+      "ai_agents": [
+        {
+          "id": "cursor",
+          "source": "Forge Command heartbeat (attended session or CLI adapter), not a process check",
+          "presence": "not_reported",
+          "activity": null,
+          "current_assignment": null,
+          "last_heartbeat": {
+            "utc": null,
+            "local": null
+          },
+          "open_assignments": [],
+          "stale_assignments": []
+        }
+      ],
+      "warnings": {
+        "count": 0,
+        "info_count": 0,
+        "historical_count": 0,
+        "items": []
+      },
+      "latest_screenshot": null,
+      "screenshot_count": 0,
+      "notes": []
     }
   ],
-  "operational_mode": "STANDBY",
-  "schema": "forge.infrastructure.acceptance.v1",
-  "summary": {
-    "active_ai_assignments": 0,
-    "computers": 4,
-    "offline": 0,
-    "online": 4,
-    "restarting": 0,
-    "stale": 0,
-    "stale_assignments": 0,
-    "unregistered": 0,
-    "unverified": 0,
-    "warnings": 2,
-    "with_hardware_telemetry": 4
-  },
-  "verified_at": "2026-12-07T19:57:31Z"
+  "registrations": [
+    {
+      "agent_id": "claude-windows-monitor",
+      "name": "Claude Windows monitor",
+      "status": "superseded",
+      "computer": "HOODOO-BASE",
+      "reason": "Early placeholder registration. It never sent a heartbeat. HOODOO-BASE reports through forge-agent-hoodoo-base.",
+      "created": {
+        "utc": "2026-12-04T15:05:19Z",
+        "local": "2026-12-04 06:05:19 AKST"
+      },
+      "last_seen": {
+        "utc": null,
+        "local": null
+      }
+    },
+    {
+      "agent_id": "forge-agent-51982cd23578",
+      "name": "HOODOO-NORTH",
+      "status": "active",
+      "computer": "HOODOO-NORTH",
+      "reason": null,
+      "created": {
+        "utc": "2026-12-04T20:51:45Z",
+        "local": "2026-12-04 11:51:45 AKST"
+      },
+      "last_seen": {
+        "utc": "2026-12-07T22:15:36Z",
+        "local": "2026-12-07 13:15:36 AKST"
+      }
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-forge",
+      "name": "HOODOO-FORGE",
+      "status": "active",
+      "computer": "HOODOO-FORGE",
+      "reason": null,
+      "created": {
+        "utc": "2026-12-05T03:11:46Z",
+        "local": "2026-12-04 18:11:46 AKST"
+      },
+      "last_seen": {
+        "utc": "2026-12-07T22:15:21Z",
+        "local": "2026-12-07 13:15:21 AKST"
+      }
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-north-telemetry",
+      "name": "HOODOO-NORTH telemetry",
+      "status": "active",
+      "computer": "HOODOO-NORTH",
+      "reason": null,
+      "created": {
+        "utc": "2026-12-07T07:12:21Z",
+        "local": "2026-12-06 22:12:21 AKST"
+      },
+      "last_seen": {
+        "utc": "2026-12-07T22:15:39Z",
+        "local": "2026-12-07 13:15:39 AKST"
+      }
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-base",
+      "name": "HOODOO-BASE",
+      "status": "active",
+      "computer": "HOODOO-BASE",
+      "reason": null,
+      "created": {
+        "utc": "2026-12-07T07:17:01Z",
+        "local": "2026-12-06 22:17:01 AKST"
+      },
+      "last_seen": {
+        "utc": "2026-12-07T22:15:27Z",
+        "local": "2026-12-07 13:15:27 AKST"
+      }
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-laptop",
+      "name": "HOODOO-LAPTOP",
+      "status": "active",
+      "computer": "HOODOO-LAPTOP",
+      "reason": null,
+      "created": {
+        "utc": "2026-12-07T18:20:09Z",
+        "local": "2026-12-07 09:20:09 AKST"
+      },
+      "last_seen": {
+        "utc": "2026-12-07T22:15:23Z",
+        "local": "2026-12-07 13:15:23 AKST"
+      }
+    }
+  ],
+  "expected_agents": [
+    {
+      "agent_id": "forge-agent-51982cd23578",
+      "computer": "HOODOO-NORTH"
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-north-telemetry",
+      "computer": "HOODOO-NORTH"
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-base",
+      "computer": "HOODOO-BASE"
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-laptop",
+      "computer": "HOODOO-LAPTOP"
+    },
+    {
+      "agent_id": "forge-agent-hoodoo-forge",
+      "computer": "HOODOO-FORGE"
+    }
+  ],
+  "definitions": {
+    "online": "A heartbeat arrived within the monitor's own limit.",
+    "stale": "No heartbeat beyond the limit but under 15 minutes. Not yet offline.",
+    "offline": "A registered monitor has been silent over 15 minutes.",
+    "unregistered": "No monitor agent exists. The computer's state is not known and is not called offline.",
+    "unverified": "An agent exists but has never reported.",
+    "restarting": "The computer announced a shutdown or restart, or a restart was just detected.",
+    "missing_telemetry": "Not reported is never shown as zero."
+  }
 }

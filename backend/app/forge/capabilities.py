@@ -67,6 +67,7 @@ def build_computer_capabilities(
     mon: dict[str, Any],
     applications: dict[str, Any],
     now: datetime,
+    claude_report: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     caps: list[dict[str, Any]] = []
     conn_state = conn.get("state") or "unregistered"
@@ -98,10 +99,17 @@ def build_computer_capabilities(
         )
     )
     caps.append(_cap("assigned_workstation", "verified", detail=computer["name"], source="infrastructure_registry"))
-    caps.append(_cap("local_shell", "unknown", detail="Not probed remotely; report via workstation agent when available.", source="not_reported"))
+    shell_state, shell_detail = "unknown", "Not probed remotely; report via workstation agent when available."
+    if claude_report and computer["name"] == "HOODOO-BASE" and claude_report.get("computer") == "HOODOO-BASE":
+        if any("shell" in str(b).lower() for b in (claude_report.get("blockers") or [])):
+            shell_state, shell_detail = "unavailable", "Claude reports local shell unavailable in the current session."
+        else:
+            shell_state, shell_detail = "available", "Claude progress does not list shell as a blocker."
+    caps.append(_cap("local_shell", shell_state, detail=shell_detail, source="claude_progress" if claude_report else "not_reported"))
     for cid in ("github", "dropbox", "clo3d_bridge"):
         caps.append(_cap(cid, "unknown", detail="Awaiting explicit capability probe from manufacturing environment.", source="not_reported"))
     apps = {item.get("name", "").lower(): item for item in (applications.get("items") or []) if isinstance(item, dict)}
+    claude_app = (claude_report or {}).get("application", "").lower() if claude_report and computer["name"] == "HOODOO-BASE" else ""
     for cid, needle in (
         ("clo3d", "clo"),
         ("illustrator", "illustrator"),
@@ -109,7 +117,13 @@ def build_computer_capabilities(
         ("indesign", "indesign"),
     ):
         hit = next((apps[k] for k in apps if needle in k), None)
-        if hit:
+        if computer["name"] == "HOODOO-NORTH" and cid in {"clo3d", "illustrator", "photoshop", "indesign"}:
+            caps.append(_cap(cid, "unknown", detail="Use NORTH monitor telemetry only; never inherited from BASE.", source="workstation_scope"))
+            continue
+        base_hit = computer["name"] == "HOODOO-BASE" and (needle in claude_app or (cid == "clo3d" and "clo3d" in claude_app))
+        if base_hit:
+            caps.append(_cap(cid, "available", detail="Reported in Claude BASE progress.", source="claude_progress"))
+        elif hit:
             running = (hit.get("state") or "").lower() == "running"
             caps.append(_cap(cid, "verified" if running else "unavailable", detail=hit.get("state") or "", source=hit.get("source") or "monitor"))
         else:

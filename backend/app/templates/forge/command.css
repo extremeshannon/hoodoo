@@ -16,3 +16,16 @@ button { background: var(--orange); color: #111318; border: 0; border-radius: 10
 button.secondary { background: #2a2e38; color: var(--text); }
 #btn-check { grid-column: span 2; }
 #message { min-height: 1.5em; color: var(--muted); }
+.mobile-only { display: none; }
+@media (max-width: 720px) {
+  .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: linear-gradient(180deg, transparent, var(--bg) 18%);
+    padding-bottom: 8px;
+    margin-bottom: -8px;
+  }
+  .mobile-only { display: block; }
+  main { margin-bottom: 88px; }
+}

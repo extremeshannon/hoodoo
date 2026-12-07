@@ -297,7 +297,34 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "screenshots": (monitor.get("screenshots") or [])[:6],
         "storage": _storage_compact(),
         "backup": _backup_compact(db),
+        "development_queue": _queue_compact(db),
+        "supervision": _supervision_compact(db, session),
+        "ai_budget": _ai_budget_compact(db),
     }
+
+
+def _queue_compact(db: Session) -> dict:
+    from app.forge.development_queue import queue_snapshot
+
+    data = queue_snapshot(db, limit=50)
+    return {"counts": data.get("counts"), "schema": data.get("schema")}
+
+
+def _supervision_compact(db: Session, session: dict) -> dict:
+    from app.forge.scheduled_supervision import snapshot as supervision_snapshot
+
+    data = supervision_snapshot(db, session=session)
+    return {
+        "operational_mode": data.get("operational_mode"),
+        "supervision_active": data.get("supervision_active"),
+        "claude_last_heartbeat": data.get("claude_last_heartbeat"),
+    }
+
+
+def _ai_budget_compact(db: Session) -> dict:
+    from app.forge.ai_budget import compact, snapshot as budget_snapshot
+
+    return compact(budget_snapshot(db))
 
 
 def _backup_compact(db: Session) -> dict:
@@ -311,6 +338,128 @@ def command_backup_status(db: Session = Depends(get_db), _: User = Depends(staff
     from app.forge.backup_status import snapshot
 
     return snapshot(db)
+
+
+@router.get("/queue")
+def command_queue(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.development_queue import queue_snapshot
+
+    return queue_snapshot(db)
+
+
+@router.get("/supervision")
+def command_supervision(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.scheduled_supervision import snapshot as supervision_snapshot
+
+    return supervision_snapshot(db, session=_session_payload(db))
+
+
+@router.get("/ai-budget")
+def command_ai_budget(db: Session = Depends(get_db), _: User = Depends(staff_user)):
+    from app.forge.ai_budget import snapshot as budget_snapshot
+
+    return budget_snapshot(db)
+
+
+class AiUsageIn(BaseModel):
+    provider: str = Field(min_length=1, max_length=40)
+    application: str = Field(min_length=1, max_length=40)
+    model: str | None = Field(default=None, max_length=80)
+    assignment_key: str | None = Field(default=None, max_length=80)
+    workstation: str | None = Field(default=None, max_length=40)
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
+    cost_usd: str | None = Field(default=None, max_length=24)
+
+
+@router.post("/ai-budget/entries", status_code=status.HTTP_201_CREATED)
+def record_ai_usage(body: AiUsageIn, db: Session = Depends(get_db), _: User = Depends(admin_user)):
+    from app.forge.ai_budget import record_usage
+
+    row = record_usage(
+        db,
+        provider=body.provider,
+        application=body.application,
+        model=body.model,
+        assignment_key=body.assignment_key,
+        workstation=body.workstation,
+        input_tokens=body.input_tokens,
+        output_tokens=body.output_tokens,
+        total_tokens=body.total_tokens,
+        cost_usd=body.cost_usd,
+    )
+    return {
+        "id": str(row.id),
+        "provider": row.provider,
+        "application": row.application,
+        "cost_usd": row.cost_usd,
+        "recorded_at": row.recorded_at.isoformat().replace("+00:00", "Z"),
+    }
+
+
+class LifecycleIn(BaseModel):
+    lifecycle_state: str = Field(min_length=4, max_length=32)
+    note: str = Field(default="", max_length=500)
+
+
+@router.post("/assignments/{key}/lifecycle")
+def transition_assignment_lifecycle(
+    key: str,
+    body: LifecycleIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(admin_user),
+):
+    from app.forge.assignment_lifecycle import apply_transition
+
+    row = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == _check_key(key)))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Assignment not found.")
+    who = user.email if getattr(user, "email", None) else str(user.id)
+    try:
+        apply_transition(row, body.lifecycle_state, actor=who, note=body.note)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    row.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(row)
+    return _out(row)
+
+
+class CheckpointIssueIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    product_id: str = Field(default="", max_length=120)
+
+
+@router.post("/checkpoints/issue")
+def issue_checkpoint_route(body: CheckpointIssueIn, _: User = Depends(admin_user)):
+    from app.forge.checkpoint_inbox import issue_checkpoint
+
+    return issue_checkpoint(title=body.title, product_id=body.product_id)
+
+
+class CheckpointFileIn(BaseModel):
+    name: str
+    sha256: str | None = None
+
+
+class CheckpointCompleteIn(BaseModel):
+    files: list[CheckpointFileIn] = Field(min_length=1)
+
+
+@router.post("/checkpoints/{checkpoint_id}/complete")
+def complete_checkpoint_with_id(
+    checkpoint_id: str,
+    body: CheckpointCompleteIn,
+    db: Session = Depends(get_db),
+    _: User = Depends(admin_user),
+):
+    from app.forge.checkpoint_inbox import complete_checkpoint
+
+    try:
+        return complete_checkpoint(db, checkpoint_id=checkpoint_id, files=[f.model_dump() for f in body.files])
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/storage")

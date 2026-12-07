@@ -178,7 +178,11 @@
       card("Blocked assignments", counts.blocked == null ? "Not stored" : String(counts.blocked)) +
       card("Pending owner actions", owner.state === "reported" ? String(owner.open_count) : "Not reported") +
       card("VPS disk", (data.storage && data.storage.used_percent != null) ? (data.storage.used_percent + "% · " + (data.storage.alert_level || "normal")) : "Not collected") +
+      card("Backup", (data.backup && data.backup.last_success_at) ? when(data.backup.last_success_at) : ((data.backup && data.backup.deploy_verified_artifacts) ? (data.backup.deploy_verified_artifacts + " deploy artifacts") : "Not reported")) +
+      card("Queue", data.development_queue && data.development_queue.counts ? ("queued " + data.development_queue.counts.queued + " · active " + data.development_queue.counts.active) : "Not reported") +
+      card("AI budget", data.ai_budget && data.ai_budget.spent_usd ? (data.ai_budget.spent_usd + " / " + (data.ai_budget.monthly_budget_usd || "?")) : "Not reported") +
       "</div>" +
+      '<div class="hf-mobile-bar hf-command-mobile" aria-label="Mobile controls"><button type="button" id="btn-mobile-ack" class="hf-btn">Ack mode</button><button type="button" id="btn-mobile-check" class="hf-btn primary">Check now</button></div>' +
       controls(session) +
       grantPanel(session) +
       devGrantPanel(session) +
@@ -189,6 +193,22 @@
     bindControls();
     bindGrant();
     bindOperationalMode();
+    var mobAck = document.getElementById("btn-mobile-ack");
+    if (mobAck) {
+      mobAck.addEventListener("click", function () {
+        HoodooShell.send("/api/v1/forge/command/operational-mode/ack", { method: "POST" }).then(function (result) {
+          if (result.ok) load();
+        });
+      });
+    }
+    var mobCheck = document.getElementById("btn-mobile-check");
+    if (mobCheck) {
+      mobCheck.addEventListener("click", function () {
+        HoodooShell.send("/api/v1/forge/command/bridge/session/check-now", { method: "POST" }).then(function (result) {
+          if (result.ok) load();
+        });
+      });
+    }
   }
 
   function card(label, value) {
