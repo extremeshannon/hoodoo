@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user_optional, session_user
+from app.deps import get_current_user_optional
 from app.mfg.configurator import (
     ConfiguratorError,
     price_configuration,
@@ -81,7 +81,7 @@ def post_cart_configuration(
     publication = db.get(MfgConfigPublication, publication_id)
     if publication is None or publication.status != "published":
         raise HTTPException(status_code=404, detail="Configurator not found")
-    if not publication.storefront_visible and session_user(user) is None:
+    if not publication.storefront_visible and user is None:
         raise HTTPException(status_code=404, detail="Configurator not found")
     option_ids = body.get("option_ids") or []
     colors = body.get("colors") or {}
