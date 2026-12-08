@@ -5,6 +5,6 @@
 **Phase:** P4/P5 delivered in tree; P3+ remain  
 **Latest local work:** publications migration, store API, shop-configure page, admin publish/panels  
 **Blockers:** pytest host env; no storefront-visible UPC publish  
-**Latest commit:** `00b8d18`  
-**Deploy status:** production verified (smoke OK, migration `a8f1c2d3e4b5`)  
-**Next:** Material Library zones, cart wiring, UPC storefront publish (owner approval)
+**Latest commit:** `b1e0d87`  
+**Deploy status:** production verified (material library + cart; circular-import fix)  
+**Next:** Visual zone editor, public UPC publish (owner approval), order snapshots

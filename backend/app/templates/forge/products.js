@@ -344,6 +344,8 @@
       (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") + setup +
       '</motion-div><aside class="hf-config-props" id="config-props"><h3>Section</h3><p id="config-section-note">Select a section. Materials, templates and manufacturing mapping use the shared engine and are not finished in this build.</p></aside></motion-div>' +
       '<form id="config-panel-add" class="hf-actions"><label>Zone name <input name="name" required></label><label>Material slot <input name="material_slot" required></label><label>Zone code <input name="zone_code"></label><button type="submit">Add zone panel</button></form>' +
+      '<button type="button" class="hf-btn" id="config-validate-publish">Validate for publish</button>' +
+      '<a class="hf-btn" id="config-customer-preview" href="/shop-configure.html?product_id=' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener">Open customer preview</a>' +
       '<form id="config-publish" class="hf-actions"><label><input type="checkbox" name="storefront_visible"> Storefront visible</label><button class="primary" type="submit">Publish configurator revision</button></form>' +
       (ready && ready.publications && ready.publications.length ? "<p class=\"hf-note\">Publications: " + ready.publications.map(function (p) { return "r" + p.revision + (p.storefront_visible ? " (live)" : ""); }).join(", ") + "</p>" : "") +
       '<div class="hf-actions"><button type="button" disabled>Share · Not available</button></div>' +
@@ -604,6 +606,12 @@
           colors.appendChild(label);
         });
         buildPlacementControls(model, lib, signal);
+        if (info.pickDispose) info.pickDispose();
+        info.pickDispose = preview.enableMaterialPick(function (hit) {
+          note.textContent = "Picked material " + hit.materialName + (hit.meshName ? " (" + hit.meshName + ")" : "") + ".";
+          var slot = document.querySelector("#config-panel-add input[name=material_slot]");
+          if (slot) slot.value = hit.materialName;
+        });
       } catch (error) {
         if (signal.aborted) return;
         host.textContent = error.message || "The model could not be displayed.";
@@ -671,8 +679,10 @@
           }).join("") + "</ul><p class=\"hf-note\">Use a variant ID from <a href=\"/forge/materials\">Material Library</a>. Supplier costs are not shown here.</p>";
         }
         if (id === "zones" && ready && ready.panels && ready.panels.length) {
-          extra = "<ul>" + ready.panels.map(function (panel) {
-            return "<li>" + esc(panel.name) + " · slot " + esc(panel.material_slot || "") + " · zone " + esc(panel.zone_code || "") + "</li>";
+          extra = "<p class=\"hf-note\">Click a mesh in the 3D viewport to fill the material slot on the add-zone form.</p><ul>" + ready.panels.map(function (panel) {
+            var meshes = (panel.mesh_names || []).join(", ");
+            return "<li>" + esc(panel.name) + " · slot " + esc(panel.material_slot || "") + " · zone " + esc(panel.zone_code || "") +
+              (meshes ? " · meshes " + esc(meshes) : "") + "</li>";
           }).join("") + "</ul>";
         }
         if (id === "publishing" && ready && ready.publications) {
@@ -729,6 +739,19 @@
         }).then(function (result) {
           if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
           location.reload();
+        });
+      });
+    }
+    var validateBtn = document.getElementById("config-validate-publish");
+    if (validateBtn) {
+      validateBtn.addEventListener("click", function () {
+        var storefront = !!document.querySelector("#config-publish input[name=storefront_visible]")?.checked;
+        HoodooShell.send("/api/mfg/configurator/" + ready.id + "/validate-publish", {
+          body: JSON.stringify({ storefront_visible: storefront })
+        }).then(function (result) {
+          if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+          var body = result.body;
+          note.textContent = body.ok ? "Ready to publish." : ("Blocked: " + (body.errors || []).join("; "));
         });
       });
     }

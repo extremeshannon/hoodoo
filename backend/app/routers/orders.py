@@ -13,6 +13,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models import Order, OrderLine, User
 from app.orders_format import order_to_out
+from app.mfg.configurator_storefront import freeze_forge_configuration
 from app.pricing import PricingError, compute_line, load_product_for_pricing
 from app.schemas import OrderCreateIn, OrderOut
 from app.shipping import quote
@@ -93,7 +94,8 @@ def create_order(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
         line_total = unit * line.quantity
         subtotal += line_total
-        pending.append((product, line.quantity, line.configuration, unit, line_total, label))
+        cfg = freeze_forge_configuration(db, line.configuration)
+        pending.append((product, line.quantity, cfg, unit, line_total, label))
 
     item_count = sum(p[1] for p in pending)
     dest = None

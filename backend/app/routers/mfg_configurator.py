@@ -14,6 +14,7 @@ from app.database import get_db
 from app.mfg.configurator_manufacturing import build_manufacturing_configuration
 from app.mfg.configurator_materials import assign_panel_material, panel_material_settings
 from app.mfg.configurator import (
+    panel_payload,
     ConfiguratorError,
     add_asset,
     add_model_revision,
@@ -38,13 +39,16 @@ from app.mfg.configurator import (
     specification,
     storefront_publication_for_product,
     update_design,
+    update_panel,
     validate_for_publication,
     public_snapshot_view,
     _latest_model_asset,
 )
+from app.mfg.glb_inspect import GlbInspectError, inspect_glb
+from app.mfg.storage import StorageError, safe_storage_path
 from app.mfg.configurator_models import MfgConfigAsset
 from app.mfg.deps import permission_codes, require_mfg, user_can
-from app.routers.mfg import file_version_response
+from app.routers.mfg import _root, file_version_response
 from app.models import User
 
 router = APIRouter(prefix="/mfg/configurator", tags=["manufacturing-configurator"])
@@ -75,6 +79,15 @@ class PanelMaterialIn(BaseModel):
     material_variant_id: UUID | None = None
     allowed_material_variant_ids: list[UUID] = Field(default_factory=list, max_length=32)
     material_upgrade_price: str | None = None
+
+
+class PanelPatchIn(BaseModel):
+    name: str | None = None
+    material_slot: str | None = None
+    zone_code: str | None = None
+    customer_label: str | None = None
+    mesh_names: list[str] | None = Field(default=None, max_length=64)
+    locked: bool | None = None
 
 
 class OptionIn(BaseModel):
@@ -178,6 +191,15 @@ def post_panel(config_id: UUID, body: PanelIn, db: Session = Depends(get_db), _:
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return {"id": row.id}
+
+
+@router.patch("/panels/{panel_id}")
+def patch_panel(panel_id: UUID, body: PanelPatchIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    try:
+        row = update_panel(db, panel_id, body.model_dump(exclude_unset=True))
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+    return panel_payload(row)
 
 
 @router.patch("/panels/{panel_id}/material")
@@ -381,6 +403,33 @@ def post_model_revision(
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return model_revision_payload(row)
+
+
+@router.get("/model-revisions/{asset_id}/inspection")
+def get_model_inspection(
+    asset_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products")),
+):
+    row = db.get(MfgConfigAsset, asset_id)
+    if row is None or row.file_version_id is None:
+        raise HTTPException(status_code=404, detail="Model revision not found")
+    from app.mfg.models import MfgFileVersion
+
+    file_version = db.get(MfgFileVersion, row.file_version_id)
+    if file_version is None:
+        raise HTTPException(status_code=404, detail="Model revision not found")
+    try:
+        path = safe_storage_path(_root(), file_version.storage_key)
+    except StorageError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Stored file is missing")
+    data = path.read_bytes()
+    if len(data) > 50 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Model too large to inspect")
+    try:
+        return inspect_glb(data)
+    except GlbInspectError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/model-revisions/{asset_id}/content")

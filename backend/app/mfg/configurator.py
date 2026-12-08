@@ -189,6 +189,36 @@ def list_panels(db: Session, config_id) -> list[dict]:
     return [panel_payload(row) for row in rows]
 
 
+def update_panel(db: Session, panel_id, payload: dict) -> MfgConfigPanel:
+    row = db.get(MfgConfigPanel, panel_id, with_for_update=True)
+    if row is None:
+        raise ConfiguratorError("Panel not found", 404)
+    config = db.get(MfgConfigProduct, row.config_id)
+    if "name" in payload and payload["name"] is not None:
+        name = str(payload["name"]).strip()
+        if name:
+            row.name = name
+    if "material_slot" in payload:
+        slot = (payload.get("material_slot") or "").strip() or None
+        if slot is None:
+            raise ConfiguratorError("A panel needs a material slot before it can claim geometry")
+        row.material_slot = slot
+    if "zone_code" in payload:
+        row.zone_code = (payload.get("zone_code") or "").strip() or None
+    if "customer_label" in payload:
+        row.customer_label = (payload.get("customer_label") or "").strip() or None
+    if "mesh_names" in payload and payload["mesh_names"] is not None:
+        row.mesh_names = list(payload["mesh_names"])[:64]
+    if "locked" in payload:
+        row.locked = bool(payload["locked"])
+    db.add(row)
+    if config:
+        _touch_draft(db, config)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
 def add_option(db: Session, config_id, payload: dict) -> MfgConfigOption:
     row = MfgConfigOption(config_id=config_id, code=(payload.get("code") or "").strip().upper(), name=(payload.get("name") or "").strip(), price_delta=Decimal(str(payload.get("price_delta") or 0)), required=bool(payload.get("required")))
     db.add(row)

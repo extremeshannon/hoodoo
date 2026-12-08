@@ -153,6 +153,7 @@ export async function modelPreview(host, url, model, headers, signal) {
   resize();
 
   function close() {
+    if (pickDispose) pickDispose();
     observer.disconnect();
     controls.dispose();
     dispose(scene);
@@ -163,8 +164,30 @@ export async function modelPreview(host, url, model, headers, signal) {
     renderer.domElement.remove();
   }
   signal.addEventListener("abort", close, {once: true});
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pickDispose = null;
+  function enableMaterialPick(handler) {
+    if (pickDispose) pickDispose();
+    function onPointer(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (!hits.length) return;
+      const hit = hits[0].object;
+      const mat = [hit.material].flat().find(item => item && item.name);
+      if (!mat) return;
+      handler({materialName: mat.name, meshName: hit.name || ""});
+    }
+    renderer.domElement.addEventListener("pointerdown", onPointer);
+    pickDispose = () => renderer.domElement.removeEventListener("pointerdown", onPointer);
+    return pickDispose;
+  }
   return {
     view,
+    enableMaterialPick,
     artwork(image, placement) {
       const region = placement && model.artwork_regions?.[placement.region];
       const material = region && model.zones[region.zone];

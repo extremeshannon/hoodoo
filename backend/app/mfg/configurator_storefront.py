@@ -68,3 +68,33 @@ def build_cart_configuration(publication_id: UUID, option_ids: list, colors: dic
             "colors": colors or {},
         }
     }
+
+
+def freeze_forge_configuration(db: Session, configuration: dict) -> dict:
+    """Immutable order snapshot fields for forge_configurator cart lines."""
+    if not isinstance(configuration, dict):
+        return configuration
+    forge = configuration.get(FORGE_KEY)
+    if not isinstance(forge, dict) or not forge.get("publication_id"):
+        return configuration
+    publication = _load_publication(db, UUID(str(forge["publication_id"])))
+    snap = publication.snapshot or {}
+    option_ids = [str(item) for item in forge.get("option_ids") or []]
+    priced = price_configuration(
+        db,
+        publication.config_id,
+        [UUID(item) for item in option_ids],
+        None,
+    )
+    frozen = {
+        **forge,
+        "publication_revision": publication.revision,
+        "published_at": publication.published_at.isoformat(),
+        "product_id": snap.get("product_id"),
+        "config_id": snap.get("config_id"),
+        "option_ids": option_ids,
+        "colors": dict(forge.get("colors") or {}),
+        "price_state": priced.get("price_state"),
+        "price_total": priced.get("total"),
+    }
+    return {**configuration, FORGE_KEY: frozen}
