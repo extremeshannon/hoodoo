@@ -1,0 +1,18 @@
+{
+  "schema": "forge.phase6.resume.v1",
+  "published_at": "2026-12-08T03:22:00Z",
+  "owner_confirmed_production_stable": true,
+  "phase6_resumed": true,
+  "chatgpt_acceptance": {
+    "review": "EXAMPLE_CHATGPT_REVIEW_ACCEPT.json when submission grant includes review",
+    "operational_mode": "fc-phase6-mode-verify-01.json when development grant active",
+    "cursor_policy": "no manual simulate or accept"
+  },
+  "delivered_this_session": [
+    "forge_command.browser.cjs + smoke-forge-browser.sh in deploy pipeline",
+    "supervision chatgpt_status_poll due from status_document_published_at",
+    "development roadmap panel in Command Center + publish_roadmap on status tick",
+    "DEVELOPMENT_ROADMAP.json updated for ChatGPT-owned review acceptance"
+  ],
+  "deployed_commit": "pending"
+}

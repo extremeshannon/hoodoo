@@ -21,3 +21,16 @@ def load_roadmap(path: Path | None = None) -> dict[str, Any]:
     data.setdefault("schema", SCHEMA)
     data["state"] = "loaded"
     return data
+
+
+def publish_roadmap(client) -> dict[str, str]:
+    """Mirror DEVELOPMENT_ROADMAP.json to Dropbox ChatGPT folder (called from bridge tick)."""
+    import json
+    from datetime import UTC, datetime
+
+    data = load_roadmap()
+    data["published_at"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    body = (json.dumps(data, indent=2) + "\n").encode("utf-8")
+    remote = "/Hoodoo Forge/Forge Command/ChatGPT/DEVELOPMENT_ROADMAP.json"
+    client.upload(remote, body, mode="overwrite")
+    return {"path": remote, "schema": data.get("schema", SCHEMA)}

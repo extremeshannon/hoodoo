@@ -470,7 +470,7 @@ def _notifications_compact(db: Session, session: dict, monitor: dict) -> dict:
 def _supervision_compact(db: Session, session: dict) -> dict:
     from app.forge.scheduled_supervision import snapshot as supervision_snapshot
 
-    data = supervision_snapshot(db, session=session)
+    data = supervision_snapshot(db, session=session, state={})
     return {
         "operational_mode": data.get("operational_mode"),
         "supervision_active": data.get("supervision_active"),

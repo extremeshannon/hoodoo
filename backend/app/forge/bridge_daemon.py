@@ -1433,6 +1433,13 @@ def publish_status_document(client, db, session: dict[str, Any], state: dict[str
     document["paths"]["review_inbox_github"] = "extremeshannon/hoodoo-forge-command inbox/*.json (schema forge.command.review.v1)"
     body = (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
     client.upload(STATUS_PATH, body, mode="overwrite")
+    state["status_document_published_at"] = document.get("updated_at") or utc_now()
+    try:
+        from app.forge.development_roadmap import publish_roadmap
+
+        state["development_roadmap_publish"] = publish_roadmap(client)
+    except Exception:
+        pass
 
 
 def publish_status(client, session: dict[str, Any], pending: int) -> None:

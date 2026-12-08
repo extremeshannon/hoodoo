@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Forge browser acceptance (playwright); installed by smoke-forge-browser.sh",
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

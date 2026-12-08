@@ -16,6 +16,8 @@
 
 Requires **active submission grant** including operation `review`. Development session should be **running**; operational mode **ACTIVE** for dispatch-related work elsewhere, but reviews do not launch Cursor.
 
+Formal Phase 5/6 acceptance reviews are submitted by **ChatGPT** (not simulated by Cursor). Example target: `fc-e2e-phase5-accept-01` via `EXAMPLE_CHATGPT_REVIEW_ACCEPT.json`.
+
 ## Acknowledgment
 
 - `Acknowledged/<review-id>-ack.json` with `stage: review_applied`

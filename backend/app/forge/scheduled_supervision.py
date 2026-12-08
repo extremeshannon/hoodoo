@@ -44,7 +44,7 @@ def supervision_package(
                 break
     return {
         "schema": "forge.supervision.package.v1",
-        "scheduled": snapshot(db, session=sess),
+        "scheduled": snapshot(db, session=sess, state=state or {}),
         "queue_counts": queue.get("counts"),
         "assignments_awaiting_review": waiting_review[:20],
         "roadmap": {"schema": roadmap.get("schema"), "priority": roadmap.get("overall_priority"), "item_count": len(roadmap.get("items") or [])},
@@ -61,22 +61,36 @@ def supervision_package(
     }
 
 
-def snapshot(db: Session, *, session: dict[str, Any] | None = None) -> dict[str, Any]:
+def snapshot(
+    db: Session,
+    *,
+    session: dict[str, Any] | None = None,
+    state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     mode = operational_snapshot(db).get("mode") or "STANDBY"
     sess = session or {}
+    bridge_state = state or {}
     poll_s = int(sess.get("poll_interval_s") or 30)
     claude = dropbox_heartbeat(db, "claude")
     now = datetime.now(UTC)
     claude_due = _due(claude.get("at") if claude else None, minutes=15, now=now)
+    chatgpt_due = _due(bridge_state.get("status_document_published_at"), minutes=15, now=now)
     return {
         "schema": SCHEMA,
         "operational_mode": mode,
         "supervision_active": mode == "ACTIVE" and bool(sess.get("dispatch_allowed")),
+        "status_document_published_at": bridge_state.get("status_document_published_at"),
         "windows": [
             {
                 **win,
                 "enabled": _window_enabled(win, mode, sess),
-                "due": win["id"] == "claude_queue_checkin" and claude_due,
+                "due": (
+                    chatgpt_due
+                    if win["id"] == "chatgpt_status_poll"
+                    else claude_due
+                    if win["id"] == "claude_queue_checkin"
+                    else False
+                ),
             }
             for win in WINDOWS
         ],

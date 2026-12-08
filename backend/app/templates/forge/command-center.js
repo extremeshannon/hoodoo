@@ -301,6 +301,21 @@
     });
   }
 
+  function developmentRoadmapPanel(data) {
+    var block = data.development_roadmap || {};
+    var items = (block.items || []).slice(0, 8).map(function (item) {
+      var st = esc(item.status || "unknown");
+      var pri = esc(item.priority || "");
+      return "<li><strong>" + esc(item.title || item.id) + "</strong> · " + st + (pri ? " · " + pri : "") +
+        (item.blocked ? " · blocked" : "") + (item.agent ? " · " + esc(item.agent) : "") + "</li>";
+    }).join("");
+    if (!items) {
+      items = "<li class=\"hf-muted\">Roadmap not loaded.</li>";
+    }
+    var head = block.overall_priority ? "<p class=\"hf-note\">" + esc(block.overall_priority) + "</p>" : "";
+    return '<section class="hf-panel hf-roadmap"><h2>Development roadmap</h2>' + head + "<ul>" + items + "</ul></section>";
+  }
+
   function notificationsPanel(data) {
     var block = data.notifications || {};
     var items = (block.items || []).slice(0, 10).map(function (item) {
@@ -329,6 +344,7 @@
       safeSection("Command readiness", function () { return readinessPanel(data); }) +
       safeSection("Notifications", function () { return notificationsPanel(data); }) +
       safeSection("Operational mode", function () { return operationalModePanel(op, session); }) +
+      safeSection("Development roadmap", function () { return developmentRoadmapPanel(data); }) +
       '<div class="hf-cards">' +
       inventoryCards(data) +
       card("Operational mode", esc(op.mode || "STANDBY")) +

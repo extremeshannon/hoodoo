@@ -68,6 +68,8 @@ done
 [ "$ok" = 1 ] || rollback
 SMOKE="$(dirname "$0")/smoke-forge.sh"
 [ -x "$SMOKE" ] && "$SMOKE" || fail "production smoke checks failed"
+BROWSER_SMOKE="$(dirname "$0")/smoke-forge-browser.sh"
+[ -x "$BROWSER_SMOKE" ] && "$BROWSER_SMOKE" || fail "browser smoke checks failed"
 for jsfile in command-center.js command-center-status.js shell.js infrastructure.js; do
   docker cp "hoodoo_api:/app/app/templates/forge/$jsfile" "/tmp/forge-verify-$jsfile" || rollback
   node --check "/tmp/forge-verify-$jsfile" || fail "running container serves invalid JavaScript: $jsfile"

@@ -1,6 +1,6 @@
 {
   "schema": "forge.development_roadmap.v1",
-  "updated_at": "2026-12-08T02:45:00Z",
+  "updated_at": "2026-12-08T03:20:00Z",
   "overall_priority": "Forge Command development (highest); Forge Apparel Engineering manufacturing (HF-APP-TSH-001)",
   "suspended": ["Ultimate Paw Cover"],
   "items": [
@@ -8,10 +8,11 @@
       "id": "P0-command-review",
       "title": "ChatGPT review integration",
       "priority": "P0",
-      "status": "in_progress",
-      "agent": "cursor",
-      "acceptance": "Review inbox transitions AWAITING_REVIEW -> ACCEPTED -> COMPLETED",
-      "blocked": false
+      "status": "ready",
+      "agent": "chatgpt",
+      "acceptance": "ChatGPT submits forge.command.review.v1 when submission grant active; fc-e2e-phase5-accept-01",
+      "blocked": false,
+      "note": "Cursor does not manually accept; owner grants submission with review operation"
     },
     {
       "id": "P0-command-supervision",
@@ -19,7 +20,7 @@
       "priority": "P0",
       "status": "in_progress",
       "agent": "cursor",
-      "acceptance": "status document supervision block with queue, notifications, roadmap",
+      "acceptance": "status document supervision due flags, roadmap publish, browser deploy smoke",
       "blocked": false
     },
     {
