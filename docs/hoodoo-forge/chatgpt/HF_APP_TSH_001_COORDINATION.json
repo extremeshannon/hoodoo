@@ -1,0 +1,26 @@
+{
+  "schema": "forge.apparel.coordination.v1",
+  "updated_at": "2026-12-08T02:33:00Z",
+  "project": "Forge Apparel Engineering",
+  "article": "HF-APP-TSH-001",
+  "suspended": ["Ultimate Paw Cover"],
+  "primary_assignee": "claude",
+  "workstation": "HOODOO-BASE",
+  "queue_categories": ["clo3d", "product", "manufacturing", "documentation"],
+  "workstreams": [
+    "avatar_libraries",
+    "clo3d_auto_grading",
+    "garment_engineering",
+    "illustrator_integration",
+    "garment_only_rendering",
+    "configurator_assets_3d",
+    "manufacturing_outputs"
+  ],
+  "coordination_rules": [
+    "Progress via Development Status/Claude/PROGRESS_LATEST.json",
+    "Large deliverables use checkpoint inbox on HOODOO-BASE; do not block on Command Center UI work",
+    "Forge Command must not dispatch unrelated acceptance or UI test assignments to Claude during apparel milestones",
+    "Cursor and ChatGPT supervise via status document and Dropbox read-only paths only unless owner grants a scoped assignment"
+  ],
+  "forge_command_status_path": "/Hoodoo Forge/Forge Command/Status/forge-command-status.json"
+}
