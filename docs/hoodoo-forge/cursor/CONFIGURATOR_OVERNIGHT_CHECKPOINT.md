@@ -5,5 +5,6 @@
 **Phase:** P4/P5 delivered in tree; P3+ remain  
 **Latest local work:** publications migration, store API, shop-configure page, admin publish/panels  
 **Blockers:** pytest host env; no storefront-visible UPC publish  
-**Next:** commit → push → `tools/forge-deploy/deploy.sh cursor/forge-command-on-registry` → production smoke  
-**Deploy status:** pending (post-commit)
+**Latest commit:** `00b8d18`  
+**Deploy status:** production verified (smoke OK, migration `a8f1c2d3e4b5`)  
+**Next:** Material Library zones, cart wiring, UPC storefront publish (owner approval)

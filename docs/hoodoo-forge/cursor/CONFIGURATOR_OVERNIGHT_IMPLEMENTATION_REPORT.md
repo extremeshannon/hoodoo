@@ -23,7 +23,7 @@ Overnight work focused on **P1 generalized zones**, **P4 draft/published revisio
 | P6–P8 Artwork/sizing/cart | Not started / stub | Manufacturing JSON contract only |
 | P9 Manufacturing | Partial | `forge.manufacturing.configuration.v1` builder + staff GET endpoint |
 | P10 UPC pilot | Partial | Existing staff UPC flow unchanged; no storefront-visible UPC publish |
-| P15 Deploy | Pending commit/push | Deploy after merge per standing authorization |
+| P15 Deploy | Done | Production `00b8d18` (prev `d71e733`); smoke OK; Dropbox status commit warn exit 3 |
 
 ### Key files
 
