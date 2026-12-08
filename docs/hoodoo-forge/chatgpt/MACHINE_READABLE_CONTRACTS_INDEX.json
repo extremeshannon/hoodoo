@@ -4,6 +4,8 @@
   "assignment_envelope": "ASSIGNMENT_SCHEMA.json",
   "review_schema": "REVIEW_SCHEMA.json",
   "review_integration": "CHATGPT_REVIEW_INTEGRATION.md",
+  "scheduled_supervision": "SCHEDULED_SUPERVISION.md",
+  "claude_coordination": "CLAUDE_COORDINATION.md",
   "examples": {
     "cursor": "EXAMPLE_CURSOR_ASSIGNMENT.json",
     "claude": "EXAMPLE_CLAUDE_ASSIGNMENT.json",

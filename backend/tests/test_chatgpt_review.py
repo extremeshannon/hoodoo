@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import delete
 
+from app import models as _models  # noqa: F401 — register users table for assignment FK metadata
 from app.database import SessionLocal
 from app.forge.chatgpt_review import apply_chatgpt_review, review_digest, validate_review_envelope
 from app.forge.models import ForgeCommandAssignment
