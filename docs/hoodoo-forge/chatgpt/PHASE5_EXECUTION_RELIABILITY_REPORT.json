@@ -1,0 +1,25 @@
+{
+  "schema": "forge.phase5.execution_reliability.v1",
+  "published_at": "2026-12-08T01:10:00Z",
+  "assignment_id": "fc-e2e-phase5-accept-01",
+  "root_cause": {
+    "summary": "E2E scratch assignment required quoting forge-command-status.json (read_dropbox_forge_command) but the Cursor CLI profile has no Dropbox tool. The model spent all turns on status discovery instead of StrReplace for evidence.txt. Misleading prompt line said 'two turns' while CLI allowed six.",
+    "evidence": "fc-e2e run: 8.8s, exit 1, stderr max turns reached; fc-chatgpt-dev-002 succeeded in 5s with only write_scratch_file work; usage inputTokens 11923 vs 8683.",
+    "not_primary": "GitHub mirror, grant enforcement, or turn limit alone"
+  },
+  "corrective_changes": [
+    "Inject forge_command_status_operational_mode via host session.json when read_dropbox_forge_command is declared",
+    "execution_profiles.py with scratch_simple max_turns 8 and recoverable max-turn failures",
+    "Failed executions set API outcome failed and lifecycle FAILED (not successful done)",
+    "POST /assignments/{key}/retry with attempt archiving",
+    "capability_consistency.validate_all_examples for published envelopes",
+    "Command Center Tasks: lifecycle, execution metadata, Retry button"
+  ],
+  "regression_tests": [
+    "test_execution_reliability.py",
+    "test_capability_consistency.py",
+    "test_phase5_e2e_envelope_allows_read_dropbox_forge_command"
+  ],
+  "deployed_commit": "pending",
+  "remaining_blockers": []
+}

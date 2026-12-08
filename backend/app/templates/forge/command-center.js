@@ -416,14 +416,27 @@
     });
     var body = visible.map(function (row) {
       var close = row.historical && row.status === "open" ? '<button type="button" data-close="' + esc(row.key) + '">Close without execution</button>' : "";
-      return "<tr><td>" + esc(row.key) + "</td><td>" + text(row.participant) + "</td><td>" + esc(row.assignment) + "</td><td>" + esc(row.status) + (row.historical ? " · not dispatchable" : "") + "</td><td>" + text(row.priority) + "</td><td>" + when(row.created_at) + "</td><td>" + when(row.updated_at) + "</td><td>" + when(row.completed_at) + "</td><td>" + text(row.result) + "</td><td>Not recorded " + close + "</td></tr>";
+      var retry = row.status === "failed" || (row.status === "done" && row.result && String(row.result).toLowerCase().indexOf("max turns") >= 0)
+        ? '<button type="button" class="hf-btn hf-btn--check" data-retry="' + esc(row.key) + '">Retry execution</button>' : "";
+      var life = esc(row.lifecycle_state || "QUEUED");
+      var exec = row.last_execution ? (" · " + esc(row.last_execution.profile_key || row.last_execution.profile || "") + " · " + esc(row.last_execution.max_turns || "") + " turns") : "";
+      var st = esc(row.status) + (row.execution_failed ? " · FAILED" : "") + (row.historical ? " · not dispatchable" : "");
+      return "<tr><td>" + esc(row.key) + "</td><td>" + text(row.participant) + "</td><td>" + esc(row.assignment) + "</td><td>" + st + "</td><td>" + life + exec + "</td><td>" + when(row.created_at) + "</td><td>" + when(row.updated_at) + "</td><td>" + when(row.completed_at) + "</td><td>" + text(row.result) + "</td><td>" + retry + close + "</td></tr>";
     }).join("") || '<tr><td colspan="10">No stored assignments match this filter.</td></tr>';
     main.className = "hf-main hf-command";
     main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Rows are forge_command_assignments. Participant, priority, and title are read from the stored envelope when it has them. Blocked state comes from the status document. Historical keys cannot be dispatched or given a new result.</p></header>' +
       '<div class="hf-actions">' + ["active", "completed", "blocked", "historical"].map(function (item) {
         return '<a class="hf-btn' + (filter === item ? " primary" : "") + '" href="?filter=' + item + '">' + item + "</a>";
       }).join("") + "</div>" +
-      '<div class="hf-table-wrap" role="region" aria-label="Assignments" tabindex="0"><table class="hf-table"><thead><tr><th>Identifier</th><th>Participant</th><th>Assignment</th><th>Status</th><th>Priority</th><th>Created</th><th>Updated</th><th>Completed</th><th>Result</th><th>Owner actions</th></tr></thead><tbody>' + body + "</tbody></table></div><p id=\"task-result\" class=\"hf-note\"></p>";
+      '<div class="hf-table-wrap" role="region" aria-label="Assignments" tabindex="0"><table class="hf-table"><thead><tr><th>Identifier</th><th>Participant</th><th>Assignment</th><th>Status</th><th>Lifecycle / execution</th><th>Created</th><th>Updated</th><th>Completed</th><th>Result</th><th>Owner actions</th></tr></thead><tbody>' + body + "</tbody></table></div><p id=\"task-result\" class=\"hf-note\"></p>";
+    main.querySelectorAll("[data-retry]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-retry")) + "/retry", { method: "POST", body: "{}" }).then(function (result) {
+          document.getElementById("task-result").textContent = result.ok ? "Retry queued." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
     main.querySelectorAll("[data-close]").forEach(function (button) {
       button.addEventListener("click", function () {
         HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-close")) + "/close").then(function (result) {

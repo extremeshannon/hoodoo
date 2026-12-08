@@ -534,19 +534,26 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
             log(f"cursor cli not started {message.id} {reason}")
         else:
             from app.forge.cursor_execution import operation_category, profile_for_operation
+            from app.forge.execution_profiles import resolve_profile
 
+            scope = message.extra().get("scope") or {}
+            scope_kind = scope.get("kind") if isinstance(scope, dict) else None
+            profile_key, profile_cfg = resolve_profile(message.operation, scope_kind)
             write_launch_request(
                 LAUNCH_DIR,
                 {
                     "id": message.id,
                     "model": "composer-2.5",
-                    "timeout_s": min(limits.timeout_s, 900),
+                    "timeout_s": min(profile_cfg.get("timeout_s") or limits.timeout_s, limits.timeout_s, 900),
                     "max_retries": 0,
                     "workspace": limits.workspace,
                     "operation": message.operation,
                     "category": operation_category(message.operation),
-                    "scope": message.extra().get("scope"),
-                    "profile": profile_for_operation(message.operation, (message.extra().get("scope") or {}).get("kind")),
+                    "scope": scope,
+                    "profile": profile_cfg.get("base_profile") or profile_for_operation(message.operation, scope_kind),
+                    "profile_key": profile_key,
+                    "max_turns": profile_cfg.get("max_turns"),
+                    "allowed_operations": list(message.extra().get("allowed_operations") or []),
                     "text": render_instructions(message),
                 },
             )
@@ -730,9 +737,15 @@ def publish_completion_report(client, state, meta: dict[str, Any], key: str, *, 
             "grant": "development",
             "does_not_authorize": ["production_deployment", "computer_restart", "application_termination", "destructive_operation", "manufacturing_release"],
         },
-        "review": {"state": "awaiting_chatgpt_review", "note": "ChatGPT reviews this report; Forge Command has recorded the agent's completion."},
+        "review": {
+            "state": "awaiting_chatgpt_review" if stage == "completed" else "failed_execution",
+            "note": "ChatGPT reviews this report; Forge Command has recorded the agent's completion."
+            if stage == "completed"
+            else "Execution failed; see Errors and execution_attempts. Retry only when authorized.",
+        },
     }
-    upload_json(client, "Reports", f"{key}.json", document)
+    if stage == "completed":
+        upload_json(client, "Reports", f"{key}.json", document)
     meta["report_published"] = True
     meta["report"] = {"path": f"{ROOT}/Reports/{key}.json", "deliverables": len(refs)}
     meta["deliverables"] = [{k: r.get(k) for k in ("path", "bytes", "sha256", "dropbox_path")} for r in refs]
@@ -754,12 +767,25 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
     meta["duration_s"] = record.get("duration_s")
     meta["usage"] = record.get("usage") if isinstance(record.get("usage"), dict) else None
     meta["category"] = str(record.get("category") or meta.get("category") or "")
+    outcome = "completed" if stage == "completed" else "failed"
+    execution = {
+        "attempt_id": meta.get("retry_attempt_id") or meta.get("invocation_id"),
+        "stage": stage,
+        "exit_code": record.get("exit_code"),
+        "duration_s": record.get("duration_s"),
+        "profile": record.get("profile"),
+        "profile_key": record.get("profile_key"),
+        "max_turns": record.get("max_turns"),
+        "model": record.get("model"),
+        "failure_reason": record.get("failure_reason"),
+        "at": utc_now(),
+    }
     if not meta.get("api_published"):
         status, _body = http_json(
             "POST",
             f"/assignments/{urllib.parse.quote(key)}/result",
             read_token(),
-            {"result": answer},
+            {"result": answer, "outcome": outcome, "execution": execution},
         )
         if status in {200, 201}:
             meta["api_published"] = True

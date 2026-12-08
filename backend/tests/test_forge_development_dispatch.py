@@ -107,6 +107,7 @@ def test_phase5_e2e_envelope_allows_read_dropbox_forge_command():
         "sender": "chatgpt",
         "operation": "assignment",
         "assignee": "cursor",
+        "title": "Phase 5 E2E scratch evidence file",
         "text": "Create .forge-scratch/fc-e2e-phase5-accept-01/evidence.txt containing FORGE-E2E-PHASE5-OK.",
         "allowed_operations": [
             "read_repository",

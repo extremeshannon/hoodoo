@@ -19,6 +19,7 @@ EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-LAPTOP", "HOODOO-FO
 def assignment_view(row: ForgeCommandAssignment) -> dict:
     historical = row.key in HISTORICAL_ASSIGNMENT_KEYS
     finished = row.status in {"done", "closed"}
+    failed = row.status == "failed"
     from app.forge.dropbox_schema import parse_assignment_body
 
     envelope = parse_assignment_body(row.assignment) or {}
@@ -28,7 +29,10 @@ def assignment_view(row: ForgeCommandAssignment) -> dict:
         "result": row.result,
         "status": row.status,
         "historical": historical,
-        "dispatchable": False if historical or row.status != "open" else True,
+        "dispatchable": False if historical or row.status != "open" or failed else True,
+        "execution_failed": failed,
+        "execution_attempts": (row.lifecycle_meta or {}).get("execution_attempts") or [],
+        "last_execution": (row.lifecycle_meta or {}).get("last_execution"),
         "participant": envelope.get("recipient") or envelope.get("assignee"),
         "priority": envelope.get("priority"),
         "title": envelope.get("title"),

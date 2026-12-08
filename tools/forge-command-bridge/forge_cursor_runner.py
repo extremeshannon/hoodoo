@@ -27,6 +27,7 @@ BACKEND = Path(__file__).resolve().parents[2] / "backend"
 sys.path.insert(0, str(BACKEND))
 
 from app.forge.cursor_execution import (  # noqa: E402
+    forge_command_host_status,
     HISTORICAL_IDS,
     PROFILES,
     TERMINAL_STAGES,
@@ -300,14 +301,19 @@ def start_one(path: Path) -> None:
         return
     workspace = str(request.get("workspace") or "/home/ubuntu/projects/hoodoo-dev")
     facts = collect_readonly_facts(workspace)
+    allowed_ops = list(request.get("allowed_operations") or [])
+    if "read_dropbox_forge_command" in allowed_ops:
+        facts.update(forge_command_host_status(ROOT / "session.json"))
+    max_turns = int(request.get("max_turns") or 6)
     prompt = security_prompt(
         assignment_id,
         str(request.get("prompt") or request.get("text") or ""),
         facts,
         workspace=workspace,
         profile=profile,
+        max_turns=max_turns,
     )
-    grok_argv = command_argv(GROK, prompt, profile=profile, workspace=workspace)
+    grok_argv = command_argv(GROK, prompt, profile=profile, workspace=workspace, max_turns=max_turns)
     command = [
         "sudo",
         "-u",
@@ -352,6 +358,9 @@ def start_one(path: Path) -> None:
         "allow": list(rules["allow"]),
         "deny": list(rules["deny"]),
         "max_turns": turns,
+        "profile_key": request.get("profile_key"),
+        "attempt_id": request.get("attempt_id"),
+        "allowed_operations": allowed_ops,
         "tools": tools,
         "disallowed_tools": disallowed,
         "readonly_facts": facts,

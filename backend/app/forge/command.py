@@ -35,6 +35,8 @@ class AssignmentIn(BaseModel):
 
 class ResultIn(BaseModel):
     result: str = Field(min_length=1, max_length=MAX_TEXT)
+    outcome: str = Field(default="completed", pattern="^(completed|failed)$")
+    execution: dict | None = None
 
 
 def _sha(text: str) -> str:
@@ -161,14 +163,55 @@ def submit_result(
     digest = _sha(body.result)
     if row.result_sha256 is not None and row.result_sha256 != digest:
         raise HTTPException(status_code=409, detail="This assignment already has a different result.")
-    if row.result is None:
-        row.result = body.result
-        row.result_sha256 = digest
+    if row.result is not None and row.result_sha256 != digest and not (
+        row.status in {"failed", "open"} or (row.status == "done" and body.outcome == "completed")
+    ):
+        raise HTTPException(status_code=409, detail="This assignment already has a different result.")
+    row.result = body.result
+    row.result_sha256 = digest
+    if body.outcome == "failed":
+        row.status = "failed"
+        row.lifecycle_state = "FAILED"
+    else:
         row.status = "done"
-        row.updated_at = datetime.now(UTC)
-        db.commit()
-        db.refresh(row)
+        row.lifecycle_state = "COMPLETED"
+    meta = dict(row.lifecycle_meta or {})
+    if body.execution:
+        attempts = list(meta.get("execution_attempts") or [])
+        attempts.append(body.execution)
+        meta["execution_attempts"] = attempts[-20:]
+        meta["last_execution"] = body.execution
+    row.lifecycle_meta = meta
+    row.updated_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(row)
     return _out(row)
+
+
+@router.post("/assignments/{key}/retry")
+def retry_assignment_execution(
+    key: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(admin_user),
+):
+    """Bounded retry for a recoverable failed execution. Preserves assignment id and GitHub provenance."""
+    cleaned = _check_key(key)
+    row = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == cleaned))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Assignment not found")
+    if cleaned in HISTORICAL_ASSIGNMENT_KEYS:
+        raise HTTPException(status_code=409, detail="Historical assignments cannot be retried.")
+    session = _session_payload(db)
+    who = user.email if getattr(user, "email", None) else str(user.id)
+    try:
+        from app.forge.execution_retry import request_retry
+
+        payload = request_retry(db, row, actor=who, session=session)
+    except ValueError as exc:
+        code = str(exc)
+        status_code = 409 if code.startswith(("grant_blocked", "runner_blocked", "retry_limit", "not_recoverable")) else 400
+        raise HTTPException(status_code=status_code, detail=code) from exc
+    return {"key": cleaned, **payload}
 
 
 @router.post("/assignments/{key}/close")

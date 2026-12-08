@@ -243,9 +243,19 @@ def shell_permission_decision(command: str, *, profile: str = "read_only") -> tu
     return False, "not_approved_command"
 
 
-def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WORKSPACE) -> list[str]:
+def command_argv(
+    binary: str,
+    prompt: str,
+    *,
+    profile: str,
+    workspace: str = WORKSPACE,
+    max_turns: int | None = None,
+) -> list[str]:
     """Headless argv. dontAsk denies every tool that is not explicitly allowed."""
     rules = PROFILES[profile]
+    turns = max_turns
+    if turns is None:
+        turns = int(ACCEPTANCE_MAX_TURNS if profile in {"acceptance", "scratch_dev"} else MAX_TURNS)
     argv = [
         binary,
         "--no-subagents",
@@ -254,7 +264,7 @@ def command_argv(binary: str, prompt: str, *, profile: str, workspace: str = WOR
         "--disable-web-search",
         "--verbatim",
         "--max-turns",
-        ACCEPTANCE_MAX_TURNS if profile in {"acceptance", "scratch_dev"} else MAX_TURNS,
+        str(turns),
         "-p",
         prompt,
         "--model",
@@ -591,6 +601,23 @@ def deterministic_report(operation: str, workspace: str, session: dict | None = 
     )
 
 
+def forge_command_host_status(session_path: Path) -> dict[str, str]:
+    """Host-read snapshot for assignments that declare read_dropbox_forge_command (CLI has no Dropbox tool)."""
+    try:
+        data = json.loads(session_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    op = data.get("operational_mode") if isinstance(data.get("operational_mode"), dict) else {}
+    mode = str(op.get("mode") or "unavailable")
+    return {
+        "forge_command_status_operational_mode": mode,
+        "forge_command_status_dispatch_allowed": str(data.get("dispatch_allowed")),
+        "forge_command_session": str(data.get("display_status") or data.get("mode") or "unavailable"),
+    }
+
+
 def security_prompt(
     assignment_id: str,
     text: str,
@@ -598,6 +625,7 @@ def security_prompt(
     *,
     workspace: str = WORKSPACE,
     profile: str = "read_only",
+    max_turns: int = 2,
 ) -> str:
     if profile == "scratch_dev":
         folder = f"{SCRATCH_DIR_NAME}/{assignment_id}"
@@ -633,9 +661,28 @@ def security_prompt(
     if profile == "testing":
         lines.append("The only approved test commands are exactly: python -m pytest and python3 -m pytest, with arguments.")
     if facts:
-        lines.append("You have only two turns. If the facts below answer the assignment, answer immediately in your first turn without searching or calling any tool, and include any requested closing marker verbatim.")
+        if profile in {"scratch_dev", "acceptance"}:
+            lines.append(
+                f"You have at most {max_turns} turns. Create required scratch files with StrReplace first (empty old_string for new files). "
+                "Do not search the whole repository. Quote forge_command_status_operational_mode from facts when asked; do not call Dropbox or network tools."
+            )
+        else:
+            lines.append(
+                f"You have at most {max_turns} turns. If the facts below answer the assignment, answer immediately in your first turn without searching or calling any tool, and include any requested closing marker verbatim."
+            )
         lines.append("Deterministic read-only facts, collected on the host without a model. deployed_commit and permanent_product_registry_count describe production. head, subject and status describe the read-only snapshot workspace, not production:")
-        for key in ("deployed_commit", "permanent_product_registry_count", "head", "short_head", "subject", "status", "gitlink"):
+        for key in (
+            "deployed_commit",
+            "permanent_product_registry_count",
+            "head",
+            "short_head",
+            "subject",
+            "status",
+            "gitlink",
+            "forge_command_status_operational_mode",
+            "forge_command_status_dispatch_allowed",
+            "forge_command_session",
+        ):
             value = str(facts.get(key) or "").strip()
             if value:
                 lines.append(f"{key}: {value}")
