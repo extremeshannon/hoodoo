@@ -1,6 +1,7 @@
 (function () {
   "use strict";
-  var PID = "HF-APP-TSH-005";
+  var match = location.pathname.match(/\/forge\/preview\/([^/]+)/i);
+  var PID = match ? decodeURIComponent(match[1]).toUpperCase() : "";
   var app = document.getElementById("app");
 
   function esc(s) {
@@ -20,9 +21,13 @@
     });
   }
 
+  if (!PID) {
+    app.innerHTML = "<p>Preview product id missing from URL.</p>";
+    return;
+  }
   Promise.all([
-    get("/api/mfg/sizing/preview/" + PID),
-    get("/api/mfg/sizing/internal/" + PID).catch(function () { return null; })
+    get("/api/mfg/sizing/preview/" + encodeURIComponent(PID)),
+    get("/api/mfg/sizing/internal/" + encodeURIComponent(PID)).catch(function () { return null; })
   ]).then(function (parts) {
     if (!window.HoodooSizingChart) {
       app.innerHTML = "<p>Sizing chart module failed to load.</p>";

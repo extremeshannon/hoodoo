@@ -22,6 +22,10 @@ PRODUCT = (
 MEAS = "/Hoodoo Forge/Documentation/Standards/Measurement Definitions"
 STD002 = "/Hoodoo Forge/Documentation/Standards/HF-STD-002"
 
+APPAREL_MEASUREMENT_GUIDE_KEY = "HF-SIZING_GUIDE_APPAREL-MEASUREMENT_CUSTOMER_R001.jpg"
+APPAREL_MEASUREMENT_GUIDE_SHA = "2cf7977a213e228a066f22e06d795ecc8643397cfad5e3d1f2a8222c5a8ddf07"
+DEFAULT_DIAGRAM_ASSETS: dict[str, str] = {"guide_image": APPAREL_MEASUREMENT_GUIDE_KEY}
+
 TSH005_PRODUCT_ID = UUID("22a5ea71-c74e-4b21-bc7b-677959090387")
 HANDOFF_SHA256 = "1f1a86d9a72652a2656a3c77d20023bfa75f51ef79dc10efc53735ebeda3aa7b"
 
@@ -143,6 +147,15 @@ ASSETS: list[dict[str, Any]] = [
         "dropbox_path": f"{MEAS}/HF-SIZING_MEASUREMENT-DEFINITIONS_R001.md",
         "visibility": "internal",
         "mime_hint": "text/markdown",
+    },
+    {
+        "asset_key": APPAREL_MEASUREMENT_GUIDE_KEY,
+        "standard_id": "HF-SIZING_GUIDE_APPAREL-MEASUREMENT_CUSTOMER_R001",
+        "dropbox_path": f"{MEAS}/{APPAREL_MEASUREMENT_GUIDE_KEY}",
+        "expected_sha256": APPAREL_MEASUREMENT_GUIDE_SHA,
+        "visibility": "public",
+        "mime_hint": "image/jpeg",
+        "title": "Apparel measurement guide — garment & body (customer)",
     },
     {
         "asset_key": "HF-SIZING_DIAGRAM_TEE-SET-IN_CUSTOMER_R001.png",
@@ -371,6 +384,8 @@ def ensure_tsh005_seed(db: Session) -> MfgProductSizing:
         "size_manufacturing_assets": manufacturing,
         "internal_asset_keys": sorted(set(internal_keys)),
         "handoff_sha256": HANDOFF_SHA256,
+        "preview_images": [{"asset_key": row["asset_key"], "alt": row["alt"]} for row in PREVIEW_PRODUCT_IMAGES],
+        "sizing_meta": {"concept_preview": True, "design_theme": "Forge Glow"},
     }
     db.flush()
     if sizing is None:
@@ -385,11 +400,18 @@ def ensure_tsh005_seed(db: Session) -> MfgProductSizing:
     return sizing
 
 
+class SizingNotFoundError(LookupError):
+    pass
+
+
 def get_sizing(db: Session, permanent_id: str = "HF-APP-TSH-005") -> MfgProductSizing:
-    row = db.scalar(select(MfgProductSizing).where(MfgProductSizing.permanent_id == permanent_id))
-    if row is None:
+    pid = permanent_id.upper()
+    row = db.scalar(select(MfgProductSizing).where(MfgProductSizing.permanent_id == pid))
+    if row is not None:
+        return row
+    if pid == "HF-APP-TSH-005":
         return ensure_tsh005_seed(db)
-    return row
+    raise SizingNotFoundError(pid)
 
 
 def _download(db: Session, asset: MfgSizingAsset) -> bytes:
@@ -425,24 +447,55 @@ def load_chart_json(db: Session, sizing: MfgProductSizing) -> dict[str, Any]:
     return json.loads(raw.decode("utf-8"))
 
 
-def chart_for_render(db: Session, sizing: MfgProductSizing) -> dict[str, Any]:
-    chart = load_chart_json(db, sizing)
+def chart_for_render(db: Session, sizing_row: MfgProductSizing) -> dict[str, Any]:
+    meta = sizing_row.sizing_meta or {}
+    if meta.get("size_chart_hold"):
+        return {
+            "size_chart_hold": True,
+            "size_chart_hold_message": meta.get("size_chart_hold_message") or "Size chart coming soon",
+            "product_name": meta.get("product_name") or sizing_row.gender_label,
+            "design_theme": meta.get("design_theme"),
+            "design_story": meta.get("design_story"),
+            "trademark_note": meta.get("trademark_note"),
+            "chart_revision_stored": sizing_row.chart_revision,
+            "gender_label_display": sizing_row.gender_label,
+            "fabric_line": sizing_row.fabric_line,
+            "preview_status": sizing_row.preview_status,
+            "add_to_cart_enabled": False,
+            "production_approved": False,
+            "concept_preview": True,
+        }
+    chart = load_chart_json(db, sizing_row)
     for key in ("status", "measurement_definitions"):
         chart.pop(key, None)
-    chart["diagram_assets"] = {
-        "garment_png": "HF-SIZING_DIAGRAM_TEE-SET-IN_CUSTOMER_R001.png",
-        "body_png": "HF-SIZING_DIAGRAM_BODY-CHEST_CUSTOMER_R001.png",
-    }
-    chart["chart_revision_stored"] = sizing.chart_revision
-    chart["gender_label_display"] = sizing.gender_label
-    chart["fabric_line"] = sizing.fabric_line
-    chart["preview_status"] = sizing.preview_status
+    diagram = chart.get("diagram_assets") or {}
+    if not diagram.get("guide_image"):
+        diagram = {**DEFAULT_DIAGRAM_ASSETS, **diagram}
+        diagram.pop("garment_png", None)
+        diagram.pop("body_png", None)
+    chart["diagram_assets"] = diagram
+    chart["chart_revision_stored"] = sizing_row.chart_revision
+    chart["gender_label_display"] = sizing_row.gender_label
+    chart["fabric_line"] = sizing_row.fabric_line
+    chart["preview_status"] = sizing_row.preview_status
     chart["add_to_cart_enabled"] = False
     chart["production_approved"] = False
+    chart["concept_preview"] = bool(meta.get("concept_preview"))
+    chart["design_theme"] = meta.get("design_theme")
+    chart["trademark_note"] = meta.get("trademark_note")
     return chart
 
 
 def reconcile_chart(db: Session, sizing: MfgProductSizing) -> dict[str, Any]:
+    meta = sizing.sizing_meta or {}
+    if meta.get("size_chart_hold"):
+        return {
+            "ok": True,
+            "size_chart_hold": True,
+            "stored_revision": sizing.chart_revision,
+            "file_revision": None,
+            "chart_asset": sizing.chart_asset_key,
+        }
     chart = load_chart_json(db, sizing)
     stored = sizing.chart_revision
     file_rev = chart.get("chart_revision")
@@ -460,8 +513,10 @@ def reconcile_chart(db: Session, sizing: MfgProductSizing) -> dict[str, Any]:
     }
 
 
-def preview_product_images() -> list[dict[str, str]]:
-    return [{"asset_key": row["asset_key"], "alt": row["alt"]} for row in PREVIEW_PRODUCT_IMAGES]
+def preview_product_images(row: MfgProductSizing | None = None) -> list[dict[str, str]]:
+    if row is not None and row.preview_images:
+        return [{"asset_key": img["asset_key"], "alt": img.get("alt") or ""} for img in row.preview_images]
+    return [{"asset_key": item["asset_key"], "alt": item["alt"]} for item in PREVIEW_PRODUCT_IMAGES]
 
 
 def validation_summary(db: Session) -> dict[str, Any]:

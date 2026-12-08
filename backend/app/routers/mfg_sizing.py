@@ -24,7 +24,10 @@ def standards(db: Session = Depends(get_db), user: User = _registry):
 
 @router.get("/products/{permanent_id}")
 def product_sizing(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
-    row = sizing.get_sizing(db, permanent_id.upper())
+    try:
+        row = sizing.get_sizing(db, permanent_id.upper())
+    except sizing.SizingNotFoundError as exc:
+        raise HTTPException(404, f"No sizing for {exc}") from exc
     return {
         "schema": "forge.sizing.product.v1",
         "permanent_id": row.permanent_id,
@@ -44,7 +47,10 @@ def product_sizing(permanent_id: str, db: Session = Depends(get_db), user: User 
 
 @router.get("/preview/{permanent_id}")
 def preview_bundle(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
-    row = sizing.get_sizing(db, permanent_id.upper())
+    try:
+        row = sizing.get_sizing(db, permanent_id.upper())
+    except sizing.SizingNotFoundError as exc:
+        raise HTTPException(404, f"No sizing for {exc}") from exc
     try:
         chart = sizing.chart_for_render(db, row)
     except ValueError as exc:
@@ -62,19 +68,25 @@ def preview_bundle(permanent_id: str, db: Session = Depends(get_db), user: User 
         "fit_code": row.fit_code,
         "chart_revision": row.chart_revision,
         "fabric_line": row.fabric_line,
-        "product_images": sizing.preview_product_images(),
+        "product_images": sizing.preview_product_images(row),
     }
 
 
 @router.get("/preview/{permanent_id}/reconcile")
 def preview_reconcile(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
-    row = sizing.get_sizing(db, permanent_id.upper())
+    try:
+        row = sizing.get_sizing(db, permanent_id.upper())
+    except sizing.SizingNotFoundError as exc:
+        raise HTTPException(404, f"No sizing for {exc}") from exc
     return sizing.reconcile_chart(db, row)
 
 
 @router.get("/internal/{permanent_id}")
 def internal_bundle(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
-    row = sizing.get_sizing(db, permanent_id.upper())
+    try:
+        row = sizing.get_sizing(db, permanent_id.upper())
+    except sizing.SizingNotFoundError as exc:
+        raise HTTPException(404, f"No sizing for {exc}") from exc
     assets = []
     for key in row.internal_asset_keys:
         asset = db.get(MfgSizingAsset, key)
@@ -115,7 +127,10 @@ def internal_bundle(permanent_id: str, db: Session = Depends(get_db), user: User
 
 @router.get("/internal/{permanent_id}/size/{size}")
 def internal_size_trace(permanent_id: str, size: str, db: Session = Depends(get_db), user: User = _registry):
-    row = sizing.get_sizing(db, permanent_id.upper())
+    try:
+        row = sizing.get_sizing(db, permanent_id.upper())
+    except sizing.SizingNotFoundError as exc:
+        raise HTTPException(404, f"No sizing for {exc}") from exc
     trace = sizing.size_trace(db, row, size)
     if trace is None:
         raise HTTPException(404, "Unknown size")

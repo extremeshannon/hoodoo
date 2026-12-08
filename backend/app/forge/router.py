@@ -17,7 +17,10 @@ from app.deps import session_user
 from app.forge import service
 from app.forge.errors import ForgeReject
 from app.forge.models import ForgeAgent
+from sqlalchemy import select
+
 from app.mfg.deps import permission_codes, user_can
+from app.mfg.models import MfgProductSizing
 from app.models import User
 from app.security import decode_token
 
@@ -440,8 +443,9 @@ def forge_product_page(product_id: str):
 
 
 @page_router.get("/forge/preview/{permanent_id}")
-def forge_sizing_preview_page(permanent_id: str):
-    if permanent_id.upper() != "HF-APP-TSH-005":
+def forge_sizing_preview_page(permanent_id: str, db: Session = Depends(get_db)):
+    row = db.scalar(select(MfgProductSizing).where(MfgProductSizing.permanent_id == permanent_id.upper()))
+    if row is None:
         raise HTTPException(status_code=404, detail="Preview not found")
     response = _static("sizing-preview.html", "text/html")
     response.headers["X-Robots-Tag"] = "noindex, nofollow"

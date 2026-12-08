@@ -131,6 +131,12 @@ tr.selected { background: #2a2118; }
 .chip.warn { color: var(--warn); border-color: #713f12; }
 .chip.bad { color: var(--bad); border-color: #7f1d1d; }
 .chip.na { color: var(--muted); }
+.chip.lc-concept { color: #c4b5fd; border-color: #5b21b6; }
+.chip.lc-work { color: #93c5fd; border-color: #1d4ed8; }
+.chip.lc-sample { color: #fde047; border-color: #a16207; }
+.chip.lc-prod { color: #86efac; border-color: #15803d; }
+.chip.lc-hold { color: #fdba74; border-color: #c2410c; }
+.chip.lc-arch { color: #d1d5db; border-color: #4b5563; }
 .hf-filters, .hf-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .hf-tabs a { text-decoration: none; }
 .hf-tabs a.active { background: var(--orange); color: #111; border-color: var(--orange); }

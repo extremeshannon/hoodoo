@@ -107,6 +107,29 @@ window.HoodooSizingChart = (function () {
     function render() {
       var chart = previewBundle.chart;
       if (!chart) return;
+      if (chart.size_chart_hold) {
+        var holdHtml = "";
+        if (!compact) {
+          holdHtml += "<div class=\"hf-sizing-banner\"><strong>PREVIEW</strong> — Not indexed. Add-to-cart disabled. Not production approved.</div>";
+        }
+        if (!compact) holdHtml += "<h1>" + esc(chart.product_name) + "</h1>";
+        if (chart.design_theme) {
+          holdHtml += "<p class=\"hf-sizing-meta\"><strong>Concept:</strong> " + esc(chart.design_theme);
+          if (chart.design_story) holdHtml += " — " + esc(chart.design_story);
+          holdHtml += "</p>";
+        }
+        if (chart.trademark_note) holdHtml += "<p class=\"hf-note\">" + esc(chart.trademark_note) + "</p>";
+        holdHtml += "<p class=\"hf-sizing-meta\">" + esc(chart.gender_label_display) + " · Chart on hold</p>";
+        holdHtml += "<p>" + esc(chart.fabric_line || previewBundle.fabric_line || "") + "</p>";
+        if (showGallery && previewBundle.product_images && previewBundle.product_images.length) {
+          holdHtml += "<h2>Product images (preview)</h2>" + galleryHtml(previewBundle.product_images);
+        }
+        holdHtml += "<p class=\"hf-sizing-banner\"><strong>" + esc(chart.size_chart_hold_message || "Size chart coming soon") + "</strong></p>";
+        if (internal && !compact) holdHtml += internalHtml(internal, permanentId);
+        container.innerHTML = holdHtml;
+        paintAuthImages(container);
+        return;
+      }
       var unit = state.unit;
       var gRows = garmentRows(chart, unit);
       var sizes = chart.sizes || [];
@@ -114,6 +137,17 @@ window.HoodooSizingChart = (function () {
         return "<button type=\"button\" data-size=\"" + esc(sz) + "\"" + (sz === state.size ? " class=\"is-on\"" : "") + ">" + esc(sz) + "</button>";
       }).join("");
       var diag = chart.diagram_assets || {};
+
+      function diagramBlock(d) {
+        if (d.guide_image) {
+          return "<figure class=\"hf-sizing-guide\"><figcaption>Measurement guide</figcaption><img alt=\"Apparel measurement guide — garment and body\" data-auth-src=\"" +
+            esc(assetUrl(d.guide_image)) + "\"></figure>";
+        }
+        return "<div class=\"hf-sizing-diagrams\">" +
+          (d.garment_png ? "<figure><figcaption>Garment A–D</figcaption><img alt=\"Garment diagram\" data-auth-src=\"" + esc(assetUrl(d.garment_png)) + "\"></figure>" : "") +
+          (d.body_png ? "<figure><figcaption>Body chest</figcaption><img alt=\"Body diagram\" data-auth-src=\"" + esc(assetUrl(d.body_png)) + "\"></figure>" : "") +
+          "</div>";
+      }
       var gender = chart.classification && chart.classification.gender_age;
       if (chart.gender_label_display) gender = chart.gender_label_display;
       var html = "";
@@ -121,6 +155,12 @@ window.HoodooSizingChart = (function () {
         html += "<div class=\"hf-sizing-banner\"><strong>PREVIEW</strong> — Not indexed. Add-to-cart disabled. Not production approved.</div>";
       }
       if (!compact) html += "<h1>" + esc(chart.product_name) + "</h1>";
+      if (chart.design_theme) {
+        html += "<p class=\"hf-sizing-meta\"><strong>Concept:</strong> " + esc(chart.design_theme);
+        if (chart.design_story) html += " — " + esc(chart.design_story);
+        html += "</p>";
+      }
+      if (chart.trademark_note) html += "<p class=\"hf-note\">" + esc(chart.trademark_note) + "</p>";
       html += "<p class=\"hf-sizing-meta\">" + esc(gender) + " · Fit " + esc(chart.fit && chart.fit.description) +
         " · Chart " + esc(chart.chart_revision) + "</p>";
       html += "<p>" + esc(chart.fabric_line || previewBundle.fabric_line || "") + "</p>";
@@ -130,10 +170,7 @@ window.HoodooSizingChart = (function () {
       html += "<div class=\"hf-sizing-toggle\"><button type=\"button\" data-unit=\"in\"" + (unit === "in" ? " class=\"is-on\"" : "") +
         ">Inches</button><button type=\"button\" data-unit=\"cm\"" + (unit === "cm" ? " class=\"is-on\"" : "") + ">Centimetres</button></div>" +
         "<p>Size <span class=\"hf-sizing-badge\">preview only</span></p><div class=\"hf-sizing-sizes\">" + sizeBtns + "</div>" +
-        "<div class=\"hf-sizing-diagrams\">" +
-        (diag.garment_png ? "<figure><figcaption>Garment A–D</figcaption><img alt=\"Garment diagram\" data-auth-src=\"" + esc(assetUrl(diag.garment_png)) + "\"></figure>" : "") +
-        (diag.body_png ? "<figure><figcaption>Body chest</figcaption><img alt=\"Body diagram\" data-auth-src=\"" + esc(assetUrl(diag.body_png)) + "\"></figure>" : "") +
-        "</div>" + bodyTable(chart, unit) +
+        diagramBlock(diag) + bodyTable(chart, unit) +
         tableHtml("The shirt (measured flat)", "Measurement (" + unit + ")", gRows, sizes) +
         "<h2>How to measure</h2><ul>" + (chart.how_to_measure || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
         "<p><strong>Between sizes:</strong> " + esc(chart.between_sizes || "") + "</p>";

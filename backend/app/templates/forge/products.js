@@ -21,6 +21,36 @@
     return '<span class="chip ' + (tone || "na") + '">' + esc(text) + "</span>";
   }
 
+  var LIFECYCLE_CHIP = {
+    concept: "lc-concept", in_work: "lc-work", sample: "lc-sample",
+    production: "lc-prod", on_hold: "lc-hold", archived: "lc-arch"
+  };
+
+  function lifecycleChip(stage, label) {
+    var key = String(stage || "concept").toLowerCase();
+    return chip(label || key, LIFECYCLE_CHIP[key] || "na");
+  }
+
+  function apparelSpec(row) {
+    var parts = [];
+    if (row.fit) parts.push("Fit " + row.fit);
+    if (row.sleeve_construction) parts.push("Sleeve " + row.sleeve_construction);
+    if (row.sleeve_length) parts.push("Length " + row.sleeve_length);
+    if (row.hem) parts.push("Hem " + row.hem);
+    if (row.pocket) parts.push("Pocket " + row.pocket);
+    if (row.audience_for) parts.push("For " + row.audience_for);
+    if (row.collar_options && row.collar_options.length) {
+      parts.push("Collars " + row.collar_options.join(", ") + (row.default_collar ? " (default " + row.default_collar + ")" : ""));
+    }
+    if (!parts.length) return "";
+    return '<section class="hf-panel hf-spec"><h2>Apparel spec</h2><p class="hf-note">' + esc(parts.join(" · ")) + "</p></section>";
+  }
+
+  function idStatusChip(status) {
+    var labels = { permanent: "Permanent ID", provisional: "Provisional", unassigned: "Unassigned", asset: "Asset" };
+    return chip(labels[status] || status || "ID", status === "permanent" ? "ok" : "na");
+  }
+
   function when(value) {
     if (!value) return "Not recorded";
     return esc(String(value).slice(0, 10)) + " UTC";
@@ -217,9 +247,16 @@
     return header(row) + tabs(row, "overview") +
       '<div class="hf-split"><section class="hf-panel">' + previewBox(row) + '<h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
       (row.permanent_id ? "<p>Permanent identifier " + esc(row.permanent_id) + "</p>" : "<p>Permanent identifier Not assigned</p>") +
-      (row.sizing_preview_path ? '<p class="hf-sizing-banner" style="margin-top:8px"><strong>PREVIEW</strong> — Staff only. Not production approved.</p><p><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Full preview page</a></p>' : "") +
-      "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
+      (row.id_category_mismatch ? '<p class="hf-sizing-banner" style="margin-top:8px"><strong>ID / category mismatch</strong> — Permanent ID prefix does not match the registry category.</p>' : "") +
+      (row.design_theme ? '<p class="hf-note"><strong>Concept:</strong> ' + esc(row.design_theme) + "</p>" : "") +
+      (row.concept_preview || row.sizing_preview_path ? '<p class="hf-sizing-banner" style="margin-top:8px"><strong>PREVIEW</strong> — Web concept. Not production approved. Trademark pending; not for retail.</p>' : "") +
+      (row.sizing_preview_path ? '<p><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Full preview page</a></p>' : "") +
+      "<p>" + lifecycleChip(row.lifecycle_stage) + " " + idStatusChip(row.id_status || (row.permanent_id ? "permanent" : (row.intake_id ? "provisional" : "unassigned"))) + "</p>" +
+      "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p>" +
+      apparelSpec(row) +
+      '<p class="hf-actions" id="forge-edit-anchor"></p></section>' +
       '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
+      '<section class="hf-panel" id="forge-change-log"><h2>Change history</h2><p class="hf-note">Loading…</p></section>' +
       '<section class="hf-panel" id="recorded-actions"><h2>Recorded actions</h2><p class="hf-note" id="action-result">Nothing has been submitted.</p>' +
       '<form id="edit-product" class="hf-actions"><label>Description <input name="description" value="' + esc(row.description || "") + '"></label><button class="primary" type="submit">Save description</button></form>' +
       '<form id="stage-product" class="hf-actions"><label>Organization <select name="stage"><option value="production">Production</option><option value="in_work">In Work</option><option value="archive">Archive</option></select></label><button type="submit">Save stage</button></form>' +
@@ -938,7 +975,7 @@
       main.innerHTML = variants(row);
       bindVariantForms(row);
       if (row.sizing_preview_path) {
-        HoodooShell.api("/api/mfg/sizing/internal/" + encodeURIComponent(row.permanent_id || TSH005_PID)).then(function (internal) {
+        HoodooShell.api("/api/mfg/sizing/internal/" + encodeURIComponent(row.permanent_id)).then(function (internal) {
           mountSizingChart(row, internal);
         }).catch(function () { mountSizingChart(row, null); });
       }
@@ -966,18 +1003,121 @@
       main.innerHTML = overview(row);
       bindActions(row);
       paintThumbs(main);
-      if (row.permanent_id === TSH005_PID) {
-        HoodooShell.api("/api/mfg/sizing/preview/" + encodeURIComponent(TSH005_PID)).then(function (bundle) {
-          var panel = main.querySelector(".hf-panel .hf-preview");
-          if (!panel || !bundle.product_images || !bundle.product_images.length) return;
-          panel.className = "hf-sizing-gallery";
-          panel.innerHTML = bundle.product_images.map(function (img, i) {
-            return "<img" + (i === 0 ? " class=\"is-main\"" : "") + " alt=\"" + esc(img.alt) + "\" data-auth-src=\"/api/mfg/sizing/assets/" + encodeURIComponent(img.asset_key) + "/content\">";
-          }).join("");
-          if (window.HoodooSizingChart) HoodooSizingChart.paintAuthImages(panel.parentNode);
-        }).catch(function () { /* registry thumb fallback */ });
-      }
+      mountPreviewGallery(row, main);
+      loadChangeLog(row);
+      bindForgeOwnerEdit(row);
     }
+  }
+
+  function loadChangeLog(row) {
+    var box = main.querySelector("#forge-change-log");
+    if (!box) return;
+    HoodooShell.api("/api/mfg/products/" + encodeURIComponent(row.id) + "/change-log").then(function (payload) {
+      var entries = payload.entries || [];
+      if (!entries.length) {
+        box.innerHTML = "<h2>Change history</h2><p class=\"hf-note\">No owner edits recorded yet.</p>";
+        return;
+      }
+      box.innerHTML = "<h2>Change history</h2><ul>" + entries.map(function (e) {
+        return "<li><strong>" + esc(e.field) + "</strong> " + esc(e.old_value || "—") + " → " + esc(e.new_value || "—") +
+          "<br><span class=\"hf-note\">" + esc(e.reason) + " · " + when(e.changed_at) + "</span></li>";
+      }).join("") + "</ul>";
+    }).catch(function () {
+      box.innerHTML = "<h2>Change history</h2><p class=\"hf-note\">Change history could not be loaded.</p>";
+    });
+  }
+
+  function bindForgeOwnerEdit(row) {
+    var anchor = main.querySelector("#forge-edit-anchor");
+    if (!anchor) return;
+    HoodooShell.api("/api/mfg/me").then(function (me) {
+      if (!me.forge_owner) return;
+      anchor.innerHTML = '<button type="button" class="hf-btn primary" id="forge-edit-open">Edit product</button>' +
+        '<dialog id="forge-edit-dialog" class="hf-panel"><form id="forge-edit-form" method="dialog">' +
+        "<h2>Edit product</h2>" +
+        '<label>Name <input name="name" required value="' + esc(row.name) + '"></label>' +
+        '<label>Lifecycle stage <select name="lifecycle_stage">' +
+        ["concept", "in_work", "sample", "production", "on_hold", "archived"].map(function (s) {
+          return '<option value="' + s + '"' + (row.lifecycle_stage === s ? " selected" : "") + ">" + s + "</option>";
+        }).join("") + "</select></label>" +
+        '<label>For <select name="audience_for"><option value="">Not set</option>' +
+        ["men", "women", "youth", "adult"].map(function (s) {
+          return '<option value="' + s + '"' + (row.audience_for === s ? " selected" : "") + ">" + s + "</option>";
+        }).join("") + "</select></label>" +
+        '<label>Registry category <select name="registry_category"><option value="">Not set</option>' +
+        ["APP", "SKY", "BAG", "HAT", "PRO", "PRT", "PWR", "JMP", "JKT", "PNT"].map(function (c) {
+          return '<option value="' + c + '"' + (row.registry_category === c ? " selected" : "") + ">" + c + "</option>";
+        }).join("") + "</select></label>" +
+        '<label>Product type <input name="registry_product_type" value="' + esc(row.registry_product_type || "") + '" placeholder="TSH"></label>' +
+        '<label>Description <textarea name="description" rows="3">' + esc(row.description || "") + "</textarea></label>" +
+        '<label>Internal notes <textarea name="notes" rows="2">' + esc(row.notes || "") + "</textarea></label>" +
+        '<label>Fit <select name="fit"><option value="">Not set</option><option value="Standard">Standard</option><option value="Oversized Jersey">Oversized Jersey</option></select></label>' +
+        '<label>Sleeve construction <select name="sleeve_construction"><option value="">Not set</option><option value="Raglan">Raglan</option><option value="Set-In">Set-In</option></select></label>' +
+        '<label>Sleeve length <select name="sleeve_length"><option value="">Not set</option><option value="Long">Long</option><option value="3/4">3/4</option><option value="Short">Short</option></select></label>' +
+        '<label>Hem <select name="hem"><option value="">Not set</option><option value="Straight">Straight</option><option value="Shirt-tail">Shirt-tail</option><option value="Banded">Banded</option></select></label>' +
+        '<label>Pocket <select name="pocket"><option value="">Not set</option><option value="None">None</option><option value="Kangaroo">Kangaroo</option></select></label>' +
+        '<fieldset><legend>Collar options</legend>' +
+        ["Crew", "V-neck", "Blunt"].map(function (c) {
+          return '<label class="hf-check"><input type="checkbox" name="collar_opt" value="' + c + '"' +
+            ((row.collar_options || []).indexOf(c) >= 0 ? " checked" : "") + "> " + c + "</label>";
+        }).join("") + '</fieldset>' +
+        '<label>Default collar <select name="default_collar"><option value="">Not set</option><option value="Crew">Crew</option><option value="V-neck">V-neck</option><option value="Blunt">Blunt</option></select></label>' +
+        '<label class="hf-check" id="forge-sample-check" hidden><input type="checkbox" name="physical_sample_validated"> Physical sample validated and approved by owner</label>' +
+        '<label>Reason for change <input name="reason" required minlength="3"></label>' +
+        '<p class="hf-note" id="forge-category-warn" hidden>If this product has a permanent ID, changing category keeps the ID. A mismatch badge may appear.</p>' +
+        '<div class="hf-actions"><button type="submit" class="primary">Save</button><button type="button" id="forge-edit-cancel">Cancel</button></div>' +
+        '<p class="hf-note" id="forge-edit-status"></p></form></dialog>';
+      var dialog = main.querySelector("#forge-edit-dialog");
+      var form = main.querySelector("#forge-edit-form");
+      var sampleCheck = main.querySelector("#forge-sample-check");
+      function toggleSample() {
+        var stage = form.lifecycle_stage.value;
+        sampleCheck.hidden = stage !== "production";
+      }
+      form.lifecycle_stage.addEventListener("change", toggleSample);
+      if (row.permanent_id) main.querySelector("#forge-category-warn").hidden = false;
+      if (row.fit) form.fit.value = row.fit;
+      if (row.sleeve_construction) form.sleeve_construction.value = row.sleeve_construction;
+      if (row.sleeve_length) form.sleeve_length.value = row.sleeve_length;
+      if (row.hem) form.hem.value = row.hem;
+      if (row.pocket) form.pocket.value = row.pocket;
+      if (row.default_collar) form.default_collar.value = row.default_collar;
+      main.querySelector("#forge-edit-open").addEventListener("click", function () { dialog.showModal(); toggleSample(); });
+      main.querySelector("#forge-edit-cancel").addEventListener("click", function () { dialog.close(); });
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var body = {
+          name: form.name.value,
+          lifecycle_stage: form.lifecycle_stage.value,
+          audience_for: form.audience_for.value || null,
+          registry_category: form.registry_category.value || null,
+          registry_product_type: form.registry_product_type.value || null,
+          description: form.description.value,
+          notes: form.notes.value,
+          fit: form.fit.value || null,
+          sleeve_construction: form.sleeve_construction.value || null,
+          sleeve_length: form.sleeve_length.value || null,
+          hem: form.hem.value || null,
+          pocket: form.pocket.value || null,
+          default_collar: form.default_collar.value || null,
+          collar_options: Array.prototype.map.call(form.querySelectorAll('input[name="collar_opt"]:checked'), function (el) { return el.value; }),
+          physical_sample_validated: form.physical_sample_validated.checked,
+          reason: form.reason.value
+        };
+        fetch(HoodooApi.apiUrl("/mfg/products/" + encodeURIComponent(row.id) + "/forge-owner-edit"), {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: Object.assign({ "Content-Type": "application/json" }, HoodooApi.getToken() ? { Authorization: "Bearer " + HoodooApi.getToken() } : {}),
+          body: JSON.stringify(body)
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (res) {
+          if (!res.ok) throw new Error(res.j.detail || "Save failed");
+          dialog.close();
+          renderProduct(res.j);
+        }).catch(function (err) {
+          main.querySelector("#forge-edit-status").textContent = err.message;
+        });
+      });
+    });
   }
 
   // ---- Product library: permanent, provisional and planned records, HF-STD-001 names only ----
@@ -1091,21 +1231,36 @@
     return thumbBox(row.key, false);
   }
 
-  var TSH005_PID = "HF-APP-TSH-005";
-
   function previewBox(row) {
-    if (row.permanent_id === TSH005_PID) {
-      return '<div class="hf-preview hf-sizing-gallery"><img class="is-main" hidden alt="Hoodoo Forge Forge Glow tee, front" data-sizing-asset="HF-APP-TSH-005_D006_M_ART-FORGE-GLOW-V1_3D-GHOST-FRONT.png"><span class="hf-thumb-empty">Loading preview image…</span></div>';
+    if (row.sizing_thumb_asset) {
+      return '<div class="hf-preview hf-sizing-gallery"><img class="is-main" hidden alt="' + esc(row.name) +
+        '" data-sizing-asset="' + esc(row.sizing_thumb_asset) + '"><span class="hf-thumb-empty">Loading preview image…</span></div>';
     }
     if (!row.permanent_id) return '<div class="hf-preview">No product image is stored.</div>';
     return '<div class="hf-preview"><img hidden alt="' + esc(row.name) + '" data-thumb="' + esc(row.permanent_id) + '"><span class="hf-thumb-empty">No product image is stored.</span></div>';
+  }
+
+  function mountPreviewGallery(row, scope) {
+    if (!row.sizing_preview_path) return;
+    var panel = (scope || main).querySelector(".hf-panel .hf-preview");
+    if (!panel) return;
+    HoodooShell.api("/api/mfg/sizing/preview/" + encodeURIComponent(row.permanent_id)).then(function (bundle) {
+      if (!bundle.product_images || !bundle.product_images.length) return;
+      panel.className = "hf-preview hf-sizing-gallery";
+      panel.innerHTML = bundle.product_images.map(function (img, i) {
+        return "<img" + (i === 0 ? " class=\"is-main\"" : "") + " hidden alt=\"" + esc(img.alt) +
+          "\" data-sizing-asset=\"" + esc(img.asset_key) + "\">";
+      }).join("") + '<span class="hf-thumb-empty">Loading preview image…</span>';
+      paintThumbs(panel);
+    }).catch(function () { /* registry thumb fallback */ });
   }
 
   function mountSizingChart(row, internal) {
     if (!window.HoodooSizingChart || !row.sizing_preview_path) return;
     var host = main.querySelector("#hf-sizing-chart");
     if (!host) return;
-    var permanent = row.permanent_id || TSH005_PID;
+    var permanent = row.permanent_id;
+    if (!permanent) return;
     HoodooShell.api("/api/mfg/sizing/preview/" + encodeURIComponent(permanent)).then(function (bundle) {
       HoodooSizingChart.mount(host, bundle, {
         permanentId: permanent,
@@ -1122,40 +1277,100 @@
     return "/forge/products/" + encodeURIComponent(row.product_id || row.key);
   }
 
-  function libraryView(data, canManage) {
+  function libraryView(data, canManage, options) {
+    options = options || {};
     main.classList.add("hf-main", "hf-library");
     var all = data.records;
     var counts = data.counts;
     var size = 24;
-    var scopes = [
-      ["all", "All", all.length], ["permanent", "Permanent", counts.permanent], ["provisional", "Provisional", counts.provisional],
-      ["planned", "Planned", counts.planned], ["asset", "Assets", counts.asset]
-    ];
+    var lifecycleOrder = ["concept", "in_work", "sample", "production", "on_hold", "archived"];
+    function deriveLifecycleCounts(rows) {
+      var out = { concept: 0, in_work: 0, sample: 0, production: 0, on_hold: 0, archived: 0 };
+      rows.forEach(function (row) {
+        if (row.kind === "asset") return;
+        var lc = String(row.lifecycle_stage || "concept").toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(out, lc)) out[lc]++;
+        else out.concept++;
+      });
+      return out;
+    }
+    var lifecycleCounts = data.lifecycle_counts || {};
+    var lifecycleSum = lifecycleOrder.reduce(function (n, key) { return n + (lifecycleCounts[key] || 0); }, 0);
+    if (!lifecycleSum && data.records && data.records.length) {
+      lifecycleCounts = deriveLifecycleCounts(data.records);
+    }
+    var lifecycleLabels = {
+      concept: "Concept", in_work: "In Work", sample: "Sample", production: "Production",
+      on_hold: "On Hold", archived: "Archived"
+    };
+    var productRows = all.filter(function (row) { return row.kind !== "asset"; });
+    var scopes = lifecycleOrder.map(function (key) {
+      return [key, lifecycleLabels[key], lifecycleCounts[key] || 0];
+    }).concat([["all", "All", productRows.length]]);
     var seen = {};
     all.forEach(function (row) { seen[row.category_code || ""] = row.category || "Not classified"; });
     var cats = Object.keys(seen).sort(function (a, b) { return seen[a].localeCompare(seen[b]); }).map(function (code) {
       return '<option value="' + esc(code) + '">' + esc(seen[code]) + "</option>";
     }).join("");
-    main.innerHTML = '<p class="hf-crumb">Products</p><header class="hf-head"><div><h1>Products</h1>' +
-      '<p class="hf-note">The complete manufacturing product library: registered products with permanent identifiers, and provisional and planned records awaiting decisions.</p></div>' +
+    main.innerHTML = '<p class="hf-crumb"><a href="/forge/products?scope=concept">Products</a>' + (options.assetsOnly ? ' · Assets' : '') + '</p><header class="hf-head"><div><h1>' + (options.assetsOnly ? "Assets (not products)" : "Products") + '</h1>' +
+      '<p class="hf-note">' + (options.assetsOnly ? "CLO bases and other files kept outside the product lifecycle." : "Filter by lifecycle stage. ID status is separate from stage.") + '</p></div>' +
       '<div class="hf-actions"><a class="hf-btn" href="/forge/products?view=development">In Development</a>' +
       (canManage ? '<a class="hf-btn" href="/forge/products?view=records">Manufacturing records</a>' : "") + '</div></header>' +
-      '<div class="hf-scopes" id="lib-scopes" role="group" aria-label="Product scope"></div>' +
-      '<div class="hf-filters"><label>Category <select id="lib-category"><option value="">All categories</option>' + cats + '</select></label>' +
+      (options.assetsOnly ? '' : '<div class="hf-scopes" id="lib-scopes" role="group" aria-label="Product scope"></div>') +
+      '<div class="hf-filters">' + (options.assetsOnly ? '' :
+      '<label>Category <select id="lib-category"><option value="">All categories</option>' + cats + '</select></label>' +
+      '<label>ID status <select id="lib-id-status"><option value="">All IDs</option><option value="permanent">Permanent</option><option value="provisional">Provisional</option><option value="unassigned">Unassigned</option></select></label>' +
+      '<label>Fit <select id="lib-fit"><option value="">All fits</option><option value="Standard">Standard</option><option value="Oversized Jersey">Oversized Jersey</option></select></label>' +
+      '<label>Sleeve <select id="lib-sleeve"><option value="">All constructions</option><option value="Raglan">Raglan</option><option value="Set-In">Set-In</option></select></label>' +
+      '<label class="hf-check"><input type="checkbox" id="lib-show-archived"> Show archived in All</label>') +
+      (options.assetsOnly ? '<a class="hf-btn" href="/forge/products?scope=concept">Back to products</a>' :
+      '<a class="hf-btn" href="/forge/products?view=assets">Assets (' + (counts.asset || 0) + ')</a>') +
       '<button type="button" id="lib-clear">Clear filters</button><span class="hf-note" id="lib-count" role="status"></span></div>' +
       '<div class="hf-pgrid" id="lib-grid"></div><nav class="hf-actions" id="lib-pager" aria-label="Pages"></nav>';
     var category = main.querySelector("#lib-category");
-    category.value = params().get("category") || "";
+    var idStatusFilter = main.querySelector("#lib-id-status");
+    var fitFilter = main.querySelector("#lib-fit");
+    var sleeveFilter = main.querySelector("#lib-sleeve");
+    var showArchived = main.querySelector("#lib-show-archived");
+    if (category) category.value = params().get("category") || "";
+    if (idStatusFilter) idStatusFilter.value = params().get("id_status") || "";
+    if (fitFilter) fitFilter.value = params().get("fit") || "";
+    if (sleeveFilter) sleeveFilter.value = params().get("sleeve") || "";
+    if (showArchived) showArchived.checked = params().get("archived") === "1";
 
     function paint() {
+      if (options.assetsOnly) {
+        main.querySelector("#lib-grid").innerHTML = all.map(function (row) {
+          return '<a class="hf-pcard" href="/forge/products/' + esc(row.key) + '">' + libraryThumb(row) +
+            '<span class="hf-pname">' + esc(row.name) + '</span><span class="hf-pid">' + esc(row.intake_id) + "</span>" +
+            '<span class="hf-pmeta">' + esc(row.source || "Asset file") + "</span>" +
+            '<span class="hf-pchips">' + idStatusChip("asset") + "</span></a>";
+        }).join("") || '<p class="hf-empty">No assets registered.</p>';
+        main.querySelector("#lib-count").textContent = all.length ? all.length + " asset(s)" : "0 assets";
+        paintThumbs(main.querySelector("#lib-grid"));
+        return;
+      }
       var query = params();
-      var scope = query.get("scope") || "all";
+      var scope = query.get("scope") || "concept";
       var code = query.get("category") || "";
+      var idFilter = query.get("id_status") || "";
+      var fitVal = query.get("fit") || "";
+      var sleeveVal = query.get("sleeve") || "";
+      var includeArchived = query.get("archived") === "1";
       var text = (query.get("q") || "").toLowerCase();
       var list = all.filter(function (row) {
-        if (scope !== "all" && row.kind !== scope) return false;
+        if (row.kind === "asset") return false;
+        var lc = row.lifecycle_stage || "concept";
+        if (scope !== "all" && lc !== scope) return false;
+        if (scope === "all" && lc === "archived" && !includeArchived) return false;
+        if (idFilter && (row.id_status || "") !== idFilter) return false;
+        if (fitVal && (row.fit || "") !== fitVal) return false;
+        if (sleeveVal && (row.sleeve_construction || "") !== sleeveVal) return false;
         if (code && (row.category_code || "") !== code) return false;
-        return !text || [row.name, row.permanent_id, row.intake_id, row.category, row.product_type].join(" ").toLowerCase().indexOf(text) >= 0;
+        return !text || [row.name, row.permanent_id, row.intake_id, row.category, row.product_type, row.design_theme].join(" ").toLowerCase().indexOf(text) >= 0;
+      });
+      list.sort(function (a, b) {
+        return String(a.permanent_id || a.intake_id || a.name || "").localeCompare(String(b.permanent_id || b.intake_id || b.name || ""));
       });
       var pages = Math.max(1, Math.ceil(list.length / size));
       if (libraryPage > pages) libraryPage = pages;
@@ -1164,12 +1379,12 @@
         return '<button type="button" data-scope="' + item[0] + '" aria-pressed="' + (scope === item[0]) + '">' + item[1] + " (" + item[2] + ")</button>";
       }).join("");
       main.querySelector("#lib-grid").innerHTML = slice.map(function (row) {
-        var kind = LIB_KINDS[row.kind] || LIB_KINDS.provisional;
-        var statusKind = String(row.status || "").toLowerCase() === "preview" ? "warn" : "na";
         return '<a class="hf-pcard" href="' + esc(libraryHref(row)) + '">' + libraryThumb(row) +
           '<span class="hf-pname">' + esc(row.name) + '</span><span class="hf-pid">' + esc(row.permanent_id || row.intake_id) + "</span>" +
           '<span class="hf-pmeta">' + esc([row.category, row.product_type].filter(Boolean).join(" · ") || "Category not recorded") + "</span>" +
-          '<span class="hf-pchips">' + chip(kind[0], kind[1]) + chip(pretty(row.status), statusKind) + "</span></a>";
+          '<span class="hf-pchips">' + lifecycleChip(row.lifecycle_stage, row.lifecycle_label) + idStatusChip(row.id_status) +
+          (row.id_category_mismatch ? chip("ID / category mismatch", "warn") : "") +
+          (row.concept_preview ? chip("Web concept", "warn") : "") + "</span></a>";
       }).join("") || '<p class="hf-empty">No products match these filters.</p>';
       main.querySelector("#lib-count").textContent = list.length ? "Showing " + ((libraryPage - 1) * size + 1) + "–" + Math.min(libraryPage * size, list.length) + " of " + list.length : "0 products";
       main.querySelector("#lib-pager").innerHTML = pages > 1 ?
@@ -1179,16 +1394,19 @@
 
     function setParam(key, value) {
       var query = params();
-      if (value && !(key === "scope" && value === "all")) query.set(key, value);
+      if (value) query.set(key, value);
       else query.delete(key);
       history.replaceState(null, "", location.pathname + (query.toString() ? "?" + query.toString() : ""));
       libraryPage = 1;
       paint();
     }
-    main.querySelector("#lib-scopes").addEventListener("click", function (event) {
-      var button = event.target.closest("button[data-scope]");
-      if (button) setParam("scope", button.getAttribute("data-scope"));
-    });
+    var scopesEl = main.querySelector("#lib-scopes");
+    if (scopesEl) {
+      scopesEl.addEventListener("click", function (event) {
+        var button = event.target.closest("button[data-scope]");
+        if (button) setParam("scope", button.getAttribute("data-scope"));
+      });
+    }
     main.querySelector("#lib-pager").addEventListener("click", function (event) {
       var button = event.target.closest("button[data-page]");
       if (!button) return;
@@ -1196,10 +1414,18 @@
       paint();
       main.querySelector("h1").scrollIntoView();
     });
-    category.addEventListener("change", function () { setParam("category", category.value); });
+    if (category) category.addEventListener("change", function () { setParam("category", category.value); });
+    if (idStatusFilter) idStatusFilter.addEventListener("change", function () { setParam("id_status", idStatusFilter.value); });
+    if (fitFilter) fitFilter.addEventListener("change", function () { setParam("fit", fitFilter.value); });
+    if (sleeveFilter) sleeveFilter.addEventListener("change", function () { setParam("sleeve", sleeveFilter.value); });
+    if (showArchived) showArchived.addEventListener("change", function () { setParam("archived", showArchived.checked ? "1" : ""); });
     main.querySelector("#lib-clear").addEventListener("click", function () {
-      history.replaceState(null, "", location.pathname);
-      category.value = "";
+      history.replaceState(null, "", location.pathname + (options.assetsOnly ? "?view=assets" : "?scope=concept"));
+      if (category) category.value = "";
+      if (idStatusFilter) idStatusFilter.value = "";
+      if (fitFilter) fitFilter.value = "";
+      if (sleeveFilter) sleeveFilter.value = "";
+      if (showArchived) showArchived.checked = false;
       document.getElementById("hf-q").value = "";
       libraryPage = 1;
       paint();
@@ -1371,6 +1597,17 @@
     }).catch(function (error) {
       if (error.message === "unauthorized") return;
       fail(error.status === 403 || error.status === 404 ? "Manufacturing records are not available to this account. Use the product library instead." : "Products could not be loaded.");
+    });
+    return;
+  }
+
+  if (!productId && params().get("view") === "assets") {
+    Promise.all([HoodooShell.api("/api/mfg/registry/library"), canManageProducts()]).then(function (result) {
+      var assets = result[0].records.filter(function (row) { return row.kind === "asset"; });
+      libraryView(Object.assign({}, result[0], { records: assets, lifecycle_counts: {} }), result[1], { assetsOnly: true });
+    }).catch(function (error) {
+      if (error.message === "unauthorized") return;
+      fail("The asset library could not be loaded.");
     });
     return;
   }

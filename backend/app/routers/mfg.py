@@ -19,7 +19,7 @@ from sqlalchemy import func, or_, select, text
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.database import get_db
 from app.deps import oauth2_scheme, user_from_bearer_or_session
 from app.mfg.deps import IMPLEMENTED_SECTIONS, permission_codes, require_mfg, require_mfg_member, user_can
@@ -245,7 +245,9 @@ async def _accept_upload(db: Session, upload: UploadFile, category: MfgFileCateg
 
 
 @router.get("/me")
-def mfg_me(db: Session = Depends(get_db), user: User = Depends(require_mfg_member())):
+def mfg_me(db: Session = Depends(get_db), user: User = Depends(require_mfg_member()), settings: Settings = Depends(get_settings)):
+    from app.mfg.forge_lifecycle import is_forge_owner
+
     codes = _codes(db, user)
     sections = dict(IMPLEMENTED_SECTIONS)
     if not user_can(codes, "mfg.view"):
@@ -270,6 +272,7 @@ def mfg_me(db: Session = Depends(get_db), user: User = Depends(require_mfg_membe
         "can_approve": user_can(codes, "mfg.approve"),
         "can_admin": user_can(codes, "mfg.admin"),
         "can_backup": "mfg.backup" in codes,
+        "forge_owner": is_forge_owner(user, settings),
     }
 
 

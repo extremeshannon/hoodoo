@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.mfg.connections import client_for, roots_for
 from app.mfg.deps import require_mfg
@@ -18,6 +19,7 @@ from app.mfg.linking import LinkError
 from app.mfg.models import (
     MfgProduct,
     MfgProductAudit,
+    MfgProductChangeLog,
     MfgProductCustomer,
     MfgProductOption,
     MfgProductOptionValue,
@@ -283,6 +285,15 @@ def _product_out(db: Session, row, *, detail: bool = False, permanent_id: str | 
         "status": row.status,
         "manufacturing_status": row.manufacturing_status,
         "lifecycle_stage": row.lifecycle_stage,
+        "audience_for": row.audience_for,
+        "fit": row.apparel_fit,
+        "sleeve_construction": row.sleeve_construction,
+        "sleeve_length": row.sleeve_length,
+        "hem": row.apparel_hem,
+        "pocket": row.pocket,
+        "collar_options": list(row.collar_options or []),
+        "default_collar": row.default_collar,
+        "id_category_mismatch": bool(row.id_category_mismatch),
         "organization_stage": row.organization_stage,
         "enabled_subjects": list(row.enabled_subjects or []),
         "notes": row.notes,
@@ -296,11 +307,34 @@ def _product_out(db: Session, row, *, detail: bool = False, permanent_id: str | 
         "published_to_store": False,
         "permanent_id": permanent_id,
     }
-    if detail and permanent_id:
+    if detail:
+        reg = db.execute(
+            text(
+                "SELECT permanent_id, intake_id, classification FROM mfg_registry_products WHERE product_id=:id AND retired_at IS NULL"
+            ),
+            {"id": row.id},
+        ).mappings().one_or_none()
+        if reg:
+            body["intake_id"] = reg["intake_id"]
+            if permanent_id is None:
+                body["permanent_id"] = reg["permanent_id"]
+            classification = reg["classification"] or {}
+            body["registry_category"] = classification.get("category")
+            body["registry_product_type"] = classification.get("product_type")
+            body["id_status"] = (
+                "permanent"
+                if reg["permanent_id"]
+                else ("provisional" if reg["intake_id"] else "unassigned")
+            )
+    if detail:
         sizing = db.scalar(select(MfgProductSizing).where(MfgProductSizing.product_id == row.id))
         if sizing:
             body["sizing_preview_path"] = f"/forge/preview/{sizing.permanent_id}"
             body["sizing_preview_status"] = sizing.preview_status
+            meta = sizing.sizing_meta or {}
+            body["design_theme"] = meta.get("design_theme")
+            if sizing.preview_images:
+                body["sizing_thumb_asset"] = sizing.preview_images[0].get("asset_key")
     if not detail:
         return body
     options = db.scalars(select(MfgProductOption).where(MfgProductOption.product_id == row.id).order_by(MfgProductOption.sort_order)).all()
@@ -506,6 +540,25 @@ class FileIdIn(BaseModel):
 class LifecycleIn(BaseModel):
     stage: str
     notes: str | None = None
+
+
+class ForgeOwnerEditIn(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    notes: str | None = None
+    audience_for: str | None = None
+    fit: str | None = None
+    sleeve_construction: str | None = None
+    sleeve_length: str | None = None
+    hem: str | None = None
+    pocket: str | None = None
+    collar_options: list[str] | None = None
+    default_collar: str | None = None
+    registry_category: str | None = None
+    registry_product_type: str | None = None
+    lifecycle_stage: str | None = None
+    physical_sample_validated: bool = False
+    reason: str = Field(min_length=3)
 
 
 class ReleaseIn(BaseModel):
@@ -1102,6 +1155,49 @@ def post_section_na(
     except ProductError as exc:
         raise _http(exc) from exc
     return {"updated": count}
+
+
+@router.get("/{product_id}/change-log")
+def get_change_log(product_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.products"))):
+    rows = db.scalars(
+        select(MfgProductChangeLog).where(MfgProductChangeLog.product_id == product_id).order_by(MfgProductChangeLog.changed_at.desc()).limit(100)
+    ).all()
+    return {
+        "entries": [
+            {
+                "id": str(row.id),
+                "field": row.field,
+                "old_value": row.old_value,
+                "new_value": row.new_value,
+                "reason": row.reason,
+                "changed_by": str(row.changed_by) if row.changed_by else None,
+                "changed_at": row.changed_at.isoformat(),
+            }
+            for row in rows
+        ]
+    }
+
+
+@router.patch("/{product_id}/forge-owner-edit")
+def forge_owner_edit(
+    product_id: UUID,
+    body: ForgeOwnerEditIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_mfg("mfg.products")),
+    settings=Depends(get_settings),
+):
+    from app.mfg.forge_lifecycle import apply_owner_edit, is_forge_owner
+
+    if not is_forge_owner(user, settings):
+        raise HTTPException(403, "Owner or site admin only")
+    row = db.get(MfgProduct, product_id)
+    if row is None:
+        raise HTTPException(404, "Product not found")
+    try:
+        apply_owner_edit(db, row, body.model_dump(exclude_unset=True), user.id, settings)
+    except ProductError as exc:
+        raise _http(exc) from exc
+    return _product_out(db, row, detail=True)
 
 
 @router.post("/{product_id}/lifecycle")

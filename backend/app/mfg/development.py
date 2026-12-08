@@ -41,28 +41,9 @@ from app.mfg.models import (
 from app.mfg.products import ProductError, _audit, _latest_revision, _open_draft, _product
 from app.models import Product
 
-LIFECYCLE_STAGES = (
-    "concept",
-    "design",
-    "prototyping",
-    "testing",
-    "pre_production",
-    "approved_for_production",
-    "ready_for_sale",
-    "active_production",
-    "discontinued",
-)
-LIFECYCLE_LABELS = {
-    "concept": "Concept",
-    "design": "Design and Development",
-    "prototyping": "Prototyping",
-    "testing": "Testing and Validation",
-    "pre_production": "Pre-production",
-    "approved_for_production": "Approved for Production",
-    "ready_for_sale": "Ready for Sale",
-    "active_production": "Active Production",
-    "discontinued": "Discontinued",
-}
+from app.mfg.forge_lifecycle import FORGE_LIFECYCLE_LABELS as LIFECYCLE_LABELS
+from app.mfg.forge_lifecycle import FORGE_LIFECYCLE_STAGES as LIFECYCLE_STAGES
+from app.mfg.forge_lifecycle import normalize_lifecycle, validate_stage_change
 REQUIREMENT_STATUSES = {
     "not_started",
     "in_progress",
@@ -686,17 +667,20 @@ def grant_manufacturing_release(db: Session, product_id, actor_id, notes: str | 
 
 def set_lifecycle(db: Session, product_id, stage: str, notes: str | None, actor_id) -> MfgProduct:
     product = _product(db, product_id)
+    stage = normalize_lifecycle(stage)
     if stage not in LIFECYCLE_STAGES:
         raise ProductError("Unknown lifecycle stage")
     if stage == product.lifecycle_stage:
         return product
-    view = _readiness(db, product)
-    if stage in {"approved_for_production", "ready_for_sale", "active_production"} and not view["manufacturing_ready"]:
-        raise ProductError("Manufacturing release is required before this stage. Completion percentage does not approve it.", 409)
-    if stage == "ready_for_sale" and not view["milestones"]["store"]["ready"]:
-        raise ProductError("Online store requirements are still open", 409)
+    validate_stage_change(
+        current=product.lifecycle_stage,
+        new=stage,
+        physical_sample_validated=False,
+    )
     previous = product.lifecycle_stage
     product.lifecycle_stage = stage
+    product.stage_changed_at = datetime.now(timezone.utc)
+    product.stage_changed_by = actor_id
     product.updated_at = datetime.now(timezone.utc)
     db.add(MfgProductLifecycleEvent(product_id=product.id, from_stage=previous, to_stage=stage, actor_id=actor_id, notes=notes or None))
     _audit(db, product.id, actor_id, "lifecycle", {"from": previous, "to": stage})

@@ -54,6 +54,17 @@ PRODUCT: tuple[Node, ...] = _children(
     _dir("99 - Archive"),
 )
 
+APPAREL_PRODUCT_MASTER: tuple[Node, ...] = _children(
+    _dir("00_Product Specification"),
+    _dir("01_Sizing and Grading"),
+    _dir("02_Patterns"),
+    _dir("03_CLO3D", _dir("Project Files"), _dir("Exports")),
+    _dir("04_Artwork"),
+    _dir("07_Cutting"),
+    _dir("10_Website Assets"),
+    _dir("13_Validation"),
+)
+
 MASTER: tuple[Node, ...] = _children(
     _dir("01 - Branding"),
     _dir("02 - Products"),

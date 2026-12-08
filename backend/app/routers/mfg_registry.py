@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg import registry
+from app.mfg.forge_lifecycle import normalize_lifecycle
 from app.mfg.deps import require_mfg, require_mfg_any
 from app.mfg.products import ProductError
 from app.models import User
@@ -204,7 +205,14 @@ def library(db: Session = Depends(get_db), _: User = Depends(require_mfg_any("mf
     """The whole manufacturing product library: permanent, provisional, planned and asset records."""
     rows = registry.library(db)
     counts = {kind: sum(1 for row in rows if row["kind"] == kind) for kind in ("permanent", "provisional", "planned", "asset")}
-    return {"contract": "R001", "counts": counts, "records": rows}
+    lifecycle_counts = {stage: 0 for stage in ("concept", "in_work", "sample", "production", "on_hold", "archived")}
+    for row in rows:
+        if row.get("kind") == "asset":
+            continue
+        stage = normalize_lifecycle(row.get("lifecycle_stage"))
+        if stage in lifecycle_counts:
+            lifecycle_counts[stage] += 1
+    return {"contract": "R001", "counts": counts, "lifecycle_counts": lifecycle_counts, "records": rows}
 
 
 @router.get("/library/{key}")

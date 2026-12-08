@@ -554,7 +554,7 @@ class MfgProduct(Base):
             name="ck_mfg_product_mfg_status",
         ),
         CheckConstraint(
-            "lifecycle_stage IN ('concept', 'design', 'prototyping', 'testing', 'pre_production', 'approved_for_production', 'ready_for_sale', 'active_production', 'discontinued')",
+            "lifecycle_stage IN ('concept', 'in_work', 'sample', 'production', 'on_hold', 'archived')",
             name="ck_mfg_product_lifecycle",
         ),
     )
@@ -571,6 +571,17 @@ class MfgProduct(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     manufacturing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="development")
     lifecycle_stage: Mapped[str] = mapped_column(String(32), nullable=False, default="concept")
+    stage_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stage_changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    audience_for: Mapped[str | None] = mapped_column(String(20))
+    apparel_fit: Mapped[str | None] = mapped_column(String(40))
+    sleeve_construction: Mapped[str | None] = mapped_column(String(40))
+    sleeve_length: Mapped[str | None] = mapped_column(String(20))
+    apparel_hem: Mapped[str | None] = mapped_column(String(40))
+    pocket: Mapped[str | None] = mapped_column(String(40))
+    collar_options: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    default_collar: Mapped[str | None] = mapped_column(String(20))
+    id_category_mismatch: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     organization_stage: Mapped[str | None] = mapped_column(String(20))
     enabled_subjects: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     notes: Mapped[str | None] = mapped_column(Text)
@@ -586,6 +597,19 @@ class MfgProduct(Base):
     category: Mapped[MfgProductCategory] = relationship()
     options: Mapped[list["MfgProductOption"]] = relationship(back_populates="product", cascade="all, delete-orphan")
     variants: Mapped[list["MfgProductVariant"]] = relationship(back_populates="product")
+
+
+class MfgProductChangeLog(Base):
+    __tablename__ = "mfg_product_change_log"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    field: Mapped[str] = mapped_column(String(80), nullable=False)
+    old_value: Mapped[str | None] = mapped_column(Text)
+    new_value: Mapped[str | None] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class MfgProductAudit(Base):
@@ -1381,6 +1405,8 @@ class MfgProductSizing(Base):
     size_manufacturing_assets: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     internal_asset_keys: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     handoff_sha256: Mapped[str | None] = mapped_column(String(64))
+    preview_images: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    sizing_meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 

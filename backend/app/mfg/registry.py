@@ -7,6 +7,12 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.mfg.forge_lifecycle import (
+    FORGE_LIFECYCLE_LABELS,
+    classification_mismatch,
+    id_status,
+    normalize_lifecycle,
+)
 from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductRevision, MfgProductSizing, MfgProductVariant
 from app.mfg.products import ProductError, attach_product_file, create_product
 from app.models import Product
@@ -232,13 +238,18 @@ def _kind(record_class):
 def _sizing_library_map(db):
     """Product sizing previews (customer chart pages) keyed by manufacturing product id."""
     rows = db.scalars(select(MfgProductSizing)).all()
-    garment_diagram = "HF-APP-TSH-005_D006_M_ART-FORGE-GLOW-V1_3D-GHOST-FRONT.png"
     out = {}
     for row in rows:
+        thumb = "HF-APP-TSH-005_D006_M_ART-FORGE-GLOW-V1_3D-GHOST-FRONT.png"
+        if row.preview_images:
+            thumb = row.preview_images[0].get("asset_key") or thumb
+        meta = row.sizing_meta or {}
         out[str(row.product_id)] = {
             "sizing_preview_path": f"/forge/preview/{row.permanent_id}",
-            "sizing_thumb_asset": garment_diagram,
+            "sizing_thumb_asset": thumb,
             "preview_status": row.preview_status,
+            "design_theme": meta.get("design_theme"),
+            "concept_preview": bool(meta.get("concept_preview")),
         }
     return out
 
@@ -251,7 +262,8 @@ def library(db):
     rows = []
     permanent = db.execute(text("""
         SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.request,r.retired_at,r.allocated_at,
-               p.updated_at, p.lifecycle_stage, m.payload
+               p.updated_at, p.lifecycle_stage, p.id_category_mismatch, p.audience_for,
+               p.apparel_fit, p.sleeve_construction, p.sleeve_length, p.apparel_hem, p.pocket, m.payload
         FROM mfg_registry_products r JOIN mfg_products p ON p.id=r.product_id
         LEFT JOIN LATERAL (SELECT payload FROM mfg_registry_manifests WHERE permanent_id=r.permanent_id AND kind='development'
             ORDER BY sequence DESC LIMIT 1) m ON TRUE
@@ -262,18 +274,25 @@ def library(db):
         sizing = sizing_map.get(str(row["product_id"]), {})
         has_registry_thumb = row["intake_id"].upper() in thumbs
         has_thumb = has_registry_thumb or bool(sizing.get("sizing_thumb_asset"))
-        status = "Retired" if row["retired_at"] else (payload.get("work_state") or row["request"].get("work_state") or "registered")
-        if not row["retired_at"] and sizing.get("preview_status") == "preview":
-            status = "preview"
+        lc = normalize_lifecycle(row["lifecycle_stage"])
+        cat_code = classification.get("category")
         item = {
             "key": row["permanent_id"], "kind": "permanent", "record_class": None, "permanent_id": row["permanent_id"],
             "intake_id": row["intake_id"], "product_id": row["product_id"], "name": row["name"],
-            "category_code": classification.get("category"), "category": categories.get(classification.get("category")),
+            "category_code": cat_code, "category": categories.get(cat_code),
             "product_type_code": classification.get("product_type"), "product_type": types.get(classification.get("product_type")),
-            "status": status,
+            "lifecycle_stage": lc,
+            "lifecycle_label": FORGE_LIFECYCLE_LABELS.get(lc, lc),
+            "id_status": id_status(permanent_id=row["permanent_id"], intake_id=row["intake_id"], kind="permanent"),
+            "id_category_mismatch": bool(row["id_category_mismatch"])
+            or classification_mismatch(row["permanent_id"], cat_code),
+            "status": "Retired" if row["retired_at"] else lc,
             "has_thumbnail": has_thumb, "has_registry_thumbnail": has_registry_thumb,
             "updated_at": row["updated_at"] or row["allocated_at"],
-            "source": row["request"].get("intake_id"),
+            "source": (row["request"] or {}).get("intake_id"),
+            "concept_preview": sizing.get("preview_status") == "preview" or sizing.get("concept_preview"),
+            "fit": row["apparel_fit"],
+            "sleeve_construction": row["sleeve_construction"],
         }
         item.update(sizing)
         rows.append(item)
@@ -281,14 +300,32 @@ def library(db):
         if row["permanent_id"]:
             continue
         record = row["record"]
+        lc = normalize_lifecycle(record.get("lifecycle_stage") or "concept")
+        linked = record.get("manufacturing_product_id")
+        fit = sleeve = None
+        if linked:
+            try:
+                prod = db.get(MfgProduct, UUID(str(linked)))
+            except ValueError:
+                prod = None
+            if prod:
+                fit = prod.apparel_fit
+                sleeve = prod.sleeve_construction
+                if lc != "archived":
+                    lc = normalize_lifecycle(prod.lifecycle_stage)
         rows.append({
             "key": row["intake_id"], "kind": _kind(row["record_class"]), "record_class": row["record_class"],
-            "permanent_id": None, "intake_id": row["intake_id"], "product_id": None, "name": record.get("name") or row["intake_id"],
+            "permanent_id": None, "intake_id": row["intake_id"], "product_id": linked, "name": record.get("name") or row["intake_id"],
             "category_code": record.get("category"), "category": categories.get(record.get("category")),
             "product_type_code": record.get("product_type"), "product_type": types.get(record.get("product_type")),
-            "status": record.get("development_status") or "Not recorded",
+            "lifecycle_stage": lc,
+            "lifecycle_label": FORGE_LIFECYCLE_LABELS.get(lc, lc),
+            "id_status": id_status(permanent_id=None, intake_id=row["intake_id"], kind=_kind(row["record_class"])),
+            "status": lc,
             "has_thumbnail": row["intake_id"].upper() in thumbs, "updated_at": row["imported_at"],
             "source": record.get("source_location"),
+            "fit": fit,
+            "sleeve_construction": sleeve,
         })
     return rows
 
@@ -427,8 +464,8 @@ def development_products(db, apparel_only):
         result.append({
             "id": product.id, "name": product.name, "permanent_id": row["permanent_id"],
             "classification": row["classification"], "stage": product.lifecycle_stage,
-            "priority": status.get("priority", row["request"].get("priority")),
-            "work_state": status.get("work_state", row["request"]["work_state"]),
+            "priority": status.get("priority", (row["request"] or {}).get("priority")),
+            "work_state": status.get("work_state", (row["request"] or {}).get("work_state") or "registered"),
             "blocker": status.get("blocker") or next((item.blocker for item in requirements if item.blocker), None),
             "progress": progress_percent(requirements),
             "missing": sum(not _done(item) for item in _applicable(requirements)),
