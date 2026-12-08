@@ -2,31 +2,28 @@
 
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg import sizing
 from app.mfg.deps import require_mfg_any
+from app.mfg.models import MfgSizingAsset
 from app.models import User
 
 router = APIRouter(prefix="/mfg/sizing", tags=["manufacturing-sizing"])
-
-Perm = Annotated[User, Depends(require_mfg_any("mfg.products", "mfg.registry"))]
-Registry = Annotated[User, Depends(require_mfg_any("mfg.products", "mfg.registry"))]
+_registry = Depends(require_mfg_any("mfg.products", "mfg.registry"))
 
 
 @router.get("/standards")
-def standards(db: Session = Depends(get_db), _: User = Registry):
+def standards(db: Session = Depends(get_db), user: User = _registry):
     sizing.ensure_tsh005_seed(db)
     return {"schema": "forge.sizing.standards.v1", "standards": sizing.list_registered_standards(db)}
 
 
 @router.get("/products/{permanent_id}")
-def product_sizing(permanent_id: str, db: Session = Depends(get_db), _: User = Perm):
+def product_sizing(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
     row = sizing.get_sizing(db, permanent_id.upper())
     return {
         "schema": "forge.sizing.product.v1",
@@ -46,7 +43,7 @@ def product_sizing(permanent_id: str, db: Session = Depends(get_db), _: User = P
 
 
 @router.get("/preview/{permanent_id}")
-def preview_bundle(permanent_id: str, db: Session = Depends(get_db), _: User = Perm):
+def preview_bundle(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
     row = sizing.get_sizing(db, permanent_id.upper())
     try:
         chart = sizing.chart_for_render(db, row)
@@ -67,18 +64,16 @@ def preview_bundle(permanent_id: str, db: Session = Depends(get_db), _: User = P
 
 
 @router.get("/preview/{permanent_id}/reconcile")
-def preview_reconcile(permanent_id: str, db: Session = Depends(get_db), _: User = Perm):
+def preview_reconcile(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
     row = sizing.get_sizing(db, permanent_id.upper())
     return sizing.reconcile_chart(db, row)
 
 
 @router.get("/internal/{permanent_id}")
-def internal_bundle(permanent_id: str, db: Session = Depends(get_db), _: User = Registry):
+def internal_bundle(permanent_id: str, db: Session = Depends(get_db), user: User = _registry):
     row = sizing.get_sizing(db, permanent_id.upper())
     assets = []
     for key in row.internal_asset_keys:
-        from app.mfg.models import MfgSizingAsset
-
         asset = db.get(MfgSizingAsset, key)
         if asset:
             assets.append(
@@ -112,7 +107,7 @@ def internal_bundle(permanent_id: str, db: Session = Depends(get_db), _: User = 
 
 
 @router.get("/internal/{permanent_id}/size/{size}")
-def internal_size_trace(permanent_id: str, size: str, db: Session = Depends(get_db), _: User = Registry):
+def internal_size_trace(permanent_id: str, size: str, db: Session = Depends(get_db), user: User = _registry):
     row = sizing.get_sizing(db, permanent_id.upper())
     trace = sizing.size_trace(db, row, size)
     if trace is None:
@@ -121,9 +116,7 @@ def internal_size_trace(permanent_id: str, size: str, db: Session = Depends(get_
 
 
 @router.get("/assets/{asset_key}/content")
-def asset_content(asset_key: str, db: Session = Depends(get_db), user: User = Perm):
-    from app.mfg.models import MfgSizingAsset
-
+def asset_content(asset_key: str, db: Session = Depends(get_db), user: User = _registry):
     asset = db.get(MfgSizingAsset, asset_key)
     if asset is None:
         raise HTTPException(404, "Unknown asset")
@@ -142,6 +135,6 @@ def asset_content(asset_key: str, db: Session = Depends(get_db), user: User = Pe
 
 
 @router.post("/verify")
-def verify_all(db: Session = Depends(get_db), _: User = Registry):
+def verify_all(db: Session = Depends(get_db), user: User = _registry):
     sizing.ensure_tsh005_seed(db)
     return {"results": sizing.verify_assets(db)}
