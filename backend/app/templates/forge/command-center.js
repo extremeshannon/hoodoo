@@ -41,15 +41,66 @@
     main.innerHTML = nav() + '<p class="hf-error">' + esc(message) + "</p>";
   }
 
-  function operationalModePanel(mode) {
+  var S = window.HoodooFcStatus;
+  var GRANT_OPS = ["read_only", "question", "review", "blocker", "handoff", "completion", "heartbeat"];
+  var GRANT_ASSIGNEES = ["cursor", "claude"];
+  var DEV_SCOPES = ["scratch", "workstream"];
+  var livePoll = null;
+
+  function sessionDuration(session) {
+    session = session || {};
+    if (!session.started_at) return "Not running";
+    var left = S ? S.formatCountdown(session.expires_at) : "";
+    return "Started " + when(session.started_at) + (session.expires_at ? " · remaining " + left : "");
+  }
+
+  function sessionButtons(session) {
+    var st = S ? S.sessionState(session).label : "STOPPED";
+    return {
+      start: st === "STOPPED" || st === "PAUSED" || st === "ERROR",
+      pause: st === "RUNNING",
+      stop: st === "RUNNING" || st === "PAUSED" || st === "STARTING",
+      check: st !== "STOPPED"
+    };
+  }
+
+  function readinessPanel(data) {
+    if (!S) return "";
+    var r = S.readiness(data);
+    var head = r.ready
+      ? S.pill("READY TO DISPATCH", "green", "✓")
+      : S.pill("NOT READY", "amber", "!");
+    var list = r.items.map(function (item) {
+      var mark = item.ok ? S.pill("OK", "green", "✓") : S.pill("Missing", "red", "✕");
+      var link = item.ok ? esc(item.label) : '<a href="' + esc(item.href) + '">' + esc(item.label) + "</a>";
+      return "<li>" + mark + " " + link + "</li>";
+    }).join("");
+    return '<section id="fc-readiness" class="hf-readiness' + (r.ready ? " hf-readiness--ready" : "") + '" aria-live="polite">' +
+      '<div class="hf-section-head"><h2>Command readiness</h2>' + head + "</div>" +
+      "<ul id=\"fc-readiness-list\">" + list + "</ul></section>";
+  }
+
+  function operationalModePanel(mode, session) {
     mode = mode || {};
+    session = session || {};
+    var cur = (mode.mode || "STANDBY").toUpperCase();
+    var tone = S ? S.modeTone(cur) : "gray";
+    var desc = S ? (S.MODE_DESC[cur] || "") : "";
     var modes = ["ACTIVE", "STANDBY", "MAINTENANCE", "EMERGENCY_STOP"];
-    var resume = mode.mode === "EMERGENCY_STOP" ? '<label><input type="checkbox" id="op-resume"> Resume authorized (required to return to ACTIVE)</label>' : "";
-    return '<section class="hf-panel hf-mode"><h2>Operational mode</h2><p class="hf-note">Server-side mode enforced on assignment dispatch and scheduled token use. Passive telemetry, website, database, Dropbox sync and backups stay up.</p>' +
-      '<p><strong>' + esc(mode.mode || "STANDBY") + "</strong> · " + esc(mode.reason || "No reason recorded") + "</p>" +
-      '<p class="hf-note">Changed ' + when(mode.changed_at) + " by " + text(mode.changed_by) + (mode.acknowledged_at ? " · Ack " + when(mode.acknowledged_at) : "") + "</p>" +
-      '<div class="hf-actions">' + modes.map(function (m) {
-        return '<button type="button" class="hf-btn' + (mode.mode === m ? " primary" : "") + '" data-op-mode="' + m + '">' + m + "</button>";
+    var resume = cur === "EMERGENCY_STOP" ? '<label class="hf-check-row"><input type="checkbox" id="op-resume"> Resume authorized (required to return to ACTIVE)</label>' : "";
+    var dispatch = session.dispatch_allowed ? S.pill("Dispatch allowed", "green", "✓") : S.pill("Dispatch blocked", "red", "✕");
+    var ack = mode.acknowledged_at
+      ? S.pill("Bridge acknowledged", "green", "✓")
+      : S.pill("Awaiting bridge ack", "amber", "!");
+    return '<section id="fc-op-mode" class="hf-panel hf-mode"><div class="hf-section-head"><h2>Operational mode</h2>' +
+      (S ? S.pill(cur, tone, "●") : "") + "</div>" +
+      '<div class="hf-mode-banner hf-mode-banner--' + tone + '"><p class="hf-note">' + esc(desc) + "</p>" +
+      "<p><strong>Reason:</strong> " + text(mode.reason || "No reason recorded") + "</p>" +
+      "<p><strong>Last changed:</strong> " + when(mode.changed_at) + " · <strong>Changed by:</strong> " + text(mode.changed_by) + "</p>" +
+      "<p>" + ack + " " + dispatch + "</p></div>" +
+      '<div class="hf-mode-grid hf-actions">' + modes.map(function (m) {
+        var sel = cur === m ? " selected" : "";
+        return '<button type="button" class="hf-btn hf-op-mode-btn' + sel + '" data-op-mode="' + m + '" data-mode="' + m + '">' + m + "</button>";
       }).join("") + "</div>" +
       '<label>Reason <input id="op-reason" type="text" maxlength="500" placeholder="Why this mode changed"></label>' + resume +
       '<p id="op-result" class="hf-note"></p></section>';
@@ -72,56 +123,138 @@
   }
 
   function controls(session) {
-    return '<section class="hf-panel"><h2>Session controls</h2><p class="hf-note">These are the existing Start, Pause, Stop, and Check now actions. Automated communication stays off unless the stored session already allows it.</p>' +
-      '<div class="hf-actions"><button type="button" id="btn-start">Start development</button><button type="button" id="btn-pause">Pause</button><button type="button" id="btn-stop">Stop</button><button type="button" id="btn-check">Check now</button></div>' +
-      '<p id="control-result" class="hf-note">Session ' + esc(session.display_status || session.mode || "stopped") + ". Dispatch allowed: " + (session.dispatch_allowed ? "yes" : "no") + ".</p></section>";
+    var st = S ? S.sessionState(session) : { label: "STOPPED", tone: "gray", icon: "■" };
+    var btns = sessionButtons(session);
+    var bridge = S && S.bridgeOnline(session);
+    var dispatch = session.dispatch_allowed ? S.pill("Dispatch allowed", "green", "✓") : S.pill("Dispatch blocked", "red", "✕");
+    return '<section id="fc-session" class="hf-panel"><div class="hf-section-head"><h2>Development session</h2>' +
+      S.pill(st.label, st.tone, st.icon) + "</div>" +
+      '<p class="hf-note">Start, Pause, Stop, and Check now. Automated communication stays off unless the stored session already allows it.</p>' +
+      '<p id="fc-session-meta">' + esc(sessionDuration(session)) + ' · <span id="fc-bridge-pill">' +
+      S.pill(bridge ? "Bridge online" : "Bridge stale / offline", bridge ? "green" : "amber", bridge ? "✓" : "!") +
+      "</span> · " + dispatch + "</p>" +
+      '<div class="hf-actions">' +
+      '<button type="button" id="btn-start" class="hf-btn hf-btn--start"' + (btns.start ? "" : " disabled") + ">Start development</button>" +
+      '<button type="button" id="btn-pause" class="hf-btn hf-btn--pause"' + (btns.pause ? "" : " disabled") + ">Pause</button>" +
+      '<button type="button" id="btn-stop" class="hf-btn hf-btn--stop"' + (btns.stop ? "" : " disabled") + ">Stop</button>" +
+      '<button type="button" id="btn-check" class="hf-btn hf-btn--check"' + (btns.check ? "" : " disabled") + ">Check now</button></div>" +
+      '<p id="control-result" class="hf-note"></p></section>';
   }
 
-  function grantPanel(session) {
+  function grantAuthCard(g, session, openCount) {
+    g = g || {};
+    if (!g.active && g.state === "none") return "<p class=\"hf-note\">No grant on record. Inbox envelopes are held, not executed.</p>";
+    return '<dl class="hf-auth-card">' +
+      "<dt>Remaining</dt><dd data-countdown=\"submission_grant\">" + (g.active ? S.formatCountdown(g.expires_at) : "—") + "</dd>" +
+      "<dt>Expires (local)</dt><dd>" + (g.active ? esc(S.formatLocal(g.expires_at)) : when(g.expires_at)) + "</dd>" +
+      "<dt>Authorized operations</dt><dd>" + esc((g.operations || []).join(", ") || "Not recorded") + "</dd>" +
+      "<dt>Recipients</dt><dd>" + esc((g.assignees || []).join(", ") || "Not recorded") + "</dd>" +
+      "<dt>Max open assignments</dt><dd>" + text(g.max_open) + "</dd>" +
+      "<dt>Open executable now</dt><dd>" + esc(String(openCount)) + "</dd>" +
+      "</dl><p class=\"hf-note\">" + ((session.running_work || []).length ? "Running: " + esc(session.running_work.join(", ")) : "No assignment is running.") + "</p>";
+  }
+
+  function grantConfigureForm(kind) {
+    if (kind === "submission") {
+      var ops = GRANT_OPS.map(function (op) {
+        var on = op === "read_only" || op === "question" || op === "review" || op === "heartbeat";
+        return '<label><input type="checkbox" name="sub-op" value="' + op + '"' + (on ? " checked" : "") + "> " + op + "</label>";
+      }).join("");
+      var ag = GRANT_ASSIGNEES.map(function (a) {
+        return '<label><input type="checkbox" name="sub-assignee" value="' + a + '" checked> ' + a + "</label>";
+      }).join("");
+      return '<details class="hf-grant-config"><summary>Configure grant</summary>' +
+        '<div class="hf-check-row">' + ops + "</div>" +
+        "<p>Recipients</p><div class=\"hf-check-row\">" + ag + "</div>" +
+        '<label>Duration (seconds, 60–86400) <input id="sub-duration" type="number" min="60" max="86400" value="3600"></label>' +
+        '<label>Max open (1–10) <input id="sub-max-open" type="number" min="1" max="10" value="2"></label>' +
+        '<button type="button" id="btn-grant-custom" class="hf-btn hf-btn--grant">Issue configured grant</button></details>';
+    }
+    var scopes = DEV_SCOPES.map(function (sc) {
+      return '<label><input type="radio" name="dev-scope" value="' + sc + '"' + (sc === "scratch" ? " checked" : "") + "> " + sc + "</label>";
+    }).join("");
+    return '<details class="hf-grant-config"><summary>Configure development grant</summary>' +
+      '<div class="hf-check-row">' + scopes + "</div>" +
+      '<p class="hf-note">Assignees must match scope (scratch → cursor, workstream → claude).</p>' +
+      '<label>Duration (seconds, 60–14400) <input id="dev-duration" type="number" min="60" max="14400" value="3600"></label>' +
+      '<label>Max open (1–3) <input id="dev-max-open" type="number" min="1" max="3" value="1"></label>' +
+      '<button type="button" id="btn-dev-grant-custom" class="hf-btn hf-btn--grant">Issue configured development grant</button></details>';
+  }
+
+  function grantPanel(session, openCount) {
     var g = session.submission_grant || {};
-    var summary = g.active
-      ? "Active until " + when(g.expires_at) + ". Operations: " + esc((g.operations || []).join(", ")) + ". Recipients: " + esc((g.assignees || []).join(", ")) + ". Open limit " + esc(g.max_open) + "."
-      : "No active grant (" + esc(g.state || "none") + "). ChatGPT envelopes in the Dropbox Inbox are held, not run.";
-    var running = (session.running_work || []).length ? "Running now: " + esc(session.running_work.join(", ")) + ". " : "No assignment is running. ";
-    return '<section class="hf-panel"><h2>ChatGPT submission grant</h2><p class="hf-note">Dropbox access alone does not authorize work. A grant lets read-only ChatGPT assignments register while a session is running. ' + esc(session.pause_stop_note || "") + "</p>" +
-      '<p>' + summary + "</p><p>" + running + "</p>" +
-      '<div class="hf-actions"><button type="button" id="btn-grant">Grant read-only submissions for 1 hour</button><button type="button" id="btn-revoke">Revoke grant</button></div>' +
+    var gs = S.grantState(g);
+    return '<section id="fc-sub-grant" class="hf-panel"><div class="hf-section-head"><h2>ChatGPT submission authorization</h2>' +
+      S.pill(gs.label, gs.tone, gs.icon) + "</div>" +
+      '<p class="hf-note">Dropbox access alone does not authorize work. ' + esc(session.pause_stop_note || "") + "</p>" +
+      grantAuthCard(g, session, openCount) +
+      '<div class="hf-actions">' +
+      '<button type="button" id="btn-grant" class="hf-btn hf-btn--grant">Grant 1 hour (default operations)</button>' +
+      '<button type="button" id="btn-revoke" class="hf-btn hf-btn--revoke"' + (g.active ? "" : " disabled") + ">Revoke</button></div>" +
+      grantConfigureForm("submission") +
       '<p id="grant-result" class="hf-note"></p></section>';
   }
 
-  function devGrantPanel(session) {
+  function devGrantCard(g, openCount) {
+    g = g || {};
+    var rec = g.never_authorizes || [];
+    return '<dl class="hf-auth-card">' +
+      "<dt>Duration issued</dt><dd>" + (g.granted_at && g.expires_at ? "See expiry below" : "Not granted") + "</dd>" +
+      "<dt>Remaining</dt><dd data-countdown=\"development_grant\">" + (g.active ? S.formatCountdown(g.expires_at) : "—") + "</dd>" +
+      "<dt>Expires (local)</dt><dd>" + (g.expires_at ? esc(S.formatLocal(g.expires_at)) : "Not recorded") + "</dd>" +
+      "<dt>Authorized agents</dt><dd>" + esc((g.assignees || []).join(", ") || "Not recorded") + "</dd>" +
+      "<dt>Authorized scopes</dt><dd>" + esc((g.scopes || []).join(", ") || "Not recorded") + "</dd>" +
+      "<dt>Max open assignments</dt><dd>" + text(g.max_open) + "</dd>" +
+      "<dt>Current open executable</dt><dd>" + esc(String(openCount)) + "</dd>" +
+      "<dt>Never authorizes</dt><dd>" + esc(rec.join("; ") || "Production deployment, restarts, destructive ops") + "</dd>" +
+      "</dl>";
+  }
+
+  function devGrantPanel(session, openCount) {
     var g = session.development_grant || {};
-    var summary = g.active
-      ? "Active until " + when(g.expires_at) + ". Scopes: " + esc((g.scopes || []).join(", ")) + ". Recipients: " + esc((g.assignees || []).join(", ")) + ". Open limit " + esc(g.max_open) + "."
-      : "No active development grant (" + esc(g.state || "none") + "). Development assignments from ChatGPT are held.";
-    return '<section class="hf-panel"><h2>ChatGPT development grant</h2><p class="hf-note">Lets ChatGPT submit narrowly scoped development assignments (isolated scratch folder for Cursor). It never authorizes production deployment, computer restarts, application termination, destructive operations or manufacturing release.</p>' +
-      "<p>" + summary + "</p>" +
-      '<div class="hf-actions"><button type="button" id="btn-dev-grant">Grant scratch development for 1 hour</button><button type="button" id="btn-dev-revoke">Revoke development grant</button></div>' +
+    var gs = S.grantState(g);
+    return '<section id="fc-dev-grant" class="hf-panel"><div class="hf-section-head"><h2>ChatGPT development authorization</h2>' +
+      S.pill(gs.label, gs.tone, gs.icon) + "</div>" +
+      "<p class=\"hf-note\">Narrow development assignments only. Requires ACTIVE operational mode. Never authorizes production deployment, restarts, termination, destructive operations, or manufacturing release.</p>" +
+      devGrantCard(g, openCount) +
+      '<div class="hf-actions">' +
+      '<button type="button" id="btn-dev-grant" class="hf-btn hf-btn--grant">Quick grant: 1 hour scratch</button>' +
+      '<button type="button" id="btn-dev-revoke" class="hf-btn hf-btn--revoke"' + (g.active ? "" : " disabled") + ">Revoke</button></div>" +
+      grantConfigureForm("development") +
       '<p id="dev-grant-result" class="hf-note"></p></section>';
   }
 
   function bindGrant() {
-    [["btn-dev-grant", "/api/v1/forge/command/bridge/development-grant", { body: "{}" }], ["btn-dev-revoke", "/api/v1/forge/command/bridge/development-grant/revoke", {}]].forEach(function (item) {
-      var button = document.getElementById(item[0]);
-      if (!button) return;
-      button.addEventListener("click", function () {
-        HoodooShell.send(item[1], item[2]).then(function (result) {
-          var note = document.getElementById("dev-grant-result");
-          note.textContent = result.ok ? "Updated." : HoodooShell.detail(result.body);
-          if (result.ok) load();
-        });
+    function postGrant(url, body, noteId) {
+      HoodooShell.send(url, { method: "POST", body: JSON.stringify(body) }).then(function (result) {
+        var note = document.getElementById(noteId);
+        if (note) note.textContent = result.ok ? "Updated." : HoodooShell.detail(result.body);
+        if (result.ok) load();
       });
+    }
+    var devQuick = document.getElementById("btn-dev-grant");
+    if (devQuick) devQuick.addEventListener("click", function () { postGrant("/api/v1/forge/command/bridge/development-grant", {}, "dev-grant-result"); });
+    var devRevoke = document.getElementById("btn-dev-revoke");
+    if (devRevoke) devRevoke.addEventListener("click", function () { postGrant("/api/v1/forge/command/bridge/development-grant/revoke", {}, "dev-grant-result"); });
+    var subQuick = document.getElementById("btn-grant");
+    if (subQuick) subQuick.addEventListener("click", function () { postGrant("/api/v1/forge/command/bridge/submission-grant", {}, "grant-result"); });
+    var subRevoke = document.getElementById("btn-revoke");
+    if (subRevoke) subRevoke.addEventListener("click", function () { postGrant("/api/v1/forge/command/bridge/submission-grant/revoke", {}, "grant-result"); });
+    var subCustom = document.getElementById("btn-grant-custom");
+    if (subCustom) subCustom.addEventListener("click", function () {
+      var ops = [].map.call(document.querySelectorAll('input[name="sub-op"]:checked'), function (el) { return el.value; });
+      var assignees = [].map.call(document.querySelectorAll('input[name="sub-assignee"]:checked'), function (el) { return el.value; });
+      var duration = Number(document.getElementById("sub-duration").value || 3600);
+      var maxOpen = Number(document.getElementById("sub-max-open").value || 2);
+      postGrant("/api/v1/forge/command/bridge/submission-grant", { operations: ops, assignees: assignees, duration_s: duration, max_open: maxOpen }, "grant-result");
     });
-    [["btn-grant", "/api/v1/forge/command/bridge/submission-grant", { body: "{}" }], ["btn-revoke", "/api/v1/forge/command/bridge/submission-grant/revoke", {}]].forEach(function (item) {
-      var button = document.getElementById(item[0]);
-      if (!button) return;
-      button.addEventListener("click", function () {
-        HoodooShell.send(item[1], item[2]).then(function (result) {
-          var note = document.getElementById("grant-result");
-          note.textContent = result.ok ? "Updated." : HoodooShell.detail(result.body);
-          if (result.ok) load();
-        });
-      });
+    var devCustom = document.getElementById("btn-dev-grant-custom");
+    if (devCustom) devCustom.addEventListener("click", function () {
+      var scopeEl = document.querySelector('input[name="dev-scope"]:checked');
+      var scope = scopeEl ? scopeEl.value : "scratch";
+      var duration = Number(document.getElementById("dev-duration").value || 3600);
+      var maxOpen = Number(document.getElementById("dev-max-open").value || 1);
+      postGrant("/api/v1/forge/command/bridge/development-grant", { scopes: [scope], duration_s: duration, max_open: maxOpen }, "dev-grant-result");
     });
   }
 
@@ -162,30 +295,26 @@
     }).join("") || "<li>Not recorded</li>";
     main.className = "hf-main hf-command";
     var op = data.operational_mode || session.operational_mode || {};
-    main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Stored session, assignments, monitor events, and owner actions. Missing fields stay unreported.</p></header>' +
-      operationalModePanel(op) +
+    var openExec = counts.active != null ? counts.active : 0;
+    main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Operational status, session, grants, and inventory at a glance. <span id="fc-stale-note" class="hf-muted">Loading live timers…</span></p></header>' +
+      readinessPanel(data) +
+      operationalModePanel(op, session) +
       '<div class="hf-cards">' +
-      card("Operational mode", op.mode || "STANDBY") +
-      card("Session", session.display_status || session.mode || "stopped") +
-      card("Automated communication", session.automated_communication ? "On" : "Off") +
-      card("Bridge last seen", session.bridge_last_seen_at ? when(session.bridge_last_seen_at) : "Not recorded") +
+      inventoryCards(data) +
+      card("Operational mode", esc(op.mode || "STANDBY")) +
+      card("Session", esc(session.display_status || session.mode || "stopped")) +
       card("Dispatch", session.dispatch_allowed ? "Allowed" : "Not allowed") +
-      card("Enabled participants", String(data.enabled_participants)) +
-      card("Connected computers", String(data.connected_computers)) +
-      card("Active assignments", String(counts.active)) +
-      card("Completed assignments", String(counts.completed)) +
-      card("Historical still open", String(counts.historical_open)) +
-      card("Blocked assignments", counts.blocked == null ? "Not stored" : String(counts.blocked)) +
+      card("Automated communication", session.automated_communication ? "On" : "Off") +
+      card("Development queue", data.development_queue && data.development_queue.counts ? ("queued " + data.development_queue.counts.queued + " · active " + data.development_queue.counts.active) : "Not reported") +
       card("Pending owner actions", owner.state === "reported" ? String(owner.open_count) : "Not reported") +
       card("VPS disk", (data.storage && data.storage.used_percent != null) ? (data.storage.used_percent + "% · " + (data.storage.alert_level || "normal")) : "Not collected") +
       card("Backup", (data.backup && data.backup.last_success_at) ? when(data.backup.last_success_at) : ((data.backup && data.backup.deploy_verified_artifacts) ? (data.backup.deploy_verified_artifacts + " deploy artifacts") : "Not reported")) +
-      card("Queue", data.development_queue && data.development_queue.counts ? ("queued " + data.development_queue.counts.queued + " · active " + data.development_queue.counts.active) : "Not reported") +
       card("AI budget", data.ai_budget && data.ai_budget.spent_usd ? (data.ai_budget.spent_usd + " / " + (data.ai_budget.monthly_budget_usd || "?")) : "Not reported") +
       "</div>" +
-      '<div class="hf-mobile-bar hf-command-mobile" aria-label="Mobile controls"><button type="button" id="btn-mobile-ack" class="hf-btn">Ack mode</button><button type="button" id="btn-mobile-check" class="hf-btn primary">Check now</button></div>' +
+      '<div class="hf-mobile-bar hf-command-mobile" aria-label="Mobile controls"><button type="button" id="btn-mobile-ack" class="hf-btn hf-btn--check">Ack mode</button><button type="button" id="btn-mobile-check" class="hf-btn hf-btn--check">Check now</button></div>' +
       controls(session) +
-      grantPanel(session) +
-      devGrantPanel(session) +
+      grantPanel(session, openExec) +
+      devGrantPanel(session, openExec) +
       '<div class="hf-split"><section class="hf-panel"><h2>Recent communication</h2><ul>' + events + "</ul></section>" +
       '<section class="hf-panel"><h2>Recent assignments</h2><ul>' + recentTasks + "</ul></section></div>" +
       '<section class="hf-panel"><h2>Agent heartbeats</h2>' + hearts(data.participants) + "</section>" +
@@ -193,6 +322,7 @@
     bindControls();
     bindGrant();
     bindOperationalMode();
+    startCommandLivePoll();
     var mobAck = document.getElementById("btn-mobile-ack");
     if (mobAck) {
       mobAck.addEventListener("click", function () {
@@ -211,8 +341,44 @@
     }
   }
 
-  function card(label, value) {
-    return '<section class="hf-card"><h2>' + esc(label) + '</h2><p class="hf-stat">' + value + "</p></section>";
+  function card(label, value, sub) {
+    return '<section class="hf-card"><h2>' + esc(label) + '</h2><p class="hf-stat">' + value + "</p>" +
+      (sub ? '<p class="hf-stat-sub">' + sub + "</p>" : "") + "</section>";
+  }
+
+  function inventoryCards(data) {
+    var inv = data.inventory || {};
+    var counts = data.assignments || {};
+    return card("Physical computers", String(inv.physical_computers != null ? inv.physical_computers : "Not reported"), "Registered hardware count") +
+      card("Physical online", String(inv.physical_computers_online != null ? inv.physical_computers_online : "Not reported"), "Not separate per credential") +
+      card("Agent identities", String(inv.agent_identities != null ? inv.agent_identities : "Not reported")) +
+      card("Active credentials", String(inv.active_credentials != null ? inv.active_credentials : "Not reported")) +
+      card("Connected AI participants", String(inv.connected_ai_participants != null ? inv.connected_ai_participants : data.enabled_participants)) +
+      card("Executable open assignments", String(counts.active != null ? counts.active : "0"), "Excludes historical keys") +
+      card("Dispatchable open", String(counts.dispatchable_open != null ? counts.dispatchable_open : "Not reported")) +
+      card("Historical open (not executable)", String(counts.historical_open != null ? counts.historical_open : "0"), counts.note || "") +
+      card("Completed assignments", String(counts.completed != null ? counts.completed : "0"));
+  }
+
+  function startCommandLivePoll() {
+    if (!S || page !== "command") return;
+    if (livePoll) S.stopLivePoll();
+    S.startLivePoll(function () {
+      return HoodooShell.api("/api/v1/forge/command/overview");
+    }, function (data) {
+      S.updateLiveCountdowns(data);
+      var stale = document.getElementById("fc-stale-note");
+      if (stale) stale.textContent = "Live · updated " + new Date().toLocaleTimeString();
+      var meta = document.getElementById("fc-session-meta");
+      if (meta && data.session) {
+        var session = data.session;
+        var bridge = S.bridgeOnline(session);
+        var dispatch = session.dispatch_allowed ? S.pill("Dispatch allowed", "green", "✓") : S.pill("Dispatch blocked", "red", "✕");
+        meta.innerHTML = esc(sessionDuration(session)) + ' · <span id="fc-bridge-pill">' +
+          S.pill(bridge ? "Bridge online" : "Bridge stale / offline", bridge ? "green" : "amber", bridge ? "✓" : "!") +
+          "</span> · " + dispatch;
+      }
+    });
   }
 
   function hearts(rows) {

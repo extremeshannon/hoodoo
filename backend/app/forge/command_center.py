@@ -13,7 +13,7 @@ from app.forge.participants import PARTICIPANTS
 from app.forge.service import _alerts, _list_state
 
 CLOSED_WITHOUT_EXECUTION = "Closed without execution. This historical assignment was not replayed."
-EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-FORGE")
+EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-LAPTOP", "HOODOO-FORGE")
 
 
 def assignment_view(row: ForgeCommandAssignment) -> dict:
@@ -89,12 +89,41 @@ def computers(db: Session, workstations: list[dict], developers: list[dict] | No
         listed.append(item)
         if agent is not None:
             seen.add(agent.id)
+    from app.forge.infrastructure import COMPUTERS
+
+    registered_ids = {aid for item in COMPUTERS for aid in item["agent_ids"]}
+
+    def _belongs_to_registry(agent: ForgeAgent) -> bool:
+        if agent.agent_id in registered_ids:
+            return True
+        return any(agent.name.upper() == item["name"] for item in COMPUTERS)
+
     for agent in agents:
         if agent.id in seen:
+            continue
+        if _belongs_to_registry(agent):
             continue
         listed.append(_computer(db, agent.name, agent, workstations, by_agent))
         seen.add(agent.id)
     return listed
+
+
+def physical_computer_inventory(db: Session) -> dict:
+    """Four registered physical computers; credentials and agents are counted separately."""
+    from app.forge.infrastructure import build
+
+    infra = build(db)
+    summary = infra.get("summary") or {}
+    states = {item["name"]: item.get("state") for item in infra.get("computers") or []}
+    credentials = list(db.scalars(select(ForgeAgent).where(ForgeAgent.revoked_at.is_(None))).all())
+    return {
+        "physical_computers": int(summary.get("computers") or len(EXPECTED_COMPUTERS)),
+        "physical_computers_online": int(summary.get("online") or 0),
+        "physical_computer_states": states,
+        "active_credentials": len(credentials),
+        "agent_identities": len(PARTICIPANTS) + 1,
+        "monitor_registrations": len(credentials),
+    }
 
 
 def _computer(db: Session, name: str, agent: ForgeAgent | None, workstations: list[dict], shots: dict) -> dict:
@@ -125,7 +154,7 @@ def _computer(db: Session, name: str, agent: ForgeAgent | None, workstations: li
         ]
     resources = body.get("resources") if isinstance(body.get("resources"), dict) else None
     return {
-        "name": agent.name,
+        "name": name if name else agent.name,
         "registered": True,
         "agent_id": agent.agent_id,
         "connection_state": None if station is None else station.get("connection_state"),
@@ -195,12 +224,17 @@ def participants(session: dict) -> list[dict]:
 
 
 def assignment_counts(rows: list[dict]) -> dict:
+    dispatchable = sum(1 for row in rows if row.get("dispatchable"))
+    historical_open = sum(1 for row in rows if row["status"] == "open" and row["historical"])
+    executable_open = sum(1 for row in rows if row["status"] == "open" and not row["historical"])
     return {
-        "active": sum(1 for row in rows if row["status"] == "open" and not row["historical"]),
+        "active": executable_open,
+        "dispatchable_open": dispatchable,
         "completed": sum(1 for row in rows if row["status"] == "done"),
         "closed": sum(1 for row in rows if row["status"] == "closed"),
-        "historical_open": sum(1 for row in rows if row["status"] == "open" and row["historical"]),
+        "historical_open": historical_open,
         "blocked": None,
+        "note": "active and dispatchable_open exclude historical keys; historical_open is not executable.",
     }
 
 

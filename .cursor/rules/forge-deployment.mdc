@@ -2,6 +2,7 @@
 description: Standing owner authorization and mandatory procedure for deploying Hoodoo Forge
 alwaysApply: true
 ---
-Read `docs/hoodoo-forge/STANDING_DEPLOYMENT_AUTHORIZATION.md` before any deployment. Routine deployments are pre-authorized;
-the listed exceptions still need explicit owner approval. Deploy with `tools/forge-deploy/deploy.sh <branch>`, and report
-implemented / tested / committed / deployed / production-verified separately.
+Read `docs/hoodoo-forge/STANDING_DEPLOYMENT_AUTHORIZATION.md` before any deployment. Standing development authorization
+(2026-12-08) covers implement → test → commit → push → deploy → verify without per-change owner approval; finish
+assignments through production verification. Exceptions in that doc still need explicit owner approval. Deploy with
+`tools/forge-deploy/deploy.sh <branch>`, and report implemented / tested / committed / deployed / production-verified separately.

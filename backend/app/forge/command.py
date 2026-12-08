@@ -270,22 +270,32 @@ def get_bridge_session(db: Session = Depends(get_db), _: User = Depends(staff_us
 
 @router.get("/overview")
 def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_user)):
-    from app.forge.command_center import assignment_counts, computers, participants
+    from app.forge.command_center import assignment_counts, computers, participants, physical_computer_inventory
     from app.forge.service import dashboard
 
     session = _session_payload(db)
     rows = [assignment_view(row) for row in db.scalars(select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.updated_at.desc())).all()]
     monitor = dashboard(db, user)
     owner = monitor.get("owner_actions") or {"state": "not_reported", "open_count": None, "items": []}
-    online = sum(1 for item in monitor.get("workstations") or [] if item.get("connection_state") == "online")
-    enabled = sum(1 for item in participants(session) if not item["standby"] and item["enabled"])
+    inventory = physical_computer_inventory(db)
+    part_rows = participants(session)
+    enabled = sum(1 for item in part_rows if not item["standby"] and item["enabled"])
+    inventory = {
+        **inventory,
+        "connected_ai_participants": sum(
+            1
+            for item in part_rows
+            if not item["standby"] and (item.get("presence") == "online" or item.get("enabled"))
+        ),
+    }
     return {
         "operational_mode": session.get("operational_mode"),
         "session": session,
-        "participants": participants(session),
+        "participants": part_rows,
         "enabled_participants": enabled,
         "computers": computers(db, monitor.get("workstations") or [], session.get("developers")),
-        "connected_computers": online,
+        "inventory": inventory,
+        "connected_computers": inventory["physical_computers_online"],
         "assignments": assignment_counts(rows),
         "assignment_rows": rows[:12],
         "owner_actions": owner,

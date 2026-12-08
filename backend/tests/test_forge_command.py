@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.database import SessionLocal
 from app.forge.models import ForgeCommandAssignment
@@ -109,6 +109,8 @@ def test_command_center_reads_records_and_blocks_historical_replay(client: TestC
     assert client.post("/api/v1/forge/command/assignments", headers=admin, json={"key": "fc-auto-002", "assignment": "do not run"}).status_code == 409
     now = datetime.now(UTC)
     with SessionLocal.begin() as db:
+        db.execute(delete(ForgeCommandAssignment).where(ForgeCommandAssignment.key == "fc-auto-002"))
+    with SessionLocal.begin() as db:
         db.add(ForgeCommandAssignment(
             id=uuid4(), key="fc-auto-002", assignment="historical", assignment_sha256="a" * 64,
             status="open", created_at=now, updated_at=now,
@@ -128,14 +130,37 @@ def test_command_center_reads_records_and_blocks_historical_replay(client: TestC
     body = overview.json()
     assert body["session"]["automated_communication"] is False
     assert body["assignments"]["blocked"] is None
+    assert "inventory" in body
+    assert body["inventory"]["physical_computers"] >= 4
+    assert body["connected_computers"] == body["inventory"]["physical_computers_online"]
+    assert "dispatchable_open" in body["assignments"]
+    assert body["assignments"]["historical_open"] >= 0
     assert any(row["id"] == "codex" and row["standby"] for row in body["participants"])
     assert any(row["name"] == "HOODOO-BASE" and row["registered"] is False for row in body["computers"])
     activity = client.get("/api/v1/forge/command/activity", headers=admin)
     assert activity.status_code == 200 and activity.json()["total"] >= 1
     root = Path(__file__).resolve().parents[1]
     script = (root / "app/templates/forge/command-center.js").read_text()
+    status_js = (root / "app/templates/forge/command-center-status.js").read_text()
     shell = (root / "app/templates/forge/shell.js").read_text()
     for label in ("Command Center", "Agents", "Tasks", "Computers", "Approvals", "Activity"):
         assert label in script
+    assert "Command readiness" in script and "hf-pill" in status_js
+    assert client.get("/forge/command-center-status.js").status_code == 200
     for href in ("/forge/command/agents", "/forge/command/tasks", "/forge/command/computers", "/forge/command/approvals", "/forge/command/activity"):
         assert href in shell
+
+
+def test_assignment_counts_separate_historical_open():
+    from app.forge.command_center import assignment_counts
+
+    rows = [
+        {"status": "open", "historical": False, "dispatchable": True},
+        {"status": "open", "historical": True, "dispatchable": False},
+        {"status": "done", "historical": False, "dispatchable": False},
+    ]
+    counts = assignment_counts(rows)
+    assert counts["active"] == 1
+    assert counts["dispatchable_open"] == 1
+    assert counts["historical_open"] == 1
+    assert counts["completed"] == 1

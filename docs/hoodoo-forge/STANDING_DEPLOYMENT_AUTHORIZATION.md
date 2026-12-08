@@ -1,9 +1,16 @@
 # Standing owner authorization for routine deployment
 
-Issued by the owner (Shannon) on 2026-12-07. Effective immediately and until the owner revokes it in writing.
+Issued by the owner (Shannon) on 2026-12-07; expanded standing development authorization on 2026-12-08.
+Effective immediately and until the owner revokes it in writing.
 
-Cursor is authorized to implement, test, commit and deploy routine Hoodoo Forge development updates without
-asking for individual deployment approval. Do not repeatedly request approval for routine deployments.
+Cursor is authorized to implement, test, commit, push and deploy Hoodoo Forge development changes without
+asking for individual deployment approval for each change. A development assignment is not complete until it is
+tested, deployed and production-verified (unless explicitly experimental / dev-only). Do not stop after
+implementation only to ask whether to commit or deploy. Do not repeatedly request approval for routine work.
+
+Temporary restrictions (for example deferring deploy during ChatGPT E2E preparation) are superseded unless the
+owner issues a new written restriction. Coordinate deploy timing so an actively executing acceptance assignment is
+not interrupted; do not cancel or duplicate active assignments.
 
 ## Covered (routine)
 

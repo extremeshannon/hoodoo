@@ -466,6 +466,11 @@ def forge_command_center_script():
     return _static("command-center.js", "text/javascript")
 
 
+@page_router.get("/forge/command-center-status.js")
+def forge_command_center_status_script():
+    return _static("command-center-status.js", "text/javascript")
+
+
 @page_router.get("/forge/command-center.css")
 def forge_command_center_style():
     return _static("command-center.css", "text/css")
