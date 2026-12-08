@@ -13,6 +13,7 @@ Existing `.cursor/rules/forge-deployment.mdc` (owner authorization + `deploy.sh`
 
 - **Branch:** `cursor/forge-lifecycle-stages`
 - **Rules commit:** `753f310e3d060b680dfe25b8048cf5725992d183`
+- **Receipt + deploy-script fix:** `d45dd41`, `b483e3a` (deployed tip)
 - **Prior BATCH-01 handoff / allocated_id sync:** `f2f0e4a`
 
 ## BATCH-02 catch-up (mailbox)
@@ -42,5 +43,7 @@ Uploaded to `Development Status/Cursor/`:
 
 ## Deploy / verification
 
-- **Deployed:** forge.hoodooak.com via `tools/forge-deploy/deploy.sh cursor/forge-lifecycle-stages` (see deploy report commit / `BUILD_COMMIT` after run).
-- **Verified:** API health and deployed commit match branch tip post-deploy.
+- **Deployed:** forge.hoodooak.com via `tools/forge-deploy/deploy.sh cursor/forge-lifecycle-stages` on 2026-12-08.
+- **Running commit:** `b483e3a2fe66d147fb864996eb3434ae11a63424` (container `BUILD_COMMIT` matches git HEAD in production checkout).
+- **Verified:** deploy smoke + browser smoke passed; `https://forge.hoodooak.com/forge/products` returns 200. Bridge/VPS heartbeats fresh post-restart.
+- **Note:** Dropbox status JSON may lag one publish cycle behind `BUILD_COMMIT` (deploy script reported a temporary mismatch).
