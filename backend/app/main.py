@@ -52,6 +52,7 @@ from app.routers import (
     mfg_patterns,
     mfg_products,
     mfg_registry,
+    mfg_sizing,
     mfg_sales,
     shipping,
     shop_quote,
@@ -221,6 +222,7 @@ app.include_router(mfg.router, prefix="/api")
 app.include_router(mfg_branding.router, prefix="/api")
 app.include_router(mfg_products.router, prefix="/api")
 app.include_router(mfg_registry.router, prefix="/api")
+app.include_router(mfg_sizing.router, prefix="/api")
 app.include_router(mfg_patterns.router, prefix="/api")
 app.include_router(mfg_library.router, prefix="/api")
 app.include_router(mfg_inventory.router, prefix="/api")

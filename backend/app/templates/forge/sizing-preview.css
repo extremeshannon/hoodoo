@@ -1,0 +1,23 @@
+.hf-sizing-preview { font-family: system-ui, sans-serif; margin: 0; padding: 0 0 2rem; background: #0f1419; color: #e8eaed; }
+.hf-sizing-preview .hf-wrap { max-width: 960px; margin: 0 auto; padding: 1rem; }
+.hf-sizing-preview .hf-banner { background: #3d2e00; border: 1px solid #c9a227; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.hf-sizing-preview h1 { font-size: 1.35rem; margin: 0 0 0.35rem; }
+.hf-sizing-preview .hf-meta { color: #9aa0a6; font-size: 0.9rem; }
+.hf-sizing-preview .hf-toggle { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.hf-sizing-preview .hf-toggle button { flex: 1; max-width: 6rem; padding: 0.4rem; border-radius: 4px; border: 1px solid #5f6368; background: #20242a; color: inherit; cursor: pointer; }
+.hf-sizing-preview .hf-toggle button.is-on { background: #1a73e8; border-color: #1a73e8; }
+.hf-sizing-preview .hf-sizes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 1rem 0; }
+.hf-sizing-preview .hf-sizes button { min-width: 2.5rem; padding: 0.45rem 0.6rem; border-radius: 4px; border: 1px solid #5f6368; background: #20242a; color: inherit; cursor: pointer; }
+.hf-sizing-preview .hf-sizes button.is-on { border-color: #1a73e8; box-shadow: 0 0 0 1px #1a73e8; }
+.hf-sizing-preview .hf-sizes button:disabled { opacity: 0.5; cursor: not-allowed; }
+.hf-sizing-preview .hf-diagrams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+@media (max-width: 640px) { .hf-sizing-preview .hf-diagrams { grid-template-columns: 1fr; } }
+.hf-sizing-preview .hf-diagrams img { width: 100%; height: auto; background: #fff; border-radius: 4px; }
+.hf-sizing-preview .hf-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1rem 0; border: 1px solid #3c4043; border-radius: 6px; }
+.hf-sizing-preview table { border-collapse: collapse; font-size: 0.82rem; min-width: 100%; }
+.hf-sizing-preview th, .hf-sizing-preview td { padding: 0.45rem 0.55rem; border-bottom: 1px solid #3c4043; text-align: center; white-space: nowrap; }
+.hf-sizing-preview th:first-child, .hf-sizing-preview td:first-child { position: sticky; left: 0; background: #1a1d21; text-align: left; z-index: 1; }
+.hf-sizing-preview h2 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; }
+.hf-sizing-preview ul { margin: 0.5rem 0; padding-left: 1.2rem; line-height: 1.45; }
+.hf-sizing-preview .hf-internal { margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed #5f6368; }
+.hf-sizing-preview .hf-badge { display: inline-block; background: #5c0000; color: #ffcccb; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }

@@ -163,6 +163,7 @@ class MfgSalesOrderLine(Base):
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     qty_invoiced: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     reserved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    size_chart_revision: Mapped[str | None] = mapped_column(String(40))
 
 
 class MfgInvoice(Base):

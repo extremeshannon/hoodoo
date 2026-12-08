@@ -1346,6 +1346,44 @@ class MfgDesignThreadStep(Base):
     notes: Mapped[str | None] = mapped_column(Text)
 
 
+class MfgSizingAsset(Base):
+    __tablename__ = "mfg_sizing_assets"
+    __table_args__ = (CheckConstraint("visibility IN ('public', 'internal')", name="ck_mfg_sizing_asset_visibility"),)
+
+    asset_key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    standard_id: Mapped[str | None] = mapped_column(String(80))
+    dropbox_path: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_sha256: Mapped[str | None] = mapped_column(String(64))
+    verified_sha256: Mapped[str | None] = mapped_column(String(64))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verify_state: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    visibility: Mapped[str] = mapped_column(String(12), nullable=False)
+    mime_hint: Mapped[str | None] = mapped_column(String(80))
+    title: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class MfgProductSizing(Base):
+    __tablename__ = "mfg_product_sizing"
+
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_products.id", ondelete="CASCADE"), primary_key=True)
+    permanent_id: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    body_standard_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    body_standard_revision: Mapped[str] = mapped_column(String(20), nullable=False)
+    fit_code: Mapped[str] = mapped_column(String(10), nullable=False)
+    gender_label: Mapped[str] = mapped_column(Text, nullable=False)
+    chart_revision: Mapped[str] = mapped_column(String(40), nullable=False)
+    chart_asset_key: Mapped[str] = mapped_column(ForeignKey("mfg_sizing_assets.asset_key"), nullable=False)
+    sizes: Mapped[list] = mapped_column(JSONB, nullable=False)
+    fabric_line: Mapped[str | None] = mapped_column(Text)
+    preview_status: Mapped[str] = mapped_column(String(20), nullable=False, default="preview")
+    publish_blocked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    size_manufacturing_assets: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    internal_asset_keys: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    handoff_sha256: Mapped[str | None] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
 # Keep a server default available for raw SQL tests.
 MFG_UUID_DEFAULT = text("gen_random_uuid()")
 

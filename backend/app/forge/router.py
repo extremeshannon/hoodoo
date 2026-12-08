@@ -439,6 +439,25 @@ def forge_product_page(product_id: str):
     return _static("products.html", "text/html")
 
 
+@page_router.get("/forge/preview/{permanent_id}")
+def forge_sizing_preview_page(permanent_id: str):
+    if permanent_id.upper() != "HF-APP-TSH-005":
+        raise HTTPException(status_code=404, detail="Preview not found")
+    response = _static("sizing-preview.html", "text/html")
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@page_router.get("/forge/sizing-preview.js")
+def forge_sizing_preview_js():
+    return _static("sizing-preview.js", "text/javascript")
+
+
+@page_router.get("/forge/sizing-preview.css")
+def forge_sizing_preview_css():
+    return _static("sizing-preview.css", "text/css")
+
+
 @page_router.get("/forge/products.js")
 def forge_products_script():
     return _static("products.js", "text/javascript")
