@@ -78,8 +78,8 @@
       "<button type=\"button\" data-unit=\"cm\"" + (unit === "cm" ? " class=\"is-on\"" : "") + ">Centimetres</button></motion-div>" +
       "<p>Size <span class=\"hf-badge\">preview only</span></p><div class=\"hf-sizes\">" + sizeBtns + "</div>" +
       "<motion-div class=\"hf-diagrams\">" +
-      (diag.garment_png ? "<figure><figcaption>Garment A–D</figcaption><img alt=\"Garment diagram\" src=\"" + esc(assetUrl(diag.garment_png)) + "\"></figure>" : "") +
-      (diag.body_png ? "<figure><figcaption>Body chest</figcaption><img alt=\"Body diagram\" src=\"" + esc(assetUrl(diag.body_png)) + "\"></figure>" : "") +
+      (diag.garment_png ? "<figure><figcaption>Garment A–D</figcaption><img alt=\"Garment diagram\" data-auth-src=\"" + esc(assetUrl(diag.garment_png)) + "\"></figure>" : "") +
+      (diag.body_png ? "<figure><figcaption>Body chest</figcaption><img alt=\"Body diagram\" data-auth-src=\"" + esc(assetUrl(diag.body_png)) + "\"></figure>" : "") +
       "</motion-div>" +
       bodyTable(chart, unit) +
       tableHtml("The shirt (measured flat)", "Measurement (" + unit + ")", gRows, sizes) +
@@ -95,6 +95,15 @@
     }
     html += "</div>";
     app.innerHTML = html.replace(/<motion-div/g, "<div").replace(/<\/motion-div>/g, "</div>");
+    app.querySelectorAll("img[data-auth-src]").forEach(function (img) {
+      var url = img.getAttribute("data-auth-src");
+      fetch(url, { credentials: "same-origin", headers: authHeaders() }).then(function (r) {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.blob();
+      }).then(function (blob) {
+        img.src = URL.createObjectURL(blob);
+      }).catch(function () {});
+    });
     app.querySelectorAll("[data-unit]").forEach(function (btn) {
       btn.addEventListener("click", function () { state.unit = btn.getAttribute("data-unit"); render(); });
     });

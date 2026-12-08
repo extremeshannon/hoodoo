@@ -23,6 +23,7 @@ from app.mfg.models import (
     MfgProductOptionValue,
     MfgProductRetailLink,
     MfgProductRevision,
+    MfgProductSizing,
     MfgProductVariant,
     MfgUnit,
     MfgVariantOptionValue,
@@ -295,6 +296,11 @@ def _product_out(db: Session, row, *, detail: bool = False, permanent_id: str | 
         "published_to_store": False,
         "permanent_id": permanent_id,
     }
+    if detail and permanent_id:
+        sizing = db.scalar(select(MfgProductSizing).where(MfgProductSizing.product_id == row.id))
+        if sizing:
+            body["sizing_preview_path"] = f"/forge/preview/{sizing.permanent_id}"
+            body["sizing_preview_status"] = sizing.preview_status
     if not detail:
         return body
     options = db.scalars(select(MfgProductOption).where(MfgProductOption.product_id == row.id).order_by(MfgProductOption.sort_order)).all()

@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductRevision, MfgProductVariant
+from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductRevision, MfgProductSizing, MfgProductVariant
 from app.mfg.products import ProductError, attach_product_file, create_product
 from app.models import Product
 
@@ -229,10 +229,25 @@ def _kind(record_class):
     return "provisional"
 
 
+def _sizing_library_map(db):
+    """Product sizing previews (customer chart pages) keyed by manufacturing product id."""
+    rows = db.scalars(select(MfgProductSizing)).all()
+    garment_diagram = "HF-SIZING_DIAGRAM_TEE-SET-IN_CUSTOMER_R001.png"
+    out = {}
+    for row in rows:
+        out[str(row.product_id)] = {
+            "sizing_preview_path": f"/forge/preview/{row.permanent_id}",
+            "sizing_thumb_asset": garment_diagram,
+            "preview_status": row.preview_status,
+        }
+    return out
+
+
 def library(db):
     """Every registered, provisional and planned record in one list, using HF-STD-001 labels only."""
     categories, types = _labels(db, "category"), _labels(db, "product_type")
     thumbs = _thumbnail_versions(db)
+    sizing_map = _sizing_library_map(db)
     rows = []
     permanent = db.execute(text("""
         SELECT r.permanent_id,r.intake_id,r.product_id,p.name,r.classification,r.request,r.retired_at,r.allocated_at,
@@ -244,15 +259,24 @@ def library(db):
     for row in permanent:
         classification = row["classification"] or {}
         payload = row["payload"] or {}
-        rows.append({
+        sizing = sizing_map.get(str(row["product_id"]), {})
+        has_registry_thumb = row["intake_id"].upper() in thumbs
+        has_thumb = has_registry_thumb or bool(sizing.get("sizing_thumb_asset"))
+        status = "Retired" if row["retired_at"] else (payload.get("work_state") or row["request"].get("work_state") or "registered")
+        if not row["retired_at"] and sizing.get("preview_status") == "preview":
+            status = "preview"
+        item = {
             "key": row["permanent_id"], "kind": "permanent", "record_class": None, "permanent_id": row["permanent_id"],
             "intake_id": row["intake_id"], "product_id": row["product_id"], "name": row["name"],
             "category_code": classification.get("category"), "category": categories.get(classification.get("category")),
             "product_type_code": classification.get("product_type"), "product_type": types.get(classification.get("product_type")),
-            "status": "Retired" if row["retired_at"] else (payload.get("work_state") or row["request"].get("work_state") or "registered"),
-            "has_thumbnail": row["intake_id"].upper() in thumbs, "updated_at": row["updated_at"] or row["allocated_at"],
+            "status": status,
+            "has_thumbnail": has_thumb, "has_registry_thumbnail": has_registry_thumb,
+            "updated_at": row["updated_at"] or row["allocated_at"],
             "source": row["request"].get("intake_id"),
-        })
+        }
+        item.update(sizing)
+        rows.append(item)
     for row in provisional_records(db):
         if row["permanent_id"]:
             continue

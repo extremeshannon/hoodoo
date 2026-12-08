@@ -217,6 +217,7 @@
     return header(row) + tabs(row, "overview") +
       '<div class="hf-split"><section class="hf-panel">' + previewBox(row) + '<h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
       (row.permanent_id ? "<p>Permanent identifier " + esc(row.permanent_id) + "</p>" : "<p>Permanent identifier Not assigned</p>") +
+      (row.sizing_preview_path ? '<p><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Open sizing preview</a> <span class="hf-note">Preview only — not production approved.</span></p>' : "") +
       "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
       '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
       '<section class="hf-panel" id="recorded-actions"><h2>Recorded actions</h2><p class="hf-note" id="action-result">Nothing has been submitted.</p>' +
@@ -237,9 +238,15 @@
       var options = (variant.options || []).map(function (option) { return esc(option.option) + ": " + esc(option.value); }).join(", ") || "No options stored";
       return "<tr><td>" + esc(variant.sku || "No SKU") + "</td><td>" + esc(variant.description || "No description") + "</td><td>" + options + "</td><td>" + chip(variant.active ? "Active" : "Inactive", variant.active ? "ok" : "na") + "</td><td>" + chip("Not recorded", "na") + "</td></tr>";
     }).join("");
-    var sizing = gauntlet(row)
-      ? "Ultimate Paw Covers are snowmachine handlebar gauntlets. Garment sizes are not applied. No gauntlet measurements are stored on this record."
-      : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
+    var sizing = row.sizing_preview_path
+      ? "Body and flat measurements are on the customer sizing preview (not production approved)."
+      : gauntlet(row)
+        ? "Ultimate Paw Covers are snowmachine handlebar gauntlets. Garment sizes are not applied. No gauntlet measurements are stored on this record."
+        : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
+    var sizingPanel = row.sizing_preview_path
+      ? '<p class="hf-actions"><a class="hf-btn primary" href="' + esc(row.sizing_preview_path) + '">Open sizing preview</a></p>' +
+        '<iframe class="hf-sizing-frame" title="Sizing preview" src="' + esc(row.sizing_preview_path) + '"></iframe>'
+      : "";
     var optionList = (row.options || []).map(function (option) {
       var values = (option.values || []).map(function (value) {
         return '<label><input type="checkbox" name="option_value_ids" value="' + esc(value.id) + '"> ' + esc(value.label) + "</label>";
@@ -251,7 +258,7 @@
     }).join("");
     return header(row) + tabs(row, "variants") +
       '<section class="hf-panel"><h2>Variants</h2><div class="hf-table-wrap"><table><thead><tr><th>SKU</th><th>Description</th><th>Options</th><th>Status</th><th>Inventory / price</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p>' +
+      (body || '<tr><td colspan="5">No variants are stored.</td></tr>') + "</tbody></table></div><p class=\"hf-note\">" + sizing + ' <a href="/forge/fit">Open stored fit records</a></p>' + sizingPanel +
       (optionList ? "<ul>" + optionList + "</ul>" : '<p class="hf-empty">No product options are stored. Add an option from the product overview.</p>') +
       '<p class="hf-note" id="variant-result">A variant stores the selected option values. Garment sizes are not created here.</p>' +
       (optionChoices ? '<form id="add-value" class="hf-actions"><label>Option <select name="option_id" required>' + optionChoices + '</select></label><label>Value code <input name="code" required></label><label>Label <input name="label" required></label><button type="submit">Add option value</button></form>' : "") +
@@ -848,6 +855,19 @@
     return thumbCache.get(key);
   }
 
+  var sizingThumbCache = new Map();
+  function loadSizingAsset(assetKey) {
+    if (!sizingThumbCache.has(assetKey)) {
+      sizingThumbCache.set(assetKey, fetch(HoodooApi.apiUrl("/mfg/sizing/assets/" + encodeURIComponent(assetKey) + "/content"), {
+        headers: { Authorization: "Bearer " + HoodooApi.getToken() }
+      }).then(function (response) {
+        if (!response.ok) return null;
+        return response.blob().then(function (blob) { return URL.createObjectURL(blob); });
+      }).catch(function () { return null; }));
+    }
+    return sizingThumbCache.get(assetKey);
+  }
+
   // Thumbnails load only when they scroll near the viewport (one request each, cached per key).
   var thumbObserver = null;
   function paintThumb(image) {
@@ -860,10 +880,25 @@
     });
   }
 
+  function paintSizingThumb(image) {
+    loadSizingAsset(image.getAttribute("data-sizing-asset")).then(function (url) {
+      if (!url || !image.isConnected) return;
+      image.src = url;
+      image.hidden = false;
+      var empty = image.parentNode.querySelector(".hf-thumb-empty");
+      if (empty) empty.hidden = true;
+    });
+  }
+
+  function paintThumbImage(image) {
+    if (image.hasAttribute("data-sizing-asset")) paintSizingThumb(image);
+    else paintThumb(image);
+  }
+
   function paintThumbs(scope) {
-    var images = scope.querySelectorAll("img[data-thumb]");
+    var images = scope.querySelectorAll("img[data-thumb], img[data-sizing-asset]");
     if (!("IntersectionObserver" in window)) {
-      images.forEach(paintThumb);
+      images.forEach(paintThumbImage);
       return;
     }
     if (!thumbObserver) {
@@ -871,8 +906,8 @@
         entries.forEach(function (entry) {
           if (!entry.isIntersecting) return;
           thumbObserver.unobserve(entry.target);
-          var image = entry.target.querySelector("img[data-thumb]");
-          if (image) paintThumb(image);
+          var image = entry.target.querySelector("img[data-thumb], img[data-sizing-asset]");
+          if (image) paintThumbImage(image);
         });
       }, { rootMargin: "200px" });
     }
@@ -883,6 +918,15 @@
   function thumbBox(key, has, large) {
     return '<span class="hf-thumb' + (large ? " large" : "") + '">' +
       (has ? '<img hidden alt="" data-thumb="' + esc(key) + '">' : "") + '<span class="hf-thumb-empty">No image yet</span></span>';
+  }
+
+  function libraryThumb(row) {
+    if (row.has_registry_thumbnail) return thumbBox(row.key, true);
+    if (row.sizing_thumb_asset) {
+      return '<span class="hf-thumb"><img hidden alt="" data-sizing-asset="' + esc(row.sizing_thumb_asset) +
+        '"><span class="hf-thumb-empty">No image yet</span></span>';
+    }
+    return thumbBox(row.key, false);
   }
 
   function previewBox(row) {
@@ -937,10 +981,11 @@
       }).join("");
       main.querySelector("#lib-grid").innerHTML = slice.map(function (row) {
         var kind = LIB_KINDS[row.kind] || LIB_KINDS.provisional;
-        return '<a class="hf-pcard" href="' + esc(libraryHref(row)) + '">' + thumbBox(row.key, row.has_thumbnail) +
+        var statusKind = String(row.status || "").toLowerCase() === "preview" ? "warn" : "na";
+        return '<a class="hf-pcard" href="' + esc(libraryHref(row)) + '">' + libraryThumb(row) +
           '<span class="hf-pname">' + esc(row.name) + '</span><span class="hf-pid">' + esc(row.permanent_id || row.intake_id) + "</span>" +
           '<span class="hf-pmeta">' + esc([row.category, row.product_type].filter(Boolean).join(" · ") || "Category not recorded") + "</span>" +
-          '<span class="hf-pchips">' + chip(kind[0], kind[1]) + chip(pretty(row.status), "na") + "</span></a>";
+          '<span class="hf-pchips">' + chip(kind[0], kind[1]) + chip(pretty(row.status), statusKind) + "</span></a>";
       }).join("") || '<p class="hf-empty">No products match these filters.</p>';
       main.querySelector("#lib-count").textContent = list.length ? "Showing " + ((libraryPage - 1) * size + 1) + "–" + Math.min(libraryPage * size, list.length) + " of " + list.length : "0 products";
       main.querySelector("#lib-pager").innerHTML = pages > 1 ?
@@ -1012,6 +1057,7 @@
       '<section class="hf-panel"><h2>Description</h2><p>' + esc(d.description || "No description is stored.") + "</p></section>" +
       '<section class="hf-panel"><h2>Known as</h2>' + listItems(d.legacy_aliases) + "</section>" +
       '<section class="hf-panel"><h2>Unresolved issues</h2>' + listItems((d.unresolved_issues || []).map(function (issue) { return typeof issue === "string" ? issue : JSON.stringify(issue); })) + "</section>" +
+      (row.sizing_preview_path ? '<section class="hf-panel"><h2>Sizing preview</h2><p class="hf-note">Customer-facing size chart. Add-to-cart disabled; not production approved.</p><p class="hf-actions"><a class="hf-btn primary" href="' + esc(row.sizing_preview_path) + '">Open sizing preview</a></p></section>' : "") +
       '<section class="hf-panel"><h2>Registered assets (' + (d.files ? d.files.length : 0) + ')</h2>' + (d.files && d.files.length ?
         assetSummary(d.files) + "<details" + (d.files.length <= 12 ? " open" : "") + "><summary>All " + d.files.length + " assets</summary><ul>" + d.files.map(function (file) { return "<li>" + esc(file.filename) + " · " + esc(assetRole(file)) + " · version " + esc(file.version) + "</li>"; }).join("") + "</ul></details>" :
         '<p class="hf-note">No manufacturing assets are associated yet. They are added as manifests are published.</p>') + "</section>" :
@@ -1023,7 +1069,7 @@
     main.innerHTML = '<p class="hf-crumb"><a href="/forge/products">Products</a> · ' + esc(row.name) + '</p><header class="hf-head"><div><div class="hf-product-title"><h1>' + esc(row.name) +
       "</h1>" + chip(kind[0], kind[1]) + '</div><p class="hf-note">' + esc(row.permanent_id || row.intake_id) + (row.category ? " · " + esc(row.category) : "") +
       '</p></div><div class="hf-actions"><a class="hf-btn" href="/forge/products">Back to products</a><a class="hf-btn" href="/forge/products?view=development">In Development</a></div></header>' +
-      '<div class="hf-split"><section class="hf-panel">' + thumbBox(row.key, row.has_thumbnail, true) + "<h2>Record</h2>" + facts + "</section><div>" + right + "</div></div>";
+      '<div class="hf-split"><section class="hf-panel">' + libraryThumb(row) + "<h2>Record</h2>" + facts + "</section><div>" + right + "</div></div>";
     paintThumbs(main);
   }
 
