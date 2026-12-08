@@ -252,6 +252,11 @@ def request_retry(db: Session, row: ForgeCommandAssignment, *, actor: str, sessi
     profile_key, profile_cfg = resolve_profile("assignment", scope.get("kind"), retry=True)
 
     meta["result_published"] = False
+    meta["api_published"] = False
+    meta["dropbox_published"] = False
+    meta["report_published"] = False
+    meta["monitor_published"] = False
+    meta["published_attempt_id"] = None
     meta["completed_at"] = None
     meta["running"] = False
     meta["stage"] = "retry_pending"

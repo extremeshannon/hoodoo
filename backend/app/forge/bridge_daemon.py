@@ -629,8 +629,14 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             continue
         stage = str(record.get("stage") or record.get("phase") or "")
         if stage in {"completed", "failed", "cancelled", "timed_out"}:
-            if not meta.get("result_published"):
-                publish_terminal(client, state, meta, key, record)
+            run_attempt = str(record.get("attempt_id") or record.get("pid") or "")
+            published_attempt = str(meta.get("published_attempt_id") or "")
+            pending_attempt = str(meta.get("retry_attempt_id") or "")
+            if pending_attempt and run_attempt and run_attempt != pending_attempt:
+                continue
+            if meta.get("result_published") and published_attempt and run_attempt == published_attempt:
+                continue
+            publish_terminal(client, state, meta, key, record)
             continue
         if stage in {"launching", "initialized", "running"} and meta.get("stage") != stage:
             meta["stage"] = stage
@@ -683,7 +689,9 @@ def publish_completion_report(client, state, meta: dict[str, Any], key: str, *, 
     Contents are references and hashes plus small deliverables copied to Deliverables/{id}/. No credentials,
     no environment, no instruction text. The report is a record only: it authorizes nothing.
     """
-    if meta.get("report_published") or meta.get("operation") != "assignment":
+    if (meta.get("report_published") and not meta.get("retry_attempt_id")) or meta.get("operation") != "assignment":
+        return
+    if stage != "completed":
         return
     refs = []
     for item in (deliverables or [])[:20]:
@@ -780,7 +788,9 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
         "failure_reason": record.get("failure_reason"),
         "at": utc_now(),
     }
-    if not meta.get("api_published"):
+    retry_attempt = meta.get("retry_attempt_id")
+    republish = bool(retry_attempt) and meta.get("api_published")
+    if not meta.get("api_published") or republish:
         status, _body = http_json(
             "POST",
             f"/assignments/{urllib.parse.quote(key)}/result",
@@ -789,14 +799,16 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
         )
         if status in {200, 201}:
             meta["api_published"] = True
-        elif status == 409:
+        elif status == 409 and not republish:
             meta["api_published"] = True
             log(f"result already stored {key}")
+        elif status == 409 and republish:
+            pass
         else:
             log(f"result publish failed {key} {status}")
             return
     folder = "Results" if stage == "completed" else "Errors"
-    if not meta.get("dropbox_published"):
+    if not meta.get("dropbox_published") or republish:
         try:
             upload_json(
                 client,
@@ -855,8 +867,11 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
             log(f"monitor result failed {key} {status}")
             return
         meta["monitor_published"] = True
+    meta["published_attempt_id"] = str(record.get("attempt_id") or meta.get("retry_attempt_id") or meta.get("invocation_id") or "")
     meta["result_published"] = True
     meta["stage"] = "result_published"
+    if stage == "completed":
+        meta.pop("retry_attempt_id", None)
     upload_json(
         client,
         "Acknowledged",

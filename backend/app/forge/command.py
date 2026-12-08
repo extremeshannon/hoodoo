@@ -185,10 +185,17 @@ def submit_result(
     if row is None:
         raise HTTPException(status_code=404, detail="Assignment not found")
     digest = _sha(body.result)
-    if row.result_sha256 is not None and row.result_sha256 != digest:
+    replaceable = row.status in {"failed", "open"} or getattr(row, "lifecycle_state", None) in {
+        "FAILED",
+        "RETRY_PENDING",
+    }
+    if row.result_sha256 is not None and row.result_sha256 != digest and not replaceable:
         raise HTTPException(status_code=409, detail="This assignment already has a different result.")
-    if row.result is not None and row.result_sha256 != digest and not (
-        row.status in {"failed", "open"} or (row.status == "done" and body.outcome == "completed")
+    if (
+        row.result is not None
+        and row.result_sha256 != digest
+        and not replaceable
+        and not (row.status == "done" and body.outcome == "completed")
     ):
         raise HTTPException(status_code=409, detail="This assignment already has a different result.")
     row.result = body.result
