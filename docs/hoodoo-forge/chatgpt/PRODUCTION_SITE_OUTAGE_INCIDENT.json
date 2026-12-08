@@ -1,0 +1,30 @@
+{
+  "schema": "forge.production.incident.v1",
+  "published_at": "2026-12-08T03:12:00Z",
+  "severity": "critical",
+  "symptom": "Authenticated Forge pages: shell loads but content never initializes site-wide; Command Center stuck on loading placeholder",
+  "root_cause": "PostgreSQL lock convoy on users table: one idle-in-transaction session held a row/table lock while API startup ensure_legacy_schema() ran ALTER TABLE users ADD COLUMN. All subsequent user/auth SELECTs blocked. Shell JS waiting on /api/auth/me and page APIs appeared as a total frontend outage.",
+  "contributing_factors": [
+    "ensure_legacy_schema ALTER on users at every deploy startup without lock_timeout",
+    "Stray idle-in-transaction connection (verification TestClient session) left open during container recycle",
+    "Prior Command Center JS SyntaxError (fixed c297b00) was a separate earlier defect"
+  ],
+  "not_primary_cause": [
+    "BUILD_COMMIT query-string cache busting on Command Center HTML only",
+    "CSP or nginx static routing for ?v= assets"
+  ],
+  "immediate_recovery": [
+    "Terminated idle-in-transaction backend PID and stuck ALTER session",
+    "Recreated hoodoo_api container to drain blocked pool connections"
+  ],
+  "corrective_code": [
+    "SET LOCAL lock_timeout on ensure_legacy_schema DDL transaction; non-fatal catch",
+    "get_db() rollback in finally to avoid idle-in-transaction leaks",
+    "tools/forge-deploy/smoke-forge.sh post-deploy auth/API/HTML/JS checks",
+    "deploy.sh fails if smoke or JS validation fails"
+  ],
+  "rollback_decision": "Forward fix preferred; no database restore. Application code rollback available via deploy.sh rollback to backup label if needed.",
+  "browser_acceptance": "No headless browser in VPS environment; smoke uses authenticated curl + node --check on served assets. Owner browser confirmation required for full UI acceptance.",
+  "phase6_work": "Suspended until owner confirms stable site",
+  "deployed_commit": "pending"
+}

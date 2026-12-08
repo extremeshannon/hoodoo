@@ -66,6 +66,8 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
      && docker exec hoodoo_api tail -n 5 $LOG/bridge.log | grep 'tick status=' | awk -v s="$START" '$1 > s {f=1} END {exit !f}'; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || rollback
+SMOKE="$(dirname "$0")/smoke-forge.sh"
+[ -x "$SMOKE" ] && "$SMOKE" || fail "production smoke checks failed"
 for jsfile in command-center.js command-center-status.js shell.js infrastructure.js; do
   docker cp "hoodoo_api:/app/app/templates/forge/$jsfile" "/tmp/forge-verify-$jsfile" || rollback
   node --check "/tmp/forge-verify-$jsfile" || fail "running container serves invalid JavaScript: $jsfile"

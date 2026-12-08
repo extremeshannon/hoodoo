@@ -26,10 +26,16 @@ def ensure_legacy_schema(engine) -> None:
     """Apply additive DDL for DBs created before new columns (SQLAlchemy create_all does not alter tables)."""
     if engine.dialect.name != "postgresql":
         return
+    import logging
+
     from sqlalchemy import text
 
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(80)"))
+    log = logging.getLogger("hoodoo.schema")
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+            conn.execute(text("SET LOCAL statement_timeout = '120s'"))
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(80)"))
         conn.execute(
             text(
                 """
@@ -132,6 +138,8 @@ def ensure_legacy_schema(engine) -> None:
             )
         )
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_embroidery_art_job_id ON embroidery_art (job_id)"))
+    except Exception as exc:
+        log.warning("ensure_legacy_schema skipped/failed (non-fatal): %s", exc)
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -139,4 +147,5 @@ def get_db() -> Generator[Session, None, None]:
     try:
         yield db
     finally:
+        db.rollback()
         db.close()
