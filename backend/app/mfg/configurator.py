@@ -310,22 +310,95 @@ def publish(db: Session, config_id) -> MfgConfigProduct:
     raise ConfiguratorError("Public configurator publishing is not authorized", 409)
 
 
+def _admin_section_status(*, present: bool, partial: bool = False) -> str:
+    if present and not partial:
+        return "ready"
+    if present or partial:
+        return "partial"
+    return "missing"
+
+
 def readiness(db: Session, product_id) -> dict:
+    """Staff dashboard snapshot for the product 3D configurator tab."""
     config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
     if config is None:
-        return {"state": "not_configured", "id": None, "published": False, "assets": 0, "options": [], "model_stored": False}
+        return {
+            "state": "not_configured",
+            "readiness_status": "not_configured",
+            "readiness_score": 0,
+            "id": None,
+            "published": False,
+            "assets": 0,
+            "options": [],
+            "panels": [],
+            "rules_count": 0,
+            "model_stored": False,
+            "sections": _readiness_sections(False, False, False, False, False, False, False),
+        }
     assets = list(db.scalars(select(MfgConfigAsset).where(MfgConfigAsset.config_id == config.id)).all())
     options = list(db.scalars(select(MfgConfigOption).where(MfgConfigOption.config_id == config.id).order_by(MfgConfigOption.code)).all())
+    panels = list(db.scalars(select(MfgConfigPanel).where(MfgConfigPanel.config_id == config.id).order_by(MfgConfigPanel.name)).all())
+    rules_count = db.scalar(select(func.count()).select_from(MfgConfigRule).where(MfgConfigRule.config_id == config.id)) or 0
     model_stored = any(asset.kind in {"glb", "gltf"} and asset.uri and asset.status != "missing" for asset in assets)
     models = sorted((asset for asset in assets if asset.model_contract), key=lambda asset: asset.revision, reverse=True)
+    model_payloads = [model_revision_payload(asset) for asset in models]
+    has_models = bool(model_payloads) or model_stored
+    has_test_only = any(item.get("test") for item in model_payloads) and not any(not item.get("test") for item in model_payloads)
+    has_pricing = config.base_price is not None
+    sections = _readiness_sections(True, has_models, bool(options), bool(panels), rules_count > 0, has_pricing, config.published)
+    score = sum(12 for section in sections if section["status"] == "ready") + sum(6 for section in sections if section["status"] == "partial")
+    if config.published:
+        readiness_status = "published"
+    elif has_test_only:
+        readiness_status = "testing"
+    elif not has_models:
+        readiness_status = "missing_assets"
+    elif score < 40:
+        readiness_status = "development"
+    else:
+        readiness_status = "ready_for_review"
     return {
-        "state": "value",
-        "model_revisions": [model_revision_payload(asset) for asset in models],
+        "state": readiness_status,
+        "readiness_status": readiness_status,
+        "readiness_score": min(score, 100),
+        "model_revisions": model_payloads,
         "id": config.id,
         "mode": config.mode,
         "published": config.published,
         "assets": len(assets),
         "missing_assets": sum(1 for asset in assets if asset.status == "missing"),
         "options": [{"id": option.id, "code": option.code, "name": option.name} for option in options],
-        "model_stored": bool(models) or model_stored,
+        "panels": [{"id": panel.id, "name": panel.name, "material_slot": panel.material_slot} for panel in panels],
+        "rules_count": int(rules_count),
+        "model_stored": has_models,
+        "sections": sections,
     }
+
+
+def _readiness_sections(
+    has_config: bool,
+    has_models: bool,
+    has_options: bool,
+    has_panels: bool,
+    has_rules: bool,
+    has_pricing: bool,
+    published: bool,
+) -> list[dict]:
+    """Maps spec §5 dashboard sections to stored records (not future UI tabs)."""
+    return [
+        {"id": "overview", "label": "Overview", "status": _admin_section_status(present=has_config)},
+        {"id": "models", "label": "3D Models", "status": _admin_section_status(present=has_models)},
+        {"id": "zones", "label": "Customizable Zones", "status": _admin_section_status(present=has_panels, partial=has_models and not has_panels)},
+        {"id": "materials", "label": "Materials", "status": "missing"},
+        {"id": "colors", "label": "Color Library", "status": "missing"},
+        {"id": "options", "label": "Product Options", "status": _admin_section_status(present=has_options)},
+        {"id": "templates", "label": "Design Templates", "status": "missing"},
+        {"id": "artwork", "label": "Artwork Rules", "status": _admin_section_status(present=has_models, partial=has_models)},
+        {"id": "sizing", "label": "Sizing", "status": "partial"},
+        {"id": "pricing", "label": "Pricing Rules", "status": _admin_section_status(present=has_pricing, partial=has_options and not has_pricing)},
+        {"id": "manufacturing", "label": "Manufacturing Mapping", "status": "missing"},
+        {"id": "preview", "label": "Customer Preview", "status": _admin_section_status(present=has_models, partial=has_models)},
+        {"id": "validation", "label": "Validation", "status": _admin_section_status(present=has_rules, partial=has_options and not has_rules)},
+        {"id": "publishing", "label": "Publishing", "status": _admin_section_status(present=published, partial=has_config and not published)},
+        {"id": "history", "label": "Revision History", "status": _admin_section_status(present=has_models)},
+    ]

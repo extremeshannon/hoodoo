@@ -38,6 +38,32 @@
 }
 @media (max-width: 380px) { .hf-pgrid { grid-template-columns: 1fr; } }
 
+/* 3D configurator workspace (staff) */
+.hf-config-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.hf-config-score { font-size: 22px; font-weight: 800; }
+.hf-config-workspace {
+  display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr) minmax(160px, 220px);
+  gap: 10px; align-items: start;
+}
+.hf-config-nav, .hf-config-props {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px;
+  max-height: 70vh; overflow: auto;
+}
+.hf-config-nav button {
+  display: block; width: 100%; text-align: left; margin-bottom: 4px; min-height: 36px; font-size: 12px;
+  border: none; background: transparent;
+}
+.hf-config-nav button.is-on { background: var(--card-2); border-radius: 6px; }
+.hf-config-nav span { float: right; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.hf-config-stage { min-width: 0; }
+.hf-config-props h3 { margin: 0 0 6px; font-size: 13px; }
+.hf-config-props p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+@media (max-width: 900px) {
+  .hf-config-workspace { grid-template-columns: 1fr; }
+  .hf-config-nav { max-height: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .hf-config-nav button { width: auto; flex: 1 1 auto; }
+}
+
 .hf-panel li { overflow-wrap: anywhere; }
 .hf-panel p { overflow-wrap: anywhere; }
 .hf-panel details { margin-top: 6px; }

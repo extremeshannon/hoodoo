@@ -307,8 +307,18 @@
       '<section class="hf-panel"><h2>Product revisions</h2><ul>' + revisions + "</ul><p class=\"hf-note\">This list does not approve or release the product.</p></section></div>";
   }
 
+  function configSectionNav(ready) {
+    var sections = (ready && ready.sections) || [];
+    return sections.map(function (section, index) {
+      return '<button type="button" data-config-section="' + esc(section.id) + '"' + (index === 0 ? ' class="is-on"' : "") + ">" +
+        esc(section.label) + ' <span aria-hidden="true">' + esc(section.status) + "</span></button>";
+    }).join("") || "<p class=\"hf-note\">No dashboard sections.</p>";
+  }
+
   function configurator(row, ready) {
-    var state = !ready ? "Not reported" : ready.state === "not_configured" ? "Not configured" : esc(ready.mode || ready.state);
+    var status = !ready ? "not_configured" : (ready.readiness_status || ready.state || "development");
+    var statusLabel = pretty(status.replace(/_/g, " "));
+    var score = ready && typeof ready.readiness_score === "number" ? ready.readiness_score : 0;
     var views = (ready && ready.model_revisions && ready.model_revisions.length ? ["Front", "Back", "Left", "Right", "Detail"] : []).map(function (name) {
       return '<button type="button" data-view="' + name + '" aria-pressed="false">' + name + "</button>";
     }).join("");
@@ -324,12 +334,18 @@
       ? "A model reference is stored."
       : "No 3D model is stored for this product.";
     return header(row) + tabs(row, "config") +
-      '<section class="hf-panel"><h2>3D configurator</h2><p id="config-result">Configurator ' + state + ". Published " + (ready && ready.published ? "yes" : "no") + ". Assets " + esc(ready ? ready.assets : "Not reported") + ".</p>" +
-      (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") +
+      '<section class="hf-panel"><motion-div class="hf-config-head"><motion-div><h2>3D Configurator</h2><p id="config-result">Status ' + esc(statusLabel) +
+      " · Mode " + esc((ready && ready.mode) || "none") + " · Published " + (ready && ready.published ? "yes" : "no") + ".</p></motion-div>" +
+      '<p class="hf-config-score" aria-label="Readiness score">' + score + '<span class="hf-note"> / 100</span></p></motion-div>' +
+      '<motion-div class="hf-config-workspace"><nav class="hf-config-nav" aria-label="Configurator sections">' + configSectionNav(ready) +
+      '</nav><motion-div class="hf-config-stage">' +
       '<div class="hf-preview" id="view-label">' + model + '</div><div class="hf-views" role="group" aria-label="Named views">' + views + "</div>" +
-      '<p class="hf-note" id="view-note" role="status"></p><div id="model-controls"></div>' + setup +
-      '<div class="hf-actions"><button type="button" disabled>Render · Not available</button><button type="button" disabled>Share · Not available</button></div>' +
-      "<p class=\"hf-note\">" + (gauntlet(row) ? "This product uses its own options. The jersey shown in the approved artwork is not applied here." : "Options come from this product. No garment options are invented.") + "</p></section>";
+      '<p class="hf-note" id="view-note" role="status"></p><div id="model-controls"></div>' +
+      (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") + setup +
+      '</motion-div><aside class="hf-config-props" id="config-props"><h3>Section</h3><p id="config-section-note">Select a section. Materials, templates and manufacturing mapping use the shared engine and are not finished in this build.</p></aside></motion-div>' +
+      '<div class="hf-actions"><button type="button" disabled>Save draft · Centralized draft store pending</button><button type="button" disabled>Publish · Not authorized</button><button type="button" disabled>Share · Not available</button></div>' +
+      "<p class=\"hf-note\">" + (gauntlet(row) ? "Ultimate Paw Covers: snowmachine handlebar gauntlets. UPC models use shell, cuff and binding zones." : "Reuse the shared configurator engine. Do not hard-code garment-only behavior on this page.") + "</p></section>"
+        .replace(/<motion-div/g, "<div").replace(/<\/motion-div>/g, "</div>");
   }
 
   function report(result) {
@@ -632,6 +648,19 @@
   function bindConfigurator(row, ready) {
     var modelSelection = bindModelRevisions(ready && ready.model_revisions);
     var note = document.getElementById("config-result");
+    var sectionNote = document.getElementById("config-section-note");
+    main.querySelectorAll("[data-config-section]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        main.querySelectorAll("[data-config-section]").forEach(function (other) { other.classList.remove("is-on"); });
+        button.classList.add("is-on");
+        var id = button.getAttribute("data-config-section");
+        var match = (ready && ready.sections || []).find(function (section) { return section.id === id; });
+        if (sectionNote && match) {
+          sectionNote.textContent = match.label + " — " + pretty(match.status) + ". " +
+            (match.status === "missing" ? "Not implemented or no records stored yet." : "Use the viewport and forms in the center column.");
+        }
+      });
+    });
     var create = document.getElementById("config-create");
     if (create) {
       create.addEventListener("submit", function (event) {
