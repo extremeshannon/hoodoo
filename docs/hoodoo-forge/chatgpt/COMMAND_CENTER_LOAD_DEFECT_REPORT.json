@@ -21,6 +21,9 @@
   "verification": {
     "syntax": "node --check backend/app/templates/forge/command-center.js",
     "api": "GET /api/v1/forge/command/overview authenticated 200",
-    "ui": "POST-PUSH: Command Center main renders panels (not Loading recorded sections)"
-  }
+    "ui": "POST-PUSH: Command Center main renders panels (not Loading recorded sections)",
+    "production_container_template": "c297b00 task-cards line ends with single-quoted semicolon",
+    "authenticated_ui": "TestClient overview 200 + session/notifications keys (staff token)"
+  },
+  "deployed_commit": "c297b006c66e031cc0f74ee314585da09d6a8796"
 }
