@@ -1,0 +1,17 @@
+---
+description: Claude <-> Cursor handoff mailbox (always apply)
+alwaysApply: true
+---
+Claude cannot see this repo. The shared mailbox is:
+C:\Users\Shannon\Dropbox\Hoodoo Forge\Development Status\Cursor\
+
+When you finish ANY prompt from that folder (CURSOR_PROMPT_*.md):
+1. Write your completion receipt to the mailbox as
+   CURSOR_TO_CLAUDE_<prompt name without the CURSOR_PROMPT_ prefix>.md
+   (you may also keep a copy in docs/hoodoo-forge/cursor/).
+2. If the prompt came with a *_HANDOFF.json, write your results back INTO that
+   JSON in the mailbox (e.g. allocated_id per key). Never leave a field null
+   that you resolved.
+3. Include a key -> permanent ID table whenever IDs were allocated.
+4. The job is not complete until steps 1-2 are in Dropbox and the deploy rule
+   (commit, push, deploy) is done.

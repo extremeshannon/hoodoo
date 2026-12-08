@@ -1,0 +1,20 @@
+---
+description: Always commit, push and deploy (dev environment)
+alwaysApply: true
+---
+forge.hoodooak.com is a DEVELOPMENT environment, not a live production site.
+(Where older prompts or docs say "production", read it as this dev environment.)
+
+At the end of EVERY task:
+1. Commit all changes with a clear message.
+2. Push to GitHub (origin, current branch).
+3. Deploy to forge.hoodooak.com and run any migrations/seed scripts the task needs.
+4. Verify the change is visible on the site, and say so in your receipt.
+Do not stop at "ready to deploy" or ask for permission to push/deploy - just do it.
+
+Still never allowed, even in dev (owner standing rules):
+- Destructive database operations: dropping/recreating the database, deleting tables,
+  bulk-deleting product records. Migrations must be additive or reversible.
+- Live payments, real customer emails/communications, or carrier billing/labels.
+- Changing security permissions or adding paid services/APIs.
+If a task would need one of these, stop and report instead.
