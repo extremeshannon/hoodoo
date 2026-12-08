@@ -1,7 +1,7 @@
 {
   "schema": "forge.phase6.supervision.integration.v1",
   "published_at": "2026-12-08T02:43:00Z",
-  "deployed_commit": "167cb9ad735b56bb20dee555199a01aca289e83a",
+  "deployed_commit": "5867df3a36c1572f1d21c598fcb69172e6283bbb",
   "p0_review_integration": {
     "schema_doc": "REVIEW_SCHEMA.json",
     "examples": ["EXAMPLE_CHATGPT_REVIEW_ACCEPT.json", "EXAMPLE_CHATGPT_REVIEW_REVISION.json"],
@@ -22,7 +22,7 @@
     "scheduled_window": "chatgpt_status_poll every 15 minutes",
     "production_verified_at": "2026-12-08T02:50:00Z",
     "production_evidence": {
-      "status_deployment_commit": "167cb9ad735b56bb20dee555199a01aca289e83a",
+      "status_deployment_commit": "5867df3a36c1572f1d21c598fcb69172e6283bbb",
       "supervision_schema": "forge.supervision.package.v1",
       "queue_counts_sample": {"active": 0, "queued": 1, "review": 12, "blocked": 0, "done": 3}
     },
@@ -32,7 +32,7 @@
   "p1_notifications": "Command Center overview notifications panel + forge.command.notifications.v1",
   "p0_claude_coordination": "CLAUDE_COORDINATION.md + HF_APP_TSH_001_COORDINATION.json",
   "tests": {
-    "test_chatgpt_review.py": "unit tests (import User metadata); run via backend/tests with HOODOO_TEST_DATABASE_URL",
-    "test_bridge_run_reconciliation.py": "passed in production container smoke (4/4 reconciliation cases)"
+    "test_chatgpt_review.py": "6 passed (HOODOO_TEST_DATABASE_URL, 2026-12-08)",
+    "test_bridge_run_reconciliation.py": "included in same pytest run; 6 passed total"
   }
 }
