@@ -1,0 +1,55 @@
+{
+  "schema": "forge.development_roadmap.v1",
+  "updated_at": "2026-12-08T02:45:00Z",
+  "overall_priority": "Forge Command development (highest); Forge Apparel Engineering manufacturing (HF-APP-TSH-001)",
+  "suspended": ["Ultimate Paw Cover"],
+  "items": [
+    {
+      "id": "P0-command-review",
+      "title": "ChatGPT review integration",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Review inbox transitions AWAITING_REVIEW -> ACCEPTED -> COMPLETED",
+      "blocked": false
+    },
+    {
+      "id": "P0-command-supervision",
+      "title": "Scheduled ChatGPT supervision package in status document",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "status document supervision block with queue, notifications, roadmap",
+      "blocked": false
+    },
+    {
+      "id": "P0-op-mode-verify",
+      "title": "Operational mode automated verification assignment",
+      "priority": "P0",
+      "status": "ready",
+      "agent": "cursor",
+      "acceptance": "fc-phase6-mode-verify-01 succeeds with ACTIVE injected",
+      "blocked": true,
+      "blocker": "Dispatch only when development grant active"
+    },
+    {
+      "id": "P0-apparel-hf-app-tsh-001",
+      "title": "Forge Apparel Engineering — HF-APP-TSH-001",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "claude",
+      "workstation": "HOODOO-BASE",
+      "acceptance": "CLO/Illustrator/manufacturing outputs via checkpoint inbox",
+      "blocked": false
+    },
+    {
+      "id": "P1-mobile-notifications",
+      "title": "Command Center notifications",
+      "priority": "P1",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Mobile overview shows review required, failures, offline agents",
+      "blocked": false
+    }
+  ]
+}

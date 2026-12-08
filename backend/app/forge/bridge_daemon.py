@@ -288,13 +288,134 @@ def scan_github(client, session: dict[str, Any], state: dict[str, Any], token: s
         handle_file(client, session, state, token, name, raw, digest, origin)
 
 
+def handle_review_envelope(
+    client,
+    session: dict[str, Any],
+    state: dict[str, Any],
+    token: str,
+    name: str,
+    payload: dict[str, Any],
+    digest: str,
+    origin: dict | None,
+    skey: str,
+) -> None:
+    from app.forge.chatgpt_review import (
+        ReviewValidationError,
+        authorize_review_sender,
+        review_digest,
+        validate_review_envelope,
+    )
+
+    seen = state.setdefault("seen", {})
+    try:
+        envelope = validate_review_envelope(payload)
+    except ReviewValidationError as exc:
+        upload_json(
+            client,
+            "Errors",
+            f"{Path(name).stem}-error.json",
+            {"schema": "forge.command.bridge.error.v1", "code": exc.code, "detail": str(exc), "at": utc_now()},
+        )
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        log(f"rejected review {name} {exc.code}")
+        return
+    rid = envelope["id"]
+    prior = seen.get(skey)
+    if prior and prior.get("sha256") == digest and prior.get("phase") == "acknowledged":
+        log(f"duplicate review ignored {rid}")
+        return
+    verdict_granted, code, detail = authorize_review_sender(sender=envelope.get("sender", "chatgpt"), grant=session.get("submission_grant") or {})
+    if verdict_granted != "allow":
+        phase = "error" if verdict_granted == "reject" else "held"
+        if verdict_granted == "reject":
+            upload_json(client, "Errors", f"{rid}-error.json", {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": rid, "at": utc_now()})
+        seen[skey] = {"sha256": digest, "phase": phase, "at": utc_now(), "key": rid}
+        log(f"review {verdict_granted} {rid} {code}")
+        return
+    body_digest = review_digest(envelope)
+    status, result = http_json(
+        "POST",
+        "/reviews/ingest",
+        token,
+        {"envelope": payload, "digest": body_digest, "origin": origin},
+    )
+    if status not in {200, 201}:
+        detail_msg = result.get("detail") if isinstance(result, dict) else str(result)
+        upload_json(
+            client,
+            "Errors",
+            f"{rid}-error.json",
+            {"schema": "forge.command.bridge.error.v1", "code": "review_apply_failed", "detail": str(detail_msg)[:400], "id": rid, "at": utc_now()},
+        )
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        log(f"review apply failed {rid} {status}")
+        return
+    upload_json(
+        client,
+        "Reviews",
+        f"{rid}.json",
+        {
+            "schema": "forge.command.review.record.v1",
+            "id": rid,
+            "target_assignment": envelope["target_assignment"],
+            "verdict": envelope["verdict"],
+            "origin": origin,
+            "result": result,
+            "at": utc_now(),
+        },
+    )
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{rid}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": rid,
+            "stage": "review_applied",
+            "target_assignment": envelope["target_assignment"],
+            "verdict": envelope["verdict"],
+            "lifecycle_state": (result or {}).get("lifecycle_state") if isinstance(result, dict) else None,
+            "at": utc_now(),
+        },
+    )
+    seen[skey] = {"sha256": digest, "phase": "acknowledged", "key": rid, "at": utc_now(), "target": envelope["target_assignment"]}
+    if not origin:
+        archive_inbox(client, name)
+    audit.record("review_applied", assignment=envelope["target_assignment"], participant="chatgpt", state=envelope["verdict"])
+    log(f"review applied {rid} -> {envelope['target_assignment']} {envelope['verdict']}")
+
+
 def handle_file(client, session, state, token, name: str, raw: bytes, digest: str, origin: dict | None = None) -> None:
     seen = state.setdefault("seen", {})
     skey = origin["key"] if origin else name
     try:
         payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        code = "invalid_json"
+        upload_json(
+            client,
+            "Errors",
+            f"{Path(name).stem}-error.json",
+            {
+                "schema": "forge.command.bridge.error.v1",
+                "code": code,
+                "detail": str(exc)[:400],
+                "source": name,
+                "contract": "/Hoodoo Forge/Forge Command/ChatGPT/REVIEW_SCHEMA.json",
+                "at": utc_now(),
+            },
+        )
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        log(f"rejected {name} {code}")
+        return
+    from app.forge.chatgpt_review import REVIEW_SCHEMA
+
+    if isinstance(payload, dict) and payload.get("schema") == REVIEW_SCHEMA:
+        handle_review_envelope(client, session, state, token, name, payload, digest, origin, skey)
+        return
+    try:
         message = validate_message_payload(payload)
-    except (UnicodeDecodeError, json.JSONDecodeError, DropboxSchemaError) as exc:
+    except DropboxSchemaError as exc:
         code = getattr(exc, "code", "invalid_json")
         upload_json(
             client,
@@ -1259,7 +1380,7 @@ def manage_claude_queue(client, state: dict[str, Any], session: dict[str, Any]) 
 
 
 def ensure_folders(client) -> None:
-    for folder in ("Queues/claude-held", "ChatGPT", "Reports", "Deliverables"):
+    for folder in ("Queues/claude-held", "ChatGPT", "Reports", "Deliverables", "Reviews"):
         try:
             client.create_folder(f"{ROOT}/{folder}")
         except Exception:
@@ -1305,6 +1426,11 @@ def publish_status_document(client, db, session: dict[str, Any], state: dict[str
         claude_report=claude_progress_report(db),
         rows=rows,
     )
+    from app.forge.scheduled_supervision import supervision_package
+
+    document["supervision"] = supervision_package(db, session=session, state=state, extra={"backup": _read_json(STATE_PATH.parent / "storage-snapshot.json")})
+    document["paths"]["reviews"] = f"{ROOT}/Reviews/"
+    document["paths"]["review_inbox_github"] = "extremeshannon/hoodoo-forge-command inbox/*.json (schema forge.command.review.v1)"
     body = (json.dumps(document, indent=2, sort_keys=True) + "\n").encode("utf-8")
     client.upload(STATUS_PATH, body, mode="overwrite")
 

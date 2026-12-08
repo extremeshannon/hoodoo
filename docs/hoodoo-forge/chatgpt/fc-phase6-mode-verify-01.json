@@ -1,0 +1,22 @@
+{
+  "schema": "forge.command.assignment.v2",
+  "id": "fc-phase6-mode-verify-01",
+  "sender": "chatgpt",
+  "originator": "chatgpt:supervisor",
+  "operation": "assignment",
+  "assignee": "cursor",
+  "title": "Phase 6 operational mode injection verification",
+  "priority": "normal",
+  "text": "Create .forge-scratch/fc-phase6-mode-verify-01/mode.txt containing one line: MODE=<forge_command_status_operational_mode from host facts>. Do not modify any other path. End the result with FORGE-MODE-VERIFY-OK and quote the same mode value.",
+  "allowed_operations": ["read_repository", "read_dropbox_forge_command", "write_scratch_file", "write_forge_command_result"],
+  "deliverables": ["mode.txt with MODE=ACTIVE or STANDBY from host facts", "Result ends with FORGE-MODE-VERIFY-OK"],
+  "completion_criteria": [
+    "mode.txt exists under .forge-scratch/fc-phase6-mode-verify-01/",
+    "MODE line matches injected host operational mode honestly"
+  ],
+  "scope": {
+    "kind": "scratch",
+    "paths": [".forge-scratch/fc-phase6-mode-verify-01/mode.txt"]
+  },
+  "owner_actions": ["Submit to GitHub inbox only when development grant and ACTIVE session are confirmed"]
+}

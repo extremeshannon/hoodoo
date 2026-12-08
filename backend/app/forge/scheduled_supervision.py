@@ -20,6 +20,47 @@ WINDOWS = (
 )
 
 
+def supervision_package(
+    db: Session,
+    *,
+    session: dict[str, Any] | None = None,
+    state: dict[str, Any] | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    from app.forge.command_notifications import build_notifications
+    from app.forge.development_queue import queue_snapshot
+    from app.forge.development_roadmap import load_roadmap
+    from app.forge.ai_budget import snapshot as budget_snapshot
+
+    sess = session or {}
+    queue = queue_snapshot(db, limit=50)
+    roadmap = load_roadmap()
+    waiting_review = [row.get("key") for row in (queue.get("buckets") or {}).get("review", []) if row.get("key")]
+    recommended = []
+    for item in roadmap.get("items") or []:
+        if item.get("status") in {"ready", "in_progress"} and not item.get("blocked"):
+            recommended.append({"id": item.get("id"), "title": item.get("title"), "agent": item.get("agent")})
+            if len(recommended) >= 5:
+                break
+    return {
+        "schema": "forge.supervision.package.v1",
+        "scheduled": snapshot(db, session=sess),
+        "queue_counts": queue.get("counts"),
+        "assignments_awaiting_review": waiting_review[:20],
+        "roadmap": {"schema": roadmap.get("schema"), "priority": roadmap.get("overall_priority"), "item_count": len(roadmap.get("items") or [])},
+        "recommended_next_assignments": recommended,
+        "notifications": build_notifications(db, sess, extra=extra or {}),
+        "ai_budget": budget_snapshot(db),
+        "chatgpt_retrieval": {
+            "status_document": "/Hoodoo Forge/Forge Command/Status/forge-command-status.json",
+            "github_mirror_inbox": "extremeshannon/hoodoo-forge-command inbox/",
+            "dropbox_chatgpt_contracts": "/Hoodoo Forge/Forge Command/ChatGPT/",
+            "supervision_api": "/api/v1/forge/command/supervision",
+            "note": "ChatGPT reads on a schedule (chatgpt_status_poll); no always-on conversation required.",
+        },
+    }
+
+
 def snapshot(db: Session, *, session: dict[str, Any] | None = None) -> dict[str, Any]:
     mode = operational_snapshot(db).get("mode") or "STANDBY"
     sess = session or {}

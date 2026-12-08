@@ -1,0 +1,24 @@
+{
+  "schema": "forge.phase6.supervision.integration.v1",
+  "published_at": "pending_deploy",
+  "deployed_commit": "pending",
+  "p0_review_integration": {
+    "schema_doc": "REVIEW_SCHEMA.json",
+    "examples": ["EXAMPLE_CHATGPT_REVIEW_ACCEPT.json", "EXAMPLE_CHATGPT_REVIEW_REVISION.json"],
+    "api": "POST /api/v1/forge/command/reviews/ingest",
+    "bridge_path": "inbox forge.command.review.v1",
+    "tests": ["test_chatgpt_review.py"],
+    "lifecycle": "AWAITING_REVIEW -> ACCEPTED -> COMPLETED on accept verdict"
+  },
+  "p0_operational_mode_test": {
+    "prepared_assignment": "fc-phase6-mode-verify-01.json",
+    "dispatch_policy": "owner submits to inbox when development grant active; not auto-dispatched by Cursor"
+  },
+  "p0_supervision": {
+    "status_document_block": "supervision",
+    "api": "/api/v1/forge/command/supervision",
+    "scheduled_window": "chatgpt_status_poll every 15 minutes"
+  },
+  "p0_roadmap": "DEVELOPMENT_ROADMAP.json",
+  "p1_notifications": "Command Center overview notifications panel + forge.command.notifications.v1"
+}

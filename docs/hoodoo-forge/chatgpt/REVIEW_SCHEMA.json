@@ -1,0 +1,39 @@
+{
+  "schema": "forge.command.review.v1",
+  "description": "ChatGPT supervisory review of a completed assignment awaiting acceptance.",
+  "required": ["schema", "id", "sender", "operation", "target_assignment", "verdict", "text"],
+  "fields": {
+    "schema": { "const": "forge.command.review.v1" },
+    "id": { "type": "string", "pattern": "8-80 alnum._:-" },
+    "sender": { "const": "chatgpt" },
+    "operation": { "const": "review" },
+    "target_assignment": { "type": "string", "description": "Existing assignment key (not the review id)" },
+    "verdict": { "enum": ["accept", "revision_required", "reject"] },
+    "text": { "type": "string", "maxLength": 8000 },
+    "originator": { "type": "string", "example": "chatgpt:supervisor" }
+  },
+  "authorization": {
+    "grant": "submission_grant",
+    "operations": ["review"],
+    "operational_mode": "ACTIVE recommended",
+    "session": "running"
+  },
+  "submission_paths": {
+    "github": "extremeshannon/hoodoo-forge-command inbox/<review-id>.json",
+    "dropbox": "/Hoodoo Forge/Forge Command/Inbox/<review-id>.json"
+  },
+  "acknowledgment": {
+    "dropbox": "/Hoodoo Forge/Forge Command/Acknowledged/<review-id>-ack.json stage=review_applied",
+    "record": "/Hoodoo Forge/Forge Command/Reviews/<review-id>.json"
+  },
+  "lifecycle_transitions": {
+    "accept": ["AWAITING_REVIEW -> ACCEPTED", "ACCEPTED -> COMPLETED"],
+    "revision_required": ["AWAITING_REVIEW -> REVISION_REQUIRED"],
+    "reject": ["AWAITING_REVIEW -> FAILED"]
+  },
+  "duplicate_protection": [
+    "bridge seen sha256 per inbox file",
+    "assignment lifecycle_meta.chatgpt_reviews digest",
+    "unique review id per target"
+  ]
+}

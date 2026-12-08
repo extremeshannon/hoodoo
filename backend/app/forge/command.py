@@ -386,12 +386,14 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
             if not item["standby"] and (item.get("presence") == "online" or item.get("enabled"))
         ),
     }
+    computer_rows = computers(db, monitor.get("workstations") or [], session.get("developers"))
+    backup_row = _backup_compact(db)
     return {
         "operational_mode": session.get("operational_mode"),
         "session": session,
         "participants": part_rows,
         "enabled_participants": enabled,
-        "computers": computers(db, monitor.get("workstations") or [], session.get("developers")),
+        "computers": computer_rows,
         "inventory": inventory,
         "connected_computers": inventory["physical_computers_online"],
         "assignments": assignment_counts(rows),
@@ -404,9 +406,15 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "alerts": monitor.get("alerts") or {"state": "not_reported", "items": []},
         "screenshots": (monitor.get("screenshots") or [])[:6],
         "storage": _storage_compact(),
-        "backup": _backup_compact(db),
+        "backup": backup_row,
         "development_queue": _queue_compact(db),
         "supervision": _supervision_compact(db, session),
+        "notifications": _notifications_compact(
+            db,
+            session,
+            {"owner_actions": owner, "computers": computer_rows, "backup": backup_row, "ai_budget": _ai_budget_compact(db)},
+        ),
+        "development_roadmap": _roadmap_compact(),
         "ai_budget": _ai_budget_compact(db),
     }
 
@@ -420,6 +428,32 @@ def _queue_compact(db: Session) -> dict:
         "counts_detail": data.get("counts_detail"),
         "schema": data.get("schema"),
     }
+
+
+def _roadmap_compact() -> dict:
+    from app.forge.development_roadmap import load_roadmap
+
+    data = load_roadmap()
+    return {
+        "schema": data.get("schema"),
+        "overall_priority": data.get("overall_priority"),
+        "items": (data.get("items") or [])[:12],
+    }
+
+
+def _notifications_compact(db: Session, session: dict, monitor: dict) -> dict:
+    from app.forge.command_notifications import build_notifications
+
+    return build_notifications(
+        db,
+        session,
+        extra={
+            "computers": monitor.get("computers") if isinstance(monitor.get("computers"), list) else None,
+            "owner_actions": monitor.get("owner_actions"),
+            "ai_budget": session.get("ai_budget"),
+            "backup": session.get("backup"),
+        },
+    )
 
 
 def _supervision_compact(db: Session, session: dict) -> dict:
@@ -464,9 +498,25 @@ def command_queue(db: Session = Depends(get_db), _: User = Depends(staff_user)):
 
 @router.get("/supervision")
 def command_supervision(db: Session = Depends(get_db), _: User = Depends(staff_user)):
-    from app.forge.scheduled_supervision import snapshot as supervision_snapshot
+    import json
 
-    return supervision_snapshot(db, session=_session_payload(db))
+    from app.forge.command_session_store import session_file_path
+    from app.forge.scheduled_supervision import supervision_package
+
+    session = _session_payload(db)
+    state_path = session_file_path().parent / "bridge-state.json"
+    try:
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        state = {}
+    return supervision_package(db, session=session, state=state, extra={})
+
+
+@router.get("/roadmap")
+def command_roadmap(_: User = Depends(staff_user)):
+    from app.forge.development_roadmap import load_roadmap
+
+    return load_roadmap()
 
 
 @router.get("/ai-budget")
@@ -516,6 +566,31 @@ def record_ai_usage(body: AiUsageIn, db: Session = Depends(get_db), _: User = De
 class LifecycleIn(BaseModel):
     lifecycle_state: str = Field(min_length=4, max_length=32)
     note: str = Field(default="", max_length=500)
+
+
+class ReviewIngestIn(BaseModel):
+    envelope: dict
+    digest: str = Field(min_length=64, max_length=64)
+    origin: dict | None = None
+
+
+@router.post("/reviews/ingest")
+def ingest_chatgpt_review(
+    body: ReviewIngestIn,
+    db: Session = Depends(get_db),
+    _: User = Depends(staff_user),
+):
+    from app.forge.chatgpt_review import ReviewValidationError, apply_chatgpt_review, validate_review_envelope
+
+    from app.forge.chatgpt_review import review_digest
+
+    try:
+        envelope = validate_review_envelope(body.envelope)
+        if review_digest(envelope) != body.digest:
+            raise HTTPException(status_code=409, detail="digest_mismatch")
+        return apply_chatgpt_review(db, envelope, digest=body.digest, actor=envelope.get("originator") or "chatgpt")
+    except ReviewValidationError as exc:
+        raise HTTPException(status_code=409, detail=exc.code) from exc
 
 
 @router.post("/assignments/{key}/lifecycle")

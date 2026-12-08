@@ -140,6 +140,11 @@
 .hf-task-cards { display: none; gap: 12px; margin-top: 12px; }
 .hf-task-card { padding: 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; }
 .hf-pre { white-space: pre-wrap; word-break: break-word; font-size: 0.9rem; }
+.hf-notify-list { list-style: none; padding: 0; margin: 0; }
+.hf-notify { padding: 8px 10px; margin: 6px 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); font-size: 0.92rem; }
+.hf-notify--red { border-color: var(--fc-red, #e55); background: var(--fc-red-bg, rgba(229,85,85,0.12)); }
+.hf-notify--amber { border-color: var(--fc-amber, #e6b84f); background: var(--fc-amber-bg, rgba(230,184,79,0.12)); }
+.hf-notify--green { border-color: var(--fc-green, #5ad67d); background: var(--fc-green-bg, rgba(90,214,125,0.12)); }
 
 @media (max-width: 720px) {
   .hf-command-tasks .hf-task-table { display: none; }

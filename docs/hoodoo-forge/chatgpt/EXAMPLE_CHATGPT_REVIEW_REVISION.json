@@ -1,0 +1,10 @@
+{
+  "schema": "forge.command.review.v1",
+  "id": "fc-review-example-revision",
+  "sender": "chatgpt",
+  "operation": "review",
+  "originator": "chatgpt:supervisor",
+  "target_assignment": "fc-example-assignment-key",
+  "verdict": "revision_required",
+  "text": "Deliverables are incomplete: quote operational_mode ACTIVE from injected host facts in the result JSON. Resubmit after correction."
+}

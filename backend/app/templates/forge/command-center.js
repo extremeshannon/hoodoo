@@ -282,6 +282,15 @@
     });
   }
 
+  function notificationsPanel(data) {
+    var block = data.notifications || {};
+    var items = (block.items || []).slice(0, 10).map(function (item) {
+      var tone = item.tone || "gray";
+      return '<li class="hf-notify hf-notify--' + esc(tone) + '">' + esc(item.message || item.code) + (item.assignment ? " · " + esc(item.assignment) : "") + "</li>";
+    }).join("") || '<li class="hf-muted">No notifications.</li>';
+    return '<section class="hf-panel hf-notifications"><h2>Notifications</h2><ul class="hf-notify-list">' + items + "</ul></section>";
+  }
+
   function center(data) {
     var session = data.session || {};
     var counts = data.assignments || {};
@@ -299,6 +308,7 @@
     var openExec = counts.active != null ? counts.active : 0;
     main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Operational status, session, grants, and inventory at a glance. <span id="fc-stale-note" class="hf-muted">Loading live timers…</span></p></header>' +
       readinessPanel(data) +
+      notificationsPanel(data) +
       operationalModePanel(op, session) +
       '<div class="hf-cards">' +
       inventoryCards(data) +
