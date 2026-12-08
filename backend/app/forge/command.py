@@ -388,6 +388,7 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
     }
     computer_rows = computers(db, monitor.get("workstations") or [], session.get("developers"))
     backup_row = _backup_compact(db)
+    ai_budget_row = _ai_budget_compact(db)
     return {
         "operational_mode": session.get("operational_mode"),
         "session": session,
@@ -408,15 +409,25 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
         "storage": _storage_compact(),
         "backup": backup_row,
         "development_queue": _queue_compact(db),
-        "supervision": _supervision_compact(db, session),
-        "notifications": _notifications_compact(
-            db,
-            session,
-            {"owner_actions": owner, "computers": computer_rows, "backup": backup_row, "ai_budget": _ai_budget_compact(db)},
+        "supervision": _safe_overview_extra("supervision", lambda: _supervision_compact(db, session)),
+        "notifications": _safe_overview_extra(
+            "notifications",
+            lambda: _notifications_compact(
+                db,
+                session,
+                {"owner_actions": owner, "computers": computer_rows, "backup": backup_row, "ai_budget": ai_budget_row},
+            ),
         ),
-        "development_roadmap": _roadmap_compact(),
-        "ai_budget": _ai_budget_compact(db),
+        "development_roadmap": _safe_overview_extra("development_roadmap", _roadmap_compact),
+        "ai_budget": ai_budget_row,
     }
+
+
+def _safe_overview_extra(label: str, factory):
+    try:
+        return factory()
+    except Exception:
+        return {"state": "degraded", "section": label, "items": []}
 
 
 def _queue_compact(db: Session) -> dict:

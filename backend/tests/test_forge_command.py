@@ -143,6 +143,9 @@ def test_command_center_reads_records_and_blocks_historical_replay(client: TestC
     script = (root / "app/templates/forge/command-center.js").read_text()
     status_js = (root / "app/templates/forge/command-center-status.js").read_text()
     shell = (root / "app/templates/forge/shell.js").read_text()
+    import subprocess
+
+    subprocess.run(["node", "--check", str(root / "app/templates/forge/command-center.js")], check=True)
     for label in ("Command Center", "Agents", "Tasks", "Computers", "Approvals", "Activity"):
         assert label in script
     assert "Command readiness" in script and "hf-pill" in status_js

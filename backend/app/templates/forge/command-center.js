@@ -42,6 +42,25 @@
     main.innerHTML = nav() + '<p class="hf-error">' + esc(message) + "</p>";
   }
 
+  function safeSection(label, render) {
+    try {
+      return render();
+    } catch (err) {
+      return '<section class="hf-panel hf-panel--degraded"><h2>' + esc(label) + '</h2><p class="hf-error">This section could not be rendered.</p></section>';
+    }
+  }
+
+  function apiWithTimeout(path, ms) {
+    var timeoutMs = ms || 45000;
+    if (!window.AbortController || !HoodooShell.api) return HoodooShell.api(path);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+    return HoodooShell.api(path, { signal: ctrl.signal }).then(
+      function (data) { clearTimeout(timer); return data; },
+      function (err) { clearTimeout(timer); throw err; }
+    );
+  }
+
   var S = window.HoodooFcStatus;
   var GRANT_OPS = ["read_only", "question", "review", "blocker", "handoff", "completion", "heartbeat"];
   var GRANT_ASSIGNEES = ["cursor", "claude"];
@@ -307,9 +326,9 @@
     var op = data.operational_mode || session.operational_mode || {};
     var openExec = counts.active != null ? counts.active : 0;
     main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Operational status, session, grants, and inventory at a glance. <span id="fc-stale-note" class="hf-muted">Loading live timers…</span></p></header>' +
-      readinessPanel(data) +
-      notificationsPanel(data) +
-      operationalModePanel(op, session) +
+      safeSection("Command readiness", function () { return readinessPanel(data); }) +
+      safeSection("Notifications", function () { return notificationsPanel(data); }) +
+      safeSection("Operational mode", function () { return operationalModePanel(op, session); }) +
       '<div class="hf-cards">' +
       inventoryCards(data) +
       card("Operational mode", esc(op.mode || "STANDBY")) +
@@ -503,10 +522,10 @@
     main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Assignments sorted by most recently updated. Use filters to find failed work and authorized retries. Identifiers link to detail.</p></header>' +
       filters +
       '<div class="hf-table-wrap hf-task-table" role="region" aria-label="Assignments" tabindex="0"><table class="hf-table"><thead><tr><th>Identifier</th><th>Title</th><th>Participant</th><th>Lifecycle</th><th>Last execution</th><th>Updated</th><th>Retry</th><th>Actions</th></tr></thead><tbody>' + body + "</tbody></table></div>" +
-      '<div class="hf-task-cards" aria-label="Assignments (mobile)"></div><p id="task-result" class="hf-note"></p>";
+      '<div class="hf-task-cards" aria-label="Assignments (mobile)"></div><p id="task-result" class="hf-note"></p>';
     var cards = main.querySelector(".hf-task-cards");
     cards.innerHTML = visible.map(function (row) {
-      return '<article class="hf-task-card"><h2><a href="/forge/command/tasks/' + encodeURIComponent(row.key) + '">' + text(row.title || row.key) + "</a></h2><p>" + esc(row.key) + "</p><p>" + lifecyclePill(row) + "</p><p>Updated " + when(row.updated_at) + "</p><div class=\"hf-task-actions\">' + taskRetryButton(row) + "</div></article>";
+      return '<article class="hf-task-card"><h2><a href="/forge/command/tasks/' + encodeURIComponent(row.key) + '">' + text(row.title || row.key) + "</a></h2><p>" + esc(row.key) + "</p><p>" + lifecyclePill(row) + "</p><p>Updated " + when(row.updated_at) + '</p><div class="hf-task-actions">' + taskRetryButton(row) + "</div></article>";
     }).join("") || "<p>No assignments match this filter.</p>";
     bindTaskActions(main);
   }
@@ -605,6 +624,17 @@
     return location.pathname + "?" + next.toString();
   }
 
+  function renderOverview(data) {
+    try {
+      if (page === "command-agents") agents(data);
+      else if (page === "command-computers") computers(data);
+      else if (page === "command-approvals") approvals(data);
+      else center(data);
+    } catch (err) {
+      fail("Command Center could not render. Try refreshing; if this persists, report the browser console error.");
+    }
+  }
+
   function load() {
     if (page === "command-computers") {
       HoodooInfra.mount(main, nav());
@@ -612,12 +642,16 @@
       return;
     }
     if (page === "command-tasks") {
-      HoodooShell.api("/api/v1/forge/command/assignments?view=all").then(tasks).catch(function () { fail("Assignments could not be loaded."); });
+      apiWithTimeout("/api/v1/forge/command/assignments?view=all").then(tasks).catch(function (err) {
+        fail(err && err.name === "AbortError" ? "Assignments request timed out." : "Assignments could not be loaded.");
+      });
       return;
     }
     if (page === "command-task-detail") {
       var key = path.split("/").pop();
-      HoodooShell.api("/api/v1/forge/command/assignments/" + encodeURIComponent(key)).then(taskDetail).catch(function () { fail("Assignment could not be loaded."); });
+      apiWithTimeout("/api/v1/forge/command/assignments/" + encodeURIComponent(key)).then(taskDetail).catch(function (err) {
+        fail(err && err.name === "AbortError" ? "Assignment request timed out." : "Assignment could not be loaded.");
+      });
       return;
     }
     if (page === "command-activity") {
@@ -626,15 +660,14 @@
       ["participant", "computer", "event_type", "day", "page"].forEach(function (key) {
         if (query.get(key)) search.set(key, query.get(key));
       });
-      HoodooShell.api("/api/v1/forge/command/activity?" + search.toString()).then(activity).catch(function () { fail("Activity could not be loaded."); });
+      apiWithTimeout("/api/v1/forge/command/activity?" + search.toString()).then(activity).catch(function (err) {
+        fail(err && err.name === "AbortError" ? "Activity request timed out." : "Activity could not be loaded.");
+      });
       return;
     }
-    HoodooShell.api("/api/v1/forge/command/overview").then(function (data) {
-      if (page === "command-agents") agents(data);
-      else if (page === "command-computers") computers(data);
-      else if (page === "command-approvals") approvals(data);
-      else center(data);
-    }).catch(function () { fail("Command records could not be loaded."); });
+    apiWithTimeout("/api/v1/forge/command/overview").then(renderOverview).catch(function (err) {
+      fail(err && err.name === "AbortError" ? "Command records timed out. The server may be busy — try again." : "Command records could not be loaded.");
+    });
   }
 
   load();

@@ -1,0 +1,26 @@
+{
+  "schema": "forge.command_center.incident.v1",
+  "published_at": "2026-12-08T03:00:00Z",
+  "severity": "P0",
+  "symptom": "Command Center main content stuck at Loading recorded sections; shell header/nav loaded",
+  "root_cause": "JavaScript SyntaxError in command-center.js (tasks page HTML string): mismatched quote on line 506 (\"; instead of ';) and broken string on mobile task cards line 509. Parser failed before load() ran, so overview fetch never started.",
+  "introduced_in": "Phase 6 Tasks UI mobile cards / filter work on cursor/forge-command-on-registry",
+  "not_root_cause": [
+    "supervision/roadmap/notifications API failures (overview returns 200)",
+    "authentication",
+    "asset cache version mismatch alone"
+  ],
+  "corrective_changes": [
+    "Fix string quoting in tasks() mobile card markup",
+    "safeSection wrappers for readiness, notifications, operational mode panels",
+    "apiWithTimeout (45s) on overview and sub-page loads",
+    "renderOverview try/catch with user-visible fail() message",
+    "_safe_overview_extra on supervision, notifications, development_roadmap in command_overview",
+    "CI: node --check on command-center.js in test_forge_command"
+  ],
+  "verification": {
+    "syntax": "node --check backend/app/templates/forge/command-center.js",
+    "api": "GET /api/v1/forge/command/overview authenticated 200",
+    "ui": "POST-PUSH: Command Center main renders panels (not Loading recorded sections)"
+  }
+}
