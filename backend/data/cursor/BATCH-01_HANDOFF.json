@@ -1062,7 +1062,8 @@
           "sha256": "9e5fe8e4524218e329c406659d9fcd863639d7d6814cb9d1e9bde5ec9141c061",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-JSY-001"
     },
     {
       "key": "POL-001",
@@ -1250,7 +1251,8 @@
           "sha256": "40ab4196305024fd4b2ce2a6fca8cf5672a4ef8c4f54d8d91e7d2524a5e5b62a",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-POL-001"
     },
     {
       "key": "POL-003",
@@ -1415,7 +1417,8 @@
           "sha256": "2a0eda69c5101466773b0e0a5a19c5e5e8543c2cce469b46920d9fd7b6fa5838",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-POL-003"
     },
     {
       "key": "POL-002",
@@ -1579,7 +1582,8 @@
           "sha256": "ea48fb0d7d7977fdb768208cd6cbbb437e3a06545632803f75c4601dbcacb399",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-POL-002"
     },
     {
       "key": "SWT-001",
@@ -1743,7 +1747,8 @@
           "sha256": "27bb4c43315a9615928e39ecf7ccec173ab823edf493bca8b41065f63f086b98",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-SWT-001"
     },
     {
       "key": "SWT-002",
@@ -1908,7 +1913,8 @@
           "sha256": "4bfae17625f3cb4080bbff139417e4932c68c41126d475df34e7a5e1c186d0d2",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-SWT-002"
     },
     {
       "key": "SWT-003",
@@ -2072,7 +2078,8 @@
           "sha256": "e6df2e9d06781f206000afa51cf81b7e769835528ede0c6d328bd456d51d5560",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-SWT-003"
     },
     {
       "key": "HDY-001",
@@ -2249,7 +2256,8 @@
           "sha256": "81f5b0f81c62d40470eaac64a5f0b9c3acdbbdb81e13f0321400760995fa513a",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-HDY-001"
     },
     {
       "key": "PNT-001",
@@ -2366,7 +2374,8 @@
           "sha256": "7844339d20e6feba208108fa61cfa8d1d2c19c5bcfb3073145a3a22076e3786d",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-PNT-001"
     },
     {
       "key": "BRA-001",
@@ -2495,7 +2504,8 @@
           "sha256": "53d7c8f0b269136371266f4fb3ad731d54a33af31bc0f480d6b04733f62f9806",
           "visibility": "public"
         }
-      ]
+      ],
+      "allocated_id": "HF-APP-BRA-001"
     }
   ]
 }
