@@ -345,7 +345,8 @@
       '</motion-div><aside class="hf-config-props" id="config-props"><h3>Section</h3><p id="config-section-note">Select a section. Materials, templates and manufacturing mapping use the shared engine and are not finished in this build.</p></aside></motion-div>' +
       '<form id="config-panel-add" class="hf-actions"><label>Zone name <input name="name" required></label><label>Material slot <input name="material_slot" required></label><label>Zone code <input name="zone_code"></label><button type="submit">Add zone panel</button></form>' +
       '<button type="button" class="hf-btn" id="config-validate-publish">Validate for publish</button>' +
-      '<a class="hf-btn" id="config-customer-preview" href="/shop-configure.html?product_id=' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener">Open customer preview</a>' +
+      '<a class="hf-btn" id="config-customer-preview" href="/shop-configure.html?product_id=' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener">Open shop preview</a>' +
+      '<p class="hf-note">Staff-only publications load via staff snapshot when you are signed in to Forge.</p>' +
       '<form id="config-publish" class="hf-actions"><label><input type="checkbox" name="storefront_visible"> Storefront visible</label><button class="primary" type="submit">Publish configurator revision</button></form>' +
       (ready && ready.publications && ready.publications.length ? "<p class=\"hf-note\">Publications: " + ready.publications.map(function (p) { return "r" + p.revision + (p.storefront_visible ? " (live)" : ""); }).join(", ") + "</p>" : "") +
       '<div class="hf-actions"><button type="button" disabled>Share · Not available</button></div>' +

@@ -59,3 +59,17 @@ def test_public_cart_configuration_endpoint(client):
     )
     assert design.status_code == 201, design.text
     assert design.json()["price_state"] == "fixed"
+    design_id = design.json()["id"]
+    customer_id = owner.json()["id"]
+    share = client.post(
+        f"/api/store/configurator/designs/{design_id}/share",
+        headers=headers,
+        params={"customer_id": customer_id},
+    )
+    assert share.status_code == 200, share.text
+    token = share.json()["token"]
+    shared = client.get(f"/api/store/configurator/shared/{token}")
+    assert shared.status_code == 200
+    bundle = client.get(f"/api/store/configurator/shared/{token}/configurator")
+    assert bundle.status_code == 200
+    assert bundle.json()["shared_design"]["colors"]["shell"] == "#aabbcc"

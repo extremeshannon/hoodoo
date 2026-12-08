@@ -559,6 +559,21 @@ def archive_publication(db: Session, publication_id) -> MfgConfigPublication:
     return row
 
 
+def latest_published_publication_for_product(db: Session, product_id) -> MfgConfigPublication | None:
+    config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
+    if config is None:
+        return None
+    return db.scalar(
+        select(MfgConfigPublication)
+        .where(
+            MfgConfigPublication.config_id == config.id,
+            MfgConfigPublication.status == "published",
+        )
+        .order_by(MfgConfigPublication.revision.desc())
+        .limit(1)
+    )
+
+
 def storefront_publication_for_product(db: Session, product_id) -> MfgConfigPublication | None:
     config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
     if config is None:

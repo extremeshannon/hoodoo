@@ -13,11 +13,18 @@ from app.deps import get_current_user_optional, require_staff
 from app.models import User
 from app.mfg.configurator import (
     ConfiguratorError,
+    latest_published_publication_for_product,
     price_configuration,
     public_snapshot_view,
     storefront_publication_for_product,
 )
-from app.mfg.configurator_store_design import save_published_design
+from app.mfg.configurator_store_design import (
+    design_allows_publication_access,
+    issue_share_token,
+    revoke_share_token,
+    save_published_design,
+    shared_design_view,
+)
 from app.mfg.configurator_storefront import build_cart_configuration, retail_slug_for_mfg_product
 from app.mfg.configurator import design_for
 from app.mfg.configurator_models import MfgConfigAsset, MfgConfigPublication, MfgConfigProduct
@@ -52,11 +59,59 @@ def get_published_product_configurator(product_id: UUID, db: Session = Depends(g
     return view
 
 
+@router.get("/products/{product_id}/staff-snapshot")
+def get_staff_product_snapshot(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_staff)):
+    if db.get(MfgProduct, product_id) is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    publication = latest_published_publication_for_product(db, product_id)
+    if publication is None:
+        raise HTTPException(status_code=404, detail="No published configurator revision")
+    view = public_snapshot_view(publication)
+    view["staff_preview"] = True
+    snap = view.get("snapshot") or {}
+    product_uuid = snap.get("product_id")
+    if product_uuid:
+        slug = retail_slug_for_mfg_product(db, product_uuid)
+        if slug:
+            view["retail_product_slug"] = slug
+    return view
+
+
+@router.get("/shared/{token}/configurator")
+def get_shared_configurator_bundle(token: str, db: Session = Depends(get_db)):
+    try:
+        shared = shared_design_view(db, token)
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    if not shared.get("publication_id"):
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    publication = db.get(MfgConfigPublication, UUID(str(shared["publication_id"])))
+    if publication is None or publication.status != "published":
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    view = public_snapshot_view(publication)
+    view["shared_design"] = shared
+    snap = view.get("snapshot") or {}
+    product_uuid = snap.get("product_id")
+    if product_uuid:
+        slug = retail_slug_for_mfg_product(db, product_uuid)
+        if slug:
+            view["retail_product_slug"] = slug
+    return view
+
+
 @router.get("/publications/{publication_id}/model")
-def get_published_model(publication_id: UUID, db: Session = Depends(get_db)):
+def get_published_model(
+    publication_id: UUID,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+    share: str | None = None,
+):
     publication = db.get(MfgConfigPublication, publication_id)
-    if publication is None or publication.status != "published" or not publication.storefront_visible:
+    if publication is None or publication.status != "published":
         raise HTTPException(status_code=404, detail="Model not found")
+    if not publication.storefront_visible and user is None:
+        if not share or not design_allows_publication_access(db, publication_id, share):
+            raise HTTPException(status_code=404, detail="Model not found")
     asset_id = publication.snapshot.get("model_asset_id")
     if not asset_id:
         raise HTTPException(status_code=404, detail="Model not found")
@@ -69,9 +124,16 @@ def get_published_model(publication_id: UUID, db: Session = Depends(get_db)):
 
 
 @router.post("/publications/{publication_id}/price")
-def post_public_price(publication_id: UUID, body: dict, db: Session = Depends(get_db)):
+def post_public_price(
+    publication_id: UUID,
+    body: dict,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
     publication = db.get(MfgConfigPublication, publication_id)
-    if publication is None or not publication.storefront_visible or publication.status != "published":
+    if publication is None or publication.status != "published":
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    if not publication.storefront_visible and user is None:
         raise HTTPException(status_code=404, detail="Configurator not found")
     config = db.get(MfgConfigProduct, publication.config_id)
     if config is None:
@@ -138,3 +200,38 @@ def get_published_design(
         "price_state": row.price_state,
         "price_total": None if row.price_total is None else str(row.price_total),
     }
+
+
+@router.post("/designs/{design_id}/share")
+def post_design_share(
+    design_id: UUID,
+    customer_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff),
+):
+    try:
+        return issue_share_token(db, design_id, customer_id)
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.delete("/designs/{design_id}/share")
+def delete_design_share(
+    design_id: UUID,
+    customer_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff),
+):
+    try:
+        revoke_share_token(db, design_id, customer_id)
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return {"revoked": True}
+
+
+@router.get("/shared/{token}")
+def get_shared_design(token: str, db: Session = Depends(get_db)):
+    try:
+        return shared_design_view(db, token)
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
