@@ -26,9 +26,13 @@
     "grants_and_mode": "Unchanged — owner authorization not expanded by this fix."
   },
   "assignment_status": {
-    "registered_in_api": false,
-    "bridge_seen_phase": "error",
-    "retriable_after_fix": true,
+    "registered_in_api": true,
+    "production_fix_commit": "9bb6b98",
+    "ingestion_verified_at": "2026-12-08T00:52:51Z",
+    "github_provenance_commit": "ac3fd19a86d7b762ee3e13557895c68f9b7ad8e6",
+    "bridge_stage_after_fix": "result_published",
+    "cursor_execution": "failed (max turns reached; separate from ingestion)",
     "substitute_created": false
-  }
+  },
+  "check_now": "Sets check_now_pending on session; bridge tick runs scan_github when should_scan_inbox is true (ACTIVE + running session or manual check)."
 }
