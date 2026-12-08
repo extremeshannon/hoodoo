@@ -164,7 +164,11 @@
   function grantAuthCard(g, session, openCount) {
     g = g || {};
     if (!g.active && g.state === "none") return "<p class=\"hf-note\">No grant on record. Inbox envelopes are held, not executed.</p>";
-    return '<dl class="hf-auth-card">' +
+    var st = String(session.display_status || "").toUpperCase();
+    var sessRem = session.expires_at && (st === "RUNNING" || st === "PAUSED" || st === "STARTING")
+      ? "<dt>Session remaining</dt><dd data-countdown=\"session\">" + S.formatCountdown(session.expires_at) + "</dd>"
+      : "";
+    return '<dl class="hf-auth-card">' + sessRem +
       "<dt>Remaining</dt><dd data-countdown=\"submission_grant\">" + (g.active ? S.formatCountdown(g.expires_at) : "—") + "</dd>" +
       "<dt>Expires (local)</dt><dd>" + (g.active ? esc(S.formatLocal(g.expires_at)) : when(g.expires_at)) + "</dd>" +
       "<dt>Authorized operations</dt><dd>" + esc((g.operations || []).join(", ") || "Not recorded") + "</dd>" +
@@ -301,8 +305,52 @@
     });
   }
 
+  function aiBudgetLabel(budget) {
+    budget = budget || {};
+    var rep = budget.reporting || {};
+    if (!budget.cost_available && rep.state === "unavailable") return "Cost data unavailable";
+    if (rep.state === "partial_unavailable") return (budget.spent_display || budget.spent_usd || "?") + " measured (partial)";
+    if (budget.spent_display == null && budget.spent_usd == null) return "Not reported";
+    return (budget.spent_display || budget.spent_usd) + " / " + (budget.monthly_budget_usd || "?");
+  }
+
+  function supervisionCheckinPanel(data) {
+    var sup = data.supervision || {};
+    var checkin = sup.last_chatgpt_supervisory_checkin;
+    var review = (sup.assignments_awaiting_review || []).length;
+    var hist = (sup.assignments_awaiting_review_historical || []).length;
+    var body;
+    if (checkin && checkin.at) {
+      body = "<p><strong>Last ChatGPT supervisory check-in:</strong> " + when(checkin.at) +
+        (checkin.checkin_id ? " · " + esc(checkin.checkin_id) : "") +
+        (checkin.note ? "<br><span class=\"hf-muted\">" + esc(checkin.note) + "</span>" : "") + "</p>";
+    } else {
+      body = '<p class="hf-muted">No ChatGPT supervisory check-in recorded yet (submit forge.command.supervision_checkin.v1 to Inbox).</p>';
+    }
+    body += "<p>Actionable reviews: <strong>" + review + "</strong> · Historical acceptance tests (preserved): <strong>" + hist + "</strong></p>";
+    if (sup.chatgpt_supervision_due) {
+      body += '<p class="hf-note">ChatGPT status poll is due.</p>';
+    }
+    return '<section class="hf-panel hf-supervision"><h2>Supervision</h2>' + body + "</section>";
+  }
+
+  function activeWorkStrip(data) {
+    var session = data.session || {};
+    var devs = (session.developers || data.participants || []);
+    var lines = devs.filter(function (d) { return !d.standby && d.id !== "codex"; }).map(function (d) {
+      var pres = d.presence || "unknown";
+      var prog = d.progress || d.activity || "—";
+      return "<li><strong>" + esc(d.id) + "</strong> · " + esc(pres) + " · " + esc(String(prog).slice(0, 80)) + "</li>";
+    }).join("") || '<li class="hf-muted">No agent status.</li>';
+    var running = (session.running_work || []).length ? session.running_work.join(", ") : "none";
+    return '<section class="hf-panel hf-active-work"><h2>Active work</h2><p class="hf-note">Running: ' + esc(running) + "</p><ul>" + lines + "</ul></section>";
+  }
+
   function developmentRoadmapPanel(data) {
     var block = data.development_roadmap || {};
+    if (block.state === "unavailable" || !(block.items || []).length) {
+      return '<section class="hf-panel hf-roadmap"><h2>Development roadmap</h2><p class="hf-muted">Roadmap not loaded.</p></section>';
+    }
     var items = (block.items || []).slice(0, 8).map(function (item) {
       var st = esc(item.status || "unknown");
       var pri = esc(item.priority || "");
@@ -341,8 +389,10 @@
     var op = data.operational_mode || session.operational_mode || {};
     var openExec = counts.active != null ? counts.active : 0;
     main.innerHTML = nav() + '<header class="hf-head"><h1>Command Center</h1><p class="hf-note">Operational status, session, grants, and inventory at a glance. <span id="fc-stale-note" class="hf-muted">Loading live timers…</span></p></header>' +
+      safeSection("Active work", function () { return activeWorkStrip(data); }) +
       safeSection("Command readiness", function () { return readinessPanel(data); }) +
       safeSection("Notifications", function () { return notificationsPanel(data); }) +
+      safeSection("Supervision", function () { return supervisionCheckinPanel(data); }) +
       safeSection("Operational mode", function () { return operationalModePanel(op, session); }) +
       safeSection("Development roadmap", function () { return developmentRoadmapPanel(data); }) +
       '<div class="hf-cards">' +
@@ -355,7 +405,7 @@
       card("Pending owner actions", owner.state === "reported" ? String(owner.open_count) : "Not reported") +
       card("VPS disk", (data.storage && data.storage.used_percent != null) ? (data.storage.used_percent + "% · " + (data.storage.alert_level || "normal")) : "Not collected") +
       card("Backup", (data.backup && data.backup.last_success_at) ? when(data.backup.last_success_at) : ((data.backup && data.backup.deploy_verified_artifacts) ? (data.backup.deploy_verified_artifacts + " deploy artifacts") : "Not reported")) +
-      card("AI budget", data.ai_budget && data.ai_budget.spent_usd ? (data.ai_budget.spent_usd + " / " + (data.ai_budget.monthly_budget_usd || "?")) : "Not reported") +
+      card("AI budget", esc(aiBudgetLabel(data.ai_budget))) +
       "</div>" +
       '<div class="hf-mobile-bar hf-command-mobile" aria-label="Mobile controls"><button type="button" id="btn-mobile-ack" class="hf-btn hf-btn--check">Ack mode</button><button type="button" id="btn-mobile-check" class="hf-btn hf-btn--check">Check now</button></div>' +
       controls(session) +
@@ -430,7 +480,8 @@
   function hearts(rows) {
     return (rows || []).map(function (row) {
       var beat = row.telemetry === "unavailable" ? "Heartbeat unavailable" : "Last heartbeat " + when(row.last_heartbeat);
-      return "<p>" + esc(row.id) + " · " + esc(row.communication) + " communication · " + beat + (row.standby ? " · standby" : "") + "</p>";
+      var pres = row.presence ? " · presence " + row.presence : "";
+      return "<p>" + esc(row.id) + pres + " · " + esc(row.communication) + " communication · " + beat + (row.standby ? " · standby" : "") + "</p>";
     }).join("");
   }
 
