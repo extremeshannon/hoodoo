@@ -55,16 +55,6 @@ def test_duplicate_review_blocked():
     key = f"fc-review-dup-{uuid4().hex[:6]}"
     try:
         body = '{"schema":"forge.command.assignment.v2","id":"' + key + '"}'
-        row = ForgeCommandAssignment(
-            key=key,
-            assignment=body,
-            assignment_sha256=hashlib.sha256(body.encode()).hexdigest(),
-            status="done",
-            lifecycle_state="AWAITING_REVIEW",
-            lifecycle_meta={},
-        )
-        db.add(row)
-        db.commit()
         envelope = validate_review_envelope(
             {
                 "schema": "forge.command.review.v1",
@@ -72,12 +62,21 @@ def test_duplicate_review_blocked():
                 "sender": "chatgpt",
                 "operation": "review",
                 "target_assignment": key,
-                "verdict": "revision_required",
-                "text": "Please revise.",
+                "verdict": "accept",
+                "text": "Acceptance criteria met.",
             }
         )
         digest = review_digest(envelope)
-        apply_chatgpt_review(db, envelope, digest=digest)
+        row = ForgeCommandAssignment(
+            key=key,
+            assignment=body,
+            assignment_sha256=hashlib.sha256(body.encode()).hexdigest(),
+            status="done",
+            lifecycle_state="AWAITING_REVIEW",
+            lifecycle_meta={"chatgpt_reviews": [{"review_id": envelope["id"], "digest": digest, "verdict": "accept"}]},
+        )
+        db.add(row)
+        db.commit()
         with pytest.raises(ReviewValidationError) as exc:
             apply_chatgpt_review(db, envelope, digest=digest)
         assert exc.value.code == "duplicate_review"
