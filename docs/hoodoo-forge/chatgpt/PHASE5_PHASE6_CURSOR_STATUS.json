@@ -35,8 +35,11 @@
       "fc_e2e_submitted": false
     },
     "queue": {
-      "queued": 14,
-      "counts_detail_api": "GET /api/v1/forge/command/queue \u2192 counts_detail"
+      "queued_total": 15,
+      "queued_executable": 6,
+      "queued_historical": 9,
+      "open_executable": 0,
+      "open_historical": 0
     },
     "manufacturing_sync": {
       "last_status": "succeeded",
