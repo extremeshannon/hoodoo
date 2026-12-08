@@ -1,12 +1,12 @@
 {
   "batch": "BATCH-02",
-  "generated": "2026-12-08 19:55 UTC",
+  "generated": "2026-12-08 22:24 UTC",
   "status": "web concept only",
   "products": [
     {
       "key": "RAG-Y-QRT",
       "product_name": "Youth Raglan 3/4 Sleeve Tee",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-013",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -20,110 +20,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-Y-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/00_Product Specification/PENDING-RAG-Y-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "71127fb802b2ba5770a50eeddc27a58fb946201facd41523d17e00ddf1553b79",
+          "name": "HF-APP-TSH-013_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/00_Product Specification/HF-APP-TSH-013_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "1ef86e40668593cb015aa06c3a422c81792fb5d8346caa8fae9a9ca691464c3a",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-Y-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-013_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-013_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "a4bac575473dac7c90adfa0c6545574938cb5dd2e0fdabcebc71052d501992b9",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-Y-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "4496b99e6d60b4c209806e7257df6b26f0a36bb6f01f141934686c25a9f76c31",
+          "name": "HF-APP-TSH-013_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-013_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "02d330952572f72097e055dcbdda1872dc95c725cf5d5875771395320e5a1635",
           "visibility": "public"
         },
         {
-          "name": "PENDING-RAG-Y-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "629e6178535650c6dd90eaa1db2017bf50c0d3b0990a97ab4927a1d4cbe38dbd",
+          "name": "HF-APP-TSH-013_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-013_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "59e1831e6791e29da19c1cbe3914c68f0738df67e0da22dd35238be0525e7c05",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CB.svg",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CB.svg",
           "sha256": "0c46c6343b3831efb88880f4190d49b02365d51bc6cd3b94fec3d90d4e9cbf53",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CB_CLO.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CB_CLO.png",
           "sha256": "6ed129d54225cd649bb854c5df781183763f954b506fc0674136899d6dc80b3d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CF_1.svg",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CF_1.svg",
           "sha256": "f2f11826fee9b7e3b7a86d9671a123be4609864ac059f0b33546d3ff9d99eb2d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CF_1_CLO.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CF_1_CLO.png",
           "sha256": "3c3c2c31f1efe29b47f594c16bbe2afd6ff95e29125473fd05d82037447f9cd6",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CLR_3.svg",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CLR_3.svg",
           "sha256": "b9854508d2a7da83da8091463ea490922a58cf2655c466bc02169a968aad763e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_CLR_3_CLO.png",
           "sha256": "6c05dc809402fa8b1849dffb65348b7a20b40017dc0cfb3e213a3c2369e291ad",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_SHEET.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_SHEET.png",
           "sha256": "f98f8db88df1e299102fce13fa5ef671cee3e0c2455d0d3b9c63cf6b3a61881a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_SLV.svg",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_SLV.svg",
           "sha256": "95703de85008525aaff58c1ba6dc8a6913024930325bfe9a305996a73fe84718",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_SLV_1.svg",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_SLV_1.svg",
           "sha256": "ebd93e9d6c75dcde7b09a96f08b25224c3daea0078b60aebd87cecdda104c107",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_SLV_1_CLO.png",
           "sha256": "6238f6f0920c4658f2ef91862f24eba2cfbb79ec84ba5944021d7b89ac670d27",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_ART-ALTIMETER_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/04_Artwork/RAG-Y-QRT_M_ART-ALTIMETER_SLV_CLO.png",
+          "name": "HF-APP-TSH-013_M_ART-ALTIMETER_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-013_M_ART-ALTIMETER_SLV_CLO.png",
           "sha256": "3e52619cccd92805136dda720bacc1ddf9e5b86794d4a0e637d6394689e74419",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/07_Cutting/RAG-Y-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-013_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/07_Cutting/HF-APP-TSH-013_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "030bf74213311e821e89417200cb2b33aeb9b0a827b91e6b79a86bcb846a7799",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-Y-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-013_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-013_M_3D-GHOST-BACK.png",
           "sha256": "eba6327cbb500e3ceab5e2e719255a604e52cfc2af65a80524acc26b64510307",
           "visibility": "public"
         },
         {
-          "name": "RAG-Y-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-QRT - Youth Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-Y-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-013_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-013 - Youth Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-013_M_3D-GHOST-FRONT.png",
           "sha256": "2f565b08d9ba6b2f309a2b8e4c1527ec97bcd2678d98bbe39258b6cf4aaf6338",
           "visibility": "public"
         }
@@ -134,7 +134,7 @@
     {
       "key": "RAG-Y-SS",
       "product_name": "Youth Raglan Short Sleeve Tee",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-014",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -148,110 +148,164 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-Y-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/00_Product Specification/PENDING-RAG-Y-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "66545689669db0e0b733a6caf6262a01230e135883a70ba7259c3aea02d1716b",
+          "name": "HF-APP-TSH-014_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/00_Product Specification/HF-APP-TSH-014_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "f499ce09dabb9777f86be0f299cc4673e7e7bff70e05a637e703a43c081204cc",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-Y-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "PENDING-RAG-Y-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/00_Product Specification/PENDING-RAG-Y-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "f499ce09dabb9777f86be0f299cc4673e7e7bff70e05a637e703a43c081204cc",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-014_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-014_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "2c64ea6fcd608b7eff44b911c5bb9d8d14af369f6e843c83ffd35060386bb1ce",
           "visibility": "internal"
         },
         {
+          "name": "HF-APP-TSH-014_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-014_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "8eed46726a4b40d301429c30875e1a1aa3a8d035af7d7181bbade420e5ada29f",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-014_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-014_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "7cf8ab1316c18369730c8c9fa4a8fd00188babd33c94381cf0622a806227be4e",
+          "visibility": "internal"
+        },
+        {
           "name": "PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "d51e915b88500a23392cb176752ef6a0154f4ec8f5670c6e18478eee05533226",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "8eed46726a4b40d301429c30875e1a1aa3a8d035af7d7181bbade420e5ada29f",
           "visibility": "public"
         },
         {
           "name": "PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "978ca63e9270843e58a7a1ef56ee2cd11c5e19555db9889aacad61ceb40f1a15",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "7cf8ab1316c18369730c8c9fa4a8fd00188babd33c94381cf0622a806227be4e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CB.svg",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CB.svg",
           "sha256": "139acd731d5560be763f44e28e215009eb5a504418b4f05c9a13ad7286595249",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CB_CLO.png",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CB_CLO.png",
           "sha256": "48125427d1afafefa0bdb9badbae687962ed546193a6ae3b788fd7a675f326f7",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CF_1.svg",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CF_1.svg",
           "sha256": "b4dbeef0a30607d769e4d266adf5fd98d5ad232dc84e530a592b1210cabf6125",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CF_1_CLO.png",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CF_1_CLO.png",
           "sha256": "a48f62aaf0612f8425297e43f167c190d437247c803a19fe0bad5d380295c974",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CLR_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CLR_1.svg",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CLR_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CLR_1.svg",
           "sha256": "1a104bc844bcb241483f3b6b1bad7c7ecec5dd3a7c3c93ebb2da07aa05017717",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_CLR_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CLR_1_CLO.png",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_CLR_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_CLR_1_CLO.png",
           "sha256": "afb5d5619ed83887a98f2a384426500ed0b310426b345cc9bf972b47d88ac7a2",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SHEET.png",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_SHEET.png",
           "sha256": "b12f0b78f722496f3a42d60985ef63c6885aee34cd0bbfc057e6aff4e86c5ea8",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV.svg",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_SLV.svg",
           "sha256": "f270498976991c49e5a8ff73288741e596d043f6aea34a2cde7892f1b7cbccb3",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_M_ART-WINGSUIT_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV_1.svg",
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_SLV_1.svg",
           "sha256": "92e61e1b11a02629f17c75e32e30af6952ee8ce388a975bc1df0f385232187dc",
           "visibility": "internal"
         },
         {
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_SLV_1_CLO.png",
+          "sha256": "3b2c1b286d0f51fb8d6e727c83345c3ca2cdf17b4225238c2811ac86b79c61d9",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-014_M_ART-WINGSUIT_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-014_M_ART-WINGSUIT_SLV_CLO.png",
+          "sha256": "a329b8f669adafa4130cee61e016ca2df6883b7f735212e943270fd587efda11",
+          "visibility": "internal"
+        },
+        {
+          "name": "RAG-Y-SS_M_ART-WINGSUIT_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CF_1_CLO.png",
+          "sha256": "a48f62aaf0612f8425297e43f167c190d437247c803a19fe0bad5d380295c974",
+          "visibility": "internal"
+        },
+        {
+          "name": "RAG-Y-SS_M_ART-WINGSUIT_CLR_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_CLR_1_CLO.png",
+          "sha256": "afb5d5619ed83887a98f2a384426500ed0b310426b345cc9bf972b47d88ac7a2",
+          "visibility": "internal"
+        },
+        {
           "name": "RAG-Y-SS_M_ART-WINGSUIT_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV_1_CLO.png",
           "sha256": "3b2c1b286d0f51fb8d6e727c83345c3ca2cdf17b4225238c2811ac86b79c61d9",
           "visibility": "internal"
         },
         {
           "name": "RAG-Y-SS_M_ART-WINGSUIT_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/04_Artwork/RAG-Y-SS_M_ART-WINGSUIT_SLV_CLO.png",
           "sha256": "a329b8f669adafa4130cee61e016ca2df6883b7f735212e943270fd587efda11",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/07_Cutting/RAG-Y-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-014_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/07_Cutting/HF-APP-TSH-014_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "9fd1aea049b5c5b32fe20718181a5d35cf81e01e7f38e2369123b84e26a77a8b",
           "visibility": "internal"
         },
         {
+          "name": "HF-APP-TSH-014_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-014_M_3D-GHOST-BACK.png",
+          "sha256": "36aae94eda4227967a3bb54871c434781a01cb4455f3f99dc564a059706386e6",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-014_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-014_M_3D-GHOST-FRONT.png",
+          "sha256": "2c2c15986f20a1eb9b21c63c2ee8a9d0c7da6b572854af7a2366bab24fdd2b7d",
+          "visibility": "public"
+        },
+        {
           "name": "RAG-Y-SS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/10_Website Assets/RAG-Y-SS_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/10_Website Assets/RAG-Y-SS_M_3D-GHOST-BACK.png",
           "sha256": "36aae94eda4227967a3bb54871c434781a01cb4455f3f99dc564a059706386e6",
           "visibility": "public"
         },
         {
           "name": "RAG-Y-SS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-Y-SS - Youth Raglan Short Sleeve Tee/10_Website Assets/RAG-Y-SS_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-014 - Youth Raglan Short Sleeve Tee/10_Website Assets/RAG-Y-SS_M_3D-GHOST-FRONT.png",
           "sha256": "2c2c15986f20a1eb9b21c63c2ee8a9d0c7da6b572854af7a2366bab24fdd2b7d",
           "visibility": "public"
         }
@@ -262,7 +316,7 @@
     {
       "key": "SET-M-QRT",
       "product_name": "Men's Set-In 3/4 Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-015",
       "sizes": "XS-5XL",
       "body_standard": "HF-STD-002",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -274,110 +328,110 @@
       "issues": [],
       "files": [
         {
-          "name": "PENDING-SET-M-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/00_Product Specification/PENDING-SET-M-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "36864ba94cc08232494162c900dc4fca28c7047ae51de7254d0e58ec1a41194e",
+          "name": "HF-APP-TSH-015_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/00_Product Specification/HF-APP-TSH-015_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "c7c9bfb7fd524d0de7fe1c2aeda453942ff2c632ec32562eb9ffa1411e3fc163",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-M-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-M-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-015_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-015_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "fcb440f30effec09bae4162e3de732d858891149f333c5dbd4c9d82117798e99",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "ff8b002055a34e0929c02b395afde9df49523958ac93ab782613ce27cd75d096",
+          "name": "HF-APP-TSH-015_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-015_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "a75a15ee94ae24014af785e23c4b6840d4bae8e60d0ffd9716e9380216f32256",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "c0327af80db32ac5b7dbf479d09da29e73fa13546ff96a67248d150fc0fc3276",
+          "name": "HF-APP-TSH-015_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-015_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "004fd5e52b15602749bef0e810fe4ae47be49eb4aa7f42712082c6b26c411bc3",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CB.svg",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CB.svg",
           "sha256": "4f28a020841809754e368112fff1d22a463a61f3219ab774b526c538794232cd",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CB_CLO.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CB_CLO.png",
           "sha256": "95543fbee8c4f1ae352d1b71832690ddd13ee79d61896a95ca2db3e6fc0631be",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CF.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CF.svg",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CF.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CF.svg",
           "sha256": "2b7c75a9b6ebf7cdc7b8ee87dd2f794c8ed975401894f6b4ea688052e8f71f7b",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CF_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CF_CLO.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CF_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CF_CLO.png",
           "sha256": "ae250c17df2aa01eb91a678dce0d7f5eacb44be5449bbf239459ffd9c6b48024",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CLR_3.svg",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CLR_3.svg",
           "sha256": "e398657c323aa26ab18e15d86e9e226a0f7939dcde225f0e54a4bd57b395935c",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_CLR_3_CLO.png",
           "sha256": "e80815df2da13ff6162865358fa1b1b136e53c5d3e8234ddd76c3eb93c171628",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_SHEET.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_SHEET.png",
           "sha256": "5fcde766393f8d5064ef234a03fa12c6d14e68de522fe4ef3707c341da11be5b",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_SLV.svg",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_SLV.svg",
           "sha256": "d903b4ea8116c4f2cc0ac16b608659cb50fbb5c9707201bafdd41977e4cf642c",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_SLV_1.svg",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_SLV_1.svg",
           "sha256": "e203fe7e2efa332eb296750820c796cb6e9cca80feba8aecc7cdbe0dd6269b67",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_SLV_1_CLO.png",
           "sha256": "3c419c27cee7bd99c56bc9ea95a402283a89ad6c1948762e1076323d4fd5187a",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_ART-RIVET_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-M-QRT_M_ART-RIVET_SLV_CLO.png",
+          "name": "HF-APP-TSH-015_M_ART-RIVET_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-015_M_ART-RIVET_SLV_CLO.png",
           "sha256": "a2381d8d9c92a4900a6b41cbd72078a3eac1323b4c3854a6fb4a8d5b90379283",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/07_Cutting/SET-M-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-015_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/07_Cutting/HF-APP-TSH-015_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "3864f29cf0e66a40f771d97966c62cce0dec0dc4c03806c065a833e0946a77b8",
           "visibility": "internal"
         },
         {
-          "name": "SET-M-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-M-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-015_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-015_M_3D-GHOST-BACK.png",
           "sha256": "5c062d578d66fcf920797a7f57ce72935f3668d810673e7cb5475f73d9bc0216",
           "visibility": "public"
         },
         {
-          "name": "SET-M-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-M-QRT - Mens Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-M-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-015_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-015 - Mens Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-015_M_3D-GHOST-FRONT.png",
           "sha256": "8aca08ef602ed16f4c6eab4954d43bae50aa41daed550dc9bc5696dfbca82adf",
           "visibility": "public"
         }
@@ -388,7 +442,7 @@
     {
       "key": "SET-K-SS",
       "product_name": "Kids Set-In Short Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-016",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -402,110 +456,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-K-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/00_Product Specification/PENDING-SET-K-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "158bdcd12922be38ef440b383dcfc1e5047d53c9e7adf2239d23fea17be78a01",
+          "name": "HF-APP-TSH-016_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/00_Product Specification/HF-APP-TSH-016_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "72b6583bc9ee11d7a2c5e685e86d6cd899aa96232b25574ede0748085c586628",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-016_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-016_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "3a6fc0e52ddaa74f82091b342054a17920921d2624c81bbf8cc1533b1f82c9b2",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "ab92d74a90e7ebbcd15f35153b1182264665e84cc1cc67d40ca2c00cee18fa6c",
+          "name": "HF-APP-TSH-016_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-016_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "3ae85e86894c49369d96fd3637cf915ec08a9922947eb010ca08c9889ffc7f13",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-K-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "287b0f178460b53192433f4b804be51c3d9123b43d7b2fa368306435ce71dea2",
+          "name": "HF-APP-TSH-016_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-016_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "b23a99b04a966a8fa314546bd2ff7ede4c1a76b8efd3f08e9bbbbb7ae8b1bdf3",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Back_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Back_3.svg",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Back_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Back_3.svg",
           "sha256": "663e1a61a1df3d20eaf89497afe7a47d5ea327295782adaf58c07ad09c20705a",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Back_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Back_3_CLO.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Back_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Back_3_CLO.png",
           "sha256": "2faad5ecef38bd5b6935f7054e2b26a3232a1161cd83d975441c4d903bd6bfed",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Collar H_4.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Collar H_4.svg",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Collar H_4.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Collar H_4.svg",
           "sha256": "838c8ead0dc94ead26df6084d86ce5d2270f54db98708385adea55ec542e78fd",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Collar H_4_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Collar H_4_CLO.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Collar H_4_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Collar H_4_CLO.png",
           "sha256": "f9b97ef49f21e6631b616a4f262a98ddc4b1b709ee6e3109a50cad01d396b3d3",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Front_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Front_3.svg",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Front_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Front_3.svg",
           "sha256": "2373e6bd72d526cda2cdc291ae48d95139832f573e229e709201125d019217fa",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Front_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Front_3_CLO.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Front_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Front_3_CLO.png",
           "sha256": "66f60d4c765c57efb3a6817d52da1641627b212717cf5610e2f9d88bb7547d7b",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_SHEET.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_SHEET.png",
           "sha256": "7c00a446d577ec1e320fb6854fd3be54d98a9644330a4226b20000b67b106842",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Slleve_Right.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Slleve_Right.svg",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Slleve_Right.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Slleve_Right.svg",
           "sha256": "43df88f8d2a5d72f8b6d69e291258edc79fe6a03b414fc19cace60c43d2fd759",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Slleve_Right_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Slleve_Right_1.svg",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_1.svg",
           "sha256": "65e0a3f047c3dd1b3c1583f0fb4c9911b5398683410636fe683481158e77aff2",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Slleve_Right_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Slleve_Right_1_CLO.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_1_CLO.png",
           "sha256": "1203a223691fbf0b3486beb762c9b1e333fda79f7ec27b9d94a780bd518d3070",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_ART-SALMON_Slleve_Right_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/04_Artwork/SET-K-SS_M_ART-SALMON_Slleve_Right_CLO.png",
+          "name": "HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-016_M_ART-SALMON_Slleve_Right_CLO.png",
           "sha256": "aa8ca267aed34af3b2f8594ec2c0b34617d15ad8c43764e4b3252d4a844de14a",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/07_Cutting/SET-K-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-016_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/07_Cutting/HF-APP-TSH-016_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "dda6f9015973efdd0e1b03916fbc91c6e94c7f75a022456e90d99eb55ef25123",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-SS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/10_Website Assets/SET-K-SS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-016_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/10_Website Assets/HF-APP-TSH-016_M_3D-GHOST-BACK.png",
           "sha256": "3f55cec84d620cdc993cd7d598b19d01c3b0562997cd9683cf1e1ab0c20c017a",
           "visibility": "public"
         },
         {
-          "name": "SET-K-SS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-SS - Kids Set-In Short Sleeve Shirt/10_Website Assets/SET-K-SS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-016_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-016 - Kids Set-In Short Sleeve Shirt/10_Website Assets/HF-APP-TSH-016_M_3D-GHOST-FRONT.png",
           "sha256": "30cf1d1f829f818e332692e63b905fea4c0072cfdaf7c0d001a3669c829c0e6a",
           "visibility": "public"
         }
@@ -516,7 +570,7 @@
     {
       "key": "SET-K-QRT",
       "product_name": "Kids Set-In 3/4 Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-017",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004 (Boy R)",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -530,110 +584,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-K-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/00_Product Specification/PENDING-SET-K-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "fec7917cb548880aaa5f759b6bb2a42ae078fd11c2fcc111141fc7f0369d20ec",
+          "name": "HF-APP-TSH-017_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/00_Product Specification/HF-APP-TSH-017_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "5e8feb025c6ad3fabcff29a3b74e9f2a53b2f1858012d9f4982c454d88b8a6ab",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-017_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-017_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "5de3c91a641d55f4912f6959c6c4cded6eac17e09fc1f0c3e75bb90dfd4f6a61",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "3ede5ee1b50a6b02ddfd1fc76b6a0ff3d88c28f663f9b46e7939877f9859c9a2",
+          "name": "HF-APP-TSH-017_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-017_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "8c67c584d2bf6d9e61b993bfa6a75fe61dffab25a4fc96e2882e08f834c163aa",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-K-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "8b7a93558e0010997ca4dcada5b227e5cddef6a987b855c58b414bcc175fa135",
+          "name": "HF-APP-TSH-017_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-017_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "307f08ee8a4a6c6b82ed58a6680180bb736b45b9917a564e8676c01ee85b3f01",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CB_1.svg",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CB_1.svg",
           "sha256": "509ddfcbf598f7cf948cfc5a9d01a5530cb6e495c6bca26789f3b87918fd09b8",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CB_1_CLO.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CB_1_CLO.png",
           "sha256": "6f9c6a10566cff5c31841619b46dddf87edcbd79004fcc585870d1b8c313c758",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CF_1.svg",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CF_1.svg",
           "sha256": "70feb845158bdae06aba851649e66e251cf5bb7a1ca3abcc6b32258553c1249e",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CF_1_CLO.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CF_1_CLO.png",
           "sha256": "3597cc17ab06d083cd7384de41ea3943a52bed1fb03d34ccd61be6ce41189264",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CLR_3.svg",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CLR_3.svg",
           "sha256": "a00ce9fba991b5b88fea779c550ce7734ee694212d6817f7dc71e993c40afa66",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_CLR_3_CLO.png",
           "sha256": "1627bd91f8a7750a9069c63f0597a21fff6375dec63cb723da868731be2132f1",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_SHEET.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_SHEET.png",
           "sha256": "77422ccee7596dfdb3a576578ce12acc7ddeea43bce1b0da2702e3efae5e23d1",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_SLV.svg",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_SLV.svg",
           "sha256": "02e40f701aadd513bf2699537b7913ea223894e4ffd0959c6bf12a40f3ef0cd4",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_SLV_1.svg",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_SLV_1.svg",
           "sha256": "7d5bcd567742ca4d1dd17c524ad40e3ff9b9dab055ffcd19c0a0ca1cdae4ef0e",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_SLV_1_CLO.png",
           "sha256": "75d261a2307ab4c7256e1075333e87f5e21cb1230a95c10bb1d4c2773ab1c461",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_ART-DIPPER_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/SET-K-QRT_M_ART-DIPPER_SLV_CLO.png",
+          "name": "HF-APP-TSH-017_M_ART-DIPPER_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-017_M_ART-DIPPER_SLV_CLO.png",
           "sha256": "bd3f021f2f063bbd4d7360bd402f2fccb1fc55c106d0705ae078881aec8d28e5",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/07_Cutting/SET-K-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-017_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/07_Cutting/HF-APP-TSH-017_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "11e99200b5d404e75732abab510c936fb6f343a30ad304207dc84feb54b58d3b",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-K-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-017_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-017_M_3D-GHOST-BACK.png",
           "sha256": "0cf242a1b30d5b51164ade6331cb8a1ba0a2a38b96a29d4bd4282bf54468ed0d",
           "visibility": "public"
         },
         {
-          "name": "SET-K-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-QRT - Kids Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-K-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-017_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-017 - Kids Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-017_M_3D-GHOST-FRONT.png",
           "sha256": "48a8da8f04abfd38de024db40fe88abd78193c34e5e2dec4bd38e58672121344",
           "visibility": "public"
         }
@@ -644,7 +698,7 @@
     {
       "key": "SET-K-LS",
       "product_name": "Kids Set-In Long Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-018",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004 (Boy R)",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -658,110 +712,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-K-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/00_Product Specification/PENDING-SET-K-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "fccb795712d3a7ddb9ad6a3efcb727fe5b8d33516e96202dc423fa8631b26d63",
+          "name": "HF-APP-TSH-018_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/00_Product Specification/HF-APP-TSH-018_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "ec5387c97312e1348e9e1879b0969aeeb7f448511fc8c972d66fe726ca5f8e1a",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-018_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-018_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "043836df5427d5412bb80f961dadd90c2e1b25901587d4491eb0527e0a2bfc49",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-K-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "28dc56c91212f321254bbfb55d37a6ae9a98c81e6d3f4e361a90f1bbad8c7a5d",
+          "name": "HF-APP-TSH-018_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-018_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "8b8040f2929f1f5a7d2d121ddaed1c78841a04a2f99b6d47c93c6ef07482759b",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-K-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-K-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "bd9eff91252382725fb53f89e8dd49903521855c0ba657719fc0f7d456892c49",
+          "name": "HF-APP-TSH-018_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-018_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "9d51bcace420fb53d247ac09b372660d9b7de64f42ff24b54e746fd7184fdb2b",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CB_1.svg",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CB_1.svg",
           "sha256": "0c0b350e82aefd8f5b2f1a42e11525dd6cfa9fe80da1c8176ee5d9ac511d1be5",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CB_1_CLO.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CB_1_CLO.png",
           "sha256": "d2baffc26c729a60e98d15fe454fbb154a3017632e6db0d0bc406027ac5da078",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CF_1.svg",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CF_1.svg",
           "sha256": "6ed5e51fa1cd592023c3e2ee05a0daa13f7a044550584381fa432faf5cdd40c6",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CF_1_CLO.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CF_1_CLO.png",
           "sha256": "2afa4245c87cc531b985e6b03a9b1b9145688a6115250bb1ea762f17a837e63c",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CLR_3.svg",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CLR_3.svg",
           "sha256": "f2789cdde14132f3f146dfd3a62af71c44fe0f63d6d63ecc39d914314529dd47",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_CLR_3_CLO.png",
           "sha256": "1afa3076884f4a3e6032d7bdce8e7e1c80d199ec58e1eec1b0b299d8dbec2142",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_SHEET.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_SHEET.png",
           "sha256": "19d076301ebfa96624e3efeb556bae97ffedab87fe8ebf293ad38c6ff26ff8c4",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_SLV.svg",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_SLV.svg",
           "sha256": "f4ce3ca56c287444a53f623d46d3a56be9699e1d7b7bf32d98f9adf59a72f26f",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_SLV_1.svg",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_SLV_1.svg",
           "sha256": "cfa54b75b15c2e563c5cb791195f1c4a8a88b2cbaaf7e18a1aaacf351a878ef3",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_SLV_1_CLO.png",
           "sha256": "c9cd271905e584cf3493c7de0715426c81f79efe949c7f983982aac4fdf53bc0",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_ART-IDITAROD_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/04_Artwork/SET-K-LS_M_ART-IDITAROD_SLV_CLO.png",
+          "name": "HF-APP-TSH-018_M_ART-IDITAROD_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-018_M_ART-IDITAROD_SLV_CLO.png",
           "sha256": "0eeb5db95031860009316aa102ec9f34d11d3abdb7a89456975fa2a803981611",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/07_Cutting/SET-K-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-018_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/07_Cutting/HF-APP-TSH-018_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "077ac8153a622a1ccfa790fa8d72e60e2438894274f78a1a821c768c6be69ad5",
           "visibility": "internal"
         },
         {
-          "name": "SET-K-LS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/10_Website Assets/SET-K-LS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-018_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/10_Website Assets/HF-APP-TSH-018_M_3D-GHOST-BACK.png",
           "sha256": "efcf8cf5fd86593e5476eaa695b6d3e344dc48e20a04dff6fb413f8680bea995",
           "visibility": "public"
         },
         {
-          "name": "SET-K-LS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-K-LS - Kids Set-In Long Sleeve Shirt/10_Website Assets/SET-K-LS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-018_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-018 - Kids Set-In Long Sleeve Shirt/10_Website Assets/HF-APP-TSH-018_M_3D-GHOST-FRONT.png",
           "sha256": "7443fcb6d0b90a4189d99332a58d5f6d309a5bf836916894d05c72102ccc26b9",
           "visibility": "public"
         }
@@ -772,7 +826,7 @@
     {
       "key": "SET-W-SS",
       "product_name": "Women's Set-In Short Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-019",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -786,110 +840,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-W-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/00_Product Specification/PENDING-SET-W-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "0accd36a8531179e601dfcc58e0a320223618a8e8041f3b06811e0e94c583928",
+          "name": "HF-APP-TSH-019_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/00_Product Specification/HF-APP-TSH-019_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "7e3a56d17b3b3a6c1be20e026f0de03ba77285f0ff2dd75efca192d5a69607f7",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-019_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-019_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "87ae1f78f998304426c48ab25a31b5b169763c6e96c308570b1b93b53878bd1b",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "c920446b7b2d018ce442272c491eddf20b71e36fa4f0ca625a6f633deaa497a2",
+          "name": "HF-APP-TSH-019_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-019_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "860ab0670cc38f0886e02e73a33bd6450e7a30eec123cf01a34016f154277ef8",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "539d5e5d392d15888cf25b8f9d7aade3d9ff890019eface3a8f3e99745435502",
+          "name": "HF-APP-TSH-019_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-019_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "f83a5dc9fa67cfa4df5788495221b5208c6d6f44c10a3b684a1a3b6c10eafca7",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CB_1.svg",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CB_1.svg",
           "sha256": "b1cb1d5613a51047a31e3f09b4fb9012551a1008431ea867bcaa3212071feccd",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CB_1_CLO.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CB_1_CLO.png",
           "sha256": "e69dc921370bdcdbd8b5685d4b6d20c55ffc667f6ab603ef97ffd809e29d6780",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CF_1.svg",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CF_1.svg",
           "sha256": "360d463ecc20ac8361f743481fbb550684cbdaccf314f1542cf368c3f03a727f",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CF_1_CLO.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CF_1_CLO.png",
           "sha256": "6c61cba0e1ec5ecc3bf1b2da3e43b12ce4bc9c9336fd30d8b37e33d679ff455c",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CLR_3.svg",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CLR_3.svg",
           "sha256": "28769a258ba104f3a670a335ca6ad6d17e291882e995e6557b9d1f760c48ceae",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_CLR_3_CLO.png",
           "sha256": "05bce55a6d8d36b36a2c618b6acda6c537183fab08a8f6576a203a60fb5c9b92",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_SHEET.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_SHEET.png",
           "sha256": "f390173d98c7b57eafc1590cd0695291c56d42909fbaa35dec357e2a388eb38a",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_SLV.svg",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_SLV.svg",
           "sha256": "67bc447b6b4498722b1acc85e4e047ff330591ff9dfaa590e60cf5010f6005bd",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_SLV_1.svg",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_SLV_1.svg",
           "sha256": "f028f14d4632bf9230b1c9d7b5458d03c8bcccac4eb58cb26177da41bd946353",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_SLV_1_CLO.png",
           "sha256": "c922fffd1451f39afd0262d7831205e47f66edf2215fbd5804f9b01a396e1cf1",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_ART-TIDAL_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/04_Artwork/SET-W-SS_M_ART-TIDAL_SLV_CLO.png",
+          "name": "HF-APP-TSH-019_M_ART-TIDAL_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/04_Artwork/HF-APP-TSH-019_M_ART-TIDAL_SLV_CLO.png",
           "sha256": "e48d5c4b9e395edbc2126080bf32d5b0fc9815afb58e7ae45e1542607c6eef08",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/07_Cutting/SET-W-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-019_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/07_Cutting/HF-APP-TSH-019_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "9ca1b0d1284fba0b5ed09dac752869a89d235435e403cdbe3de53e2fbc26cd4e",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-SS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/10_Website Assets/SET-W-SS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-019_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/10_Website Assets/HF-APP-TSH-019_M_3D-GHOST-BACK.png",
           "sha256": "c26e8af8fdd881185b1d8fc3c2002b03d04ef0be9e7b6535a1bdf0bf3737a014",
           "visibility": "public"
         },
         {
-          "name": "SET-W-SS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-SS - Womens Set-In Short Sleeve Shirt/10_Website Assets/SET-W-SS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-019_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-019 - Womens Set-In Short Sleeve Shirt/10_Website Assets/HF-APP-TSH-019_M_3D-GHOST-FRONT.png",
           "sha256": "312fa739623d870b4084c0ff94a0fb4c763ea6c1598aac332d8d78137fb1f335",
           "visibility": "public"
         }
@@ -900,7 +954,7 @@
     {
       "key": "SET-W-QRT",
       "product_name": "Women's Set-In 3/4 Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-020",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -914,110 +968,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-W-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/00_Product Specification/PENDING-SET-W-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "9eae77c45c84c9417b7b7fbf4247fc6e2ebfdfb3de1689a57c9f1a30ddc51e99",
+          "name": "HF-APP-TSH-020_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/00_Product Specification/HF-APP-TSH-020_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "faea87ee8bfccf8958587ff851624959421489fa498eba6f2469e19fc7a7246a",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-020_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-020_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "b6da843e06b794b74bc530c18db606da362d6b8a3f9df4800b71cbf55bb0b1ef",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "3c0bc62cea9befc4d1713ddf500f1ce074b19ffbd37f56f57e46ea1358feb8aa",
+          "name": "HF-APP-TSH-020_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-020_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "f3a931547587aabd83b5b28b29f866143937d689934ac739210ff1fae725dc0a",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "a95481c52f1682f5dd6c310dd1d62e1e239c44bbf2be54c377ff579c418ffe6f",
+          "name": "HF-APP-TSH-020_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-020_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "d764c4074b9410998da8aea1c6e398801eefad8323c418f59f5dacdd2bb08ef6",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CB.svg",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CB.svg",
           "sha256": "17ee141c43970a6c12b5cfbd757c21ca7ff6e6622f1ec9151cad233327a16942",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CB_CLO.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CB_CLO.png",
           "sha256": "e147be1d775c6dd01e2c9f5c9bdff260bc6ec3e6a8417dd7bf29c2531a77b09e",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CF_1.svg",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CF_1.svg",
           "sha256": "44935a98d49f3ca015a384c3a2d557298c5f0f427e524e0713923a361e4e8b13",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CF_1_CLO.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CF_1_CLO.png",
           "sha256": "7b470be65eaff7bf992d3be912fe67f3c1d8628a3e4cb63e2460bde7730c0b69",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CLR_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CLR_2.svg",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CLR_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CLR_2.svg",
           "sha256": "dc07d3e38410033c3a33d1f55bd762036017350d78b172ba79468430135bac5b",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_CLR_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_CLR_2_CLO.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_CLR_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_CLR_2_CLO.png",
           "sha256": "b47698317acd5278a8944be2322bea8c2fe9fc90b3f20ed7c04e29394b9ef19c",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_SHEET.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_SHEET.png",
           "sha256": "9b6b88c6b418e98fffc84578c6bad7b6bd5e431a78a34a68fa39a3a337244314",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_SLV.svg",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_SLV.svg",
           "sha256": "62399f60880753a96e47e51c43194243f2e26ad375b9dfc920dd026258b880ea",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_SLV_1.svg",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_SLV_1.svg",
           "sha256": "e59cc70c0436b79f4936c3faa7123ceb0eca8f22d8f47bb044ae0b8d13dfc9b0",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_SLV_1_CLO.png",
           "sha256": "f9b354914fab00024da8406a01457a7caa4e6d763f9e5e9ebf88035abd8d5ad5",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_ART-SPRUCE_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/SET-W-QRT_M_ART-SPRUCE_SLV_CLO.png",
+          "name": "HF-APP-TSH-020_M_ART-SPRUCE_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/04_Artwork/HF-APP-TSH-020_M_ART-SPRUCE_SLV_CLO.png",
           "sha256": "a935d589f710b9f3af281aa88012646e15b7bdb9b9f30f7fbef48ee0214da44c",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/07_Cutting/SET-W-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-020_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/07_Cutting/HF-APP-TSH-020_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "9c7eaa19dfd40ec0ac247df42756ad4f881ff10fbd0a7b0c3d4be09068a8f1e3",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-W-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-020_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-020_M_3D-GHOST-BACK.png",
           "sha256": "4f9d327bddbb6789843929f7382b48a3cbaf650ff952f0eb4f6ef2977ef8d7d8",
           "visibility": "public"
         },
         {
-          "name": "SET-W-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-QRT - Womens Set-In 3-4 Sleeve Shirt/10_Website Assets/SET-W-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-020_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-020 - Womens Set-In 3-4 Sleeve Shirt/10_Website Assets/HF-APP-TSH-020_M_3D-GHOST-FRONT.png",
           "sha256": "1c6311976fd93092931aa0fdf90aa2ab471fdd9f837a0b7909a76d3a21769df8",
           "visibility": "public"
         }
@@ -1028,7 +1082,7 @@
     {
       "key": "SET-W-LS",
       "product_name": "Women's Set-In Long Sleeve Shirt",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-021",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -1042,110 +1096,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-SET-W-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/00_Product Specification/PENDING-SET-W-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "1e703a77511791c4658d9e1823251fdfa636a64d1e7b5599b81cc3d8c211ec2d",
+          "name": "HF-APP-TSH-021_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/00_Product Specification/HF-APP-TSH-021_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "83924dcc0f22d89e623c6e98009aa50458f26d61a977c7e7f4dc7a462c92bf44",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-021_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-021_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "76cedad30be88c4d0c8372ccf45e3211ac985e5177964f2761bc3741d3795568",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-SET-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "be7a4967fbe8963053441cff864fa7bcebe32f710adb12344a8292ec3a5745ce",
+          "name": "HF-APP-TSH-021_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-021_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "34f807b24c61a738e366031104b25a7f072f058986ac5d3128fe3490bba1c1aa",
           "visibility": "public"
         },
         {
-          "name": "PENDING-SET-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/PENDING-SET-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "07f48a4149ed308149daaf3b0d7ec4e318c1e955b483e08318c33127ec44da3c",
+          "name": "HF-APP-TSH-021_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/01_Sizing and Grading/HF-APP-TSH-021_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "7e42cfe5991327fb7f44d2df8f430e936a477a396dc9e8d5f8f30d58d4d97f07",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CB_1.svg",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CB_1.svg",
           "sha256": "dab6d5ca8d1a61eee27bd968e7ce0e2b9c6633150eae4dc1cbbc04341762d714",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CB_1_CLO.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CB_1_CLO.png",
           "sha256": "d5ea9f2d5abc79df7050d07613bcce40c8ec3db9fde2b7a8b1de4b7bb4d61d68",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CF_1.svg",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CF_1.svg",
           "sha256": "9de0e7b6f556fdeade3868c1fb6005d20780f54c240d845dcd84e6f10795bb98",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CF_1_CLO.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CF_1_CLO.png",
           "sha256": "f3a6d235cf863a2e44da90ed4da570947cdf61f0ded0ed18f5db0da5e8932f90",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CLR_3.svg",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CLR_3.svg",
           "sha256": "9cca7acf29ee6f7def7246d6493d57ab466ac7f80a027432fb34e26cf5efe9ad",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_CLR_3_CLO.png",
           "sha256": "741307a25d193efd71551b3f4e5144c3ef7fd597222435bf4f1047bf81974b29",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_SHEET.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_SHEET.png",
           "sha256": "c46fae09641d0dfb5c466126989b7b79abbbce8a6707f11b93f2772b1e63cbac",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_SLV.svg",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_SLV.svg",
           "sha256": "2972040a2e91c0382c1fdc5f9a40b44ae2f6229f7ead36623ce8ff631d9b90ed",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_SLV_1.svg",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_SLV_1.svg",
           "sha256": "6c6de42c7e9e50df6a87e4c9df74380076ed26af83240ee5bee138a21560c0fe",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_SLV_1_CLO.png",
           "sha256": "f3e3063060314eebd423e2aaeda97530b77e1de901ad4dade0a545674a411d57",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_ART-TARTAN_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/04_Artwork/SET-W-LS_M_ART-TARTAN_SLV_CLO.png",
+          "name": "HF-APP-TSH-021_M_ART-TARTAN_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/04_Artwork/HF-APP-TSH-021_M_ART-TARTAN_SLV_CLO.png",
           "sha256": "297c30b79b5ae6561483d407a2f7277109138186786c82dbd5b87bb69e1976f1",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/07_Cutting/SET-W-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-021_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/07_Cutting/HF-APP-TSH-021_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "cbc9f15d80c20e09cb9969ab2b7da4bafde5f10b28b3f272fa5996ede4a79fc3",
           "visibility": "internal"
         },
         {
-          "name": "SET-W-LS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/10_Website Assets/SET-W-LS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-021_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/10_Website Assets/HF-APP-TSH-021_M_3D-GHOST-BACK.png",
           "sha256": "b1349d7dc9978d62bed2a8306315450510ca3dd1e34265d3ac00bcea59b80ae8",
           "visibility": "public"
         },
         {
-          "name": "SET-W-LS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-SET-W-LS - Womens Set-In Long Sleeve Shirt/10_Website Assets/SET-W-LS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-021_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-021 - Womens Set-In Long Sleeve Shirt/10_Website Assets/HF-APP-TSH-021_M_3D-GHOST-FRONT.png",
           "sha256": "1b8337eb1e3f8bfb25de908945a80c0ffac08b4eee06dc2d7f349fcc0397eeef",
           "visibility": "public"
         }
@@ -1156,7 +1210,7 @@
     {
       "key": "RAG-W-QRT-ST",
       "product_name": "Women's Raglan 3/4 Sleeve Shirt-Tail Tee",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-TSH-022",
       "sizes": "6-16",
       "body_standard": "HF-STD-003 (not mapped - see issues)",
       "fabric": "Polyester jersey knit, all-over dye-sublimation (same as HF-APP-TSH-005); collar self fabric, printed.",
@@ -1171,110 +1225,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-W-QRT-ST_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/00_Product Specification/PENDING-RAG-W-QRT-ST_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "83f110402043654de7431d3898822976f9c4673dd760cbdcd3dd4673318909a5",
+          "name": "HF-APP-TSH-022_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/00_Product Specification/HF-APP-TSH-022_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "5ee95242880090e3c3ae97c3b0bc47e593b4c6d7c0479454eb9319bbd1112e1c",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-QRT-ST_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/PENDING-RAG-W-QRT-ST_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-022_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/HF-APP-TSH-022_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "708742489e4e2cf62a297c2acc733e2fe51fb0294444381b1af0b78e830270a2",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-QRT-ST_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/PENDING-RAG-W-QRT-ST_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "fa50e31c45d822ad61f3faebb0e6ac694f8349fb8743347b9d230ac23879a9dc",
+          "name": "HF-APP-TSH-022_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/HF-APP-TSH-022_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "2b56e214a4b7cefe97e6a23bd079c4e751db474a7cb01b40f8f32bd1be6bf625",
           "visibility": "public"
         },
         {
-          "name": "PENDING-RAG-W-QRT-ST_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/PENDING-RAG-W-QRT-ST_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "258fa049405eeec124b744f1bb38881b58eec5d35581bed9c94869ea25bc45d0",
+          "name": "HF-APP-TSH-022_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/01_Sizing and Grading/HF-APP-TSH-022_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "16975342cfb6cb8736a8ab6f83da924be71af72f3af02706285d06d09f130e43",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Back_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Back_2.svg",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Back_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Back_2.svg",
           "sha256": "58a453b1ee8a718bf8b9bb47acbd286d9af9ec692185434892a6f22f86dd16ab",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Back_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Back_2_CLO.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Back_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Back_2_CLO.png",
           "sha256": "dd9d6e98b868290e2106f085ae65ea90273e37adcf7ec9021f49d4f69a6270b3",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Collar L.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Collar L.svg",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Collar L.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Collar L.svg",
           "sha256": "4db3527bcf94a9120ef616632aa938a68845ff10fe55caf34d0eb1b822eb64b5",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Collar L_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Collar L_CLO.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Collar L_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Collar L_CLO.png",
           "sha256": "ca8594cadfeb4993b021dcbfef4d16323cebf62a0ba17d15eca0ade70fe4bf2e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Front_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Front_2.svg",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Front_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Front_2.svg",
           "sha256": "c611bc740e1b68b2ca98a235b0539a550ed014b5fed4233cbd0caf573dc618a6",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Front_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Front_2_CLO.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Front_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Front_2_CLO.png",
           "sha256": "210bb07a6525f7a37ec48f9cd973bd7a57080065090c771cf8b16a4a486db4ca",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_SHEET.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_SHEET.png",
           "sha256": "fa4478e1488e3a9ff896f575aa406898aaa62dcd8a8ed51b2d13973e8be65c14",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve.svg",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve.svg",
           "sha256": "8862611cf2ece7e43cd2f7f63ba03d293293d4e73382b5b73f6e2341b0132ed0",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_1.svg",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_1.svg",
           "sha256": "e960bc17182fcff4de0532cadcf6f25fe1a7c01e1c70469a16dfe5af965a643f",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_1_CLO.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_1_CLO.png",
           "sha256": "0fee57dd7c1cbb2c6814123ec217e54e4e0dbb4b4b30c4efb5780ef2344d2bac",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/RAG-W-QRT-ST_M_ART-BARNSTORM_Sleeve_CLO.png",
+          "name": "HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/04_Artwork/HF-APP-TSH-022_M_ART-BARNSTORM_Sleeve_CLO.png",
           "sha256": "14e901e51ac422d8e52ec462a3d81c508da9f89b77922b2dd9b6cc89b22687e7",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_D001_10_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/07_Cutting/RAG-W-QRT-ST_D001_10_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-TSH-022_D001_10_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/07_Cutting/HF-APP-TSH-022_D001_10_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "8a574a314bc62efbe7d025ec189989d9c685ea498f9856653b3483460b95d35d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT-ST_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/10_Website Assets/RAG-W-QRT-ST_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-022_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/10_Website Assets/HF-APP-TSH-022_M_3D-GHOST-BACK.png",
           "sha256": "d62da660b72d412ba11f9c71a581d1fb69a499f252b9cff0018f59c1c65cb0a2",
           "visibility": "public"
         },
         {
-          "name": "RAG-W-QRT-ST_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-RAG-W-QRT-ST - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/10_Website Assets/RAG-W-QRT-ST_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-022_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-022 - Womens Raglan 3-4 Sleeve Shirt-Tail Tee/10_Website Assets/HF-APP-TSH-022_M_3D-GHOST-FRONT.png",
           "sha256": "f272aa851ef8641965b53b6c9b47dd374e2179f6569f065a0d06b705ecbb7010",
           "visibility": "public"
         }
@@ -1285,7 +1339,7 @@
     {
       "key": "HDY-W",
       "product_name": "Women's Pullover Hoodie",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-HDY-002",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003",
       "fabric": "Polyester fleece, all-over dye-sublimation; cuffs, waistband and hood self fabric, printed (owner decision BATCH-01).",
@@ -1299,158 +1353,158 @@
       ],
       "files": [
         {
-          "name": "PENDING-HDY-W_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/00_Product Specification/PENDING-HDY-W_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "5b5526bd34d703aa57d7670d7a7134dba93c1c24f055c85717fcaea5a1cc66da",
+          "name": "HF-APP-HDY-002_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/00_Product Specification/HF-APP-HDY-002_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "42196c4818357a8ab27f48d3942eb6db377002f43050707a07f500bc9d9ff206",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-HDY-W_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-W_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-HDY-002_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-002_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "d38abaebb3b2bc3adf3b90ec6a79d6e51fba35c1831a46eac073c3659f9de614",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-HDY-W_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-W_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "16ee11c0bbc99227d9e1497706588c28ab7293fad9ee19cdc8ae90d06b653a60",
+          "name": "HF-APP-HDY-002_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-002_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "f866a4d17479821f052128ff2727c2fdc7a499a7c6eeb5957128337db2b9861e",
           "visibility": "public"
         },
         {
-          "name": "PENDING-HDY-W_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-W_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "32aec1f162fcb70116ab6be492d3ff31f03d2048a543b16ddca14142d4aa938f",
+          "name": "HF-APP-HDY-002_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-002_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "487feeef24ade3a96f336290bf42a70e3540915955359afa978cf0700469f66d",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CB.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CB.svg",
           "sha256": "2f82dabc4de9941f884b81799b524a79444ac3c769db2a2ee57d292d2412be75",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CB_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CB_CLO.png",
           "sha256": "45840686b7a1b48575aff18f1ffae2db0240cd9c86641620a6f86277d6a970ed",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CF_1.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CF_1.svg",
           "sha256": "0354277c58b0a0b6d3eb81b78f7e5684ef7aa6897c3435ef0de275c39be259e7",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CF_1_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CF_1_CLO.png",
           "sha256": "41699f32dd93fd6af9118f48362e297cc0de34666b7bf4d52e50c502c7a04bca",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CUFF_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CUFF_3.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CUFF_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CUFF_3.svg",
           "sha256": "f4fcd5b657c812238fe3ecb395a99b7565b3f62aa99b75b11f3af75e5e29f74b",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CUFF_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CUFF_3_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CUFF_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CUFF_3_CLO.png",
           "sha256": "ce3faad0d5674e81caf6ac465b74b21c12304fe1443e7c9257123ecbd1542849",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CUFF_5.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CUFF_5.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CUFF_5.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CUFF_5.svg",
           "sha256": "21bf57915e1d30fae8c352af4ecf4123f59fd4fd93949695c551f0345dff9d33",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_CUFF_5_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_CUFF_5_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_CUFF_5_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_CUFF_5_CLO.png",
           "sha256": "f6f6712095f8f23feaca77295d2c1e40ac3f8955d477c96f374b6cf75798973f",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_HOODIE.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_HOODIE.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_HOODIE.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_HOODIE.svg",
           "sha256": "d7524b4c80eff3977e5a4a01c35ff5ec8cefc0394053ee8531d094715034f1b3",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_HOODIE_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_HOODIE_1.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_HOODIE_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_HOODIE_1.svg",
           "sha256": "b834de39d5cadfff43a6782149969d0cf3bc7bb36c7782153b58841a95a0987b",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_HOODIE_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_HOODIE_1_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_HOODIE_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_HOODIE_1_CLO.png",
           "sha256": "4ee5f7c295b560012f6bc0ad9c54479916de1a2529f0fb012155cb439c0791e3",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_HOODIE_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_HOODIE_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_HOODIE_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_HOODIE_CLO.png",
           "sha256": "65f9b8408e72a70a9c757ae35d1833dd1be82f204d37bfbeb0207222a93df7c6",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_SHEET.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_SHEET.png",
           "sha256": "d59aa17000f7e57196c0a17d0dd37675e9990a6603e0cafa68059e67acfbed46",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_SLV.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_SLV.svg",
           "sha256": "7ba86065c89095dd28ead9ca6b0fe1360d8a2332b487d6fda16cdb5a1a1afc9a",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_SLV_1.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_SLV_1.svg",
           "sha256": "054ce294c5d8764cbde571e65c251bc73012924f0d32c7cf4e49b8c34899062f",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_SLV_1_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_SLV_1_CLO.png",
           "sha256": "06f226213eca942670c7512934f42e996a040a728bb8af30ee315c54d89a631c",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_SLV_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_SLV_CLO.png",
           "sha256": "e7f3541912fb9de1c83bb391c8948701efe5ec55dcd97998d538b48ca059dbfa",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_WB_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_WB_2.svg",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_WB_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_WB_2.svg",
           "sha256": "878783264c02537ab8d1a397515e3812dbebaa0b4340e319aa0549cf4edfa513",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_ART-STRATA_WB_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/04_Artwork/HDY-W_M_ART-STRATA_WB_2_CLO.png",
+          "name": "HF-APP-HDY-002_M_ART-STRATA_WB_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/04_Artwork/HF-APP-HDY-002_M_ART-STRATA_WB_2_CLO.png",
           "sha256": "1690de5a10c2ae855b34c4dcce3fbbfd20a1b5f8e1e40ab83737735195d5d0bb",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/07_Cutting/HDY-W_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-HDY-002_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/07_Cutting/HF-APP-HDY-002_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "8cbc289ccc1960230f59524fa72308ce63796fa14296030363c72c9075a78914",
           "visibility": "internal"
         },
         {
-          "name": "HDY-W_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/10_Website Assets/HDY-W_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-HDY-002_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/10_Website Assets/HF-APP-HDY-002_M_3D-GHOST-BACK.png",
           "sha256": "3e6366ac4e9b7be971568dd99c826be8c0a3804e3ce52cd3254e77013e36ebae",
           "visibility": "public"
         },
         {
-          "name": "HDY-W_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-W - Womens Pullover Hoodie/10_Website Assets/HDY-W_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-HDY-002_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-002 - Womens Pullover Hoodie/10_Website Assets/HF-APP-HDY-002_M_3D-GHOST-FRONT.png",
           "sha256": "761e046a75e05f2720beca4edb5a3fe6d32591cee778ebc861c20ff89ecbb4f7",
           "visibility": "public"
         }
@@ -1461,7 +1515,7 @@
     {
       "key": "HDY-Y",
       "product_name": "Youth Pullover Hoodie",
-      "id": "PENDING (allocate HF-APP id)",
+      "id": "HF-APP-HDY-003",
       "sizes": "YXS-YXL",
       "body_standard": "HF-STD-004 (Boy R)",
       "fabric": "Polyester fleece, all-over dye-sublimation; cuffs, waistband and hood self fabric, printed (owner decision BATCH-01).",
@@ -1475,158 +1529,158 @@
       ],
       "files": [
         {
-          "name": "PENDING-HDY-Y_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/00_Product Specification/PENDING-HDY-Y_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "033332ab81fc2d8d73b8dd872a71f99d61d67a434eb42029ac039f6b9ef0b632",
+          "name": "HF-APP-HDY-003_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/00_Product Specification/HF-APP-HDY-003_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "003f844867af111667f508b54801d1e86958e734104daf2dff3e43f8228f903d",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-HDY-Y_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-Y_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-HDY-003_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-003_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "ac403e6b972f4f81a1d30837c8285ab8a08003c4989f1aaa0c6424a479ccc689",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-HDY-Y_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-Y_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "67a8a3771ea5de296cf2fec344255ee4dca398a0563ed135fa6c403433872ca3",
+          "name": "HF-APP-HDY-003_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-003_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "f5a68cd132149b9397d41d5ea4b21c5cdde717ba811b66486b040f3df7f01e02",
           "visibility": "public"
         },
         {
-          "name": "PENDING-HDY-Y_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/01_Sizing and Grading/PENDING-HDY-Y_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "ebd601e3da0830974c1d58996277a1d25db63b89f93b095e4969d21e86e9c213",
+          "name": "HF-APP-HDY-003_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/01_Sizing and Grading/HF-APP-HDY-003_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "c07fff92ca08b4a163830c088594270189bdc442d58ccfc0fe31e1189b1c1cd2",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CB_1.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CB_1.svg",
           "sha256": "a77a54e836dc46c664f9d5d0e0e2fcfde3b045e13c7c97c5883eea9e50efafb3",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CB_1_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CB_1_CLO.png",
           "sha256": "b4efecf0520bdd12b024471346071958aaaa27b7e382ad634564fc42902a105b",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CF_1.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CF_1.svg",
           "sha256": "d29f3ba6ac384599bd0f05cedf1f7e4f1a4c7c9efc3bc866974293b4a6038440",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CF_1_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CF_1_CLO.png",
           "sha256": "a43925162be8997055e79367faef2291c1188868c2621656d9402665fd5b3fd1",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CUFF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CUFF_1.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_1.svg",
           "sha256": "be9f7bed69f1142ce460a82b019d0e0d3a8625e79a14ac49ef0114a02a971e7c",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CUFF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CUFF_1_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_1_CLO.png",
           "sha256": "31969cad4b5c5b0644ee99b8c1c2a09c5acc2ce50ab8f9e06a57d4e6bd851399",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CUFF_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CUFF_2.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_2.svg",
           "sha256": "b200bf456bfb5be0556f032dd1270d17eec99e3d4a4b0bbcda9f7a32a3b1d6f7",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_CUFF_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_CUFF_2_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_CUFF_2_CLO.png",
           "sha256": "d11112abdfa1c69a4530d911022da9308d249184a68d49d69ac6a11a6029d60a",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_HOODIE.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_HOODIE.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE.svg",
           "sha256": "bb6f6a19cfc56bf7f713c340ae004f55533a0a97a42abc3ee640aeca06765a5f",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_HOODIE_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_HOODIE_1.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_1.svg",
           "sha256": "8732d084ade272ca89394e3f8d484ef9aae866ab5cdbda5470fc5e7e0b2e7eae",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_HOODIE_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_HOODIE_1_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_1_CLO.png",
           "sha256": "907c598106ea221d2092d200c36c19c473715c88bf55cc5823e6c4cc4386465c",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_HOODIE_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_HOODIE_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_HOODIE_CLO.png",
           "sha256": "7d53165d528b60e3cfd73166e976372cea65be4657b65076e84bd800cc99e2b4",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_SHEET.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_SHEET.png",
           "sha256": "f9b58f0a9f33917caa067741946568b28a0bbed3d28ae7169ae05634f5aa15c0",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_SLV.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_SLV.svg",
           "sha256": "ceaab1223e1f3316dd37115fb19adab6efdb11e22057968515d726158f784850",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_SLV_1.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_1.svg",
           "sha256": "1ad4bddeabd5a08e197f72003f0ba65f610f14319a826f02132d07a50457033c",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_SLV_1_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_1_CLO.png",
           "sha256": "1a62dc6a14f11f389ee5239999af7d49176231bb04defa06194cb4311378fe5a",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_SLV_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_SLV_CLO.png",
           "sha256": "d606f711a1ea146746874da2d8539850bf76e87b5d09476276a67a48db1b72ca",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_WB_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_WB_2.svg",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_WB_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_WB_2.svg",
           "sha256": "ced47e22a74e05d1e31490cf00e53f13b2a67d8b794a45ae2f3651d83f9aeacc",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_ART-CHAINMAIL_WB_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/04_Artwork/HDY-Y_M_ART-CHAINMAIL_WB_2_CLO.png",
+          "name": "HF-APP-HDY-003_M_ART-CHAINMAIL_WB_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/04_Artwork/HF-APP-HDY-003_M_ART-CHAINMAIL_WB_2_CLO.png",
           "sha256": "025d8e34e317a2f83c14960349761a89c902ad77f1389513109de93c3c7181ce",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/07_Cutting/HDY-Y_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "name": "HF-APP-HDY-003_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/07_Cutting/HF-APP-HDY-003_D001_M_CUT-SA-QUARTER-INCH.dxf",
           "sha256": "a6c827321b3f91511a3217f025de76d96107a85de3243d40db4e0f282b247ac8",
           "visibility": "internal"
         },
         {
-          "name": "HDY-Y_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/10_Website Assets/HDY-Y_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-HDY-003_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/10_Website Assets/HF-APP-HDY-003_M_3D-GHOST-BACK.png",
           "sha256": "4a0a723ee16cf91ead6daa868f6e1f15c1a5a91cefe006d6b4fd29ceddccff3c",
           "visibility": "public"
         },
         {
-          "name": "HDY-Y_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH02-HDY-Y - Youth Pullover Hoodie/10_Website Assets/HDY-Y_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-HDY-003_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-HDY-003 - Youth Pullover Hoodie/10_Website Assets/HF-APP-HDY-003_M_3D-GHOST-FRONT.png",
           "sha256": "6ffe43e007cf8f836e71c7f721ac2529753ffa39f9811fc932785892b534e3c1",
           "visibility": "public"
         }

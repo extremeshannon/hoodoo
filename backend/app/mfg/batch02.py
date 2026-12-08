@@ -68,6 +68,7 @@ HANDOFF_SHA256_ALLOWED: frozenset[str] = frozenset(
     {
         "6987f4a12c1d20d2e172069b8e7cc808187939437825345c6e41bc69c5e910e6",
         "df5bae26dda57fce2268b32226c990cda3f3078ce509ef65cf70e55472f944d9",
+        "cfb36a1d8133ddcc094a0a3680a7724cba262526b53f32a084f318e9a2c72248",
     }
 )
 

@@ -1,12 +1,12 @@
 {
   "batch": "BATCH-01",
-  "generated": "2026-12-08 01:14 UTC",
+  "generated": "2026-12-08 22:24 UTC",
   "status": "web concept only",
   "products": [
     {
       "key": "RAG-M-LS",
       "product_name": "Men's Raglan Long Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-006",
       "sizes": "XS-5XL",
       "body_standard": "HF-STD-002",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -23,116 +23,122 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-M-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-006_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/00_Product Specification/HF-APP-TSH-006_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "cb2157e3d10ac0ae90b0f9ec2663b13d9db1acb90281f1e47b117f0e39ee50ee",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-006_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-006_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "3370bda3373894319314bda5756409e3eff9f32eb28f9f9d94c9152d2e905073",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-M-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "4e09da4a2888b9bd6e3f559f7aa1491d29d79b63b9020cbf75e63cf4bbab0468",
+          "name": "HF-APP-TSH-006_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-006_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "de68f2f80870a4342bfc78c56ecbc4beecf3205c5d9d9689ae56bed86ed02efe",
           "visibility": "public"
         },
         {
-          "name": "PENDING-RAG-M-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "7a6b86c58a1150cbe88af0b8b557f174c41525f495df154a15cc9efdcf2fcdcc",
+          "name": "HF-APP-TSH-006_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-006_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "86a08b6a937976116d96b08c67bb4d07a895adff51ed2098018d936a445a7878",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/07_Cutting/RAG-M-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "0507d247bdee7e4b70a22c9a0357d7ce23359b8c418b27aeb59fe08d4e07ab91",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CB_1.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CB_1.svg",
           "sha256": "701451aadad134d146c731f6ef60d675d2b678a37e0b1b003e0a54dd0042319a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CB_1_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CB_1_CLO.png",
           "sha256": "4a59149db940247a276fbccc5b0a0736987c9650760556e68c23282f4276242d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CF.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CF.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CF.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CF.svg",
           "sha256": "08f0e9aa4cd3af6aab78e1f4c0a19f0aac50c6a5e98f86df250c19e4d3f93fb6",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CF_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CF_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CF_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CF_CLO.png",
           "sha256": "255aeb1f1a4b40295fa04a6e6efbf15948f3d3bef00c75b988fe3717e6287e56",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_1.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_1.svg",
           "sha256": "908c9eba734320e3257b1a1e48a381f9fdd840df8bcff30b7ea94b8f5817a2d2",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_1_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_1_CLO.png",
           "sha256": "465af3c2117b017b2cfbd7e725ceaaf067204922b1ee9129a288eec64fe61dac",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_2.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_2.svg",
           "sha256": "1e9ee83c16c06dc433f011140c20113254c0c336513651e1a3a0f48e995e7b1a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_CLR_2_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_CLR_2_CLO.png",
           "sha256": "d4233624a477ebb52cec349cd06baedba3ecbbdae1f58f42ef6a99ec26dbf6b5",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_SHEET.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SHEET.png",
           "sha256": "c9b9baf3fceebb5df254632d0747a3c8f5dba6a73d417ea6b37e609ea3d25bd2",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV.svg",
           "sha256": "b2a586fd65fadda13246b860af46930903cd85fa039ca210a74d74d5381fdf68",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_1.svg",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_1.svg",
           "sha256": "8ce90077126b8150d37f1196c9f70186a85dc0bd5822c81a79a9042a049e5738",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_1_CLO.png",
           "sha256": "a379d3419074534f88441b0d118853809c5f37dd5eddab2479d7956731123520",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/04_Artwork/RAG-M-LS_M_ART-MOLTEN_RIDGE_SLV_CLO.png",
+          "name": "HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-006_M_ART-MOLTEN_RIDGE_SLV_CLO.png",
           "sha256": "33f069834b4247f85cd55a76241d9dd185bfb0572f5d1b305c3ef30193e67f3f",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-LS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/10_Website Assets/RAG-M-LS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-006_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/07_Cutting/HF-APP-TSH-006_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "0507d247bdee7e4b70a22c9a0357d7ce23359b8c418b27aeb59fe08d4e07ab91",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-006_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-006_M_3D-GHOST-BACK.png",
           "sha256": "faf6a2fe7a7e4700a06390e6d1b351c46335c02b0b611a4a542d8221c1e4d41c",
           "visibility": "public"
         },
         {
-          "name": "RAG-M-LS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-LS - Mens Raglan Long Sleeve Tee/10_Website Assets/RAG-M-LS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-006_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-006 - Mens Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-006_M_3D-GHOST-FRONT.png",
           "sha256": "4bb4fa425566d29aa13f6de93b15854302ea51af87e07e0ce55d0ea9d6ece8ae",
           "visibility": "public"
         }
@@ -143,7 +149,7 @@
     {
       "key": "RAG-M-QRT",
       "product_name": "Men's Raglan 3/4 Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-007",
       "sizes": "XS-5XL",
       "body_standard": "HF-STD-002",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -159,110 +165,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-M-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-007_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/00_Product Specification/HF-APP-TSH-007_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "613942ba2fe07cdaf4ad1eed9060e6e82470ee5e800e365649b484f253db7022",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-007_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-007_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "aba9620f4b416d4fec4e0f910fc366d5d08117ffc91db7039b46ef6c2a94db16",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-M-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/00_Product Specification/PENDING-RAG-M-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "2081e4c93f8b49f3b0bab58476340873e9b416cb3c7a01f2f571aa3b1792b01c",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "2db4a1de404900cc42aa2b6b060ec42647a017807fb962793a925662e7c3b6c5",
+          "name": "HF-APP-TSH-007_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-007_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "02156aa532a0cae8a260aa338df710ac31c2455e0e2d118ef6e82ee5e922c00f",
           "visibility": "public"
         },
         {
-          "name": "PENDING-RAG-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "660b2488c441ed52a8b56ba9aad210cb7c3efdaaba7518a66439ece3b2fe480b",
+          "name": "HF-APP-TSH-007_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-007_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "997c66f5e525512de50c06b0c34d2671fe15e07682107e820bc6fb9002e75176",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/07_Cutting/RAG-M-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "8c4be93e0157d9bbd61ccc2792f56a3bbaeb25e79201e74c779609cf512798aa",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-M-QRT_M_ART-AURORA_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CB.svg",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CB.svg",
           "sha256": "b5ad95f44840b0f219f798bedfdadb7894338de6cf3a70d57894b38ddddde740",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CB_CLO.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CB_CLO.png",
           "sha256": "d2c71c1ed8e804c4a975b0d99ff042c68591b5b3e1017d9f0f020ff3f003c728",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_CF.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CF.svg",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CF.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CF.svg",
           "sha256": "236cbbe2ba309a8315f676f92d23bcb0f44378110255d9015a35f28c806356f7",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_CF_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CF_CLO.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CF_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CF_CLO.png",
           "sha256": "fcaf237ae974e94e4930b7e041e7730f6da105d75dda8fa4d95a0bbaccb89beb",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_CLR_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CLR_2.svg",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CLR_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CLR_2.svg",
           "sha256": "ded16e382f7f01d43d7dd2032073ef3a7edfbd8cbd692f86a13cc8fb0a3fd33e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_CLR_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_CLR_2_CLO.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_CLR_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_CLR_2_CLO.png",
           "sha256": "3ee9ed7ab388dc921f277ba15a7703927330123d8dac9b44b019e33a2daa32b6",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_SHEET.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_SHEET.png",
           "sha256": "4165e5ea9b2b08e1a28355fdd476db9459c27e4a0ece0f5d14aa97e1ea7920d3",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_SLV.svg",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_SLV.svg",
           "sha256": "00d432306b3591a0652a18a0d68564a95622a8d3854f39c8f3219b5be758406a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_SLV_1.svg",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_SLV_1.svg",
           "sha256": "79df921c164c4f195bb4933b0a7a0a6c616fec076a04c8971b2905d2247eb068",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_SLV_1_CLO.png",
           "sha256": "bdb4a9d1eec9c30f3df010342b51e94e3cbfb486d5bc37095625090f44ea3a47",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_ART-AURORA_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-M-QRT_M_ART-AURORA_SLV_CLO.png",
+          "name": "HF-APP-TSH-007_M_ART-AURORA_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-007_M_ART-AURORA_SLV_CLO.png",
           "sha256": "b628133e163576877585662f6a42fa3527186150126ad1a1b222dfa7a97e785c",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-M-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-007_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/07_Cutting/HF-APP-TSH-007_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "8c4be93e0157d9bbd61ccc2792f56a3bbaeb25e79201e74c779609cf512798aa",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-007_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-007_M_3D-GHOST-BACK.png",
           "sha256": "e0848e6e302c9f70b47c052cad8d5c444f6d7f99222fa4f9d82ab44d0433d232",
           "visibility": "public"
         },
         {
-          "name": "RAG-M-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-QRT - Mens Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-M-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-007_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-007 - Mens Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-007_M_3D-GHOST-FRONT.png",
           "sha256": "c7828353ac9a063b3b954b410f46c03983f3e7fd244d69859ed00341e70248ec",
           "visibility": "public"
         }
@@ -273,7 +279,7 @@
     {
       "key": "RAG-M-SS",
       "product_name": "Men's Raglan Short Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-008",
       "sizes": "XS-5XL",
       "body_standard": "HF-STD-002",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -289,110 +295,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-M-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-008_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/00_Product Specification/HF-APP-TSH-008_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "6c8bd4d72ab39fc65d71129ef156e0e86fa338dcc8db95d49e08ad886ddc3fdf",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-008_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-008_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "a5ae16b0d86bcc6ec2323774289d8ab47db0f93c35dcd875e6f255bb3e90daa3",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-M-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/00_Product Specification/PENDING-RAG-M-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "11b8a41793146e64a690ef010d246b2af607fbda99fcf2ee9d20d3e2ad3f37b5",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-M-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "c9d55b3c769f0aad1cd082c52518c3ac68e37341d52982aa840b6f77ce952f9e",
+          "name": "HF-APP-TSH-008_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-008_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "7354e938cb990b5f75b14f9f44806ef6d94ae1179857275c633d69b6fcc5350f",
           "visibility": "public"
         },
         {
-          "name": "PENDING-RAG-M-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-M-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "a3401c9ccb8754dfb807d5cda21c45353c196f991419f90f44874b543104dc04",
+          "name": "HF-APP-TSH-008_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-008_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "d99784f9aa7a34e4980c2f59fe4b5d2e620c1186f83c5dcdad16edb00df2a8df",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/07_Cutting/RAG-M-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "f71d02730f8af2d2499e14a25834f85ed1a758881478ba4e98971e899c678b14",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CB_1.svg",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CB_1.svg",
           "sha256": "0306ce000f57a3518df50e020c9026ecfda512269c3da66ff91bfc55458bfcb8",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CB_1_CLO.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CB_1_CLO.png",
           "sha256": "d8f4ddd317c4c2fb5d5dd05ae667053b51059f8edec9b7cd5c1f2f9bdf74fa15",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CF.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CF.svg",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CF.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CF.svg",
           "sha256": "fcb7aefbff7e5596f4126255ec5332af496020bd576fa28210c98359e434e9d5",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CF_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CF_CLO.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CF_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CF_CLO.png",
           "sha256": "6c7a415e9775fb4281158930502af3382bb76d8de01dfde5eb96a1c193b41781",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CLR_3.svg",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CLR_3.svg",
           "sha256": "72820e358125b11f5598462715f72f627dfb4f9bb6a65b58c80521bd9b0d1026",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_CLR_3_CLO.png",
           "sha256": "d6bec67e88c04e3941030e8929b590a97a8eeda000bc86e739d83fea056ecc3e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_SHEET.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_SHEET.png",
           "sha256": "a701ba7ade34cb4df7250122a7c9e7fe028fedd30585e8d0c8c8830c1979a80f",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_SLV.svg",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_SLV.svg",
           "sha256": "2890d13aab114d69fd672e6d32ae2310e41d5f3de1d4286ce58a6ffedeec4f96",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_SLV_1.svg",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_1.svg",
           "sha256": "e0a2c3008545a5b7391758b1e9be59304343f62e18953996fda2f519d1f905cb",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_1_CLO.png",
           "sha256": "da886b29fbad93cd6a0fd9cbf68b7c2c79bd6142c90853704e2a5d10e8f6abd3",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_ART-JUMP_RUN_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/04_Artwork/RAG-M-SS_M_ART-JUMP_RUN_SLV_CLO.png",
+          "name": "HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-008_M_ART-JUMP_RUN_SLV_CLO.png",
           "sha256": "3c181fd64e47376515e08488ce24902c8367790cd0da32e8d21b51351823033b",
           "visibility": "internal"
         },
         {
-          "name": "RAG-M-SS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/10_Website Assets/RAG-M-SS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-008_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/07_Cutting/HF-APP-TSH-008_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "f71d02730f8af2d2499e14a25834f85ed1a758881478ba4e98971e899c678b14",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-008_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-008_M_3D-GHOST-BACK.png",
           "sha256": "8a97482b27fc4aefccb274f9c3142cfc73f2d881c76f6001d6574a65d6d25f84",
           "visibility": "public"
         },
         {
-          "name": "RAG-M-SS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-M-SS - Mens Raglan Short Sleeve Tee/10_Website Assets/RAG-M-SS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-008_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-008 - Mens Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-008_M_3D-GHOST-FRONT.png",
           "sha256": "bbf229ece95573d1ce344fbe1dcfadce6663d8fb953c20a6a790398a34b22a46",
           "visibility": "public"
         }
@@ -403,7 +409,7 @@
     {
       "key": "RAG-W-LS",
       "product_name": "Women's Raglan Long Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-009",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003 (R001, pending sign-off)",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -419,110 +425,134 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-W-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-009_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/00_Product Specification/HF-APP-TSH-009_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "28b92ebc8fdf5a4466cf33d5bc339fe2edfb9bd4a8a3ec234a5d40a58a526aea",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-009_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-009_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "6b25c34ab93eaaa28b4c6eacdae58fce5b5a566d321cd9948ed1ea901c17738d",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/00_Product Specification/PENDING-RAG-W-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "34b423b5cf428d65200dda57b097b3ece0f1d58ec90d163463dc79287dc0451c",
+          "name": "HF-APP-TSH-009_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-009_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "041f0f875f330101ecd219e19bcdbe920c27dd696618898f69bf323f710df9a7",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-009_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-009_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "53e1669a38b146b0225a56f65434e67f49d8d986e2303d840c515694b44794a1",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "ace47de58ac3b2be8e366c2ff0cee9811f22e4fe5786cfb66651be6e1601360c",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "eb60b109eb5484b9fb94226968cf0fe0f32f72e47c973adc1a060f29828b2339",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/07_Cutting/RAG-W-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "5d091d7af17c3b9231b40aeba81fa069b98418fe8e867444f60fd8abcce6ab0a",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CB.svg",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CB.svg",
           "sha256": "5537d5fd2d19cae8b367b6dcc7511bf335a6ebae9d70186ca09767ab68f01741",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CB_CLO.png",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CB_CLO.png",
           "sha256": "54ad9f9c66ceaa8b8daa334fd9bf516cd2750a7e1bd8f7d6dbf02dbd543a749a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CF_1.svg",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CF_1.svg",
           "sha256": "f28a19b670a2cc562bfa8abd5f771d69581fd3ecffa76c51c53ea56492052695",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CF_1_CLO.png",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CF_1_CLO.png",
           "sha256": "b1ecbc282e06ff5dcef6f208620c50d13589a63ddeba7a999790a14078a66910",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CLR_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CLR_1.svg",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CLR_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CLR_1.svg",
           "sha256": "a4e634ef53acc703fc0e722a20f315055525607cc272e97891c109271c6dc5ad",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_CLR_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_CLR_1_CLO.png",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_CLR_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_CLR_1_CLO.png",
           "sha256": "e16e4b999e1f43a19d1f984980f3c7f2a70a35790ad746285d63ec52fa5d29e4",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SHEET.png",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_SHEET.png",
           "sha256": "9c607f2fb42dea0f4de4b3c87cefc3f9573d05767788e0c07bf86e8f64c7121c",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV.svg",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_SLV.svg",
           "sha256": "5e06479540c8b74c44399ef8b5f112c50a6548432f92df713ddfefe4959d5b31",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-LS_M_ART-ALPENGLOW_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV_1.svg",
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_1.svg",
           "sha256": "81eda53416f373003aa989a6062229e4c51cbd66baf3ced988aad83bc53e2605",
           "visibility": "internal"
         },
         {
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_1_CLO.png",
+          "sha256": "243dfbfa5cdccc0be7d04805013bdb69a4a2e7740d9c971db0d05002e47cf773",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-009_M_ART-ALPENGLOW_SLV_CLO.png",
+          "sha256": "720eba9b575f48f2a9b1e8e8dd07a6e16d8989ee553bb3883782aa7dca03313c",
+          "visibility": "internal"
+        },
+        {
           "name": "RAG-W-LS_M_ART-ALPENGLOW_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV_1_CLO.png",
           "sha256": "243dfbfa5cdccc0be7d04805013bdb69a4a2e7740d9c971db0d05002e47cf773",
           "visibility": "internal"
         },
         {
           "name": "RAG-W-LS_M_ART-ALPENGLOW_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/04_Artwork/RAG-W-LS_M_ART-ALPENGLOW_SLV_CLO.png",
           "sha256": "720eba9b575f48f2a9b1e8e8dd07a6e16d8989ee553bb3883782aa7dca03313c",
           "visibility": "internal"
         },
         {
+          "name": "HF-APP-TSH-009_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/07_Cutting/HF-APP-TSH-009_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "5d091d7af17c3b9231b40aeba81fa069b98418fe8e867444f60fd8abcce6ab0a",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-009_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-009_M_3D-GHOST-BACK.png",
+          "sha256": "2f1dfc5d0e393106c0c25a19669d414e13ffac9fcd46325feeba6b65a0d767f6",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-009_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-009_M_3D-GHOST-FRONT.png",
+          "sha256": "acf110b46384bd7d1b7baf69ffd49dd31940e5e9e61e86e979c180fc33d2ad88",
+          "visibility": "public"
+        },
+        {
           "name": "RAG-W-LS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/10_Website Assets/RAG-W-LS_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/10_Website Assets/RAG-W-LS_M_3D-GHOST-BACK.png",
           "sha256": "2f1dfc5d0e393106c0c25a19669d414e13ffac9fcd46325feeba6b65a0d767f6",
           "visibility": "public"
         },
         {
           "name": "RAG-W-LS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-LS - Womens Raglan Long Sleeve Tee/10_Website Assets/RAG-W-LS_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-009 - Womens Raglan Long Sleeve Tee/10_Website Assets/RAG-W-LS_M_3D-GHOST-FRONT.png",
           "sha256": "acf110b46384bd7d1b7baf69ffd49dd31940e5e9e61e86e979c180fc33d2ad88",
           "visibility": "public"
         }
@@ -533,7 +563,7 @@
     {
       "key": "RAG-W-QRT",
       "product_name": "Women's Raglan 3/4 Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-010",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003 (R001, pending sign-off)",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -550,110 +580,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-W-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-QRT_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-010_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/00_Product Specification/HF-APP-TSH-010_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "c0bb939a0adf54e2a88d892ce7ab6f63ed66c00b0a8d61b634bc79b3d74078dd",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-010_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-010_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "e3dcebec2eea267cd10dc3ec70be00b9e399e58d4197974b3ec31045202c7f47",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/00_Product Specification/PENDING-RAG-W-QRT_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "9a3df5ad85791d5890ad7c0a974892a21790ba6192921e32e568f0f4eb53f54b",
+          "name": "HF-APP-TSH-010_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-010_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "c68ab2aa21b76bb8e261b69d714246427d56af2980d6ca18324af4e2656a8e47",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-010_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-010_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "38f279c3b9b5e64faeb717b05dc23f579dc6c3ff1f1183b7795b7c309f7de05c",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "1f801ec948f6174c2705d61c29cf88b0e9bb52764bb0cc58132db5377645d24c",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-QRT_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "bfef7818fb7ced5359a47cc561163201d9366e722775d0c606599552369e2026",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/07_Cutting/RAG-W-QRT_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "6930cc920cdeef20af94419745bdc234efa602f2e2ccb5edace993f4b2b893cd",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CB.svg",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CB.svg",
           "sha256": "78998274632c528f99bfd14b6f117692014edeee4385d0081b52d6727be2bf31",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CB_CLO.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CB_CLO.png",
           "sha256": "a33997c2bf4e158202473675a4169ce7473ea3141e1b790ebdc2d19325d68947",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CF_1.svg",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CF_1.svg",
           "sha256": "add3dac2336242b112db7b44a1d75723d6172bb0597e0a06208bc4e030ed4b76",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CF_1_CLO.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CF_1_CLO.png",
           "sha256": "ef444afc76861b148f11a7da30359f66db497cb53edd532c825f78a62b0bc470",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CLR_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CLR_1.svg",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CLR_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CLR_1.svg",
           "sha256": "fd2fb7fc0edc4e73aaad7491d6260cbdbb27344b77cd5ded17473032c5cb5864",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_CLR_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_CLR_1_CLO.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_CLR_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_CLR_1_CLO.png",
           "sha256": "55adbb90f8c0a4b7ddb53f2d25936443967d97ee1f87f476e3d8e14fab42222e",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_SHEET.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_SHEET.png",
           "sha256": "0d4e3fcec880b1379c229505d8f8ffacc30701786b2a6da1fe4332fbb3598565",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_SLV.svg",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_SLV.svg",
           "sha256": "d6f197b79fb1ebe647247cf32957cf17e69d1eed12931f0da21aaf7403bc6ac8",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_SLV_1.svg",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_SLV_1.svg",
           "sha256": "b79a4d4ae130265efd80e7f733a324d97b1d63bf6213b8408e803f6270df0caf",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_SLV_1_CLO.png",
           "sha256": "4529b13068afbed46e7c286f0122e2eb902cca4bbcc4d4915ac6a06d1d908c5c",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_ART-FIREWEED_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/04_Artwork/RAG-W-QRT_M_ART-FIREWEED_SLV_CLO.png",
+          "name": "HF-APP-TSH-010_M_ART-FIREWEED_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/04_Artwork/HF-APP-TSH-010_M_ART-FIREWEED_SLV_CLO.png",
           "sha256": "1b53841796ed143cc37c7b78ecffe4e954cb16e9c05856cc2e9966f45f81526b",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-QRT_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-W-QRT_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-010_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/07_Cutting/HF-APP-TSH-010_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "6930cc920cdeef20af94419745bdc234efa602f2e2ccb5edace993f4b2b893cd",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-010_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-010_M_3D-GHOST-BACK.png",
           "sha256": "b27556456e3c750adc1f52285435af8b7ccc8a665998214675ddad745dd95ae1",
           "visibility": "public"
         },
         {
-          "name": "RAG-W-QRT_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-QRT - Womens Raglan 3-4 Sleeve Tee/10_Website Assets/RAG-W-QRT_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-010_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-010 - Womens Raglan 3-4 Sleeve Tee/10_Website Assets/HF-APP-TSH-010_M_3D-GHOST-FRONT.png",
           "sha256": "672ead622292ace676a240b1ab6254e26890aa8e583fa66980751589717805cd",
           "visibility": "public"
         }
@@ -664,7 +694,7 @@
     {
       "key": "RAG-W-SS",
       "product_name": "Women's Raglan Short Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-011",
       "sizes": "XS-3XL",
       "body_standard": "HF-STD-003 (R001, pending sign-off)",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -680,110 +710,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-W-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-SS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-011_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/00_Product Specification/HF-APP-TSH-011_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "35b4a715964615379a0a1819294bc02bc41f7bfbc7354742815b35d70f4df67e",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-011_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-011_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "2f7fb5d2902b8c1a145193be4b62c54087b080cd8625fdad7f2dc51c06e67290",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/00_Product Specification/PENDING-RAG-W-SS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "06b30c1efd6a25d6291ed9f6d656fc47ce4be113633bf94c9fae5f0bb26fb055",
+          "name": "HF-APP-TSH-011_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-011_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "5c8e1c0aea9cba63eadf9004a7cbebfb283e4c3f888c5dd3ee7a0a531b5e1290",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-011_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-011_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "9b0a62c10a718a4303bd5d15a490504042a977c9d74236e1a322043e9896cb88",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "92f52c0f719747479d13c8007cab0659208ae2e9d5295ba5d4ee4f56b8b26cbd",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/01_Sizing and Grading/PENDING-RAG-W-SS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "840f1cbc04037b51a23b783aa5d26e62735bda6f927fe244c66bf8435314f4bc",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/07_Cutting/RAG-W-SS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "7e8e595cc636a6b9027e6011cd18869656d0d28f53ab9e4d98da52f0618ec154",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CB.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CB.svg",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CB.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CB.svg",
           "sha256": "149416ed7e34547f33979cdaa3864dcceaa0f5528b1577b21549810a61e08a34",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CB_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CB_CLO.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CB_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CB_CLO.png",
           "sha256": "756dd21ad8f847d6b204dc0891c15d04316911e559266a76291eb0f9261e50d9",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CF_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CF_1.svg",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CF_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CF_1.svg",
           "sha256": "5e362c9cd731573092d21450f773236069d6c7b6594bbe47a172fea9776ace2f",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CF_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CF_1_CLO.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CF_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CF_1_CLO.png",
           "sha256": "ad74c317cf9f3369c92dee46cbab754ae68be4b52d6c7b9ec6090fbadc09713d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CLR_2.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CLR_2.svg",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CLR_2.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CLR_2.svg",
           "sha256": "9ca93f93814ece8f1d9e94895a1aa0faf9ed9235743ae0310f38596c30f929a6",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_CLR_2_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_CLR_2_CLO.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_CLR_2_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_CLR_2_CLO.png",
           "sha256": "0c102cd77d0f0c17cf54897464d1f4c91c6d227b61515854a1dc5a38208959b7",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_SHEET.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_SHEET.png",
           "sha256": "9b480fabad9d3f8ac0f12c08db866d83c01dcaec906ad509b15fc5fb69261d2d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_SLV.svg",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV.svg",
           "sha256": "b9ea230e97b22b4dd2692df7d339b5729c683f4eadff9626453dfa1e49ed68fa",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_SLV_1.svg",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_1.svg",
           "sha256": "3b4bef3628a249b409188ac902b510f43edefb16a4fb02728af2c876edfc92f7",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_1_CLO.png",
           "sha256": "543fcc982b10929baaea3ed75a01ac1ac0c0e3c54a2e832381c28310d5454ecc",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_ART-GEO_PEAKS_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/04_Artwork/RAG-W-SS_M_ART-GEO_PEAKS_SLV_CLO.png",
+          "name": "HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/04_Artwork/HF-APP-TSH-011_M_ART-GEO_PEAKS_SLV_CLO.png",
           "sha256": "879ce4ec1f95535054c1fac4f364330ffe56949b3062b37a2c7564dd68c59980",
           "visibility": "internal"
         },
         {
-          "name": "RAG-W-SS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/10_Website Assets/RAG-W-SS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-011_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/07_Cutting/HF-APP-TSH-011_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "7e8e595cc636a6b9027e6011cd18869656d0d28f53ab9e4d98da52f0618ec154",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-011_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-011_M_3D-GHOST-BACK.png",
           "sha256": "7e5a82ee2d01df52983e66f513f35212c473ce38703b718d923f3a8752f9de77",
           "visibility": "public"
         },
         {
-          "name": "RAG-W-SS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-W-SS - Womens Raglan Short Sleeve Tee/10_Website Assets/RAG-W-SS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-011_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-011 - Womens Raglan Short Sleeve Tee/10_Website Assets/HF-APP-TSH-011_M_3D-GHOST-FRONT.png",
           "sha256": "ee2316775af4b9063874b80994c1da9d7ebc9fec60ea09d0f5a461ab676ec566",
           "visibility": "public"
         }
@@ -794,7 +824,7 @@
     {
       "key": "RAG-Y-LS",
       "product_name": "Youth Raglan Long Sleeve Tee",
-      "id": "PENDING (new HF-APP-TSH id)",
+      "id": "HF-APP-TSH-012",
       "sizes": "YXS-YXL (legacy XS-XL relabelled)",
       "body_standard": "HF-STD-004 (R001, Boy R, to be registered)",
       "fabric": "Polyester jersey knit, dye-sublimation (same as HF-APP-TSH-005)",
@@ -812,110 +842,110 @@
       ],
       "files": [
         {
-          "name": "PENDING-RAG-Y-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-LS_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "name": "HF-APP-TSH-012_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/00_Product Specification/HF-APP-TSH-012_R001_ALL_MATERIAL-CONSTRUCTION.md",
+          "sha256": "bafd574ee1fe72dda3b6a7b85d26c40d9a22243400b1cc7b330cfec209bdb266",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-012_R001_ALL_GARMENT-MEASUREMENTS.csv",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-012_R001_ALL_GARMENT-MEASUREMENTS.csv",
           "sha256": "44a40ec0ef19ff79a7f46fb2b4bc11a4f3de79c272b5c3b85ef7c4fe7085fb79",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-Y-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/00_Product Specification/PENDING-RAG-Y-LS_R001_ALL_MATERIAL-CONSTRUCTION.md",
-          "sha256": "a9e1d54d7cecd91e9e32cd214a02c50deefbcbbf9bcbe1814edb960cb5b9139f",
+          "name": "HF-APP-TSH-012_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-012_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
+          "sha256": "dd71767ee09a43dff10db6c94dbc79cacda5ceb61be053246d692b6a50bf1d9b",
+          "visibility": "public"
+        },
+        {
+          "name": "HF-APP-TSH-012_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/HF-APP-TSH-012_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
+          "sha256": "2a75278a33cd190b3bf87a33e7893fff1fc10baf46dd5c05fa42711075dfa8f1",
           "visibility": "internal"
         },
         {
-          "name": "PENDING-RAG-Y-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.json",
-          "sha256": "d079d530d24dd398670d47d940d15f8dd9ec904ca1bc6274a78346aad19dd3da",
-          "visibility": "internal"
-        },
-        {
-          "name": "PENDING-RAG-Y-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/01_Sizing and Grading/PENDING-RAG-Y-LS_R001_ALL_SIZE-CHART-CUSTOMER_DRAFT.md",
-          "sha256": "efdb78968ba08e571359b2a694de49654590e0d0732c1ce226bd8d409bd33cf5",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-Y-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/07_Cutting/RAG-Y-LS_D001_M_CUT-SA-QUARTER-INCH.dxf",
-          "sha256": "a3ff7b1830d8cd37aeb38a2fcded3e888fdda00b1f94da0997cc634600737acc",
-          "visibility": "internal"
-        },
-        {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CB_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CB_1.svg",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CB_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CB_1.svg",
           "sha256": "44ff5cc9d115b21a14433b39af2eb233a03f665d88073cc551583af816f9be5a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CB_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CB_1_CLO.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CB_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CB_1_CLO.png",
           "sha256": "7ef3d4a8c473967054d4a33630c69b0c35eb6612ab04a94c5bd1afcae5813fe1",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CF.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CF.svg",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CF.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CF.svg",
           "sha256": "c4be4119bae8eebc079a58f0a04592cfb6e53629b464e2d25c0fb0f30740b70d",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CF_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CF_CLO.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CF_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CF_CLO.png",
           "sha256": "19325e80eeae76dde26f293f7a4f27f5d3e1834f21611b365a96e2fcc73cfef4",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CLR_3.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CLR_3.svg",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CLR_3.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CLR_3.svg",
           "sha256": "266c0bc4d6789d670234ed7016c3ec77b20610531a92d8017355fab40d0be296",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_CLR_3_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_CLR_3_CLO.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_CLR_3_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_CLR_3_CLO.png",
           "sha256": "f6d306fd79b565f1344437472903149f4806b25f9a2b0b159fa4f28267c90b3a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_SHEET.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_SHEET.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_SHEET.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_SHEET.png",
           "sha256": "0b6ee997e50b36fd5ec14d20962a6b9372c45ee468eb4bb17c6edfc73e044850",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_SLV.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_SLV.svg",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_SLV.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_SLV.svg",
           "sha256": "00dea74608a007898750722538a9b445b585b523195c71a6f8c0b1221e9e4816",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_SLV_1.svg",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_SLV_1.svg",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_SLV_1.svg",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_SLV_1.svg",
           "sha256": "01185d73e22ef4254722452dfb0faea61437666f395412566fbdbc2224e32484",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_SLV_1_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_SLV_1_CLO.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_SLV_1_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_SLV_1_CLO.png",
           "sha256": "fb1ef4f647bcb3401025bb61a9b8910a672758f3f26531d4ef66960fadaceaa4",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_ART-CANOPY_SLV_CLO.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/04_Artwork/RAG-Y-LS_M_ART-CANOPY_SLV_CLO.png",
+          "name": "HF-APP-TSH-012_M_ART-CANOPY_SLV_CLO.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/04_Artwork/HF-APP-TSH-012_M_ART-CANOPY_SLV_CLO.png",
           "sha256": "97b1d2803d61b9d3e292ae00f46697192bf162782057cc3bf4be7de7803d327a",
           "visibility": "internal"
         },
         {
-          "name": "RAG-Y-LS_M_3D-GHOST-BACK.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/10_Website Assets/RAG-Y-LS_M_3D-GHOST-BACK.png",
+          "name": "HF-APP-TSH-012_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/07_Cutting/HF-APP-TSH-012_D001_M_CUT-SA-QUARTER-INCH.dxf",
+          "sha256": "a3ff7b1830d8cd37aeb38a2fcded3e888fdda00b1f94da0997cc634600737acc",
+          "visibility": "internal"
+        },
+        {
+          "name": "HF-APP-TSH-012_M_3D-GHOST-BACK.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-012_M_3D-GHOST-BACK.png",
           "sha256": "6d12eb7bf521dc27fb444ac3e3d3448807dd17f83580eb15e6944e4ee6de7d28",
           "visibility": "public"
         },
         {
-          "name": "RAG-Y-LS_M_3D-GHOST-FRONT.png",
-          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/_PENDING-ID BATCH01-RAG-Y-LS - Youth Raglan Long Sleeve Tee/10_Website Assets/RAG-Y-LS_M_3D-GHOST-FRONT.png",
+          "name": "HF-APP-TSH-012_M_3D-GHOST-FRONT.png",
+          "dropbox": "/Hoodoo Forge/Product Masters/APP - Apparel/HF-APP-TSH-012 - Youth Raglan Long Sleeve Tee/10_Website Assets/HF-APP-TSH-012_M_3D-GHOST-FRONT.png",
           "sha256": "3261b6af438fce0fa75a10b3a9eddcc262a84a1c32a15828dba330db5531bfb7",
           "visibility": "public"
         }

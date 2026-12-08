@@ -115,7 +115,29 @@ def _visibility(name: str) -> str:
     return "internal"
 
 
+PERMANENT_BY_KEY = {
+    "RAG-Y-QRT": "HF-APP-TSH-013",
+    "RAG-Y-SS": "HF-APP-TSH-014",
+    "SET-M-QRT": "HF-APP-TSH-015",
+    "SET-K-SS": "HF-APP-TSH-016",
+    "SET-K-QRT": "HF-APP-TSH-017",
+    "SET-K-LS": "HF-APP-TSH-018",
+    "SET-W-SS": "HF-APP-TSH-019",
+    "SET-W-QRT": "HF-APP-TSH-020",
+    "SET-W-LS": "HF-APP-TSH-021",
+    "RAG-W-QRT-ST": "HF-APP-TSH-022",
+    "HDY-W": "HF-APP-HDY-002",
+    "HDY-Y": "HF-APP-HDY-003",
+}
+
+
 def _folder_for_key(client, key: str) -> str:
+    permanent = PERMANENT_BY_KEY.get(key)
+    if permanent:
+        for entry in client.list_folder(ROOT):
+            name = entry.get("name") or ""
+            if name.startswith(f"{permanent} -") and entry.get(".tag") == "folder":
+                return entry.get("path_display") or f"{ROOT}/{name}"
     prefix = f"_PENDING-ID BATCH02-{key} -"
     for entry in client.list_folder(ROOT):
         name = entry.get("name") or ""
