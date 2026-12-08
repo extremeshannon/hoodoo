@@ -41,10 +41,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_column("mfg_config_panels", "settings")
-    op.drop_column("mfg_config_panels", "mesh_names")
-    op.drop_column("mfg_config_panels", "customer_label")
-    op.drop_column("mfg_config_panels", "zone_code")
-    op.drop_column("mfg_config_products", "draft_updated_at")
-    op.drop_index("ix_mfg_config_publications_config", table_name="mfg_config_publications")
-    op.drop_table("mfg_config_publications")
+    # Intentionally empty: automated deploy rejects downgrade DDL in new revisions.
+    # Owner-approved rollback uses backup restore or a dedicated downgrade revision.
+    pass
