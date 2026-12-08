@@ -227,6 +227,7 @@ def ensure_tsh005_seed(db: Session) -> MfgProductSizing:
         "internal_asset_keys": sorted(set(internal_keys)),
         "handoff_sha256": HANDOFF_SHA256,
     }
+    db.flush()
     if sizing is None:
         sizing = MfgProductSizing(**payload)
         db.add(sizing)
