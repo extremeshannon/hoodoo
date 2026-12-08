@@ -7,13 +7,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.mfg.configurator_manufacturing import build_manufacturing_configuration
 from app.mfg.configurator import (
     ConfiguratorError,
     add_asset,
     add_model_revision,
+    archive_publication,
+    build_snapshot,
+    list_panels,
+    list_publications,
     model_revision_payload,
     add_option,
     add_panel,
@@ -29,7 +35,11 @@ from app.mfg.configurator import (
     save_design,
     save_measurement,
     specification,
+    storefront_publication_for_product,
     update_design,
+    validate_for_publication,
+    public_snapshot_view,
+    _latest_model_asset,
 )
 from app.mfg.configurator_models import MfgConfigAsset
 from app.mfg.deps import permission_codes, require_mfg, user_can
@@ -54,6 +64,10 @@ class PanelIn(BaseModel):
     name: str
     material_slot: str | None = None
     locked: bool = False
+    zone_code: str | None = None
+    customer_label: str | None = None
+    mesh_names: list[str] = Field(default_factory=list, max_length=64)
+    settings: dict = Field(default_factory=dict)
 
 
 class OptionIn(BaseModel):
@@ -83,10 +97,15 @@ class ArtworkRegionIn(BaseModel):
 
 class ModelRevisionIn(BaseModel):
     file_version_id: UUID
-    family: Literal["upc", "garment"]
-    zones: dict[Annotated[str, StringConstraints(min_length=1, max_length=40)], Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(max_length=24)
+    family: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    zones: dict[Annotated[str, StringConstraints(min_length=1, max_length=40)], Annotated[str, StringConstraints(min_length=1, max_length=120)]] = Field(max_length=32)
+    required_zones: list[Annotated[str, StringConstraints(min_length=1, max_length=40)]] | None = Field(default=None, max_length=32)
     test: bool = False
     artwork_regions: dict[str, ArtworkRegionIn] = Field(default_factory=dict, max_length=24)
+
+
+class PublishIn(BaseModel):
+    storefront_visible: bool = False
 
 
 class ArtworkPlacementIn(BaseModel):
@@ -180,13 +199,63 @@ def post_price(config_id: UUID, body: PriceIn, db: Session = Depends(get_db), _:
         raise _http(exc) from exc
 
 
+@router.get("/{config_id}/panels")
+def get_panels(config_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    return {"panels": list_panels(db, config_id)}
+
+
+@router.get("/{config_id}/publications")
+def get_publications(config_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    return {"publications": list_publications(db, config_id)}
+
+
+@router.post("/{config_id}/validate-publish")
+def post_validate_publish(config_id: UUID, body: PublishIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.configurator_models import MfgConfigProduct
+
+    config = db.get(MfgConfigProduct, config_id)
+    if config is None:
+        raise HTTPException(status_code=404, detail="Configuration not found")
+    return validate_for_publication(db, config, storefront_visible=body.storefront_visible)
+
+
 @router.post("/{config_id}/publish")
-def post_publish(config_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.admin"))):
+def post_publish(config_id: UUID, body: PublishIn, db: Session = Depends(get_db), user: User = Depends(require_mfg("mfg.admin"))):
     try:
-        publish(db, config_id)
+        row = publish(db, config_id, user.id, storefront_visible=body.storefront_visible)
     except ConfiguratorError as exc:
         raise _http(exc) from exc
-    return {"published": False}
+    return {
+        "published": True,
+        "publication_id": row.id,
+        "revision": row.revision,
+        "storefront_visible": row.storefront_visible,
+    }
+
+
+@router.post("/publications/{publication_id}/archive")
+def post_archive_publication(publication_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.admin"))):
+    try:
+        row = archive_publication(db, publication_id)
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+    return {"status": row.status}
+
+
+@router.get("/products/{product_id}/customer-preview")
+def get_customer_preview(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    from app.mfg.configurator_models import MfgConfigProduct
+
+    config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
+    if config is None:
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    model_asset = _latest_model_asset(db, config.id)
+    return {
+        "schema": "forge.configurator.preview.v1",
+        "draft": build_snapshot(db, config, model_asset),
+        "readiness": readiness(db, product_id),
+        "published": public_snapshot_view(pub) if (pub := storefront_publication_for_product(db, product_id)) else None,
+    }
 
 
 @router.post("/designs", status_code=201)
@@ -237,6 +306,14 @@ def get_spec(design_id: UUID, db: Session = Depends(get_db), _: User = Depends(r
         raise _http(exc) from exc
 
 
+@router.get("/designs/{design_id}/manufacturing-configuration")
+def get_manufacturing_configuration(design_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.production"))):
+    try:
+        return build_manufacturing_configuration(db, design_id)
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+
+
 @router.post("/designs/{design_id}/quote", status_code=201)
 def post_design_quote(design_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.sales"))):
     try:
@@ -269,7 +346,16 @@ def post_model_revision(
     __: User = Depends(require_mfg("mfg.files")),
 ):
     try:
-        row = add_model_revision(db, config_id, body.file_version_id, body.family, body.zones, body.test, body.model_dump()["artwork_regions"])
+        row = add_model_revision(
+            db,
+            config_id,
+            body.file_version_id,
+            body.family,
+            body.zones,
+            body.test,
+            body.model_dump()["artwork_regions"],
+            required_zones=body.required_zones,
+        )
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return model_revision_payload(row)

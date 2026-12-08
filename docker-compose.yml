@@ -76,6 +76,7 @@ services:
       - ./configurator.html:/app/configurator.html
       - ./configurator.css:/app/configurator.css
       - ./configurator.js:/app/configurator.js
+      - ./shop-configure.html:/app/shop-configure.html
       - ./cart.html:/app/cart.html
       - ./cart.js:/app/cart.js
       - ./styles.css:/app/styles.css

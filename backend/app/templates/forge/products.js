@@ -343,7 +343,10 @@
       '<p class="hf-note" id="view-note" role="status"></p><div id="model-controls"></div>' +
       (options ? "<ul>" + options + "</ul>" : "<p>No configurator options are stored.</p>") + setup +
       '</motion-div><aside class="hf-config-props" id="config-props"><h3>Section</h3><p id="config-section-note">Select a section. Materials, templates and manufacturing mapping use the shared engine and are not finished in this build.</p></aside></motion-div>' +
-      '<div class="hf-actions"><button type="button" disabled>Save draft · Centralized draft store pending</button><button type="button" disabled>Publish · Not authorized</button><button type="button" disabled>Share · Not available</button></div>' +
+      '<form id="config-panel-add" class="hf-actions"><label>Zone name <input name="name" required></label><label>Material slot <input name="material_slot" required></label><label>Zone code <input name="zone_code"></label><button type="submit">Add zone panel</button></form>' +
+      '<form id="config-publish" class="hf-actions"><label><input type="checkbox" name="storefront_visible"> Storefront visible</label><button class="primary" type="submit">Publish configurator revision</button></form>' +
+      (ready && ready.publications && ready.publications.length ? "<p class=\"hf-note\">Publications: " + ready.publications.map(function (p) { return "r" + p.revision + (p.storefront_visible ? " (live)" : ""); }).join(", ") + "</p>" : "") +
+      '<div class="hf-actions"><button type="button" disabled>Share · Not available</button></div>' +
       "<p class=\"hf-note\">" + (gauntlet(row) ? "Ultimate Paw Covers: snowmachine handlebar gauntlets. UPC models use shell, cuff and binding zones." : "Reuse the shared configurator engine. Do not hard-code garment-only behavior on this page.") + "</p></section>"
         .replace(/<motion-div/g, "<div").replace(/<\/motion-div>/g, "</div>");
   }
@@ -679,6 +682,36 @@
     }).catch(function () {
       customers.innerHTML = '<option value="">Customer list is not available to this account</option>';
     });
+    var panelForm = document.getElementById("config-panel-add");
+    if (panelForm) {
+      panelForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        HoodooShell.send("/api/mfg/configurator/" + ready.id + "/panels", {
+          body: JSON.stringify({
+            name: event.target.name.value,
+            material_slot: event.target.material_slot.value,
+            zone_code: event.target.zone_code.value || null
+          })
+        }).then(function (result) {
+          if (!result.ok) { note.textContent = result.status + " " + HoodooShell.detail(result.body); return; }
+          location.reload();
+        });
+      });
+    }
+    var publishForm = document.getElementById("config-publish");
+    if (publishForm) {
+      publishForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        HoodooShell.send("/api/mfg/configurator/" + ready.id + "/publish", {
+          body: JSON.stringify({ storefront_visible: !!event.target.storefront_visible.checked })
+        }).then(function (result) {
+          note.textContent = result.ok
+            ? "Published revision " + result.body.revision + (result.body.storefront_visible ? " (storefront)" : " (staff only)")
+            : (result.status + " " + HoodooShell.detail(result.body));
+          if (result.ok) setTimeout(function () { location.reload(); }, 600);
+        });
+      });
+    }
     document.getElementById("config-option").addEventListener("submit", function (event) {
       event.preventDefault();
       HoodooShell.send("/api/mfg/configurator/" + ready.id + "/options", { body: JSON.stringify({ code: event.target.code.value, name: event.target.name.value, price_delta: event.target.price_delta.value || "0" }) }).then(function (result) {

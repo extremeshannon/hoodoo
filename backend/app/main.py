@@ -54,6 +54,7 @@ from app.routers import (
     mfg_registry,
     mfg_sizing,
     mfg_sales,
+    store_configurator,
     shipping,
     shop_quote,
 )
@@ -200,7 +201,7 @@ async def no_cache_configurator(request, call_next):
         or path.startswith("/manufacturing")
         or path.startswith("/forge")
         or path.startswith("/js/admin-configurator.js")
-        or path in ("/configurator.html", "/configurator.js", "/configurator.css", "/cart.html", "/cart.js")
+        or path in ("/configurator.html", "/configurator.js", "/configurator.css", "/shop-configure.html", "/js/store-published-configurator.js", "/cart.html", "/cart.js")
     ):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
@@ -223,6 +224,7 @@ app.include_router(mfg_branding.router, prefix="/api")
 app.include_router(mfg_products.router, prefix="/api")
 app.include_router(mfg_registry.router, prefix="/api")
 app.include_router(mfg_sizing.router, prefix="/api")
+app.include_router(store_configurator.router, prefix="/api")
 app.include_router(mfg_patterns.router, prefix="/api")
 app.include_router(mfg_library.router, prefix="/api")
 app.include_router(mfg_inventory.router, prefix="/api")
@@ -326,6 +328,14 @@ def _attach_static():
     @app.get("/embroidery.html")
     def serve_embroidery_html():
         return _html("embroidery.html")
+
+    @app.get("/shop-configure")
+    def serve_shop_configure():
+        return _html("shop-configure.html")
+
+    @app.get("/shop-configure.html")
+    def serve_shop_configure_html():
+        return _html("shop-configure.html")
 
     # Explicit home page so we never use StaticFiles(html=True), which serves index.html
     # for *any* missing path (e.g. /api/health) if that mount handles the request first.

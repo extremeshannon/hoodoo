@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Customize Hoodoo Alaska products with live 3D preview and guide pricing." />
+  <meta name="theme-color" content="#0a0b0d" />
+  <title>Configure product | Hoodoo Alaska</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261208a" />
+  <link rel="stylesheet" href="/configurator.css?v=20261208a" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/js/vendor/three/three.module.js",
+      "three/addons/": "/js/vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body class="page-configurator">
+  <a class="skip-link" href="#store-config-main">Skip to configurator</a>
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <a class="brand" href="/index.html" aria-label="Hoodoo Alaska home">
+        <img src="/assets/logo.png" alt="Hoodoo Alaska" width="741" height="628" class="brand-logo" />
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/configurator.html">Legacy configurator</a></li>
+          <li><a href="/cart.html">Cart</a></li>
+          <li><a href="/quote.html">Quote</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="store-config-main" class="config-main config-shell" data-store-published-config>
+    <section class="config-workspace section-inner">
+      <header class="config-workspace-header">
+        <h1 data-store-config-title>Configure product</h1>
+        <p class="config-meta" data-store-config-note></p>
+        <p class="config-price" aria-live="polite"><span class="visually-hidden">Current price</span><strong data-store-config-price>—</strong></p>
+      </header>
+      <div class="config-workspace-grid">
+        <div class="config-viewport-wrap" data-store-config-viewport aria-live="polite"></div>
+        <aside class="config-side-panel" data-store-config-panel></aside>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { mountPublishedConfigurator } from "/js/store-published-configurator.js";
+    mountPublishedConfigurator(document.querySelector("[data-store-published-config]"));
+  </script>
+</body>
+</html>

@@ -6,7 +6,9 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +23,7 @@ class MfgConfigProduct(Base):
     mode: Mapped[str] = mapped_column(String(20), nullable=False)
     published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     base_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    draft_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class MfgConfigAsset(Base):
@@ -47,6 +50,24 @@ class MfgConfigPanel(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     material_slot: Mapped[str | None] = mapped_column(String(120))
     locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    zone_code: Mapped[str | None] = mapped_column(String(40))
+    customer_label: Mapped[str | None] = mapped_column(String(120))
+    mesh_names: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+
+
+class MfgConfigPublication(Base):
+    __tablename__ = "mfg_config_publications"
+    __table_args__ = (UniqueConstraint("config_id", "revision", name="uq_mfg_config_publication_rev"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    config_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_config_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    storefront_visible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="published")
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    published_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class MfgConfigOption(Base):

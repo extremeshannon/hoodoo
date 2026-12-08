@@ -7,7 +7,9 @@ Saving a design does not consume inventory.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from decimal import Decimal, ROUND_HALF_UP
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -17,6 +19,7 @@ from app.mfg.configurator_models import (
     MfgConfigOption,
     MfgConfigPanel,
     MfgConfigProduct,
+    MfgConfigPublication,
     MfgConfigRule,
     MfgMeasurement,
     MfgSavedDesign,
@@ -55,13 +58,50 @@ def add_asset(db: Session, config_id, payload: dict) -> MfgConfigAsset:
     return row
 
 
-MODEL_ZONES = {
+LEGACY_FAMILY_ZONES: dict[str, set[str]] = {
     "upc": {"shell", "cuff", "binding"},
     "garment": {"body"},
 }
 
 
-def add_model_revision(db: Session, config_id, file_version_id, family: str, zones: dict, test: bool, artwork_regions: dict):
+def _touch_draft(db: Session, config: MfgConfigProduct) -> None:
+    config.draft_updated_at = datetime.now(UTC)
+    db.add(config)
+
+
+def _validate_zone_mapping(family: str, zones: dict[str, str], required_zones: list[str] | None) -> None:
+    if not zones:
+        raise ConfiguratorError("At least one zone-to-material mapping is required")
+    if len(set(zones.values())) != len(zones):
+        raise ConfiguratorError("Each zone must map to a distinct material name")
+    if required_zones:
+        required = set(required_zones)
+    elif family in LEGACY_FAMILY_ZONES:
+        required = LEGACY_FAMILY_ZONES[family]
+    else:
+        required = set(zones.keys())
+    if set(zones.keys()) != required:
+        missing = sorted(required - set(zones.keys()))
+        extra = sorted(set(zones.keys()) - required)
+        detail = []
+        if missing:
+            detail.append("missing " + ", ".join(missing))
+        if extra:
+            detail.append("unexpected " + ", ".join(extra))
+        raise ConfiguratorError("Zone keys must match required zones (" + "; ".join(detail) + ")")
+
+
+def add_model_revision(
+    db: Session,
+    config_id,
+    file_version_id,
+    family: str,
+    zones: dict,
+    test: bool,
+    artwork_regions: dict,
+    *,
+    required_zones: list[str] | None = None,
+):
     config = db.get(MfgConfigProduct, config_id, with_for_update=True, populate_existing=True)
     if config is None:
         raise ConfiguratorError("Configuration not found", 404)
@@ -70,8 +110,8 @@ def add_model_revision(db: Session, config_id, file_version_id, family: str, zon
         raise ConfiguratorError("Choose a stored GLB file revision")
     if not test and version.status != "approved":
         raise ConfiguratorError("Approve the GLB file revision before registering it", 409)
-    if not MODEL_ZONES[family] <= zones.keys() or len(set(zones.values())) != len(zones):
-        raise ConfiguratorError("Map each required zone to its own named material")
+    family = family.strip().lower()
+    _validate_zone_mapping(family, zones, required_zones)
     other = db.scalar(select(MfgConfigAsset.id).where(
         MfgConfigAsset.file_version_id == version.id, MfgConfigAsset.config_id != config.id
     ).limit(1))
@@ -86,6 +126,8 @@ def add_model_revision(db: Session, config_id, file_version_id, family: str, zon
         if not name.strip() or region["zone"] not in zones or region["left"] + region["width"] > 1 or region["top"] + region["height"] > 1:
             raise ConfiguratorError("Artwork regions must lie within a mapped material's UV space")
     contract = {"family": family, "zones": zones, "test": test}
+    if required_zones:
+        contract["required_zones"] = list(required_zones)
     if artwork_regions:
         contract["artwork_regions"] = artwork_regions
     for asset in existing:
@@ -97,6 +139,7 @@ def add_model_revision(db: Session, config_id, file_version_id, family: str, zon
         file_version_id=version.id, model_contract=contract,
     )
     db.add(row)
+    _touch_draft(db, config)
     db.commit()
     return row
 
@@ -106,15 +149,46 @@ def model_revision_payload(row):
 
 
 def add_panel(db: Session, config_id, payload: dict) -> MfgConfigPanel:
+    config = db.get(MfgConfigProduct, config_id)
+    if config is None:
+        raise ConfiguratorError("Configuration not found", 404)
     slot = (payload.get("material_slot") or "").strip() or None
-    row = MfgConfigPanel(config_id=config_id, name=(payload.get("name") or "").strip(), material_slot=slot, locked=bool(payload.get("locked")))
+    row = MfgConfigPanel(
+        config_id=config_id,
+        name=(payload.get("name") or "").strip(),
+        material_slot=slot,
+        locked=bool(payload.get("locked")),
+        zone_code=(payload.get("zone_code") or "").strip() or None,
+        customer_label=(payload.get("customer_label") or "").strip() or None,
+        mesh_names=list(payload.get("mesh_names") or []),
+        settings=dict(payload.get("settings") or {}),
+    )
     if not row.name:
         raise ConfiguratorError("A panel needs a name")
     if row.material_slot is None:
         raise ConfiguratorError("A panel needs a material slot before it can claim geometry")
     db.add(row)
+    _touch_draft(db, config)
     db.commit()
     return row
+
+
+def panel_payload(row: MfgConfigPanel) -> dict:
+    return {
+        "id": row.id,
+        "name": row.name,
+        "material_slot": row.material_slot,
+        "locked": row.locked,
+        "zone_code": row.zone_code,
+        "customer_label": row.customer_label,
+        "mesh_names": row.mesh_names or [],
+        "settings": row.settings or {},
+    }
+
+
+def list_panels(db: Session, config_id) -> list[dict]:
+    rows = db.scalars(select(MfgConfigPanel).where(MfgConfigPanel.config_id == config_id).order_by(MfgConfigPanel.name)).all()
+    return [panel_payload(row) for row in rows]
 
 
 def add_option(db: Session, config_id, payload: dict) -> MfgConfigOption:
@@ -303,11 +377,161 @@ def design_quote(db: Session, design_id) -> dict:
     return result
 
 
-def publish(db: Session, config_id) -> MfgConfigProduct:
-    row = db.get(MfgConfigProduct, config_id)
-    if row is None:
+def _latest_model_asset(db: Session, config_id) -> MfgConfigAsset | None:
+    assets = list(
+        db.scalars(
+            select(MfgConfigAsset).where(MfgConfigAsset.config_id == config_id, MfgConfigAsset.model_contract.is_not(None))
+        ).all()
+    )
+    return max(assets, key=lambda asset: asset.revision) if assets else None
+
+
+def build_snapshot(db: Session, config: MfgConfigProduct, model_asset: MfgConfigAsset | None) -> dict:
+    options = list(db.scalars(select(MfgConfigOption).where(MfgConfigOption.config_id == config.id)).all())
+    rules = list(db.scalars(select(MfgConfigRule).where(MfgConfigRule.config_id == config.id)).all())
+    panels = list(db.scalars(select(MfgConfigPanel).where(MfgConfigPanel.config_id == config.id)).all())
+    return {
+        "schema": "forge.configurator.snapshot.v1",
+        "product_id": str(config.product_id),
+        "config_id": str(config.id),
+        "mode": config.mode,
+        "base_price": None if config.base_price is None else str(config.base_price),
+        "model_asset_id": None if model_asset is None else str(model_asset.id),
+        "model_contract": None if model_asset is None else model_asset.model_contract,
+        "options": [
+            {"id": str(option.id), "code": option.code, "name": option.name, "price_delta": str(option.price_delta), "required": option.required}
+            for option in options
+        ],
+        "rules": [
+            {"left_option_id": str(rule.left_option_id), "right_option_id": str(rule.right_option_id), "relation": rule.relation}
+            for rule in rules
+        ],
+        "panels": [panel_payload(panel) for panel in panels],
+    }
+
+
+def validate_for_publication(db: Session, config: MfgConfigProduct, *, storefront_visible: bool) -> dict:
+    errors: list[str] = []
+    model_asset = _latest_model_asset(db, config.id)
+    if config.mode == "full_3d" and model_asset is None:
+        errors.append("A GLB model revision is required for full_3d mode")
+    if config.mode == "full_3d" and config.base_price is None:
+        errors.append("Base price must be set before publication")
+    if model_asset and model_asset.model_contract and model_asset.model_contract.get("test"):
+        if storefront_visible:
+            errors.append("TEST fixture models cannot be storefront visible")
+    panels = list(db.scalars(select(MfgConfigPanel).where(MfgConfigPanel.config_id == config.id)).all())
+    if model_asset and not panels:
+        errors.append("At least one customizable zone (panel) should be defined")
+    ready = readiness(db, config.product_id)
+    if storefront_visible and ready.get("readiness_score", 0) < 40:
+        errors.append("Readiness score is below the minimum for storefront visibility")
+    return {"ok": not errors, "errors": errors, "readiness": ready}
+
+
+def publish(
+    db: Session,
+    config_id,
+    publisher_id: UUID | None,
+    *,
+    storefront_visible: bool = False,
+) -> MfgConfigPublication:
+    config = db.get(MfgConfigProduct, config_id, with_for_update=True)
+    if config is None:
         raise ConfiguratorError("Configuration not found", 404)
-    raise ConfiguratorError("Public configurator publishing is not authorized", 409)
+    validation = validate_for_publication(db, config, storefront_visible=storefront_visible)
+    if not validation["ok"]:
+        raise ConfiguratorError("; ".join(validation["errors"]), 409)
+    model_asset = _latest_model_asset(db, config.id)
+    current = db.scalar(select(func.max(MfgConfigPublication.revision)).where(MfgConfigPublication.config_id == config.id))
+    snapshot = build_snapshot(db, config, model_asset)
+    snapshot["validation"] = validation["readiness"]
+    if storefront_visible:
+        for prior in db.scalars(
+            select(MfgConfigPublication).where(
+                MfgConfigPublication.config_id == config.id,
+                MfgConfigPublication.status == "published",
+                MfgConfigPublication.storefront_visible.is_(True),
+            )
+        ).all():
+            prior.storefront_visible = False
+    row = MfgConfigPublication(
+        config_id=config.id,
+        revision=(current or 0) + 1,
+        snapshot=snapshot,
+        storefront_visible=storefront_visible,
+        status="published",
+        published_by_id=publisher_id,
+    )
+    db.add(row)
+    config.published = True
+    _touch_draft(db, config)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def list_publications(db: Session, config_id) -> list[dict]:
+    rows = db.scalars(
+        select(MfgConfigPublication).where(MfgConfigPublication.config_id == config_id).order_by(MfgConfigPublication.revision.desc())
+    ).all()
+    return [
+        {
+            "id": row.id,
+            "revision": row.revision,
+            "storefront_visible": row.storefront_visible,
+            "status": row.status,
+            "published_at": row.published_at.isoformat(),
+        }
+        for row in rows
+    ]
+
+
+def archive_publication(db: Session, publication_id) -> MfgConfigPublication:
+    row = db.get(MfgConfigPublication, publication_id, with_for_update=True)
+    if row is None:
+        raise ConfiguratorError("Publication not found", 404)
+    row.status = "archived"
+    row.storefront_visible = False
+    config = db.get(MfgConfigProduct, row.config_id)
+    if config:
+        still = db.scalar(
+            select(MfgConfigPublication.id).where(
+                MfgConfigPublication.config_id == config.id,
+                MfgConfigPublication.status == "published",
+            ).limit(1)
+        )
+        config.published = still is not None
+    db.commit()
+    return row
+
+
+def storefront_publication_for_product(db: Session, product_id) -> MfgConfigPublication | None:
+    config = db.scalar(select(MfgConfigProduct).where(MfgConfigProduct.product_id == product_id))
+    if config is None:
+        return None
+    return db.scalar(
+        select(MfgConfigPublication)
+        .where(
+            MfgConfigPublication.config_id == config.id,
+            MfgConfigPublication.status == "published",
+            MfgConfigPublication.storefront_visible.is_(True),
+        )
+        .order_by(MfgConfigPublication.revision.desc())
+        .limit(1)
+    )
+
+
+def public_snapshot_view(publication: MfgConfigPublication) -> dict:
+    snap = dict(publication.snapshot)
+    snap.pop("validation", None)
+    return {
+        "schema": "forge.configurator.public.v1",
+        "publication_id": str(publication.id),
+        "revision": publication.revision,
+        "published_at": publication.published_at.isoformat(),
+        "snapshot": snap,
+    }
 
 
 def _admin_section_status(*, present: bool, partial: bool = False) -> str:
@@ -368,10 +592,20 @@ def readiness(db: Session, product_id) -> dict:
         "assets": len(assets),
         "missing_assets": sum(1 for asset in assets if asset.status == "missing"),
         "options": [{"id": option.id, "code": option.code, "name": option.name} for option in options],
-        "panels": [{"id": panel.id, "name": panel.name, "material_slot": panel.material_slot} for panel in panels],
+        "panels": [panel_payload(panel) for panel in panels],
         "rules_count": int(rules_count),
         "model_stored": has_models,
         "sections": sections,
+        "publications": list_publications(db, config.id),
+        "draft_updated_at": config.draft_updated_at.isoformat() if config.draft_updated_at else None,
+        "storefront_visible": db.scalar(
+            select(MfgConfigPublication.id).where(
+                MfgConfigPublication.config_id == config.id,
+                MfgConfigPublication.storefront_visible.is_(True),
+                MfgConfigPublication.status == "published",
+            ).limit(1)
+        )
+        is not None,
     }
 
 
