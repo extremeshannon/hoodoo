@@ -1,5 +1,20 @@
 # Deployment status
 
+## 2026-12-08: Command Center UI overhaul + standing development authorization
+
+Production `710ac46` (previous `3dfb859`), backup `/home/ubuntu/hoodoo-backups/deploy-20261208T002131/`, **77 passed** regression subset (`test_forge_command`, infrastructure, dropbox heartbeat, development dispatch, ChatGPT submission, performance guards) via `hoodoo-api-git:latest`. No new Alembic revision (head `e3c7a9b12f40`). No assignment running at deploy time. Bridge and VPS monitor heartbeats **fresh**.
+
+| Item | Implemented | Tested | Committed | Deployed | Production-verified |
+| --- | --- | --- | --- | --- | --- |
+| Command Center status pills, operational mode banner, session/grant panels, readiness checklist, live countdown poll | yes | yes (24+ forge command/infra tests; 77 regression subset) | yes `710ac46` | yes | `BUILD_COMMIT` and container templates match; `command-center-status.js` served from API image |
+| Physical computer inventory (4 registered), assignment executable vs historical counts | yes | yes | yes | yes | overview API shape covered in tests |
+| Standing development authorization (2026-12-08) in `AGENTS.md`, `.cursor/rules`, `STANDING_DEPLOYMENT_AUTHORIZATION.md` | yes | n/a | yes | yes (docs in tree) | documented |
+| Desktop/mobile layout (responsive cards, viewport, touch targets) | yes | CSS/media queries reviewed | yes | yes | owner signed-in screenshot capture optional; acceptance notes in `COMMAND_CENTER_UI_ACCEPTANCE.md` |
+
+Rollback: `git reset --hard 3dfb859` in `/home/ubuntu/projects/hoodoo`, recreate `hoodoo_api`, restart `forge-command-bridge` and `forge-command-runner`. Restore `db-pre.dump` only if data regression.
+
+---
+
 ## 2026-12-07 later: BASE collector repair, deployment reliability, acceptance readiness
 
 Production `95f6ad1` (previous `2e40bc0`), backup `/home/ubuntu/hoodoo-backups/deploy-20261207T073852/`, 181 tests passed, no migration, no assignment running.
