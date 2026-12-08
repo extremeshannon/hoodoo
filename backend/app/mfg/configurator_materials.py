@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.mfg.configurator import ConfiguratorError
+from app.mfg.configurator_errors import ConfiguratorError
 from app.mfg.configurator_models import MfgConfigPanel
 from app.mfg.models import MfgMaterial, MfgMaterialVariant
 

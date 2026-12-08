@@ -31,10 +31,7 @@ from app.mfg.sales import create_quote, add_quote_line
 CENT = Decimal("0.01")
 
 
-class ConfiguratorError(Exception):
-    def __init__(self, message: str, status_code: int = 400):
-        super().__init__(message)
-        self.status_code = status_code
+from app.mfg.configurator_errors import ConfiguratorError
 
 
 def create_config(db: Session, payload: dict) -> MfgConfigProduct:
