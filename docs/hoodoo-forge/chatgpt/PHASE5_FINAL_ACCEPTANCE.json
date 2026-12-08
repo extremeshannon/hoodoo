@@ -1,0 +1,66 @@
+{
+  "schema": "forge.phase5.final_acceptance.v1",
+  "published_at": "2026-12-08T01:40:00Z",
+  "decision": "provisionally_accepted",
+  "assignment_id": "fc-e2e-phase5-accept-01",
+  "github_provenance": {
+    "repo": "extremeshannon/hoodoo-forge-command",
+    "commit": "ac3fd19a86d7b762ee3e13557895c68f9b7ad8e6",
+    "path": "inbox/fc-e2e-phase5-accept-01.json"
+  },
+  "execution_attempt_history": [
+    {
+      "sequence": 1,
+      "attempt_id": "3428433",
+      "outcome": "failed",
+      "exit_code": 1,
+      "duration_s": 8.824,
+      "profile_key": "scratch_simple",
+      "failure": "max turns reached",
+      "deliverables": []
+    },
+    {
+      "sequence": 2,
+      "attempt_id": "att-a6235a5ff8d7",
+      "outcome": "completed",
+      "exit_code": 0,
+      "duration_s": 8.832,
+      "profile_key": "recovery",
+      "note": "Controlled retry after development grant renewal; host operational_mode was unavailable in prompt facts on this run — corrected by execution-host-context.json for future runs."
+    }
+  ],
+  "execution_attempt_reconciliation": {
+    "database_had": 3,
+    "authoritative_count": 2,
+    "explanation": "Third row was a duplicate API result publish for attempt att-a6235a5ff8d7 (same stage completed). Deduped by attempt_id+stage; first failed attempt and successful retry preserved. Bridge event at 2026-12-08T01:24:00Z recorded a premature failed terminal read before the CLI finished; not counted as a separate execution attempt."
+  },
+  "evidence": {
+    "vps_path": "/home/ubuntu/projects/hoodoo-dev/.forge-scratch/fc-e2e-phase5-accept-01/evidence.txt",
+    "line": "FORGE-E2E-PHASE5-OK",
+    "dropbox_deliverable": "/Hoodoo Forge/Forge Command/Deliverables/fc-e2e-phase5-accept-01/evidence.txt",
+    "chatgpt_accessible": true
+  },
+  "published_artifacts": {
+    "results": "/Hoodoo Forge/Forge Command/Results/fc-e2e-phase5-accept-01.json",
+    "report": "/Hoodoo Forge/Forge Command/Reports/fc-e2e-phase5-accept-01.json",
+    "completion_schema": "forge.command.completion.v1"
+  },
+  "operational_mode_injection_fix": {
+    "file": "execution-host-context.json",
+    "writer": "bridge_daemon (each tick from /bridge/session operational_mode)",
+    "reader": "forge_command_host_status + forge_cursor_runner",
+    "deployed_in": "pending_commit"
+  },
+  "tasks_ui": {
+    "filters": ["all", "active", "awaiting_review", "accepted", "completed", "failed", "blocked", "historical"],
+    "lifecycle_on_success": "AWAITING_REVIEW until ChatGPT accepts",
+    "detail_route": "/forge/command/tasks/{key}"
+  },
+  "phase6_entry": {
+    "primary_engineering_project": "Forge Apparel Engineering",
+    "first_sku": "HF-APP-TSH-001",
+    "suspended": ["Ultimate Paw Cover"],
+    "claude_scope": ["avatar libraries", "CLO3D Auto Grading", "garment engineering", "Illustrator integration", "garment-only rendering", "3D configurator assets", "manufacturing outputs"],
+    "backlog_doc": "PHASE6_BACKLOG.json"
+  }
+}

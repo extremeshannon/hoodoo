@@ -43,10 +43,12 @@ def _assignment_buckets(
         buckets.append("blocked")
     if execution_failed or status == "failed":
         buckets.append("failed")
-    if lifecycle_state == "COMPLETED" or (status == "done" and not execution_failed and lifecycle_state == "COMPLETED"):
+    if lifecycle_state == "ACCEPTED":
+        buckets.append("accepted")
+    if lifecycle_state == "COMPLETED":
         buckets.append("completed")
-    if lifecycle_state in {"AWAITING_REVIEW", "ACCEPTED"} or (
-        status == "done" and not execution_failed and lifecycle_state not in {"COMPLETED", "FAILED"}
+    if lifecycle_state == "AWAITING_REVIEW" or (
+        status == "done" and not execution_failed and lifecycle_state not in {"COMPLETED", "ACCEPTED", "FAILED"}
     ):
         buckets.append("awaiting_review")
     if not historical and (
@@ -58,7 +60,7 @@ def _assignment_buckets(
 
 
 def assignment_filter_counts(rows: list[dict]) -> dict[str, int]:
-    keys = ("all", "active", "awaiting_review", "completed", "failed", "blocked", "historical")
+    keys = ("all", "active", "awaiting_review", "accepted", "completed", "failed", "blocked", "historical")
     counts = {key: 0 for key in keys}
     for row in rows:
         for bucket in row.get("filter_buckets") or []:

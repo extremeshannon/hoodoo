@@ -9,7 +9,9 @@ import hashlib
 import json
 import subprocess
 import time
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 HISTORICAL_IDS = frozenset(
     {"fc-readonly-001", "fc-auto-002", "fc-live-003", "fc-live-004", "fc-live-005", "fc-live-006", "fc-live-007", "fc-live-009", "fc-live-010"}
@@ -601,20 +603,60 @@ def deterministic_report(operation: str, workspace: str, session: dict | None = 
     )
 
 
+HOST_CONTEXT_FILE = "execution-host-context.json"
+
+
+def write_execution_host_context(state_dir: Path, session_payload: dict[str, Any]) -> None:
+    """Persist authoritative operational mode for the Cursor runner (session.json lacks DB mode)."""
+    if not isinstance(session_payload, dict):
+        return
+    op = session_payload.get("operational_mode")
+    if not isinstance(op, dict) or not op.get("mode"):
+        return
+    body = {
+        "operational_mode": {"mode": str(op.get("mode"))},
+        "dispatch_allowed": bool(session_payload.get("dispatch_allowed")),
+        "display_status": session_payload.get("display_status"),
+        "captured_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+    }
+    target = state_dir / HOST_CONTEXT_FILE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_suffix(".tmp")
+    tmp.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(target)
+
+
 def forge_command_host_status(session_path: Path) -> dict[str, str]:
     """Host-read snapshot for assignments that declare read_dropbox_forge_command (CLI has no Dropbox tool)."""
     try:
         data = json.loads(session_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return {}
+        data = {}
     if not isinstance(data, dict):
-        return {}
+        data = {}
     op = data.get("operational_mode") if isinstance(data.get("operational_mode"), dict) else {}
-    mode = str(op.get("mode") or "unavailable")
+    mode = str(op.get("mode") or "")
+    dispatch = data.get("dispatch_allowed")
+    session_label = data.get("display_status") or data.get("mode")
+    ctx_path = session_path.parent / HOST_CONTEXT_FILE
+    if not mode and ctx_path.is_file():
+        try:
+            ctx = json.loads(ctx_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            ctx = {}
+        if isinstance(ctx, dict):
+            cop = ctx.get("operational_mode") if isinstance(ctx.get("operational_mode"), dict) else {}
+            mode = str(cop.get("mode") or mode)
+            if dispatch is None:
+                dispatch = ctx.get("dispatch_allowed")
+            if not session_label:
+                session_label = ctx.get("display_status")
+    if not mode:
+        mode = "unavailable"
     return {
         "forge_command_status_operational_mode": mode,
-        "forge_command_status_dispatch_allowed": str(data.get("dispatch_allowed")),
-        "forge_command_session": str(data.get("display_status") or data.get("mode") or "unavailable"),
+        "forge_command_status_dispatch_allowed": str(dispatch if dispatch is not None else "unavailable"),
+        "forge_command_session": str(session_label or "unavailable"),
     }
 
 

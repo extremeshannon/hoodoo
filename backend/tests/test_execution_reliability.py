@@ -51,3 +51,16 @@ def test_forge_command_host_status_reads_session_file(tmp_path):
     )
     facts = forge_command_host_status(session)
     assert facts["forge_command_status_operational_mode"] == "ACTIVE"
+
+
+def test_forge_command_host_status_reads_execution_host_context(tmp_path):
+    from app.forge.cursor_execution import HOST_CONTEXT_FILE, forge_command_host_status
+
+    session = tmp_path / "session.json"
+    session.write_text('{"dispatch_allowed":true,"display_status":"running"}', encoding="utf-8")
+    (tmp_path / HOST_CONTEXT_FILE).write_text(
+        '{"operational_mode":{"mode":"ACTIVE"},"dispatch_allowed":true,"display_status":"running"}',
+        encoding="utf-8",
+    )
+    facts = forge_command_host_status(session)
+    assert facts["forge_command_status_operational_mode"] == "ACTIVE"

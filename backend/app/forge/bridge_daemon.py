@@ -1356,6 +1356,9 @@ def main() -> None:
                 log(f"session unread {status}")
                 time.sleep(sleep_s)
                 continue
+            from app.forge.cursor_execution import write_execution_host_context
+
+            write_execution_host_context(STATE_PATH.parent, session)
             op = session.get("operational_mode") or {}
             changed = op.get("changed_at")
             acked = op.get("acknowledged_at")

@@ -50,6 +50,22 @@ def _check_key(key: str) -> str:
     return cleaned
 
 
+def _upsert_execution_attempt(attempts: list[dict], new: dict) -> list[dict]:
+    """Merge duplicate publishes for the same attempt_id (preserve distinct stages)."""
+    aid = str(new.get("attempt_id") or "")
+    if not aid:
+        attempts.append(new)
+        return attempts
+    for index, item in enumerate(attempts):
+        if str(item.get("attempt_id") or "") != aid:
+            continue
+        if item.get("stage") == new.get("stage"):
+            attempts[index] = {**item, **new}
+            return attempts
+    attempts.append(new)
+    return attempts
+
+
 def _out(row: ForgeCommandAssignment, *, session: dict | None = None, bridge_meta: dict | None = None) -> dict:
     return assignment_view(row, session=session, bridge_meta=bridge_meta)
 
@@ -205,11 +221,14 @@ def submit_result(
         row.lifecycle_state = "FAILED"
     else:
         row.status = "done"
-        row.lifecycle_state = "COMPLETED"
+        if getattr(row, "lifecycle_state", None) == "ACCEPTED":
+            row.lifecycle_state = "COMPLETED"
+        else:
+            row.lifecycle_state = "AWAITING_REVIEW"
     meta = dict(row.lifecycle_meta or {})
     if body.execution:
         attempts = list(meta.get("execution_attempts") or [])
-        attempts.append(body.execution)
+        attempts = _upsert_execution_attempt(attempts, body.execution)
         meta["execution_attempts"] = attempts[-20:]
         meta["last_execution"] = body.execution
     row.lifecycle_meta = meta

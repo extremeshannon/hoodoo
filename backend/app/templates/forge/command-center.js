@@ -411,6 +411,7 @@
     ["all", "All"],
     ["active", "Active"],
     ["awaiting_review", "Awaiting Review"],
+    ["accepted", "Accepted"],
     ["completed", "Completed"],
     ["failed", "Failed"],
     ["blocked", "Blocked"],
@@ -424,6 +425,7 @@
     else if (life === "RUNNING" || life === "DISPATCHED" || life === "RETRY_PENDING") tone = "blue";
     else if (life === "AWAITING_REVIEW" || life === "ACCEPTED") tone = "amber";
     else if (life === "COMPLETED") tone = "green";
+    else if (life === "ACCEPTED") tone = "green";
     else if (life === "BLOCKED") tone = "red";
     return window.HoodooFcStatus ? HoodooFcStatus.pill(life.replace(/_/g, " "), tone) : esc(life);
   }

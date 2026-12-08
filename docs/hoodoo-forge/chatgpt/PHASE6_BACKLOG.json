@@ -1,52 +1,72 @@
 {
   "schema": "forge.phase6.backlog.v1",
-  "updated_at": "2026-12-08T00:42:00Z",
+  "updated_at": "2026-12-08T01:40:00Z",
+  "manufacturing_priority": {
+    "primary": "Forge Apparel Engineering",
+    "first_article": "HF-APP-TSH-001",
+    "suspended": ["Ultimate Paw Cover"],
+    "note": "Do not interrupt Claude apparel work for unrelated Command Center testing."
+  },
   "themes": [
+    {
+      "id": "phase6-apparel-claude",
+      "title": "Claude — Forge Apparel Engineering (HF-APP-TSH-001)",
+      "priority": "P0",
+      "depends_on": ["claude_heartbeat_dropbox", "operational_mode_active", "submission_grant"],
+      "workstreams": [
+        "Avatar libraries for apparel fit presentation",
+        "Native CLO3D Auto Grading workflows",
+        "Garment engineering packages and size runs",
+        "Adobe Illustrator integration (tech packs, trims, colorways)",
+        "Garment-only rendering (no unrelated product scenes)",
+        "3D configurator assets for apparel SKUs",
+        "Manufacturing outputs (BOM, markers, supplier handoff)"
+      ],
+      "forge_command_coordination": [
+        "Queue category: clo3d + product + manufacturing",
+        "Checkpoint inbox for large CLO/Illustrator deliverables on HOODOO-BASE",
+        "Progress via Development Status/Claude/PROGRESS_LATEST.json",
+        "Assignments must not pull Claude to Command Center UI acceptance work"
+      ]
+    },
     {
       "id": "phase6-supervision",
       "title": "Scheduled ChatGPT supervision",
+      "priority": "P1",
       "depends_on": ["phase5_supervision_api", "owner_active_session"],
       "items": [
         "Wire chatgpt_status_poll window to owner automation (read-only status document)",
         "Publish supervision due/overdue in status document for ChatGPT",
-        "Document abort/safe-deploy rules during live acceptance"
+        "Acceptance transitions: AWAITING_REVIEW → ACCEPTED → COMPLETED"
       ]
     },
     {
-      "id": "phase6-claude-mfg",
-      "title": "Claude manufacturing assignment coordination",
-      "depends_on": ["claude_heartbeat_dropbox", "readiness_layers"],
+      "id": "phase6-queue-lifecycle",
+      "title": "Assignment queue and lifecycle",
+      "priority": "P1",
+      "depends_on": ["assignment_lifecycle_v1", "tasks_ui_filters"],
       "items": [
-        "Claude queue check-in cadence when ACTIVE (15 min metadata live)",
-        "Checkpoint inbox protocol for large BASE deliveries",
-        "Separate NORTH connector scope from BASE Claude progress"
+        "ChatGPT review envelopes to AWAITING_REVIEW → ACCEPTED",
+        "Tasks filters: executable vs historical vs apparel queue",
+        "Manufacturing-linked queue categories for apparel"
       ]
     },
     {
       "id": "phase6-ai-budget",
       "title": "AI usage and budget",
+      "priority": "P2",
       "depends_on": ["forge_ai_usage_entry"],
       "items": [
         "Ingest measured usage from owner or provider exports",
         "Surface measured vs unavailable in Command Center",
         "Threshold alerts at 85% and 100% monthly budget"
       ]
-    },
-    {
-      "id": "phase6-queue-lifecycle",
-      "title": "Assignment queue and lifecycle",
-      "depends_on": ["assignment_lifecycle_v1"],
-      "items": [
-        "ChatGPT review envelopes to AWAITING_REVIEW → ACCEPTED",
-        "Queue board filters: executable vs historical",
-        "Manufacturing-linked queue categories"
-      ]
     }
   ],
   "dependencies": {
-    "operational_mode_active": "Owner-controlled; standing dev auth does not auto-set ACTIVE",
+    "operational_mode_active": "Owner-controlled",
     "grants": "Submission and development grants are separate and time-bounded",
-    "manufacturing_sync": "Healthy after 3dfb859 transaction-boundary fix",
-    "command_center_ui": "Deployed 6b08d3f"
+    "phase5_execution": "Provisionally accepted; execution-host-context operational mode injection deployed",
+    "command_center_ui": "Tasks filters including accepted/awaiting_review"
   }
 }
