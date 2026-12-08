@@ -1,0 +1,52 @@
+{
+  "schema": "forge.phase6.backlog.v1",
+  "updated_at": "2026-12-08T00:42:00Z",
+  "themes": [
+    {
+      "id": "phase6-supervision",
+      "title": "Scheduled ChatGPT supervision",
+      "depends_on": ["phase5_supervision_api", "owner_active_session"],
+      "items": [
+        "Wire chatgpt_status_poll window to owner automation (read-only status document)",
+        "Publish supervision due/overdue in status document for ChatGPT",
+        "Document abort/safe-deploy rules during live acceptance"
+      ]
+    },
+    {
+      "id": "phase6-claude-mfg",
+      "title": "Claude manufacturing assignment coordination",
+      "depends_on": ["claude_heartbeat_dropbox", "readiness_layers"],
+      "items": [
+        "Claude queue check-in cadence when ACTIVE (15 min metadata live)",
+        "Checkpoint inbox protocol for large BASE deliveries",
+        "Separate NORTH connector scope from BASE Claude progress"
+      ]
+    },
+    {
+      "id": "phase6-ai-budget",
+      "title": "AI usage and budget",
+      "depends_on": ["forge_ai_usage_entry"],
+      "items": [
+        "Ingest measured usage from owner or provider exports",
+        "Surface measured vs unavailable in Command Center",
+        "Threshold alerts at 85% and 100% monthly budget"
+      ]
+    },
+    {
+      "id": "phase6-queue-lifecycle",
+      "title": "Assignment queue and lifecycle",
+      "depends_on": ["assignment_lifecycle_v1"],
+      "items": [
+        "ChatGPT review envelopes to AWAITING_REVIEW → ACCEPTED",
+        "Queue board filters: executable vs historical",
+        "Manufacturing-linked queue categories"
+      ]
+    }
+  ],
+  "dependencies": {
+    "operational_mode_active": "Owner-controlled; standing dev auth does not auto-set ACTIVE",
+    "grants": "Submission and development grants are separate and time-bounded",
+    "manufacturing_sync": "Healthy after 3dfb859 transaction-boundary fix",
+    "command_center_ui": "Deployed 6b08d3f"
+  }
+}

@@ -77,6 +77,22 @@ def snapshot(db: Session, *, monthly_budget_usd: str = DEFAULT_MONTHLY_USD) -> d
         budget = float(monthly_budget_usd)
     except ValueError:
         budget = float(DEFAULT_MONTHLY_USD)
+    measured = 0.0
+    estimated = 0.0
+    unavailable_rows = 0
+    for row in rows:
+        if row.cost_usd:
+            try:
+                measured += float(row.cost_usd)
+                continue
+            except ValueError:
+                pass
+        if row.total_tokens or row.input_tokens or row.output_tokens:
+            estimated += 0.0
+            unavailable_rows += 1
+            continue
+        unavailable_rows += 1
+    spent = measured
     ratio = spent / budget if budget > 0 else 0.0
     state = "ok"
     if ratio >= 1.0:
@@ -85,6 +101,20 @@ def snapshot(db: Session, *, monthly_budget_usd: str = DEFAULT_MONTHLY_USD) -> d
         state = "warning"
     elif not rows:
         state = "not_reported"
+    reporting = {
+        "measured_usd": f"{measured:.2f}",
+        "estimated_usd": None,
+        "unavailable_entry_count": unavailable_rows,
+        "note": "Measured from owner-entered or recorded cost_usd only; token-only rows are not auto-priced.",
+    }
+    if not rows:
+        reporting["state"] = "unavailable"
+    elif measured > 0:
+        reporting["state"] = "measured"
+    elif unavailable_rows:
+        reporting["state"] = "partial_unavailable"
+    else:
+        reporting["state"] = "unavailable"
     return {
         "schema": SCHEMA,
         "period_start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -92,6 +122,7 @@ def snapshot(db: Session, *, monthly_budget_usd: str = DEFAULT_MONTHLY_USD) -> d
         "spent_usd": f"{spent:.2f}",
         "utilization_ratio": round(ratio, 4),
         "state": state,
+        "reporting": reporting,
         "recent_entries": [_entry(row) for row in rows[:25]],
     }
 

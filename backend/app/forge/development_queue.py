@@ -36,9 +36,18 @@ def queue_snapshot(db: Session, *, limit: int = 100) -> dict[str, Any]:
         else:
             buckets["queued"].append(view)
         items.append(view)
+    queued_hist = sum(1 for row in buckets["queued"] if row.get("historical"))
+    queued_exec = len(buckets["queued"]) - queued_hist
     return {
         "schema": "forge.development_queue.v1",
         "items": items,
         "buckets": {key: vals for key, vals in buckets.items()},
         "counts": {key: len(vals) for key, vals in buckets.items()},
+        "counts_detail": {
+            "queued_executable": queued_exec,
+            "queued_historical": queued_hist,
+            "open_executable": sum(1 for row in items if row.get("status") == "open" and not row.get("historical")),
+            "open_historical": sum(1 for row in items if row.get("status") == "open" and row.get("historical")),
+            "note": "Historical open rows are not dispatchable; queue bucket QUEUED includes lifecycle QUEUED regardless of done status.",
+        },
     }

@@ -1,6 +1,6 @@
 {
   "schema": "forge.chatgpt.contracts_index.v1",
-  "updated": "2026-12-07T23:55:00Z",
+  "updated": "2026-12-08T00:42:00Z",
   "assignment_envelope": "ASSIGNMENT_SCHEMA.json",
   "examples": {
     "cursor": "EXAMPLE_CURSOR_ASSIGNMENT.json",
@@ -15,6 +15,8 @@
   },
   "phase5_matrix": "PHASE5_FEATURE_ACCEPTANCE_MATRIX.md",
   "phase5_readiness": "PHASE5_FINAL_READINESS.json",
+  "phase6_backlog": "PHASE6_BACKLOG.json",
+  "cursor_status": "PHASE5_PHASE6_CURSOR_STATUS.json",
   "command_contract": "CHATGPT_COMMAND_CONTRACT.md",
   "integration_contract": "CHATGPT_INTEGRATION_CONTRACT.md",
   "status_paths": "STATUS_AND_RESULT_PATHS.md",
@@ -26,6 +28,7 @@
     "overview": "/api/v1/forge/command/overview",
     "backup_status": "/api/v1/forge/command/backup-status",
     "supervision": "/api/v1/forge/command/supervision",
-    "ai_budget": "/api/v1/forge/command/ai-budget"
+    "ai_budget": "/api/v1/forge/command/ai-budget",
+    "assignment_lifecycle": "POST /api/v1/forge/command/assignments/{key}/lifecycle"
   }
 }

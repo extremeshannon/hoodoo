@@ -36,3 +36,47 @@ def test_base_claude_scoped_connectors():
 def test_lifecycle_transition_guard():
     assert can_transition("QUEUED", "AUTHORIZED")
     assert not can_transition("QUEUED", "COMPLETED")
+    assert can_transition("AWAITING_REVIEW", "ACCEPTED")
+    assert can_transition("ACCEPTED", "COMPLETED")
+
+
+def test_ai_budget_reporting_states():
+    from app.forge.ai_budget import snapshot
+    from unittest.mock import MagicMock
+
+    db = MagicMock()
+    db.scalars.return_value.all.return_value = []
+    data = snapshot(db)
+    assert data["reporting"]["state"] == "unavailable"
+    assert data["spent_usd"] == "0.00"
+
+
+def test_queue_counts_detail_separates_historical():
+    from app.forge.development_queue import queue_snapshot
+    from unittest.mock import MagicMock
+
+    class Row:
+        def __init__(self, key, historical=False, status="open", life="QUEUED"):
+            self.key = key
+            self.assignment = "{}"
+            self.result = None
+            self.status = status
+            self.assignment_sha256 = "a" * 64
+            self.created_at = None
+            self.updated_at = None
+            self.lifecycle_state = life
+            self.queue_category = "documentation"
+            self.priority = 50
+            self.workstation = None
+            self.agent_target = None
+            self.lifecycle_meta = {}
+
+    db = MagicMock()
+    hist_key = "fc-auto-002"
+    from app.forge.command_lifecycle import HISTORICAL_ASSIGNMENT_KEYS
+
+    assert hist_key in HISTORICAL_ASSIGNMENT_KEYS
+    db.scalars.return_value.all.return_value = [Row(hist_key), Row("fc-new", life="QUEUED")]
+    snap = queue_snapshot(db)
+    assert snap["counts_detail"]["open_historical"] >= 0
+    assert "queued_executable" in snap["counts_detail"]

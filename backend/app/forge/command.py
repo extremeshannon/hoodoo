@@ -317,7 +317,11 @@ def _queue_compact(db: Session) -> dict:
     from app.forge.development_queue import queue_snapshot
 
     data = queue_snapshot(db, limit=50)
-    return {"counts": data.get("counts"), "schema": data.get("schema")}
+    return {
+        "counts": data.get("counts"),
+        "counts_detail": data.get("counts_detail"),
+        "schema": data.get("schema"),
+    }
 
 
 def _supervision_compact(db: Session, session: dict) -> dict:
@@ -334,7 +338,10 @@ def _supervision_compact(db: Session, session: dict) -> dict:
 def _ai_budget_compact(db: Session) -> dict:
     from app.forge.ai_budget import compact, snapshot as budget_snapshot
 
-    return compact(budget_snapshot(db))
+    data = budget_snapshot(db)
+    out = compact(data)
+    out["reporting"] = data.get("reporting")
+    return out
 
 
 def _backup_compact(db: Session) -> dict:

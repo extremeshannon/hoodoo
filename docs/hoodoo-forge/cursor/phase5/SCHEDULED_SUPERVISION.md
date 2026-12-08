@@ -10,4 +10,4 @@ Documents owner-approved cadences:
 | `claude_queue_checkin` | 15 min | Claude | Read `Queues/claude/` |
 | `cursor_bridge_tick` | 1 min | Bridge | Inbox poll |
 
-`supervision_active` is **false** while operational mode is **STANDBY**; windows remain metadata only until ACTIVE and session dispatch is allowed.
+`supervision_active` is **true** only when operational mode is **ACTIVE** **and** session `dispatch_allowed` is true. While **STANDBY**, windows are metadata only. During owner E2E, ChatGPT status poll and bridge tick windows are enabled when session is running.

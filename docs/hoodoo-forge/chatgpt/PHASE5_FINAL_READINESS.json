@@ -1,25 +1,54 @@
 {
   "schema": "forge.phase5.final_readiness.v1",
-  "generated_at": "2026-12-07T23:45:00Z",
-  "operational_mode": "STANDBY",
-  "production_commit": "3dfb85951897ac5795124a35a01b33ce2cfd44bf",
-  "alembic_heads": ["d4a8f1c02e11", "e3c7a9b12f40"],
+  "generated_at": "2026-12-08T00:42:00Z",
+  "operational_mode": "ACTIVE",
+  "operational_mode_note": "Owner set ACTIVE for ChatGPT E2E acceptance; Cursor does not change mode without owner authorization.",
+  "production_commit": "6b08d3f590cb85d743791586abbfbef165d6e480",
+  "alembic_head": "e3c7a9b12f40",
   "computers_online": 4,
+  "session": {
+    "display_status": "running",
+    "dispatch_allowed": true,
+    "submission_grant_active": true,
+    "development_grant_active": true,
+    "grant_expiry_note": "Grants are time-limited; refresh status document before ChatGPT submission if expired."
+  },
   "chatgpt_e2e": {
-    "ready_for_owner_execution": true,
+    "ready_for_independent_submission": true,
     "assignment_id": "fc-e2e-phase5-accept-01",
+    "assignment_not_yet_submitted": true,
     "runbook": "CHATGPT_E2E_OWNER_RUNBOOK.md",
     "example": "CHATGPT_E2E_ASSIGNMENT_EXAMPLE.json",
+    "evidence_file": ".forge-scratch/fc-e2e-phase5-accept-01/evidence.txt",
+    "completion_token": "FORGE-E2E-PHASE5-OK",
     "simulated_chatgpt": false
   },
-  "manufacturing_sync": {
-    "root_cause_documented": true,
-    "fix_deployed": "3dfb859",
-    "production_sync_succeeded": true,
-    "incremental_sync_verified": true
+  "assignment_operations": {
+    "lifecycle_api": "POST /api/v1/forge/command/assignments/{key}/lifecycle",
+    "review_states": ["AWAITING_REVIEW", "ACCEPTED", "COMPLETED"],
+    "historical_close": "POST /api/v1/forge/command/assignments/{key}/close"
   },
-  "deploy_backups_verified_rows": 16,
-  "blockers": [
-    "Owner must execute ChatGPT E2E runbook (STANDBY until owner sets ACTIVE)"
-  ]
+  "queue_reconciliation": {
+    "queued_total_includes_lifecycle_queued": true,
+    "use_counts_detail": true,
+    "historical_fc_auto_002": "closed_without_execution_2026-12-08"
+  },
+  "manufacturing_sync": {
+    "last_run_status": "succeeded",
+    "last_run_at": "2026-12-08T00:00:07Z",
+    "checkpoint_empty": true,
+    "fix_commit": "3dfb859"
+  },
+  "backups": {
+    "deploy_verified_rows": 16,
+    "isolated_restore_verified": true,
+    "isolated_restore_test_database": "hoodoo_restore_test"
+  },
+  "ai_budget": {
+    "state": "not_reported",
+    "reporting_measured_usd": "0.00",
+    "reporting_note": "No ForgeAiUsageEntry rows this month; provider billing not auto-ingested."
+  },
+  "phase6_preparation": "PHASE6_BACKLOG.json",
+  "blockers": []
 }

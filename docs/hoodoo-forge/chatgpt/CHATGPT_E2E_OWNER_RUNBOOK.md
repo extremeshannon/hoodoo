@@ -1,6 +1,6 @@
 # ChatGPT end-to-end acceptance — owner runbook
 
-**Preconditions:** Production commit `9e2afcc` or later. Forge Command **STANDBY** until step 3. Four computers online.
+**Preconditions:** Production commit `6b08d3f` or later. Forge Command **STANDBY** until step 2 unless owner has already set **ACTIVE** for this run. Four computers online.
 
 ## Repository and paths
 
@@ -24,7 +24,7 @@ Use **`CHATGPT_E2E_ASSIGNMENT_EXAMPLE.json`** as the assignment body. **Generate
 6. **ChatGPT submits** — Push `inbox/fc-e2e-phase5-accept-01.json` to `hoodoo-forge-command` (exact JSON from example).
 7. **Bridge pickup** — Within one bridge tick (~30s) or tap **Check now**. Status document should list assignment `accepted`/`running`.
 8. **Cursor execution** — Runner executes scratch assignment; result under `Results/{id}.json`.
-9. **ChatGPT reviews** — Read result; verify `hello.txt` evidence and completion token `FORGE-E2E-PHASE5-OK`.
+9. **ChatGPT reviews** — Read result; verify `evidence.txt` contains `FORGE-E2E-PHASE5-OK` and the quoted operational mode from the status document.
 10. **Acceptance envelope (ChatGPT)** — Publish review JSON to `Reports/fc-e2e-phase5-accept-01-review.json` (schema `forge.command.review.v1` in contract doc) **or** API lifecycle `POST .../assignments/{id}/lifecycle` with `ACCEPTED` if using staff API mirror.
 11. **Return to STANDBY (owner)** — Operational mode **STANDBY**, **Stop** development session, revoke grants.
 
