@@ -232,7 +232,7 @@ def _kind(record_class):
 def _sizing_library_map(db):
     """Product sizing previews (customer chart pages) keyed by manufacturing product id."""
     rows = db.scalars(select(MfgProductSizing)).all()
-    garment_diagram = "HF-SIZING_DIAGRAM_TEE-SET-IN_CUSTOMER_R001.png"
+    garment_diagram = "HF-APP-TSH-005_D006_M_ART-FORGE-GLOW-V1_3D-GHOST-FRONT.png"
     out = {}
     for row in rows:
         out[str(row.product_id)] = {

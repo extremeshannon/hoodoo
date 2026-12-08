@@ -217,7 +217,7 @@
     return header(row) + tabs(row, "overview") +
       '<div class="hf-split"><section class="hf-panel">' + previewBox(row) + '<h2>Product details</h2><p>Name ' + esc(row.name) + "</p><p>Code " + esc(row.code) + "</p>" +
       (row.permanent_id ? "<p>Permanent identifier " + esc(row.permanent_id) + "</p>" : "<p>Permanent identifier Not assigned</p>") +
-      (row.sizing_preview_path ? '<p><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Open sizing preview</a> <span class="hf-note">Preview only — not production approved.</span></p>' : "") +
+      (row.sizing_preview_path ? '<p class="hf-sizing-banner" style="margin-top:8px"><strong>PREVIEW</strong> — Staff only. Not production approved.</p><p><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Full preview page</a></p>' : "") +
       "<p>Type " + esc(row.product_type || "Not recorded") + "</p><p>Manufacturing status " + esc(row.manufacturing_status || "Not recorded") + "</p><p>Lifecycle " + esc(row.lifecycle_stage || "Not recorded") + "</p><p>Organization " + esc(stageName(row.organization_stage)) + "</p><p>" + esc(row.description || "No description is stored.") + "</p></section>" +
       '<div><section class="hf-panel"><h2>Production</h2><p class="hf-note">Lead time, build method, and last build are not recorded.</p>' + (gauntlet(row) ? '<p class="hf-note">A revision-controlled CLO3D master can be stored as a product file. This screen does not generate geometry and does not change cutting files.</p>' : '') + '</section><section class="hf-panel"><h2>Inventory</h2><p class="hf-note">On hand, allocated, and available quantities are not recorded for this product. Catalog materials do not create stock.</p></section><section class="hf-panel"><h2>Records</h2><p>Variants ' + variants.length + ". Files " + files.length + ". Customers " + (row.customers || []).length + ".</p></section></div></div>" +
       '<section class="hf-panel" id="recorded-actions"><h2>Recorded actions</h2><p class="hf-note" id="action-result">Nothing has been submitted.</p>' +
@@ -244,8 +244,9 @@
         ? "Ultimate Paw Covers are snowmachine handlebar gauntlets. Garment sizes are not applied. No gauntlet measurements are stored on this record."
         : "Body and flat measurements are not stored on this product. Missing sizes stay unset.";
     var sizingPanel = row.sizing_preview_path
-      ? '<p class="hf-actions"><a class="hf-btn primary" href="' + esc(row.sizing_preview_path) + '">Open sizing preview</a></p>' +
-        '<iframe class="hf-sizing-frame" title="Sizing preview" src="' + esc(row.sizing_preview_path) + '"></iframe>'
+      ? '<section class="hf-panel"><h2>Size chart</h2><p class="hf-note">Measurements come from the Dropbox customer chart (revision on chart). Add-to-cart disabled.</p>' +
+        '<p class="hf-actions"><a class="hf-btn" href="' + esc(row.sizing_preview_path) + '">Open full preview</a></p>' +
+        '<div id="hf-sizing-chart"></div></section>'
       : "";
     var optionList = (row.options || []).map(function (option) {
       var values = (option.values || []).map(function (value) {
@@ -791,6 +792,11 @@
     if (tab === "variants") {
       main.innerHTML = variants(row);
       bindVariantForms(row);
+      if (row.sizing_preview_path) {
+        HoodooShell.api("/api/mfg/sizing/internal/" + encodeURIComponent(row.permanent_id || TSH005_PID)).then(function (internal) {
+          mountSizingChart(row, internal);
+        }).catch(function () { mountSizingChart(row, null); });
+      }
     }
     else if (tab === "materials") {
       HoodooShell.api("/api/mfg/costing/products/" + encodeURIComponent(row.id) + "/boms").then(function (payload) {
@@ -815,6 +821,17 @@
       main.innerHTML = overview(row);
       bindActions(row);
       paintThumbs(main);
+      if (row.permanent_id === TSH005_PID) {
+        HoodooShell.api("/api/mfg/sizing/preview/" + encodeURIComponent(TSH005_PID)).then(function (bundle) {
+          var panel = main.querySelector(".hf-panel .hf-preview");
+          if (!panel || !bundle.product_images || !bundle.product_images.length) return;
+          panel.className = "hf-sizing-gallery";
+          panel.innerHTML = bundle.product_images.map(function (img, i) {
+            return "<img" + (i === 0 ? " class=\"is-main\"" : "") + " alt=\"" + esc(img.alt) + "\" data-auth-src=\"/api/mfg/sizing/assets/" + encodeURIComponent(img.asset_key) + "/content\">";
+          }).join("");
+          if (window.HoodooSizingChart) HoodooSizingChart.paintAuthImages(panel.parentNode);
+        }).catch(function () { /* registry thumb fallback */ });
+      }
     }
   }
 
@@ -929,9 +946,31 @@
     return thumbBox(row.key, false);
   }
 
+  var TSH005_PID = "HF-APP-TSH-005";
+
   function previewBox(row) {
+    if (row.permanent_id === TSH005_PID) {
+      return '<div class="hf-preview hf-sizing-gallery"><img class="is-main" hidden alt="Hoodoo Forge Forge Glow tee, front" data-sizing-asset="HF-APP-TSH-005_D006_M_ART-FORGE-GLOW-V1_3D-GHOST-FRONT.png"><span class="hf-thumb-empty">Loading preview image…</span></div>';
+    }
     if (!row.permanent_id) return '<div class="hf-preview">No product image is stored.</div>';
     return '<div class="hf-preview"><img hidden alt="' + esc(row.name) + '" data-thumb="' + esc(row.permanent_id) + '"><span class="hf-thumb-empty">No product image is stored.</span></div>';
+  }
+
+  function mountSizingChart(row, internal) {
+    if (!window.HoodooSizingChart || !row.sizing_preview_path) return;
+    var host = main.querySelector("#hf-sizing-chart");
+    if (!host) return;
+    var permanent = row.permanent_id || TSH005_PID;
+    HoodooShell.api("/api/mfg/sizing/preview/" + encodeURIComponent(permanent)).then(function (bundle) {
+      HoodooSizingChart.mount(host, bundle, {
+        permanentId: permanent,
+        internal: internal || null,
+        compact: true,
+        gallery: false
+      });
+    }).catch(function () {
+      host.innerHTML = "<p class=\"hf-note\">Sizing chart could not be loaded.</p>";
+    });
   }
 
   function libraryHref(row) {

@@ -54,12 +54,15 @@ def preview_bundle(permanent_id: str, db: Session = Depends(get_db), user: User 
         "schema": "forge.sizing.preview.v1",
         "permanent_id": row.permanent_id,
         "preview_url_path": f"/forge/preview/{row.permanent_id}",
+        "product_url_path": f"/forge/products/{row.product_id}",
         "add_to_cart_enabled": False,
         "indexed": False,
         "chart": chart,
         "reconcile": reconcile,
         "fit_code": row.fit_code,
         "chart_revision": row.chart_revision,
+        "fabric_line": row.fabric_line,
+        "product_images": sizing.preview_product_images(),
     }
 
 
@@ -86,18 +89,22 @@ def internal_bundle(permanent_id: str, db: Session = Depends(get_db), user: User
                     "title": asset.title,
                 }
             )
+    validation_register = []
     try:
-        validation = sizing.load_validation_register(db)
+        validation_register = sizing.load_validation_register(db)
     except Exception:
-        validation = {"state": "unavailable"}
+        validation_register = []
     return {
         "schema": "forge.sizing.internal.v1",
         "permanent_id": row.permanent_id,
+        "dev_build": sizing.DEV_BUILD,
         "not_production_approved": True,
         "pattern_badge": "NOT CUT-READY: no seam allowance",
+        "cut_badge": "FIRST SAMPLE ONLY",
         "assets": assets,
         "size_manufacturing_assets": row.size_manufacturing_assets,
-        "validation_register": validation,
+        "validation_register": validation_register,
+        "validation_summary": sizing.validation_summary(db),
         "handoff_validation_status": {
             "grading_geometry": "VERIFIED (per handoff)",
             "physical_sample": "PHYSICAL VALIDATION REQUIRED",

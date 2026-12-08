@@ -448,6 +448,16 @@ def forge_sizing_preview_page(permanent_id: str):
     return response
 
 
+@page_router.get("/forge/sizing-chart.js")
+def forge_sizing_chart_js():
+    return _static("sizing-chart.js", "text/javascript")
+
+
+@page_router.get("/forge/sizing-chart.css")
+def forge_sizing_chart_css():
+    return _static("sizing-chart.css", "text/css")
+
+
 @page_router.get("/forge/sizing-preview.js")
 def forge_sizing_preview_js():
     return _static("sizing-preview.js", "text/javascript")

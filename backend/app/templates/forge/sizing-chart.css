@@ -1,0 +1,43 @@
+/* Section 14 sizing chart — uses Forge shell tokens only */
+.hf-sizing-banner {
+  background: color-mix(in srgb, var(--warn) 18%, var(--card));
+  border: 1px solid var(--warn);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+.hf-sizing-meta { color: var(--muted); font-size: 0.9rem; }
+.hf-sizing-toggle { display: flex; gap: 0.5rem; margin: 1rem 0; flex-wrap: wrap; }
+.hf-sizing-toggle button {
+  flex: 1; max-width: 6rem; padding: 0.4rem; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card-2); cursor: pointer;
+}
+.hf-sizing-toggle button.is-on { background: var(--info); border-color: var(--info); color: #0c0e13; }
+.hf-sizing-sizes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 1rem 0; }
+.hf-sizing-sizes button {
+  min-width: 2.5rem; min-height: 44px; padding: 0.45rem 0.6rem; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--card-2); cursor: pointer;
+}
+.hf-sizing-sizes button.is-on { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
+.hf-sizing-badge {
+  display: inline-block; background: color-mix(in srgb, var(--bad) 25%, var(--card));
+  color: var(--text); padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+}
+.hf-sizing-diagrams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+@media (max-width: 640px) { .hf-sizing-diagrams { grid-template-columns: 1fr; } }
+.hf-sizing-diagrams img { width: 100%; height: auto; background: #fff; border-radius: 6px; }
+.hf-sizing-table-wrap {
+  overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1rem 0;
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.hf-sizing-table-wrap table { border-collapse: collapse; font-size: 0.82rem; min-width: 100%; width: max-content; }
+.hf-sizing-table-wrap th, .hf-sizing-table-wrap td {
+  padding: 0.45rem 0.55rem; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap;
+}
+.hf-sizing-table-wrap th:first-child, .hf-sizing-table-wrap td:first-child {
+  position: sticky; left: 0; background: var(--card); text-align: left; z-index: 1;
+}
+.hf-sizing-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+.hf-sizing-gallery img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #0c0e13; border-radius: 8px; }
+.hf-sizing-gallery .is-main { grid-column: span 2; grid-row: span 2; }
+.hf-sizing-internal { margin-top: 2rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
