@@ -7,7 +7,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -277,6 +277,35 @@ def _static(name: str, media: str):
     return FileResponse(path, media_type=media, headers=NO_STORE)
 
 
+def _release_asset_version() -> str:
+    commit_file = Path(__file__).resolve().parents[1] / "BUILD_COMMIT"
+    try:
+        token = commit_file.read_text(encoding="utf-8").strip().split()
+    except OSError:
+        return ""
+    return token[0][:12] if token else ""
+
+
+def _command_center_html() -> HTMLResponse:
+    path = TPL / "command-center.html"
+    html = path.read_text(encoding="utf-8")
+    version = _release_asset_version()
+    if version:
+        for asset in (
+            "/js/api.js",
+            "/forge/shell.css",
+            "/forge/command-center.css",
+            "/forge/infrastructure.css",
+            "/forge/shell.js",
+            "/forge/infrastructure.js",
+            "/forge/command-center-status.js",
+            "/forge/command-center.js",
+        ):
+            html = html.replace(f'src="{asset}"', f'src="{asset}?v={version}"')
+            html = html.replace(f'href="{asset}"', f'href="{asset}?v={version}"')
+    return HTMLResponse(html, headers=NO_STORE)
+
+
 @router.get("/home")
 def forge_home(db: Annotated[Session, Depends(get_db)], user: Annotated[User, Depends(reader)]):
     return service.home_summary(db, user)
@@ -449,7 +478,7 @@ def forge_production_script():
 @page_router.get("/forge/command/approvals")
 @page_router.get("/forge/command/activity")
 def forge_command_control_page():
-    return _static("command-center.html", "text/html")
+    return _command_center_html()
 
 
 @page_router.get("/forge/infrastructure.js")

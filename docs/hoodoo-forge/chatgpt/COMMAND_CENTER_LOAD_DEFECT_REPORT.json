@@ -1,29 +1,28 @@
 {
   "schema": "forge.command_center.incident.v1",
-  "published_at": "2026-12-08T03:00:00Z",
+  "published_at": "2026-12-08T03:10:00Z",
   "severity": "P0",
-  "symptom": "Command Center main content stuck at Loading recorded sections; shell header/nav loaded",
-  "root_cause": "JavaScript SyntaxError in command-center.js (tasks page HTML string): mismatched quote on line 506 (\"; instead of ';) and broken string on mobile task cards line 509. Parser failed before load() ran, so overview fetch never started.",
-  "introduced_in": "Phase 6 Tasks UI mobile cards / filter work on cursor/forge-command-on-registry",
-  "not_root_cause": [
-    "supervision/roadmap/notifications API failures (overview returns 200)",
-    "authentication",
-    "asset cache version mismatch alone"
-  ],
-  "corrective_changes": [
-    "Fix string quoting in tasks() mobile card markup",
-    "safeSection wrappers for readiness, notifications, operational mode panels",
-    "apiWithTimeout (45s) on overview and sub-page loads",
-    "renderOverview try/catch with user-visible fail() message",
-    "_safe_overview_extra on supervision, notifications, development_roadmap in command_overview",
-    "CI: node --check on command-center.js in test_forge_command"
-  ],
-  "verification": {
-    "syntax": "node --check backend/app/templates/forge/command-center.js",
-    "api": "GET /api/v1/forge/command/overview authenticated 200",
-    "ui": "POST-PUSH: Command Center main renders panels (not Loading recorded sections)",
-    "production_container_template": "c297b00 task-cards line ends with single-quoted semicolon",
-    "authenticated_ui": "TestClient overview 200 + session/notifications keys (staff token)"
+  "symptom": "Command Center main content stuck at Loading recorded sections; Chrome: Uncaught SyntaxError at command-center.js:506:7",
+  "root_cause": "tasks() HTML string used \"; to close a single-quoted literal (line ~525 pre-fix) and a broken quote in mobile task cards. The bundle failed to parse, so load() never ran.",
+  "defect_line_inspection": {
+    "before_fix_column_7": "Stray double-quote closing the tasks page innerHTML fragment incorrectly",
+    "after_fix_line_525": "Correct terminator: '</p>';  (single-quoted string)",
+    "after_fix_line_506": "Valid statement: var close = ... (no longer the broken HTML line)"
   },
-  "deployed_commit": "c297b006c66e031cc0f74ee314585da09d6a8796"
+  "corrective_changes": [
+    "Fixed quoting in command-center.js tasks() and mobile task cards",
+    "tools/forge-deploy/validate-javascript.sh — node --check all templates/forge/*.js and js/api.js",
+    "deploy.sh blocks deploy on failed JS validation (pre-merge DEV tree, post-merge PROD tree, post-recreate container assets)",
+    "Command Center HTML serves cache-bust ?v=<BUILD_COMMIT> on script and stylesheet URLs",
+    "backend/tests/test_forge_js_syntax.py parametrized syntax tests",
+    "Resilient overview rendering (safeSection, apiWithTimeout) from prior fix"
+  ],
+  "deployed_commit": "pending",
+  "verification": {
+    "source": "tools/forge-deploy/validate-javascript.sh",
+    "container": "docker cp hoodoo_api:/app/app/templates/forge/command-center.js + node --check",
+    "api": "GET /api/v1/forge/command/overview 200 with notifications, development_roadmap, supervision",
+    "html": "GET /forge/command (staff) includes command-center.js with optional ?v= commit tag",
+    "browser": "Hard refresh; no SyntaxError; Command Center panels render"
+  }
 }

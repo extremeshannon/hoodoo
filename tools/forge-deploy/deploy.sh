@@ -44,8 +44,13 @@ rollback() {
   fail "deployment rolled back; backups in $B"
 }
 
+VALIDATE_JS="$DEV/tools/forge-deploy/validate-javascript.sh"
+[ -x "$VALIDATE_JS" ] || VALIDATE_JS="$(dirname "$0")/validate-javascript.sh"
+[ -x "$VALIDATE_JS" ] && "$VALIDATE_JS" "$DEV" || fail "javascript syntax validation failed (pre-deploy)"
+
 START=$(date -u +%Y-%m-%dT%H:%M:%S)
 git merge -q --ff-only FETCH_HEAD || fail "not a fast-forward"
+"$VALIDATE_JS" "$PROD" || fail "javascript syntax validation failed (merged tree)"
 NEW=$(git rev-parse HEAD)
 printf '%s %s\n' "$NEW" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > backend/app/BUILD_COMMIT
 docker compose up -d --no-deps --force-recreate api 2>&1 | tail -1
@@ -61,6 +66,10 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
      && docker exec hoodoo_api tail -n 5 $LOG/bridge.log | grep 'tick status=' | awk -v s="$START" '$1 > s {f=1} END {exit !f}'; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || rollback
+for jsfile in command-center.js command-center-status.js shell.js infrastructure.js; do
+  docker cp "hoodoo_api:/app/app/templates/forge/$jsfile" "/tmp/forge-verify-$jsfile" || rollback
+  node --check "/tmp/forge-verify-$jsfile" || fail "running container serves invalid JavaScript: $jsfile"
+done
 HEADSHA=$(git rev-parse HEAD)
 # release consistency: git HEAD == BUILD_COMMIT file == the file the running container sees == published status document
 FILE_SHA=$(cut -d' ' -f1 backend/app/BUILD_COMMIT)

@@ -106,6 +106,10 @@ def test_command_center_reads_records_and_blocks_historical_replay(client: TestC
     admin = {"Authorization": f"Bearer {_staff()}"}
     reader = {"Authorization": f"Bearer {_staff('staff', 'mfg_reader')}"}
     assert client.get("/forge/command", follow_redirects=False).status_code == 302
+    page = client.get("/forge/command", headers=admin)
+    assert page.status_code == 200
+    assert "command-center.js" in page.text
+    assert "Command records could not be loaded" not in page.text
     assert client.post("/api/v1/forge/command/assignments", headers=admin, json={"key": "fc-auto-002", "assignment": "do not run"}).status_code == 409
     now = datetime.now(UTC)
     with SessionLocal.begin() as db:
@@ -145,7 +149,10 @@ def test_command_center_reads_records_and_blocks_historical_replay(client: TestC
     shell = (root / "app/templates/forge/shell.js").read_text()
     import subprocess
 
-    subprocess.run(["node", "--check", str(root / "app/templates/forge/command-center.js")], check=True)
+    node = __import__("shutil").which("node")
+    if node:
+        for path in sorted((root / "app/templates/forge").glob("*.js")):
+            subprocess.run([node, "--check", str(path)], check=True)
     for label in ("Command Center", "Agents", "Tasks", "Computers", "Approvals", "Activity"):
         assert label in script
     assert "Command readiness" in script and "hf-pill" in status_js
