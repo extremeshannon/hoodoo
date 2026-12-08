@@ -17,12 +17,15 @@
     "backend/tests/test_forge_js_syntax.py parametrized syntax tests",
     "Resilient overview rendering (safeSection, apiWithTimeout) from prior fix"
   ],
-  "deployed_commit": "pending",
+  "deployed_commit": "65da4b4864acf56fbc15b641180fb2c6a737a58c",
   "verification": {
     "source": "tools/forge-deploy/validate-javascript.sh",
     "container": "docker cp hoodoo_api:/app/app/templates/forge/command-center.js + node --check",
     "api": "GET /api/v1/forge/command/overview 200 with notifications, development_roadmap, supervision",
     "html": "GET /forge/command (staff) includes command-center.js with optional ?v= commit tag",
-    "browser": "Hard refresh; no SyntaxError; Command Center panels render"
+    "browser": "Hard refresh; no SyntaxError; Command Center panels render",
+    "production_verified_at": "2026-12-08T03:02:00Z",
+    "served_js_node_check": "command-center.js, shell.js, infrastructure.js, command-center-status.js from running API",
+    "cache_bust": "command-center.js?v=65da4b4864acf in /forge/command HTML"
   }
 }
