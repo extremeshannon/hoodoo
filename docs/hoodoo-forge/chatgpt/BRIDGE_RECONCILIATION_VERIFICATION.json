@@ -1,23 +1,37 @@
 {
   "schema": "forge.bridge.reconciliation.verification.v1",
-  "published_at": "pending_deploy",
+  "published_at": "2026-12-08T02:32:00Z",
   "defect": {
-    "symptom": "forge-command-status.json alternated failed/completed for fc-e2e-phase5-accept-01 every bridge poll",
-    "root_cause": "observe_host_runs globbed cursor-runs/*.json including archived retry copies (failed) alongside canonical completed record; stale failure re-ingested and overwrote bridge meta."
+    "symptom": "forge-command-status.json alternated failed/completed for fc-e2e-phase5-accept-01 approximately every 40s",
+    "root_cause": "observe_host_runs ingested archived cursor-runs copy fc-e2e-phase5-accept-01.att-*.json (failed, attempt 3428433) alongside canonical fc-e2e-phase5-accept-01.json (completed att-a6235a5ff8d7), toggling bridge tracked meta each poll."
   },
   "corrective_changes": [
-    "bridge_run_reconciliation.py — canonical file only, fingerprint dedupe, no downgrade after success",
-    "relocate_archived_run_files() on each observe_host_runs tick",
-    "execution_retry archives under cursor-runs/archive/",
-    "status_document prefers API assignment row over volatile bridge reason for finished work"
+    "backend/app/forge/bridge_run_reconciliation.py",
+    "relocate_archived_run_files() — archives under cursor-runs/archive/",
+    "should_ingest_terminal() — canonical filename only, fingerprint dedupe, no success downgrade",
+    "status_document.py — finished assignments use API row lifecycle (AWAITING_REVIEW) not stale bridge failure reason",
+    "execution_retry.py — new archives written only under cursor-runs/archive/"
   ],
   "verification": {
     "assignment_id": "fc-e2e-phase5-accept-01",
-    "poll_cycles_observed": "pending",
-    "events_stable": "pending",
-    "status_document_lifecycle": "pending",
-    "api_lifecycle": "pending",
-    "archived_run_relocated": "pending"
-  },
-  "deployed_commit": "pending"
+    "deployed_commit": "f61bd6298173dcdeec6b160631206372bb491e1a",
+    "archived_run_relocated": "/var/lib/hoodoo/mfg/forge-command/cursor-runs/archive/fc-e2e-phase5-accept-01.att-de3c7af38c29.json",
+    "canonical_run": "fc-e2e-phase5-accept-01.json stage=completed attempt=att-a6235a5ff8d7",
+    "simulated_observe_cycles": 12,
+    "simulated_stable": true,
+    "live_bridge_poll_intervals": 11,
+    "bridge_events_delta": 0,
+    "historical_events_preserved": true,
+    "status_document": {
+      "state": "finished",
+      "lifecycle": "AWAITING_REVIEW",
+      "failure_reason_suppressed_when_finished": true
+    },
+    "api_database": {
+      "status": "done",
+      "lifecycle_state": "AWAITING_REVIEW",
+      "execution_attempts": 2
+    },
+    "no_new_ai_execution": true
+  }
 }
