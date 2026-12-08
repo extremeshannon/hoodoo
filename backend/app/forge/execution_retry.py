@@ -60,7 +60,7 @@ def request_retry(db: Session, row: ForgeCommandAssignment, *, actor: str, sessi
     if failed_row and not attempts and meta.get("exit_code") is not None:
         bridge_attempt = {
             "attempt_id": str(meta.get("invocation_id") or meta.get("registered_at") or "attempt-1"),
-            "stage": str(meta.get("stage") or "failed"),
+            "stage": "failed" if meta.get("exit_code") not in (0, None) else str(meta.get("stage") or "failed"),
             "exit_code": meta.get("exit_code"),
             "duration_s": meta.get("duration_s"),
             "profile_key": meta.get("profile_key") or "scratch_simple",

@@ -1,25 +1,62 @@
 {
   "schema": "forge.phase5.execution_reliability.v1",
-  "published_at": "2026-12-08T01:10:00Z",
+  "published_at": "2026-12-08T01:12:00Z",
   "assignment_id": "fc-e2e-phase5-accept-01",
   "root_cause": {
-    "summary": "E2E scratch assignment required quoting forge-command-status.json (read_dropbox_forge_command) but the Cursor CLI profile has no Dropbox tool. The model spent all turns on status discovery instead of StrReplace for evidence.txt. Misleading prompt line said 'two turns' while CLI allowed six.",
-    "evidence": "fc-e2e run: 8.8s, exit 1, stderr max turns reached; fc-chatgpt-dev-002 succeeded in 5s with only write_scratch_file work; usage inputTokens 11923 vs 8683.",
-    "not_primary": "GitHub mirror, grant enforcement, or turn limit alone"
+    "summary": "E2E scratch assignment required quoting forge-command-status operational_mode (read_dropbox_forge_command) but the Cursor CLI profile exposes only Read/Grep/Glob/StrReplace — no Dropbox tool. The model exhausted turns on status discovery instead of writing evidence.txt. Prompt text also understated turns vs CLI max_turns on the pre-profile run.",
+    "retry_500": "POST /assignments/{key}/retry imported session_file_path from bridge_session (missing); fixed to command_session_store.",
+    "not_recoverable_false_negative": "is_recoverable_failure used `exit_code in codes or ()` which skipped reason matching when exit_code was None; fixed and bridge attempt backfill added for legacy done rows.",
+    "comparison_fc_chatgpt_dev_002": "Dev assignment only write_scratch_file; no Dropbox read; completed in ~5s. E2E run ~8.8s exit 1 max turns.",
+    "not_primary": "GitHub mirror ingestion (fixed earlier), turn limit increase alone, or manual evidence"
   },
   "corrective_changes": [
-    "Inject forge_command_status_operational_mode via host session.json when read_dropbox_forge_command is declared",
-    "execution_profiles.py with scratch_simple max_turns 8 and recoverable max-turn failures",
-    "Failed executions set API outcome failed and lifecycle FAILED (not successful done)",
-    "POST /assignments/{key}/retry with attempt archiving",
-    "capability_consistency.validate_all_examples for published envelopes",
-    "Command Center Tasks: lifecycle, execution metadata, Retry button"
+    "execution_profiles.py — scratch_simple, recovery, bounded turns/timeouts",
+    "forge_command_host_status() injected when read_dropbox_forge_command declared",
+    "Result API outcome failed → status failed / lifecycle FAILED",
+    "execution_retry.py — bounded retry, attempt archive, grant re-check",
+    "capability_consistency.py + tests for published examples",
+    "Command Center Tasks — lifecycle, attempts, Retry",
+    "bridge_daemon — profile on launch, no Reports upload on failed completion"
   ],
-  "regression_tests": [
-    "test_execution_reliability.py",
-    "test_capability_consistency.py",
-    "test_phase5_e2e_envelope_allows_read_dropbox_forge_command"
+  "execution_configuration": {
+    "scratch_simple": {"max_turns": 8, "timeout_s": 120, "profile": "scratch_dev"},
+    "recovery_retry": {"max_turns": 10, "timeout_s": 300, "profile_key": "recovery"},
+    "deployed_commits": ["606c92c", "c471c54"]
+  },
+  "regression_tests": {
+    "modules": [
+      "tests/test_execution_reliability.py",
+      "tests/test_capability_consistency.py",
+      "tests/test_forge_command.py (E2E envelope capability)"
+    ],
+    "capability_consistency": "validate_all_examples(repo_root) — run in CI/local pytest"
+  },
+  "deployed_commit": "c471c54532f8fb92f4ffcd541bdc9bf2be97fbee",
+  "original_assignment_status": {
+    "key": "fc-e2e-phase5-accept-01",
+    "status": "failed",
+    "lifecycle_state": "FAILED",
+    "github_provenance": "extremeshannon/hoodoo-forge-command ac3fd19 inbox/fc-e2e-phase5-accept-01.json"
+  },
+  "execution_attempt_history": [
+    {
+      "attempt_id": "3428433",
+      "stage": "failed",
+      "exit_code": 1,
+      "duration_s": 8.824,
+      "profile_key": "scratch_simple",
+      "failure": "max turns reached",
+      "deliverables": []
+    }
   ],
-  "deployed_commit": "pending",
-  "remaining_blockers": []
+  "evidence_file_location": ".forge-scratch/fc-e2e-phase5-accept-01/evidence.txt",
+  "evidence_present": false,
+  "remaining_blockers": [
+    {
+      "code": "development_grant_required",
+      "detail": "Owner development grant expired at 2026-12-08T01:08:49Z. Re-activate development grant (scratch scope, cursor assignee) without changing operational mode boundaries, then POST /api/v1/forge/command/assignments/fc-e2e-phase5-accept-01/retry while Forge session remains running.",
+      "assignment_recoverable": true,
+      "retries_remaining": 2
+    }
+  ]
 }
