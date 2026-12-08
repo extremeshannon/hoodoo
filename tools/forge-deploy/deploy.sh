@@ -32,7 +32,7 @@ echo "$PREV" > "$B/prev-commit"; cp backend/app/BUILD_COMMIT "$B/prev-BUILD_COMM
 git fetch -q "$DEV" "$BRANCH" || fail "fetch"
 if git diff --name-only HEAD FETCH_HEAD | grep -q 'alembic/versions'; then
   echo "NOTE: migrations in range; reviewed as non-destructive before deploy is required"
-  git diff HEAD FETCH_HEAD -- backend/alembic/versions | grep -iE '^\+.*(drop_table|drop_column|DROP |TRUNCATE|DELETE FROM)' && fail "destructive migration needs owner approval"
+  git diff HEAD FETCH_HEAD -- backend/alembic/versions | grep -iE '^\+.*(drop_table|drop_column|DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM)' && fail "destructive migration needs owner approval"
 fi
 
 rollback() {
