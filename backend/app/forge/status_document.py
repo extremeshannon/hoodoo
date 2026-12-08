@@ -186,11 +186,23 @@ def build_status_document(
 
     def row_for(key: str, meta: dict[str, Any], is_held: bool) -> dict[str, Any]:
         row = rows.get(key) or {}
-        status = _assignment_state(meta, is_held)
+        api_status = row.get("status")
+        execution_failed = bool(row.get("execution_failed"))
+        life = row.get("lifecycle_state")
+        if api_status == "done" and not execution_failed:
+            status = "finished"
+        elif api_status == "failed" or execution_failed:
+            status = "failed"
+        else:
+            status = _assignment_state(meta, is_held)
         result_path = f"{ROOT}/Results/{key}.json" if status in {"finished"} else (
             f"{ROOT}/Errors/{key}.json" if status == "failed" and meta.get("dropbox_published") else None
         )
         excerpt = (row.get("result") or "")[:300] or None
+        lifecycle_label = life if life else lifecycle_of(status)
+        bridge_reason = meta.get("reason")
+        if status == "finished" and excerpt:
+            bridge_reason = None
         return {
             "id": key,
             "title": meta.get("title"),
@@ -200,13 +212,13 @@ def build_status_document(
             "priority": meta.get("priority") or "normal",
             "origin": meta.get("origin"),
             "state": status,
-            "lifecycle": lifecycle_of(status),
+            "lifecycle": lifecycle_label,
             "scope": meta.get("scope"),
             "accepted_at": meta.get("accepted_at"),
             "report": meta.get("report"),
             "deliverables": meta.get("deliverables") or [],
             "stage": meta.get("stage"),
-            "reason": meta.get("reason"),
+            "reason": bridge_reason,
             "depends_on": meta.get("depends_on") or [],
             "registered_at": meta.get("registered_at") or meta.get("held_at"),
             "completed_at": meta.get("completed_at"),

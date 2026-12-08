@@ -616,8 +616,14 @@ def sync_results(client, state: dict[str, Any], token: str) -> int:
 
 def observe_host_runs(client, state: dict[str, Any]) -> None:
     """Mirror the host record. An exited process is never left dispatched."""
+    from app.forge.bridge_run_reconciliation import (
+        relocate_archived_run_files,
+        should_ingest_terminal,
+    )
+
     if not RUN_DIR.is_dir():
         return
+    relocate_archived_run_files(RUN_DIR)
     for path in RUN_DIR.glob("*.json"):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
@@ -629,12 +635,7 @@ def observe_host_runs(client, state: dict[str, Any]) -> None:
             continue
         stage = str(record.get("stage") or record.get("phase") or "")
         if stage in {"completed", "failed", "cancelled", "timed_out"}:
-            run_attempt = str(record.get("attempt_id") or record.get("pid") or "")
-            published_attempt = str(meta.get("published_attempt_id") or "")
-            pending_attempt = str(meta.get("retry_attempt_id") or "")
-            if pending_attempt and run_attempt and run_attempt != pending_attempt:
-                continue
-            if meta.get("result_published") and published_attempt and run_attempt == published_attempt:
+            if not should_ingest_terminal(meta, record, path):
                 continue
             publish_terminal(client, state, meta, key, record)
             continue
@@ -761,6 +762,11 @@ def publish_completion_report(client, state, meta: dict[str, Any], key: str, *, 
 
 
 def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: str, record: dict[str, Any]) -> None:
+    from app.forge.bridge_run_reconciliation import record_terminal_ingestion, should_ingest_terminal
+
+    run_path = RUN_DIR / f"{key}.json"
+    if not should_ingest_terminal(meta, record, run_path):
+        return
     stage = str(record.get("stage") or "failed")
     answer = str(record.get("result_text") or record.get("failure_reason") or stage)[:4000]
     meta["completed_at"] = meta.get("completed_at") or utc_now()
@@ -777,7 +783,7 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
     meta["category"] = str(record.get("category") or meta.get("category") or "")
     outcome = "completed" if stage == "completed" else "failed"
     execution = {
-        "attempt_id": meta.get("retry_attempt_id") or meta.get("invocation_id"),
+        "attempt_id": str(record.get("attempt_id") or meta.get("retry_attempt_id") or meta.get("invocation_id") or ""),
         "stage": stage,
         "exit_code": record.get("exit_code"),
         "duration_s": record.get("duration_s"),
@@ -868,6 +874,7 @@ def publish_terminal(client, state: dict[str, Any], meta: dict[str, Any], key: s
             return
         meta["monitor_published"] = True
     meta["published_attempt_id"] = str(record.get("attempt_id") or meta.get("retry_attempt_id") or meta.get("invocation_id") or "")
+    record_terminal_ingestion(meta, record, stage=stage)
     meta["result_published"] = True
     meta["stage"] = "result_published"
     if stage == "completed":

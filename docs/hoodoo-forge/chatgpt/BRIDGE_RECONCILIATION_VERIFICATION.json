@@ -1,0 +1,23 @@
+{
+  "schema": "forge.bridge.reconciliation.verification.v1",
+  "published_at": "pending_deploy",
+  "defect": {
+    "symptom": "forge-command-status.json alternated failed/completed for fc-e2e-phase5-accept-01 every bridge poll",
+    "root_cause": "observe_host_runs globbed cursor-runs/*.json including archived retry copies (failed) alongside canonical completed record; stale failure re-ingested and overwrote bridge meta."
+  },
+  "corrective_changes": [
+    "bridge_run_reconciliation.py — canonical file only, fingerprint dedupe, no downgrade after success",
+    "relocate_archived_run_files() on each observe_host_runs tick",
+    "execution_retry archives under cursor-runs/archive/",
+    "status_document prefers API assignment row over volatile bridge reason for finished work"
+  ],
+  "verification": {
+    "assignment_id": "fc-e2e-phase5-accept-01",
+    "poll_cycles_observed": "pending",
+    "events_stable": "pending",
+    "status_document_lifecycle": "pending",
+    "api_lifecycle": "pending",
+    "archived_run_relocated": "pending"
+  },
+  "deployed_commit": "pending"
+}

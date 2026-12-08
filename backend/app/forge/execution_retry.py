@@ -245,7 +245,9 @@ def request_retry(db: Session, row: ForgeCommandAssignment, *, actor: str, sessi
     run_dir = session_file_path().parent / "cursor-runs"
     old_run = run_dir / f"{row.key}.json"
     if old_run.is_file():
-        archive = run_dir / f"{row.key}.{attempt_id}.json"
+        archive_dir = run_dir / "archive"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        archive = archive_dir / f"{row.key}.{attempt_id}.json"
         shutil.copy2(old_run, archive)
         old_run.unlink(missing_ok=True)
     scope = envelope.get("scope") or {}
