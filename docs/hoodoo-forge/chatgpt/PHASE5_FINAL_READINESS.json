@@ -3,7 +3,7 @@
   "generated_at": "2026-12-08T00:42:00Z",
   "operational_mode": "ACTIVE",
   "operational_mode_note": "Owner set ACTIVE for ChatGPT E2E acceptance; Cursor does not change mode without owner authorization.",
-  "production_commit": "6b08d3f590cb85d743791586abbfbef165d6e480",
+  "production_commit": "a67e848255cf80e0bf53b8708b94dea5b30339a1",
   "alembic_head": "e3c7a9b12f40",
   "computers_online": 4,
   "session": {
@@ -25,7 +25,11 @@
   },
   "assignment_operations": {
     "lifecycle_api": "POST /api/v1/forge/command/assignments/{key}/lifecycle",
-    "review_states": ["AWAITING_REVIEW", "ACCEPTED", "COMPLETED"],
+    "review_states": [
+      "AWAITING_REVIEW",
+      "ACCEPTED",
+      "COMPLETED"
+    ],
     "historical_close": "POST /api/v1/forge/command/assignments/{key}/close"
   },
   "queue_reconciliation": {

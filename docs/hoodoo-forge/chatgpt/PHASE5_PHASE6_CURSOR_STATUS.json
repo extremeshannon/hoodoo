@@ -2,7 +2,7 @@
   "schema": "forge.cursor.phase_status.v1",
   "published_at": "2026-12-08T00:42:00Z",
   "publisher": "cursor",
-  "production_commit": "6b08d3f590cb85d743791586abbfbef165d6e480",
+  "production_commit": "a67e848255cf80e0bf53b8708b94dea5b30339a1",
   "verified": {
     "operational_mode": {
       "mode": "ACTIVE",
@@ -17,8 +17,17 @@
       "bridge_last_seen_at": "2026-12-08T00:38:53Z"
     },
     "grants": {
-      "submission": {"active": true, "expires_at": "2026-12-08T01:11:30Z"},
-      "development": {"active": true, "scopes": ["scratch"], "expires_at": "2026-12-08T01:08:49Z"}
+      "submission": {
+        "active": true,
+        "expires_at": "2026-12-08T01:11:30Z"
+      },
+      "development": {
+        "active": true,
+        "scopes": [
+          "scratch"
+        ],
+        "expires_at": "2026-12-08T01:08:49Z"
+      }
     },
     "assignments": {
       "executable_open": 0,
@@ -27,11 +36,20 @@
     },
     "queue": {
       "queued": 14,
-      "counts_detail_api": "GET /api/v1/forge/command/queue → counts_detail"
+      "counts_detail_api": "GET /api/v1/forge/command/queue \u2192 counts_detail"
     },
-    "manufacturing_sync": {"last_status": "succeeded", "last_at": "2026-12-08T00:00:07Z"},
-    "backups": {"deploy_rows_verified": 16, "isolated_restore_ok": true},
-    "supervision": {"supervision_active": true, "claude_checkin_due": true}
+    "manufacturing_sync": {
+      "last_status": "succeeded",
+      "last_at": "2026-12-08T00:00:07Z"
+    },
+    "backups": {
+      "deploy_rows_verified": 16,
+      "isolated_restore_ok": true
+    },
+    "supervision": {
+      "supervision_active": true,
+      "claude_checkin_due": true
+    }
   },
   "e2e_acceptance": {
     "ready": true,
@@ -40,7 +58,11 @@
   },
   "phase6": {
     "backlog": "PHASE6_BACKLOG.json",
-    "priority": ["supervision integration", "claude mfg coordination", "ai budget ingestion"]
+    "priority": [
+      "supervision integration",
+      "claude mfg coordination",
+      "ai budget ingestion"
+    ]
   },
   "cursor_actions_taken": [
     "Refreshed machine-readable contracts and readiness JSON",
