@@ -12,6 +12,7 @@ def test_scratch_profile_allows_more_turns_than_read_only():
 
 def test_max_turns_failure_is_recoverable_for_scratch():
     assert is_recoverable_failure("Error: max turns reached", 1, "scratch_simple")
+    assert is_recoverable_failure("Error: max turns reached", None, "scratch_simple")
 
 
 def test_security_prompt_injects_operational_mode_facts():

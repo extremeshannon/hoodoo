@@ -99,8 +99,10 @@ def resolve_profile(operation: str, scope_kind: str | None, *, retry: bool = Fal
 def is_recoverable_failure(reason: str, exit_code: int | None, profile_key: str) -> bool:
     cfg = EXECUTION_PROFILES.get(profile_key, {})
     text = (reason or "").lower()
-    if exit_code in cfg.get("recoverable_exit_codes") or ():
-        for frag in cfg.get("recoverable_reasons") or ():
-            if frag in text:
-                return True
-    return False
+    reasons = cfg.get("recoverable_reasons") or ()
+    if not any(frag in text for frag in reasons):
+        return False
+    codes = cfg.get("recoverable_exit_codes") or ()
+    if not codes:
+        return True
+    return exit_code in codes or exit_code is None

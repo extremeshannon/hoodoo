@@ -211,6 +211,11 @@ def retry_assignment_execution(
         code = str(exc)
         status_code = 409 if code.startswith(("grant_blocked", "runner_blocked", "retry_limit", "not_recoverable")) else 400
         raise HTTPException(status_code=status_code, detail=code) from exc
+    except Exception as exc:
+        import logging
+
+        logging.getLogger(__name__).exception("assignment retry failed for %s", cleaned)
+        raise HTTPException(status_code=500, detail="retry_internal_error") from exc
     return {"key": cleaned, **payload}
 
 

@@ -57,12 +57,36 @@ def request_retry(db: Session, row: ForgeCommandAssignment, *, actor: str, sessi
     failed_row = row.status == "failed" or (
         row.status == "done" and "max turns" in str(row.result or "").lower()
     )
+    if failed_row and not attempts and meta.get("exit_code") is not None:
+        bridge_attempt = {
+            "attempt_id": str(meta.get("invocation_id") or meta.get("registered_at") or "attempt-1"),
+            "stage": str(meta.get("stage") or "failed"),
+            "exit_code": meta.get("exit_code"),
+            "duration_s": meta.get("duration_s"),
+            "profile_key": meta.get("profile_key") or "scratch_simple",
+            "model": meta.get("model"),
+            "failure_reason": meta.get("reason"),
+            "at": meta.get("completed_at"),
+        }
+        attempts = [bridge_attempt]
+        meta_db = dict(row.lifecycle_meta or {})
+        meta_db["execution_attempts"] = attempts
+        meta_db["last_execution"] = bridge_attempt
+        row.lifecycle_meta = meta_db
+        if row.status == "done":
+            row.status = "failed"
+            row.lifecycle_state = "FAILED"
+        row.updated_at = datetime.now(UTC)
+        db.commit()
     if not failed_row and row.status != "open":
         raise ValueError("not_failed")
     if meta.get("result_published") or failed_row:
         last = (row.lifecycle_meta or {}).get("last_execution") or (attempts[-1] if attempts else {})
         profile_key = last.get("profile_key") or meta.get("profile_key") or "scratch_simple"
-        if not is_recoverable_failure(str(row.result or ""), last.get("exit_code"), profile_key):
+        exit_code = last.get("exit_code")
+        if exit_code is None:
+            exit_code = meta.get("exit_code")
+        if not is_recoverable_failure(str(row.result or ""), exit_code, profile_key):
             raise ValueError("not_recoverable")
     max_retries = 2
     if len(attempts) >= max_retries + 1:
