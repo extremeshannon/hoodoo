@@ -1,7 +1,7 @@
 {
   "schema": "forge.phase6.supervision.integration.v1",
-  "published_at": "pending_deploy",
-  "deployed_commit": "pending",
+  "published_at": "2026-12-08T02:43:00Z",
+  "deployed_commit": "ebfcfc6f3011ba84526e9e6c09a328feb6c0637c",
   "p0_review_integration": {
     "schema_doc": "REVIEW_SCHEMA.json",
     "examples": ["EXAMPLE_CHATGPT_REVIEW_ACCEPT.json", "EXAMPLE_CHATGPT_REVIEW_REVISION.json"],
