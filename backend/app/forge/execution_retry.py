@@ -17,7 +17,7 @@ from app.forge.models import ForgeCommandAssignment
 
 
 def _state_paths() -> tuple[Path, Path]:
-    from app.forge.bridge_session import session_file_path
+    from app.forge.command_session_store import session_file_path
 
     root = session_file_path().parent
     return root / "bridge-state.json", root / "cursor-launch"
@@ -69,7 +69,7 @@ def request_retry(db: Session, row: ForgeCommandAssignment, *, actor: str, sessi
         raise ValueError("retry_limit")
     op_mode = (session.get("operational_mode") or {}).get("mode") or "STANDBY"
     from app.forge.dropbox_schema import validate_message_payload
-    from app.forge.bridge_session import session_file_path
+    from app.forge.command_session_store import session_file_path
 
     msg = validate_message_payload({**envelope, "schema": envelope.get("schema", "forge.command.assignment.v2")})
     verdict, code, detail = authorize_development(
