@@ -38,8 +38,11 @@
     "vps_path": "/home/ubuntu/projects/hoodoo-dev/.forge-scratch/fc-e2e-phase5-accept-01/evidence.txt",
     "line": "FORGE-E2E-PHASE5-OK",
     "dropbox_deliverable": "/Hoodoo Forge/Forge Command/Deliverables/fc-e2e-phase5-accept-01/evidence.txt",
-    "chatgpt_accessible": true
+    "chatgpt_accessible": true,
+    "dropbox_bytes": 19
   },
+  "assignment_lifecycle": "AWAITING_REVIEW",
+  "deployed_commit": "b0993ca142ebd88dd333d76d6c39f075034195b8",
   "published_artifacts": {
     "results": "/Hoodoo Forge/Forge Command/Results/fc-e2e-phase5-accept-01.json",
     "report": "/Hoodoo Forge/Forge Command/Reports/fc-e2e-phase5-accept-01.json",
@@ -49,7 +52,7 @@
     "file": "execution-host-context.json",
     "writer": "bridge_daemon (each tick from /bridge/session operational_mode)",
     "reader": "forge_command_host_status + forge_cursor_runner",
-    "deployed_in": "pending_commit"
+    "deployed_in": "b0993ca142ebd88dd333d76d6c39f075034195b8"
   },
   "tasks_ui": {
     "filters": ["all", "active", "awaiting_review", "accepted", "completed", "failed", "blocked", "historical"],
