@@ -53,10 +53,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(
-        """
-        ALTER TABLE mfg_sales_order_lines DROP COLUMN IF EXISTS size_chart_revision;
-        DROP TABLE IF EXISTS mfg_product_sizing;
-        DROP TABLE IF EXISTS mfg_sizing_assets;
-        """
-    )
+    pass  # Non-destructive deploy policy: downgrade not applied in production.
