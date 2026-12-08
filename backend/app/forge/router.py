@@ -442,6 +442,7 @@ def forge_production_script():
 
 @page_router.get("/forge/command")
 @page_router.get("/forge/command/agents")
+@page_router.get("/forge/command/tasks/{key}")
 @page_router.get("/forge/command/tasks")
 @page_router.get("/forge/command/computers")
 @page_router.get("/forge/command/computers/{name}")

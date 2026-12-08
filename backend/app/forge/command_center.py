@@ -16,23 +16,101 @@ CLOSED_WITHOUT_EXECUTION = "Closed without execution. This historical assignment
 EXPECTED_COMPUTERS = ("HOODOO-NORTH", "HOODOO-BASE", "HOODOO-LAPTOP", "HOODOO-FORGE")
 
 
-def assignment_view(row: ForgeCommandAssignment) -> dict:
+def _display_lifecycle(row: ForgeCommandAssignment, *, execution_failed: bool) -> str:
+    life = getattr(row, "lifecycle_state", None) or "QUEUED"
+    if execution_failed and life in {"QUEUED", "COMPLETED", "AWAITING_REVIEW"}:
+        return "FAILED"
+    if row.status == "done" and not execution_failed:
+        if life in {"COMPLETED", "ACCEPTED"}:
+            return life
+        return "AWAITING_REVIEW"
+    if row.lifecycle_state == "RETRY_PENDING":
+        return "RETRY_PENDING"
+    return life
+
+
+def _assignment_buckets(
+    *,
+    historical: bool,
+    status: str,
+    lifecycle_state: str,
+    execution_failed: bool,
+) -> list[str]:
+    buckets = ["all"]
+    if historical:
+        buckets.append("historical")
+    if lifecycle_state == "BLOCKED":
+        buckets.append("blocked")
+    if execution_failed or status == "failed":
+        buckets.append("failed")
+    if lifecycle_state == "COMPLETED" or (status == "done" and not execution_failed and lifecycle_state == "COMPLETED"):
+        buckets.append("completed")
+    if lifecycle_state in {"AWAITING_REVIEW", "ACCEPTED"} or (
+        status == "done" and not execution_failed and lifecycle_state not in {"COMPLETED", "FAILED"}
+    ):
+        buckets.append("awaiting_review")
+    if not historical and (
+        status == "open"
+        or lifecycle_state in {"QUEUED", "AUTHORIZED", "DISPATCHED", "RUNNING", "RETRY_PENDING", "ACKNOWLEDGED"}
+    ):
+        buckets.append("active")
+    return buckets
+
+
+def assignment_filter_counts(rows: list[dict]) -> dict[str, int]:
+    keys = ("all", "active", "awaiting_review", "completed", "failed", "blocked", "historical")
+    counts = {key: 0 for key in keys}
+    for row in rows:
+        for bucket in row.get("filter_buckets") or []:
+            if bucket in counts:
+                counts[bucket] += 1
+    counts["all"] = len(rows)
+    return counts
+
+
+def assignment_view(
+    row: ForgeCommandAssignment,
+    *,
+    session: dict | None = None,
+    bridge_meta: dict | None = None,
+) -> dict:
     historical = row.key in HISTORICAL_ASSIGNMENT_KEYS
     finished = row.status in {"done", "closed"}
-    failed = row.status == "failed"
+    result_text = str(row.result or "")
+    failed = row.status == "failed" or (row.status == "done" and "max turns" in result_text.lower())
     from app.forge.dropbox_schema import parse_assignment_body
 
     envelope = parse_assignment_body(row.assignment) or {}
+    meta_bridge = bridge_meta or {}
+    lifecycle_state = _display_lifecycle(row, execution_failed=failed)
+    buckets = _assignment_buckets(
+        historical=historical,
+        status=row.status,
+        lifecycle_state=lifecycle_state,
+        execution_failed=failed,
+    )
+    retry_info = {}
+    if session is not None:
+        from app.forge.execution_retry import assignment_retry_status
+
+        retry_info = assignment_retry_status(row, session, bridge_meta=meta_bridge)
     return {
         "key": row.key,
         "assignment": row.assignment,
+        "assignment_text": envelope.get("text"),
         "result": row.result,
         "status": row.status,
         "historical": historical,
         "dispatchable": False if historical or row.status != "open" or failed else True,
         "execution_failed": failed,
-        "execution_attempts": (row.lifecycle_meta or {}).get("execution_attempts") or [],
+        "execution_attempts": retry_info.get("execution_attempts")
+        or (row.lifecycle_meta or {}).get("execution_attempts")
+        or [],
         "last_execution": (row.lifecycle_meta or {}).get("last_execution"),
+        "retry_eligible": retry_info.get("retry_eligible", False),
+        "retries_remaining": retry_info.get("retries_remaining"),
+        "authorization_blockers": retry_info.get("authorization_blockers") or [],
+        "filter_buckets": buckets,
         "participant": envelope.get("recipient") or envelope.get("assignee"),
         "priority": envelope.get("priority"),
         "title": envelope.get("title"),
@@ -41,12 +119,12 @@ def assignment_view(row: ForgeCommandAssignment) -> dict:
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "completed_at": row.updated_at.isoformat() if finished and row.updated_at else None,
-        "lifecycle_state": getattr(row, "lifecycle_state", None) or "QUEUED",
+        "lifecycle_state": lifecycle_state,
         "queue_category": getattr(row, "queue_category", None) or "documentation",
-        "priority": getattr(row, "priority", None) or 50,
         "workstation": getattr(row, "workstation", None),
         "agent_target": getattr(row, "agent_target", None),
         "lifecycle_meta": getattr(row, "lifecycle_meta", None) or {},
+        "bridge_stage": meta_bridge.get("stage"),
     }
 
 

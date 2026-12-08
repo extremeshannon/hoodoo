@@ -4,6 +4,7 @@
   var path = location.pathname.replace(/\/+$/, "");
   var page = "command";
   if (path.endsWith("/agents")) page = "command-agents";
+  else if (/\/forge\/command\/tasks\/[^/]+$/.test(path)) page = "command-task-detail";
   else if (path.endsWith("/tasks")) page = "command-tasks";
   else if (/\/computers(\/[^/]+)?$/.test(path)) page = "command-computers";
   else if (path.endsWith("/approvals")) page = "command-approvals";
@@ -406,45 +407,111 @@
     main.innerHTML = nav() + '<header class="hf-head"><h1>Agents</h1><p class="hf-note">ChatGPT, Cursor, and Claude are the active participants. Codex is standby. Manual communication is the Dropbox review path. Heartbeats appear only when a heartbeat file or monitor record exists.</p></header>' + body;
   }
 
-  function tasks(rows) {
-    var filter = params().get("filter") || "active";
+  var TASK_FILTERS = [
+    ["all", "All"],
+    ["active", "Active"],
+    ["awaiting_review", "Awaiting Review"],
+    ["completed", "Completed"],
+    ["failed", "Failed"],
+    ["blocked", "Blocked"],
+    ["historical", "Historical"]
+  ];
+
+  function lifecyclePill(row) {
+    var life = String(row.lifecycle_state || "QUEUED").toUpperCase();
+    var tone = "gray";
+    if (life === "FAILED" || row.execution_failed) tone = "red";
+    else if (life === "RUNNING" || life === "DISPATCHED" || life === "RETRY_PENDING") tone = "blue";
+    else if (life === "AWAITING_REVIEW" || life === "ACCEPTED") tone = "amber";
+    else if (life === "COMPLETED") tone = "green";
+    else if (life === "BLOCKED") tone = "red";
+    return window.HoodooFcStatus ? HoodooFcStatus.pill(life.replace(/_/g, " "), tone) : esc(life);
+  }
+
+  function taskRetryButton(row) {
+    if (!row.retry_eligible) return "";
+    return '<button type="button" class="hf-btn hf-btn--check" data-retry="' + esc(row.key) + '">Retry</button>';
+  }
+
+  function taskBlockers(row) {
+    var list = row.authorization_blockers || [];
+    if (!list.length) return "";
+    return '<p class="hf-task-blockers">' + list.map(function (b) { return esc(String(b).replace(/^grant_blocked:|^runner_blocked:/, "")); }).join(" · ") + "</p>";
+  }
+
+  function bindTaskActions(root) {
+    root.querySelectorAll("[data-retry]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = root.querySelector("#task-result") || document.getElementById("task-result");
+        HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-retry")) + "/retry", { method: "POST", body: "{}" }).then(function (result) {
+          if (target) target.textContent = result.ok ? "Retry queued for automated execution." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
+    root.querySelectorAll("[data-close]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = root.querySelector("#task-result") || document.getElementById("task-result");
+        HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-close")) + "/close").then(function (result) {
+          if (target) target.textContent = result.ok ? "Closed without execution." : HoodooShell.detail(result.body);
+          if (result.ok) load();
+        });
+      });
+    });
+  }
+
+  function tasks(payload) {
+    var rows = payload.assignments || payload || [];
+    var counts = payload.filter_counts || {};
+    var filter = params().get("filter") || "all";
     var visible = rows.filter(function (row) {
-      if (filter === "completed") return row.status === "done";
-      if (filter === "historical") return row.historical;
-      if (filter === "blocked") return false;
-      return row.status === "open" && !row.historical;
+      var buckets = row.filter_buckets || [];
+      if (filter === "all") return true;
+      return buckets.indexOf(filter) >= 0;
     });
     var body = visible.map(function (row) {
-      var close = row.historical && row.status === "open" ? '<button type="button" data-close="' + esc(row.key) + '">Close without execution</button>' : "";
-      var retry = row.status === "failed" || (row.status === "done" && row.result && String(row.result).toLowerCase().indexOf("max turns") >= 0)
-        ? '<button type="button" class="hf-btn hf-btn--check" data-retry="' + esc(row.key) + '">Retry execution</button>' : "";
-      var life = esc(row.lifecycle_state || "QUEUED");
-      var exec = row.last_execution ? (" · " + esc(row.last_execution.profile_key || row.last_execution.profile || "") + " · " + esc(row.last_execution.max_turns || "") + " turns") : "";
-      var st = esc(row.status) + (row.execution_failed ? " · FAILED" : "") + (row.historical ? " · not dispatchable" : "");
-      return "<tr><td>" + esc(row.key) + "</td><td>" + text(row.participant) + "</td><td>" + esc(row.assignment) + "</td><td>" + st + "</td><td>" + life + exec + "</td><td>" + when(row.created_at) + "</td><td>" + when(row.updated_at) + "</td><td>" + when(row.completed_at) + "</td><td>" + text(row.result) + "</td><td>" + retry + close + "</td></tr>";
-    }).join("") || '<tr><td colspan="10">No stored assignments match this filter.</td></tr>';
-    main.className = "hf-main hf-command";
-    main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Rows are forge_command_assignments. Participant, priority, and title are read from the stored envelope when it has them. Blocked state comes from the status document. Historical keys cannot be dispatched or given a new result.</p></header>' +
-      '<div class="hf-actions">' + ["active", "completed", "blocked", "historical"].map(function (item) {
-        return '<a class="hf-btn' + (filter === item ? " primary" : "") + '" href="?filter=' + item + '">' + item + "</a>";
-      }).join("") + "</div>" +
-      '<div class="hf-table-wrap" role="region" aria-label="Assignments" tabindex="0"><table class="hf-table"><thead><tr><th>Identifier</th><th>Participant</th><th>Assignment</th><th>Status</th><th>Lifecycle / execution</th><th>Created</th><th>Updated</th><th>Completed</th><th>Result</th><th>Owner actions</th></tr></thead><tbody>' + body + "</tbody></table></div><p id=\"task-result\" class=\"hf-note\"></p>";
-    main.querySelectorAll("[data-retry]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-retry")) + "/retry", { method: "POST", body: "{}" }).then(function (result) {
-          document.getElementById("task-result").textContent = result.ok ? "Retry queued." : HoodooShell.detail(result.body);
-          if (result.ok) load();
-        });
-      });
-    });
-    main.querySelectorAll("[data-close]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        HoodooShell.send("/api/v1/forge/command/assignments/" + encodeURIComponent(button.getAttribute("data-close")) + "/close").then(function (result) {
-          document.getElementById("task-result").textContent = result.ok ? "Closed without execution." : HoodooShell.detail(result.body);
-          if (result.ok) load();
-        });
-      });
-    });
+      var title = text(row.title || row.key);
+      var idLink = '<a class="hf-task-id" href="/forge/command/tasks/' + encodeURIComponent(row.key) + '">' + esc(row.key) + "</a>";
+      var close = row.historical && row.status === "open" ? '<button type="button" class="hf-btn" data-close="' + esc(row.key) + '">Close</button>' : "";
+      var retry = taskRetryButton(row);
+      var retryMeta = row.retries_remaining != null ? ("Retries left: " + row.retries_remaining) : "";
+      if (!row.retry_eligible && (row.execution_failed || row.status === "failed") && retryMeta) {
+        retryMeta += row.authorization_blockers && row.authorization_blockers.length ? " · Not eligible" : "";
+      }
+      var exec = row.last_execution ? (esc(row.last_execution.profile_key || row.last_execution.profile || "") + " · exit " + esc(row.last_execution.exit_code)) : "Not recorded";
+      return "<tr><td>" + idLink + "</td><td>" + title + "</td><td>" + text(row.participant) + "</td><td>" + lifecyclePill(row) + "</td><td>" + exec + "</td><td>" + when(row.updated_at) + "</td><td>" + esc(retryMeta) + taskBlockers(row) + "</td><td class=\"hf-task-actions\">" + retry + close + "</td></tr>";
+    }).join("") || '<tr><td colspan="8">No assignments match this filter.</td></tr>';
+    var filters = '<nav class="hf-task-filters" aria-label="Assignment filters">' + TASK_FILTERS.map(function (pair) {
+      var key = pair[0];
+      var label = pair[1];
+      var n = counts[key] != null ? counts[key] : 0;
+      return '<a class="hf-task-filter' + (filter === key ? " is-active" : "") + '" href="?filter=' + key + '"><span>' + label + '</span><span class="hf-task-filter-count">' + n + "</span></a>";
+    }).join("") + "</nav>";
+    main.className = "hf-main hf-command hf-command-tasks";
+    main.innerHTML = nav() + '<header class="hf-head"><h1>Tasks</h1><p class="hf-note">Assignments sorted by most recently updated. Use filters to find failed work and authorized retries. Identifiers link to detail.</p></header>' +
+      filters +
+      '<div class="hf-table-wrap hf-task-table" role="region" aria-label="Assignments" tabindex="0"><table class="hf-table"><thead><tr><th>Identifier</th><th>Title</th><th>Participant</th><th>Lifecycle</th><th>Last execution</th><th>Updated</th><th>Retry</th><th>Actions</th></tr></thead><tbody>' + body + "</tbody></table></div>" +
+      '<div class="hf-task-cards" aria-label="Assignments (mobile)"></div><p id="task-result" class="hf-note"></p>";
+    var cards = main.querySelector(".hf-task-cards");
+    cards.innerHTML = visible.map(function (row) {
+      return '<article class="hf-task-card"><h2><a href="/forge/command/tasks/' + encodeURIComponent(row.key) + '">' + text(row.title || row.key) + "</a></h2><p>" + esc(row.key) + "</p><p>" + lifecyclePill(row) + "</p><p>Updated " + when(row.updated_at) + "</p><div class=\"hf-task-actions\">' + taskRetryButton(row) + "</div></article>";
+    }).join("") || "<p>No assignments match this filter.</p>";
+    bindTaskActions(main);
+  }
+
+  function taskDetail(row) {
+    var attempts = (row.execution_attempts || []).map(function (a, i) {
+      return "<li>#" + (i + 1) + " " + esc(a.attempt_id || "") + " · " + esc(a.stage || "") + " · exit " + esc(a.exit_code) + " · " + when(a.at) + "</li>";
+    }).join("") || "<li>No execution attempts recorded.</li>";
+    main.className = "hf-main hf-command hf-command-task-detail";
+    main.innerHTML = nav() +
+      '<header class="hf-head"><p><a href="/forge/command/tasks?filter=failed">← Tasks</a></p><h1>' + text(row.title || row.key) + "</h1><p class=\"hf-note\">" + esc(row.key) + " · " + text(row.participant) + "</p></header>" +
+      '<section class="hf-panel"><h2>Status</h2><p>' + lifecyclePill(row) + "</p><p>API status " + esc(row.status) + (row.execution_failed ? " · execution failed" : "") + "</p><p>Bridge stage " + text(row.bridge_stage) + "</p><p>Retries remaining " + esc(row.retries_remaining != null ? row.retries_remaining : "Not recorded") + "</p>" + taskBlockers(row) + "</section>" +
+      '<section class="hf-panel"><h2>Assignment</h2><p>' + text(row.assignment_text || row.assignment) + "</p></section>" +
+      '<section class="hf-panel"><h2>Result</h2><pre class="hf-pre">' + text(row.result) + "</pre></section>" +
+      '<section class="hf-panel"><h2>Execution attempts</h2><ul>' + attempts + "</ul></section>" +
+      '<div class="hf-actions hf-task-actions">' + taskRetryButton(row) + "</div><p id=\"task-result\" class=\"hf-note\"></p>";
+    bindTaskActions(main);
   }
 
   function computers(data) {
@@ -533,9 +600,12 @@
       return;
     }
     if (page === "command-tasks") {
-      HoodooShell.api("/api/v1/forge/command/assignments?view=all").then(function (data) {
-        tasks(data.assignments || []);
-      }).catch(function () { fail("Assignments could not be loaded."); });
+      HoodooShell.api("/api/v1/forge/command/assignments?view=all").then(tasks).catch(function () { fail("Assignments could not be loaded."); });
+      return;
+    }
+    if (page === "command-task-detail") {
+      var key = path.split("/").pop();
+      HoodooShell.api("/api/v1/forge/command/assignments/" + encodeURIComponent(key)).then(taskDetail).catch(function () { fail("Assignment could not be loaded."); });
       return;
     }
     if (page === "command-activity") {

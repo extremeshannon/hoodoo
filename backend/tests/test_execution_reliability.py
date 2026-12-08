@@ -15,6 +15,18 @@ def test_max_turns_failure_is_recoverable_for_scratch():
     assert is_recoverable_failure("Error: max turns reached", None, "scratch_simple")
 
 
+def test_active_cursor_count_excludes_current_key():
+    from app.forge.execution_retry import active_cursor_count
+
+    state = {
+        "tracked": {
+            "a": {"stage": "retry_pending", "completed_at": None},
+            "b": {"stage": "running", "running": True, "completed_at": None},
+        }
+    }
+    assert active_cursor_count(state, exclude_key="a") == 1
+
+
 def test_security_prompt_injects_operational_mode_facts():
     prompt = security_prompt(
         "fc-e2e-phase5-accept-01",

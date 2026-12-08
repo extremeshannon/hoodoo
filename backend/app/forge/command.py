@@ -50,8 +50,24 @@ def _check_key(key: str) -> str:
     return cleaned
 
 
-def _out(row: ForgeCommandAssignment) -> dict:
-    return assignment_view(row)
+def _out(row: ForgeCommandAssignment, *, session: dict | None = None, bridge_meta: dict | None = None) -> dict:
+    return assignment_view(row, session=session, bridge_meta=bridge_meta)
+
+
+def _bridge_tracked() -> dict:
+    import json
+
+    from app.forge.command_session_store import session_file_path
+
+    path = session_file_path().parent / "bridge-state.json"
+    if not path.is_file():
+        return {}
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+    tracked = state.get("tracked") if isinstance(state, dict) else {}
+    return tracked if isinstance(tracked, dict) else {}
 
 
 def staff_user(
@@ -131,20 +147,28 @@ def read_assignment(
     row = db.scalar(select(ForgeCommandAssignment).where(ForgeCommandAssignment.key == cleaned))
     if row is None:
         raise HTTPException(status_code=404, detail="Assignment not found")
-    return _out(row)
+    session = _session_payload(db)
+    tracked = _bridge_tracked()
+    return _out(row, session=session, bridge_meta=tracked.get(cleaned) or {})
 
 
 @router.get("/assignments")
 def list_assignments(
-    view: str = "open",
+    view: str = "all",
     db: Session = Depends(get_db),
     _: User = Depends(staff_user),
 ):
-    stmt = select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.created_at)
-    if view != "all":
-        stmt = stmt.where(ForgeCommandAssignment.status == "open")
+    from app.forge.command_center import assignment_filter_counts
+
+    session = _session_payload(db)
+    tracked = _bridge_tracked()
+    stmt = select(ForgeCommandAssignment).order_by(
+        ForgeCommandAssignment.updated_at.desc(),
+        ForgeCommandAssignment.created_at.desc(),
+    )
     rows = db.scalars(stmt).all()
-    return {"assignments": [_out(row) for row in rows]}
+    assignments = [_out(row, session=session, bridge_meta=tracked.get(row.key) or {}) for row in rows]
+    return {"assignments": assignments, "filter_counts": assignment_filter_counts(assignments)}
 
 
 @router.post("/assignments/{key}/result")
@@ -192,7 +216,7 @@ def submit_result(
 def retry_assignment_execution(
     key: str,
     db: Session = Depends(get_db),
-    user: User = Depends(admin_user),
+    user: User = Depends(staff_user),
 ):
     """Bounded retry for a recoverable failed execution. Preserves assignment id and GitHub provenance."""
     cleaned = _check_key(key)
