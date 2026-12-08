@@ -39,6 +39,7 @@ from app.mfg.configurator import (
     specification,
     storefront_publication_for_product,
     update_design,
+    append_panel_mesh,
     update_panel,
     validate_for_publication,
     public_snapshot_view,
@@ -79,6 +80,10 @@ class PanelMaterialIn(BaseModel):
     material_variant_id: UUID | None = None
     allowed_material_variant_ids: list[UUID] = Field(default_factory=list, max_length=32)
     material_upgrade_price: str | None = None
+
+
+class PanelMeshIn(BaseModel):
+    mesh_name: str = Field(min_length=1, max_length=120)
 
 
 class PanelPatchIn(BaseModel):
@@ -191,6 +196,15 @@ def post_panel(config_id: UUID, body: PanelIn, db: Session = Depends(get_db), _:
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return {"id": row.id}
+
+
+@router.post("/panels/{panel_id}/meshes", status_code=201)
+def post_panel_mesh(panel_id: UUID, body: PanelMeshIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    try:
+        row = append_panel_mesh(db, panel_id, body.mesh_name)
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+    return panel_payload(row)
 
 
 @router.patch("/panels/{panel_id}")

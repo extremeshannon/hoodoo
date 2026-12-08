@@ -145,7 +145,54 @@ export async function mountPublishedConfigurator(root) {
     cartBtn.title = "This manufactured product is not linked to a shop catalog entry.";
   }
   actions.appendChild(cartBtn);
+
+  const saveSec = document.createElement("section");
+  saveSec.className = "config-panel-block";
+  saveSec.innerHTML =
+    '<h2 class="config-panel-heading">Save design</h2>' +
+    '<p class="config-meta">Staff session required. Design is stored against a manufacturing customer.</p>' +
+    '<label>Customer ID <input name="customer_id" type="text" autocomplete="off"></label>' +
+    '<label>Design name <input name="design_name" type="text" value="Storefront design"></label>' +
+    '<button type="button" class="btn btn-ghost" data-save-design>Save design</button>';
+  panelEl.appendChild(saveSec);
   panelEl.appendChild(actions);
+
+  saveSec.querySelector("[data-save-design]").addEventListener("click", async () => {
+    const token = globalThis.HoodooApi?.getToken?.();
+    if (!token) {
+      noteEl.textContent = "Sign in as staff to save a design.";
+      return;
+    }
+    const customerId = saveSec.querySelector("[name=customer_id]").value.trim();
+    const designName = saveSec.querySelector("[name=design_name]").value.trim() || "Storefront design";
+    if (!customerId) {
+      noteEl.textContent = "Enter the manufacturing customer UUID.";
+      return;
+    }
+    const res = await fetch(
+      "/api/store/configurator/publications/" + encodeURIComponent(publicationId) + "/designs",
+      {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({
+          customer_id: customerId,
+          name: designName,
+          option_ids: [...state.optionIds],
+          colors: state.colors,
+        }),
+      },
+    );
+    if (!res.ok) {
+      noteEl.textContent = "Save failed (" + res.status + ").";
+      return;
+    }
+    const saved = await res.json();
+    noteEl.textContent = "Saved design " + saved.id + " (revision " + saved.revision + ").";
+  });
 
   let preview = null;
   const controller = new AbortController();

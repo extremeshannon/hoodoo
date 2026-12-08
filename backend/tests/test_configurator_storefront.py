@@ -51,3 +51,11 @@ def test_public_cart_configuration_endpoint(client):
     cfg = client.post(f"/api/store/configurator/publications/{pub_id}/cart-configuration", json={"option_ids": [], "colors": {}})
     assert cfg.status_code == 200
     assert "forge_configurator" in cfg.json()
+    owner = client.post("/api/mfg/inventory/customers", headers=headers, json={"name": "Store " + suffix})
+    design = client.post(
+        f"/api/store/configurator/publications/{pub_id}/designs",
+        headers=headers,
+        json={"customer_id": owner.json()["id"], "name": "From storefront", "option_ids": [], "colors": {"shell": "#aabbcc"}},
+    )
+    assert design.status_code == 201, design.text
+    assert design.json()["price_state"] == "fixed"

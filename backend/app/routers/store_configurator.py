@@ -5,22 +5,34 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user_optional
+from app.deps import get_current_user_optional, require_staff
+from app.models import User
 from app.mfg.configurator import (
     ConfiguratorError,
     price_configuration,
     public_snapshot_view,
     storefront_publication_for_product,
 )
+from app.mfg.configurator_store_design import save_published_design
 from app.mfg.configurator_storefront import build_cart_configuration, retail_slug_for_mfg_product
+from app.mfg.configurator import design_for
 from app.mfg.configurator_models import MfgConfigAsset, MfgConfigPublication, MfgConfigProduct
 from app.mfg.models import MfgProduct
 from app.routers.mfg import file_version_response
 
 router = APIRouter(prefix="/store/configurator", tags=["store-configurator"])
+
+
+class StoreDesignIn(BaseModel):
+    customer_id: UUID
+    name: str = Field(min_length=1, max_length=255)
+    option_ids: list[UUID] = Field(default_factory=list, max_length=64)
+    colors: dict = Field(default_factory=dict)
+    prior_design_id: UUID | None = None
 
 
 @router.get("/products/{product_id}")
@@ -86,3 +98,43 @@ def post_cart_configuration(
     option_ids = body.get("option_ids") or []
     colors = body.get("colors") or {}
     return build_cart_configuration(publication_id, option_ids, colors)
+
+
+@router.post("/publications/{publication_id}/designs", status_code=201)
+def post_published_design(
+    publication_id: UUID,
+    body: StoreDesignIn,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff),
+):
+    try:
+        return save_published_design(db, publication_id, body.model_dump())
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/designs/{design_id}")
+def get_published_design(
+    design_id: UUID,
+    customer_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff),
+):
+    try:
+        row = design_for(db, design_id, customer_id)
+    except ConfiguratorError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    selections = row.selections or {}
+    return {
+        "id": row.id,
+        "name": row.name,
+        "revision": row.revision,
+        "selections": {
+            "option_ids": selections.get("option_ids") or [],
+            "colors": selections.get("colors") or {},
+            "publication_id": selections.get("publication_id"),
+            "publication_revision": selections.get("publication_revision"),
+        },
+        "price_state": row.price_state,
+        "price_total": None if row.price_total is None else str(row.price_total),
+    }

@@ -189,6 +189,28 @@ def list_panels(db: Session, config_id) -> list[dict]:
     return [panel_payload(row) for row in rows]
 
 
+def append_panel_mesh(db: Session, panel_id, mesh_name: str) -> MfgConfigPanel:
+    label = (mesh_name or "").strip()
+    if not label:
+        raise ConfiguratorError("A mesh name is required")
+    row = db.get(MfgConfigPanel, panel_id, with_for_update=True)
+    if row is None:
+        raise ConfiguratorError("Panel not found", 404)
+    config = db.get(MfgConfigProduct, row.config_id)
+    meshes = list(row.mesh_names or [])
+    if label not in meshes:
+        meshes.append(label)
+    row.mesh_names = meshes
+    if not row.material_slot:
+        row.material_slot = label
+    db.add(row)
+    if config:
+        _touch_draft(db, config)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
 def update_panel(db: Session, panel_id, payload: dict) -> MfgConfigPanel:
     row = db.get(MfgConfigPanel, panel_id, with_for_update=True)
     if row is None:

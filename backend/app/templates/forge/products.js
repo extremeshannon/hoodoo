@@ -607,10 +607,14 @@
         });
         buildPlacementControls(model, lib, signal);
         if (info.pickDispose) info.pickDispose();
+        info.lastPick = null;
         info.pickDispose = preview.enableMaterialPick(function (hit) {
-          note.textContent = "Picked material " + hit.materialName + (hit.meshName ? " (" + hit.meshName + ")" : "") + ".";
+          info.lastPick = hit.materialName || hit.meshName;
+          note.textContent = "Picked " + info.lastPick + (hit.meshName && hit.materialName !== hit.meshName ? " · mesh " + hit.meshName : "") + ".";
           var slot = document.querySelector("#config-panel-add input[name=material_slot]");
-          if (slot) slot.value = hit.materialName;
+          if (slot) slot.value = hit.materialName || hit.meshName;
+          var lastMesh = document.getElementById("config-last-mesh");
+          if (lastMesh) lastMesh.value = hit.meshName || hit.materialName;
         });
       } catch (error) {
         if (signal.aborted) return;
@@ -678,8 +682,14 @@
               "<button type=\"submit\">Assign</button></form></li>";
           }).join("") + "</ul><p class=\"hf-note\">Use a variant ID from <a href=\"/forge/materials\">Material Library</a>. Supplier costs are not shown here.</p>";
         }
-        if (id === "zones" && ready && ready.panels && ready.panels.length) {
-          extra = "<p class=\"hf-note\">Click a mesh in the 3D viewport to fill the material slot on the add-zone form.</p><ul>" + ready.panels.map(function (panel) {
+        if (id === "zones") {
+          var panelOpts = (ready.panels || []).map(function (panel) {
+            return '<option value="' + esc(panel.id) + '">' + esc(panel.name) + "</option>";
+          }).join("");
+          extra = "<p class=\"hf-note\">Click a mesh in the 3D viewport to pick a material slot. Assign the last pick to a stored panel below.</p>" +
+            (panelOpts ? '<form id="config-mesh-assign" class="hf-actions"><label>Panel <select name="panel_id" required>' + panelOpts +
+            '</select></label><label>Mesh / material label <input name="mesh_name" id="config-last-mesh"></label><button type="submit">Append mesh to panel</button></form>' : "") +
+            "<ul>" + (ready.panels || []).map(function (panel) {
             var meshes = (panel.mesh_names || []).join(", ");
             return "<li>" + esc(panel.name) + " · slot " + esc(panel.material_slot || "") + " · zone " + esc(panel.zone_code || "") +
               (meshes ? " · meshes " + esc(meshes) : "") + "</li>";
@@ -691,6 +701,21 @@
         sectionNote.innerHTML = match.label + " — " + pretty(match.status) + ". " +
           (match.status === "missing" ? "Not implemented or no records stored yet." :
             "Use the viewport and forms in the center column.") + extra;
+        var meshForm = sectionNote.querySelector("#config-mesh-assign");
+        if (meshForm) {
+          meshForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var panelId = meshForm.elements.panel_id.value;
+            var mesh = meshForm.elements.mesh_name.value.trim();
+            if (!mesh) return;
+            HoodooShell.send("/api/mfg/configurator/panels/" + encodeURIComponent(panelId) + "/meshes", {
+              body: JSON.stringify({ mesh_name: mesh })
+            }).then(function (result) {
+              note.textContent = result.ok ? "Mesh stored on panel." : (result.status + " " + HoodooShell.detail(result.body));
+              if (result.ok) setTimeout(function () { location.reload(); }, 400);
+            });
+          });
+        }
         sectionNote.querySelectorAll("[data-panel-material]").forEach(function (form) {
           form.addEventListener("submit", function (event) {
             event.preventDefault();
