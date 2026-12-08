@@ -34,8 +34,20 @@ def supervision_package(
 
     sess = session or {}
     queue = queue_snapshot(db, limit=50)
-    roadmap = load_roadmap()
-    waiting_review = [row.get("key") for row in (queue.get("buckets") or {}).get("review", []) if row.get("key")]
+    roadmap = load_roadmap(db=db)
+    review_rows = (queue.get("buckets") or {}).get("review") or []
+    waiting_review = []
+    historical_review = []
+    from app.forge.command_lifecycle import is_historical_acceptance_key
+
+    for row in review_rows:
+        key = row.get("key")
+        if not key:
+            continue
+        if row.get("historical") or is_historical_acceptance_key(key):
+            historical_review.append(key)
+        else:
+            waiting_review.append(key)
     recommended = []
     for item in roadmap.get("items") or []:
         if item.get("status") in {"ready", "in_progress"} and not item.get("blocked"):
@@ -47,7 +59,13 @@ def supervision_package(
         "scheduled": snapshot(db, session=sess, state=state or {}),
         "queue_counts": queue.get("counts"),
         "assignments_awaiting_review": waiting_review[:20],
-        "roadmap": {"schema": roadmap.get("schema"), "priority": roadmap.get("overall_priority"), "item_count": len(roadmap.get("items") or [])},
+        "assignments_awaiting_review_historical": historical_review[:30],
+        "roadmap": {
+            "schema": roadmap.get("schema"),
+            "state": roadmap.get("state"),
+            "priority": roadmap.get("overall_priority"),
+            "item_count": len(roadmap.get("items") or []),
+        },
         "recommended_next_assignments": recommended,
         "notifications": build_notifications(db, sess, extra=extra or {}),
         "ai_budget": budget_snapshot(db),
@@ -72,9 +90,10 @@ def snapshot(
     bridge_state = state or {}
     poll_s = int(sess.get("poll_interval_s") or 30)
     claude = dropbox_heartbeat(db, "claude")
+    chatgpt = dropbox_heartbeat(db, "chatgpt")
     now = datetime.now(UTC)
     claude_due = _due(claude.get("at") if claude else None, minutes=15, now=now)
-    chatgpt_due = _due(bridge_state.get("status_document_published_at"), minutes=15, now=now)
+    chatgpt_due = _due(chatgpt.get("at") if chatgpt else None, minutes=15, now=now)
     return {
         "schema": SCHEMA,
         "operational_mode": mode,
@@ -96,6 +115,8 @@ def snapshot(
         ],
         "bridge_poll_interval_s": poll_s,
         "claude_last_heartbeat": claude.get("at") if claude else None,
+        "chatgpt_last_supervisory_checkin": chatgpt.get("at") if chatgpt else None,
+        "chatgpt_last_checkin_id": chatgpt.get("checkin_id") if chatgpt else None,
         "note": "Scheduled supervision never dispatches assignments while operational mode is STANDBY.",
     }
 

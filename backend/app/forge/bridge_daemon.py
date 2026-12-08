@@ -385,6 +385,82 @@ def handle_review_envelope(
     log(f"review applied {rid} -> {envelope['target_assignment']} {envelope['verdict']}")
 
 
+def handle_supervision_checkin(
+    client,
+    session: dict[str, Any],
+    state: dict[str, Any],
+    name: str,
+    payload: dict[str, Any],
+    digest: str,
+    origin: dict | None,
+    skey: str,
+) -> None:
+    from app.forge.chatgpt_supervision_checkin import (
+        CHECKIN_SCHEMA,
+        CheckinValidationError,
+        authorize_checkin,
+        to_heartbeat_record,
+        validate_checkin,
+    )
+
+    seen = state.setdefault("seen", {})
+    try:
+        envelope = validate_checkin(payload)
+    except CheckinValidationError as exc:
+        upload_json(
+            client,
+            "Errors",
+            f"{Path(name).stem}-error.json",
+            {"schema": "forge.command.bridge.error.v1", "code": exc.code, "detail": str(exc), "at": utc_now()},
+        )
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
+        log(f"rejected check-in {name} {exc.code}")
+        return
+    cid = envelope["id"]
+    prior = seen.get(skey)
+    if prior and prior.get("sha256") == digest and prior.get("phase") == "acknowledged":
+        log(f"duplicate supervision check-in ignored {cid}")
+        return
+    verdict, code, detail = authorize_checkin(session=session)
+    if verdict != "allow":
+        phase = "error" if verdict == "reject" else "held"
+        if verdict == "reject":
+            upload_json(
+                client,
+                "Errors",
+                f"{cid}-error.json",
+                {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": cid, "at": utc_now()},
+            )
+        seen[skey] = {"sha256": digest, "phase": phase, "at": utc_now(), "key": cid}
+        log(f"check-in {verdict} {cid} {code}")
+        return
+    heartbeat = to_heartbeat_record(envelope)
+    upload_json(client, "Queues/chatgpt", "heartbeat.json", heartbeat)
+    upload_json(
+        client,
+        "Supervision",
+        f"{cid}.json",
+        {"schema": "forge.command.supervision_checkin.record.v1", "envelope": envelope, "origin": origin, "at": utc_now()},
+    )
+    upload_json(
+        client,
+        "Acknowledged",
+        f"{cid}-ack.json",
+        {
+            "schema": "forge.command.ack.v1",
+            "id": cid,
+            "stage": "supervision_checkin",
+            "at": envelope["at"],
+            "note": (envelope.get("note") or "")[:400],
+        },
+    )
+    seen[skey] = {"sha256": digest, "phase": "acknowledged", "key": cid, "at": utc_now()}
+    if not origin:
+        archive_inbox(client, name)
+    audit.record("supervision_checkin", participant="chatgpt", assignment=cid, state="acknowledged")
+    log(f"supervision check-in {cid}")
+
+
 def handle_file(client, session, state, token, name: str, raw: bytes, digest: str, origin: dict | None = None) -> None:
     seen = state.setdefault("seen", {})
     skey = origin["key"] if origin else name
@@ -409,9 +485,16 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
         log(f"rejected {name} {code}")
         return
     from app.forge.chatgpt_review import REVIEW_SCHEMA
+    from app.forge.chatgpt_supervision_checkin import CHECKIN_SCHEMA, HEARTBEAT_SCHEMA
 
     if isinstance(payload, dict) and payload.get("schema") == REVIEW_SCHEMA:
         handle_review_envelope(client, session, state, token, name, payload, digest, origin, skey)
+        return
+    if isinstance(payload, dict) and (
+        payload.get("schema") == CHECKIN_SCHEMA
+        or (payload.get("schema") == HEARTBEAT_SCHEMA and payload.get("id") == "chatgpt")
+    ):
+        handle_supervision_checkin(client, session, state, name, payload, digest, origin, skey)
         return
     try:
         message = validate_message_payload(payload)

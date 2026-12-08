@@ -1,0 +1,90 @@
+{
+  "schema": "forge.development_roadmap.v1",
+  "updated_at": "2026-12-08T15:30:00Z",
+  "overall_priority": "Forge Command Center (highest development); Forge Apparel Engineering HF-APP-TSH-001 (highest manufacturing)",
+  "suspended": ["Ultimate Paw Cover"],
+  "items": [
+    {
+      "id": "P0-op-supervision",
+      "title": "Operational supervision — roadmap, heartbeats, review hygiene",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Roadmap loads in production; ChatGPT check-in visible; Claude progress without stale offline; historical reviews labeled",
+      "blocked": false
+    },
+    {
+      "id": "P0-command-review",
+      "title": "ChatGPT review integration",
+      "priority": "P0",
+      "status": "completed",
+      "agent": "chatgpt",
+      "acceptance": "fc-e2e-phase5-accept-01 completed",
+      "blocked": false
+    },
+    {
+      "id": "P0-op-mode-verify",
+      "title": "Operational mode automated verification",
+      "priority": "P0",
+      "status": "completed",
+      "agent": "chatgpt",
+      "acceptance": "fc-phase6-mode-verify-01 completed",
+      "blocked": false
+    },
+    {
+      "id": "P0-apparel-hf-app-tsh-001",
+      "title": "Forge Apparel Engineering — HF-APP-TSH-001",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "claude",
+      "workstation": "HOODOO-BASE",
+      "acceptance": "CLO/Illustrator/manufacturing outputs via checkpoint inbox",
+      "blocked": false
+    },
+    {
+      "id": "P0-auth-visibility",
+      "title": "Authorization visibility for extended supervised development",
+      "priority": "P0",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Session and grant expiry shown in Command Center; AUTHORIZATION_SUPERVISED_DEVELOPMENT.md",
+      "blocked": false
+    },
+    {
+      "id": "P1-mobile-notifications",
+      "title": "Command Center notifications dedupe",
+      "priority": "P1",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "No repeated obsolete workstation inactivity; actionable review queue only",
+      "blocked": false
+    },
+    {
+      "id": "P1-ai-budget-display",
+      "title": "AI usage reporting honesty",
+      "priority": "P1",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Unavailable costs not shown as $0; measured rows integrated",
+      "blocked": false
+    },
+    {
+      "id": "P1-dashboard-density",
+      "title": "Command Center dashboard density and mobile",
+      "priority": "P1",
+      "status": "in_progress",
+      "agent": "cursor",
+      "acceptance": "Active work, blockers, agents, grants above fold on mobile",
+      "blocked": false
+    },
+    {
+      "id": "P1-browser-smoke",
+      "title": "Authenticated browser rendering tests",
+      "priority": "P1",
+      "status": "completed",
+      "agent": "cursor",
+      "acceptance": "Playwright smoke-forge-browser.sh in deploy",
+      "blocked": false
+    }
+  ]
+}

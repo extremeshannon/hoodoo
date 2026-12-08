@@ -330,12 +330,17 @@ def _session_payload(db: Session | None = None) -> dict:
             queues = state.get("queues") if isinstance(state.get("queues"), dict) else {}
     claude_heartbeat = load_heartbeat(root / "claude-heartbeat.json")
     claude_source = "bridge" if claude_heartbeat else None
-    if not claude_heartbeat and db is not None:
-        # Nothing copies the heartbeat while the bridge is stopped: read the one Dropbox file, read-only.
-        from app.forge.dropbox_heartbeat import dropbox_heartbeat
+    claude_progress: dict = {}
+    chatgpt_heartbeat: dict = {}
+    if db is not None:
+        from app.forge.dropbox_heartbeat import claude_progress_report, dropbox_heartbeat
 
-        claude_heartbeat = dropbox_heartbeat(db, "claude")
-        claude_source = "dropbox" if claude_heartbeat else None
+        if not claude_heartbeat:
+            # Nothing copies the heartbeat while the bridge is stopped: read the one Dropbox file, read-only.
+            claude_heartbeat = dropbox_heartbeat(db, "claude")
+            claude_source = "dropbox" if claude_heartbeat else None
+        claude_progress = claude_progress_report(db) or {}
+        chatgpt_heartbeat = dropbox_heartbeat(db, "chatgpt") or {}
     payload["developers"] = developer_cards(
         session=payload,
         activity=activity,
@@ -343,6 +348,8 @@ def _session_payload(db: Session | None = None) -> dict:
         tracked=tracked,
         cursor_heartbeat=load_heartbeat(root / "cursor-heartbeat.json"),
         claude_heartbeat=claude_heartbeat,
+        claude_progress=claude_progress if db is not None else {},
+        chatgpt_heartbeat=chatgpt_heartbeat if db is not None else {},
     )
     for card in payload["developers"]:
         card["heartbeat_source"] = claude_source if card["id"] == "claude" else None
@@ -418,7 +425,7 @@ def command_overview(db: Session = Depends(get_db), user: User = Depends(staff_u
                 {"owner_actions": owner, "computers": computer_rows, "backup": backup_row, "ai_budget": ai_budget_row},
             ),
         ),
-        "development_roadmap": _safe_overview_extra("development_roadmap", _roadmap_compact),
+        "development_roadmap": _safe_overview_extra("development_roadmap", lambda: _roadmap_compact(db)),
         "ai_budget": ai_budget_row,
     }
 
@@ -441,13 +448,15 @@ def _queue_compact(db: Session) -> dict:
     }
 
 
-def _roadmap_compact() -> dict:
+def _roadmap_compact(db: Session) -> dict:
     from app.forge.development_roadmap import load_roadmap
 
-    data = load_roadmap()
+    data = load_roadmap(db=db)
     return {
         "schema": data.get("schema"),
+        "state": data.get("state"),
         "overall_priority": data.get("overall_priority"),
+        "item_count": len(data.get("items") or []),
         "items": (data.get("items") or [])[:12],
     }
 
@@ -455,26 +464,35 @@ def _roadmap_compact() -> dict:
 def _notifications_compact(db: Session, session: dict, monitor: dict) -> dict:
     from app.forge.command_notifications import build_notifications
 
-    return build_notifications(
-        db,
-        session,
-        extra={
-            "computers": monitor.get("computers") if isinstance(monitor.get("computers"), list) else None,
-            "owner_actions": monitor.get("owner_actions"),
-            "ai_budget": session.get("ai_budget"),
-            "backup": session.get("backup"),
-        },
-    )
+    return build_notifications(db, session, extra=monitor)
 
 
 def _supervision_compact(db: Session, session: dict) -> dict:
-    from app.forge.scheduled_supervision import snapshot as supervision_snapshot
+    from app.forge.dropbox_heartbeat import dropbox_heartbeat
+    from app.forge.scheduled_supervision import snapshot as supervision_snapshot, supervision_package
 
     data = supervision_snapshot(db, session=session, state={})
+    pkg = supervision_package(db, session=session, state={}, extra={})
+    chatgpt = dropbox_heartbeat(db, "chatgpt") or {}
     return {
         "operational_mode": data.get("operational_mode"),
         "supervision_active": data.get("supervision_active"),
         "claude_last_heartbeat": data.get("claude_last_heartbeat"),
+        "last_chatgpt_supervisory_checkin": {
+            "at": chatgpt.get("at"),
+            "checkin_id": chatgpt.get("checkin_id"),
+            "note": (chatgpt.get("note") or "")[:240] or None,
+        }
+        if chatgpt.get("at")
+        else None,
+        "assignments_awaiting_review": pkg.get("assignments_awaiting_review") or [],
+        "assignments_awaiting_review_historical": pkg.get("assignments_awaiting_review_historical") or [],
+        "roadmap": pkg.get("roadmap"),
+        "recommended_next_assignments": (pkg.get("recommended_next_assignments") or [])[:5],
+        "chatgpt_supervision_due": next(
+            (w.get("due") for w in (data.get("windows") or []) if w.get("id") == "chatgpt_status_poll"),
+            None,
+        ),
     }
 
 
@@ -524,10 +542,10 @@ def command_supervision(db: Session = Depends(get_db), _: User = Depends(staff_u
 
 
 @router.get("/roadmap")
-def command_roadmap(_: User = Depends(staff_user)):
+def command_roadmap(db: Session = Depends(get_db), _: User = Depends(staff_user)):
     from app.forge.development_roadmap import load_roadmap
 
-    return load_roadmap()
+    return load_roadmap(db=db)
 
 
 @router.get("/ai-budget")

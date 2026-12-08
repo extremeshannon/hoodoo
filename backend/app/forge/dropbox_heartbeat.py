@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 HEARTBEAT_SCHEMA = "forge.command.heartbeat.v1"
-QUEUES = ("claude", "cursor")
+QUEUES = ("claude", "cursor", "chatgpt")
 MAX_BYTES = 16_384
 CACHE_SECONDS = 20
 _cache: dict[str, tuple[float, dict[str, Any]]] = {}

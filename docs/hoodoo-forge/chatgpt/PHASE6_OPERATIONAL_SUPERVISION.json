@@ -1,0 +1,26 @@
+{
+  "schema": "forge.verification.evidence.v1",
+  "title": "Phase 6 operational supervision",
+  "updated_at": "2026-12-08T15:45:00Z",
+  "branch": "cursor/forge-command-on-registry",
+  "implemented": [
+    "Bundled DEVELOPMENT_ROADMAP.json for production API image",
+    "ChatGPT supervision_checkin bridge ingest → Queues/chatgpt/heartbeat.json",
+    "Claude PROGRESS_LATEST.json integrated as scheduled_checkins presence",
+    "Historical vs actionable awaiting-review split in supervision package",
+    "Command Center supervision panel, active work strip, AI budget unavailable display",
+    "Notification dedupe and HOODOO-NORTH workstation suppression when Cursor offline"
+  ],
+  "tests": {
+    "node_check_command_center_js": "pass",
+    "pytest": "test_forge_development_roadmap, test_forge_supervision_checkin (run in CI/deploy venv)"
+  },
+  "chatgpt_assignments": {
+    "fc-e2e-phase5-accept-01": "COMPLETED_BY_CHATGPT",
+    "fc-phase6-mode-verify-01": "COMPLETED_BY_CHATGPT"
+  },
+  "constraints": [
+    "Did not manually accept or delete historical assignments",
+    "Did not interrupt HF-APP-TSH-001 apparel engineering"
+  ]
+}

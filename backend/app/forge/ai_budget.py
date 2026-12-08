@@ -141,9 +141,19 @@ def _entry(row: ForgeAiUsageEntry) -> dict[str, Any]:
 
 
 def compact(data: dict[str, Any]) -> dict[str, Any]:
+    reporting = data.get("reporting") or {}
+    rstate = reporting.get("state")
+    spent = data.get("spent_usd")
+    cost_available = rstate in {"measured", "partial_unavailable"}
+    if rstate == "unavailable" and spent in {None, "0.00", "0"}:
+        spent_display = None
+    else:
+        spent_display = spent
     return {
         "state": data.get("state", "not_reported"),
-        "spent_usd": data.get("spent_usd"),
+        "spent_usd": spent,
+        "spent_display": spent_display,
+        "cost_available": cost_available,
         "monthly_budget_usd": data.get("monthly_budget_usd"),
         "utilization_ratio": data.get("utilization_ratio"),
     }
