@@ -14,5 +14,6 @@
     "development roadmap panel in Command Center + publish_roadmap on status tick",
     "DEVELOPMENT_ROADMAP.json updated for ChatGPT-owned review acceptance"
   ],
-  "deployed_commit": "pending"
+  "deployed_commit": "e7f3a66856278bad950d2ad2158acfc7d2f7ac16",
+  "browser_smoke": "FORGE_BROWSER_SMOKE OK on deploy (Dashboard, Command Center desktop+mobile, Products)"
 }
