@@ -26,5 +26,11 @@
   "rollback_decision": "Forward fix preferred; no database restore. Application code rollback available via deploy.sh rollback to backup label if needed.",
   "browser_acceptance": "No headless browser in VPS environment; smoke uses authenticated curl + node --check on served assets. Owner browser confirmation required for full UI acceptance.",
   "phase6_work": "Suspended until owner confirms stable site",
-  "deployed_commit": "pending"
+  "deployed_commit": "568c6ad4f722be945331266a0ff537e46416e23b",
+  "post_deploy_smoke": {
+    "at": "2026-12-08T03:09:05Z",
+    "script": "tools/forge-deploy/smoke-forge.sh",
+    "result": "SMOKE OK",
+    "checks": ["login", "auth/me", "forge/home", "mfg/me", "command/overview", "HTML forge/products/command/monitor", "served JS syntax", "postgres lock wait count"]
+  }
 }
