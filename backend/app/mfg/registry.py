@@ -1,6 +1,7 @@
 """Governed allocation and revisioned intake for HF-STD-001."""
 
 import json
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select, text
@@ -19,6 +20,17 @@ DIMENSIONS = {
 
 class RegistryError(ProductError):
     pass
+
+
+def export_timestamp(value: datetime | None) -> str | None:
+    """ISO-8601 for CSV/JSON handoffs (T separator, timezone preserved)."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return value.isoformat()
+    return str(value)
 
 
 def _lock(db):
@@ -109,7 +121,13 @@ def allocate(db: Session, request: dict, actor_id):
     for normalized, alias in aliases.items():
         db.execute(text("INSERT INTO mfg_registry_aliases VALUES (:normalized,:alias,:id)"),
                    {"normalized": normalized, "alias": alias, "id": identifier})
-    return {"permanent_id": identifier, "product_id": product.id, "request": request, "retired_at": None, "allocated_at": allocated_at}
+    return {
+        "permanent_id": identifier,
+        "product_id": product.id,
+        "request": request,
+        "retired_at": None,
+        "allocated_at": export_timestamp(allocated_at),
+    }
 
 
 def register(db, permanent_id, kind, manifest, actor_id):
@@ -319,7 +337,14 @@ def allocations(db, query):
             SELECT 1 FROM mfg_registry_aliases a WHERE a.permanent_id=r.permanent_id AND a.normalized=:q
         ) ORDER BY r.permanent_id
     """), {"q": query.strip().upper()}).mappings()
-    return [dict(row) for row in rows]
+    rows_out = []
+    for row in rows:
+        item = dict(row)
+        item["allocated_at"] = export_timestamp(item.get("allocated_at"))
+        if item.get("retired_at") is not None:
+            item["retired_at"] = export_timestamp(item["retired_at"])
+        rows_out.append(item)
+    return rows_out
 
 
 def history(db, identifier):

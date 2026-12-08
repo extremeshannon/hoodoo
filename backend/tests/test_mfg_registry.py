@@ -139,3 +139,14 @@ def test_registry_evidence_upload_is_private_and_validated(client):
     assert client.get(route, headers=restricted).status_code == 404
     client.cookies.clear()
     assert client.get(route).status_code == 401
+
+
+def test_export_timestamp_matches_production_receipt_format():
+    from datetime import UTC, datetime
+
+    from app.mfg.registry import export_timestamp
+
+    dt = datetime(2026, 12, 7, 0, 46, 40, 925873, tzinfo=UTC)
+    value = export_timestamp(dt)
+    assert value == "2026-12-07T00:46:40.925873+00:00"
+    assert value.startswith("2026-12-07T") and " 00:46:40" not in value
