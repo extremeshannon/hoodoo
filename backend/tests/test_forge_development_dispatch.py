@@ -100,6 +100,34 @@ def test_read_only_grant_never_covers_development():
     assert authorize_development(msg, s["development_grant"] or {}, open_assignments=0, assignee="cursor")[1] == "development_grant_required"
 
 
+def test_phase5_e2e_envelope_allows_read_dropbox_forge_command():
+    payload = {
+        "schema": "forge.command.assignment.v2",
+        "id": "fc-e2e-phase5-accept-01",
+        "sender": "chatgpt",
+        "operation": "assignment",
+        "assignee": "cursor",
+        "text": "Create .forge-scratch/fc-e2e-phase5-accept-01/evidence.txt containing FORGE-E2E-PHASE5-OK.",
+        "allowed_operations": [
+            "read_repository",
+            "read_dropbox_forge_command",
+            "write_scratch_file",
+            "write_forge_command_result",
+        ],
+        "completion_criteria": ["evidence.txt exists"],
+        "scope": {
+            "kind": "scratch",
+            "paths": [".forge-scratch/fc-e2e-phase5-accept-01/evidence.txt"],
+        },
+    }
+    message = validate_message_payload(payload)
+    grant = sess()["development_grant"] or {}
+    verdict, code, _ = authorize_development(
+        message, grant, open_assignments=0, assignee="cursor", operational_mode="ACTIVE"
+    )
+    assert verdict == "allow", code
+
+
 def test_grant_view_states_and_never_authorized_list():
     view = sess()["development_grant"]
     assert view["active"] and view["scopes"] == ["scratch"] and view["assignees"] == ["cursor"]

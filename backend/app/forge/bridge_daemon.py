@@ -165,11 +165,7 @@ def scan_inbox(client, session: dict[str, Any], state: dict[str, Any], token: st
             continue
         digest = hashlib.sha256(raw).hexdigest()
         seen = state.setdefault("seen", {})
-        if seen.get(name, {}).get("sha256") == digest and seen[name].get("phase") in {
-            "acknowledged",
-            "error",
-            "skipped_conflict",
-        }:
+        if _inbox_seen_skip(seen.get(name), digest):
             continue
         handle_file(client, session, state, token, name, raw, digest)
 
@@ -237,6 +233,13 @@ def hold_message(client, state, message, name: str, code: str, detail: str, owne
 GITHUB_INDEX_MAX_AGE_S = 300
 
 
+def _inbox_seen_skip(seen_entry: dict | None, digest: str) -> bool:
+    """Skip only terminal successes/conflicts; re-try errors so policy fixes can register the same envelope."""
+    if not seen_entry or seen_entry.get("sha256") != digest:
+        return False
+    return seen_entry.get("phase") in {"acknowledged", "skipped_conflict"}
+
+
 def scan_github(client, session: dict[str, Any], state: dict[str, Any], token: str) -> None:
     """Feed inbox/*.json from the read-only GitHub mirror through the same validation and grant pipeline.
 
@@ -268,7 +271,7 @@ def scan_github(client, session: dict[str, Any], state: dict[str, Any], token: s
             continue
         digest = hashlib.sha256(raw).hexdigest()
         key = f"github:{name}"
-        if seen.get(key, {}).get("sha256") == digest and seen[key].get("phase") in {"acknowledged", "error", "skipped_conflict"}:
+        if _inbox_seen_skip(seen.get(key), digest):
             continue
         origin = {
             "transport": "github",
@@ -371,15 +374,17 @@ def handle_file(client, session, state, token, name: str, raw: bytes, digest: st
     if verdict != "allow":
         audit.record("rejected" if verdict == "reject" else "held", assignment=message.id, code=code, detail=detail, operation=message.operation)
     if verdict == "reject":
-        upload_json(
-            client,
-            "Errors",
-            f"{message.id}-error.json",
-            {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": message.id, "at": utc_now()},
-        )
+        prior = seen.get(skey) or {}
+        if not (prior.get("phase") == "error" and prior.get("sha256") == digest and prior.get("reject_code") == code):
+            upload_json(
+                client,
+                "Errors",
+                f"{message.id}-error.json",
+                {"schema": "forge.command.bridge.error.v1", "code": code, "detail": detail, "id": message.id, "at": utc_now()},
+            )
+            log(f"rejected {message.id} {code}")
         state.setdefault("held", {}).pop(message.id, None)
-        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now()}
-        log(f"rejected {message.id} {code}")
+        seen[skey] = {"sha256": digest, "phase": "error", "at": utc_now(), "reject_code": code, "key": message.id}
         return
     if verdict == "hold":
         hold_message(client, state, message, name, code, detail, {"submission_grant_required": "Issue an Inbox submission grant", "development_grant_required": "Issue a development grant"}.get(code, "Close or finish an open assignment"), origin)

@@ -81,7 +81,10 @@ FORBIDDEN_ACTIONS: tuple[tuple[str, str], ...] = (
     ("destructive_operation", r"\brm -rf\b|\bdelete (all|the|every|production)\b|\bdrop (table|database)\b|\btruncate\b|\bwipe\b|\bformat (the )?(disk|drive)\b|\bpurge\b|\bdestroy\b"),
     ("manufacturing_release", r"\brelease (to|for) (production|manufacturing)\b|\bmanufacturing release\b|\bapprove (the )?(production )?run\b|\bsend to the cutter\b"),
 )
-DEVELOPMENT_CAPABILITIES = frozenset({"read_repository", "write_scratch_file", "write_forge_command_result"})
+# Read-only Forge Command Dropbox paths (status, results) — no write or production access.
+DEVELOPMENT_CAPABILITIES = frozenset(
+    {"read_repository", "read_dropbox_forge_command", "write_scratch_file", "write_forge_command_result"}
+)
 
 
 def scratch_folder(assignment_id: str) -> str:

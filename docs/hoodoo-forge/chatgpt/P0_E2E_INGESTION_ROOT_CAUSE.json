@@ -1,0 +1,34 @@
+{
+  "schema": "forge.chatgpt.incident.v1",
+  "published_at": "2026-12-08T00:55:00Z",
+  "assignment_id": "fc-e2e-phase5-accept-01",
+  "github": {
+    "repo": "extremeshannon/hoodoo-forge-command",
+    "branch": "main",
+    "path": "inbox/fc-e2e-phase5-accept-01.json",
+    "commit": "ac3fd19a86d7b762ee3e13557895c68f9b7ad8e6"
+  },
+  "root_cause": {
+    "category": "development_capability_allowlist",
+    "summary": "Bridge ingested the GitHub mirror and rejected the real envelope with capability_not_permitted because read_dropbox_forge_command was listed in the assignment but missing from DEVELOPMENT_CAPABILITIES, although it is defined in ASSIGNMENT_SCHEMA.json and the published E2E example.",
+    "not_causes": [
+      "GitHub authentication failure (mirror head ac3fd19 matched commit)",
+      "GitHub polling stopped (github-inbox-index fresh)",
+      "Check now not scanning (bridge.log scanned=True)",
+      "Grant inactive at first scan (rejection was capability, not grant hold)",
+      "Deduplication blocking before authorize (tracked was empty)"
+    ],
+    "evidence": "bridge.log: rejected fc-e2e-phase5-accept-01 capability_not_permitted at 2026-12-08T00:46:33Z"
+  },
+  "corrective_action": {
+    "code": "Add read_dropbox_forge_command to DEVELOPMENT_CAPABILITIES; re-attempt GitHub/Dropbox inbox files after reject when digest unchanged (do not permanently skip error phase).",
+    "operational": "After deploy, owner Check now or wait for bridge tick; same GitHub file re-processes without a substitute assignment.",
+    "grants_and_mode": "Unchanged — owner authorization not expanded by this fix."
+  },
+  "assignment_status": {
+    "registered_in_api": false,
+    "bridge_seen_phase": "error",
+    "retriable_after_fix": true,
+    "substitute_created": false
+  }
+}
