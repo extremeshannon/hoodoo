@@ -37,6 +37,11 @@ def compute_line(
     Returns (unit_price, label, stock_qty or None if indeterminate).
     """
     cfg = configuration or {}
+    forge = cfg.get("forge_configurator")
+    if isinstance(forge, dict) and forge.get("publication_id"):
+        from app.mfg.configurator_storefront import price_forge_cart_line
+
+        return price_forge_cart_line(db, product, forge)
     variant_id = cfg.get("variant_id")
     option_selections: dict[str, str] = dict(cfg.get("option_selections") or {})
     addon_ids: list[str] = list(cfg.get("addon_ids") or [])

@@ -25,6 +25,7 @@ from app.mfg.configurator_models import (
     MfgSavedDesign,
 )
 from app.mfg.models import MfgFileVersion, MfgProduct
+from app.mfg.configurator_materials import panel_material_settings, panels_material_readiness
 from app.mfg.sales import create_quote, add_quote_line
 
 CENT = Decimal("0.01")
@@ -406,7 +407,10 @@ def build_snapshot(db: Session, config: MfgConfigProduct, model_asset: MfgConfig
             {"left_option_id": str(rule.left_option_id), "right_option_id": str(rule.right_option_id), "relation": rule.relation}
             for rule in rules
         ],
-        "panels": [panel_payload(panel) for panel in panels],
+        "panels": [
+            {**panel_payload(panel), "materials": panel_material_settings(db, panel)}
+            for panel in panels
+        ],
     }
 
 
@@ -569,7 +573,10 @@ def readiness(db: Session, product_id) -> dict:
     has_models = bool(model_payloads) or model_stored
     has_test_only = any(item.get("test") for item in model_payloads) and not any(not item.get("test") for item in model_payloads)
     has_pricing = config.base_price is not None
-    sections = _readiness_sections(True, has_models, bool(options), bool(panels), rules_count > 0, has_pricing, config.published)
+    material_status = panels_material_readiness(panels)
+    sections = _readiness_sections(
+        True, has_models, bool(options), bool(panels), rules_count > 0, has_pricing, config.published, material_status
+    )
     score = sum(12 for section in sections if section["status"] == "ready") + sum(6 for section in sections if section["status"] == "partial")
     if config.published:
         readiness_status = "published"
@@ -592,7 +599,10 @@ def readiness(db: Session, product_id) -> dict:
         "assets": len(assets),
         "missing_assets": sum(1 for asset in assets if asset.status == "missing"),
         "options": [{"id": option.id, "code": option.code, "name": option.name} for option in options],
-        "panels": [panel_payload(panel) for panel in panels],
+        "panels": [
+            {**panel_payload(panel), "materials": panel_material_settings(db, panel)}
+            for panel in panels
+        ],
         "rules_count": int(rules_count),
         "model_stored": has_models,
         "sections": sections,
@@ -617,14 +627,19 @@ def _readiness_sections(
     has_rules: bool,
     has_pricing: bool,
     published: bool,
+    material_status: str = "missing",
 ) -> list[dict]:
     """Maps spec §5 dashboard sections to stored records (not future UI tabs)."""
     return [
         {"id": "overview", "label": "Overview", "status": _admin_section_status(present=has_config)},
         {"id": "models", "label": "3D Models", "status": _admin_section_status(present=has_models)},
         {"id": "zones", "label": "Customizable Zones", "status": _admin_section_status(present=has_panels, partial=has_models and not has_panels)},
-        {"id": "materials", "label": "Materials", "status": "missing"},
-        {"id": "colors", "label": "Color Library", "status": "missing"},
+        {"id": "materials", "label": "Materials", "status": material_status},
+        {
+            "id": "colors",
+            "label": "Color Library",
+            "status": "partial" if material_status == "ready" else "missing",
+        },
         {"id": "options", "label": "Product Options", "status": _admin_section_status(present=has_options)},
         {"id": "templates", "label": "Design Templates", "status": "missing"},
         {"id": "artwork", "label": "Artwork Rules", "status": _admin_section_status(present=has_models, partial=has_models)},

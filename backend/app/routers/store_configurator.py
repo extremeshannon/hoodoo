@@ -8,12 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.deps import get_current_user_optional, session_user
 from app.mfg.configurator import (
     ConfiguratorError,
     price_configuration,
     public_snapshot_view,
     storefront_publication_for_product,
 )
+from app.mfg.configurator_storefront import build_cart_configuration, retail_slug_for_mfg_product
 from app.mfg.configurator_models import MfgConfigAsset, MfgConfigPublication, MfgConfigProduct
 from app.mfg.models import MfgProduct
 from app.routers.mfg import file_version_response
@@ -28,7 +30,14 @@ def get_published_product_configurator(product_id: UUID, db: Session = Depends(g
     publication = storefront_publication_for_product(db, product_id)
     if publication is None:
         raise HTTPException(status_code=404, detail="No published configurator")
-    return public_snapshot_view(publication)
+    view = public_snapshot_view(publication)
+    snap = view.get("snapshot") or {}
+    product_uuid = snap.get("product_id")
+    if product_uuid:
+        slug = retail_slug_for_mfg_product(db, product_uuid)
+        if slug:
+            view["retail_product_slug"] = slug
+    return view
 
 
 @router.get("/publications/{publication_id}/model")
@@ -60,3 +69,20 @@ def post_public_price(publication_id: UUID, body: dict, db: Session = Depends(ge
         return price_configuration(db, config.id, option_ids, body.get("client_price"))
     except ConfiguratorError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.post("/publications/{publication_id}/cart-configuration")
+def post_cart_configuration(
+    publication_id: UUID,
+    body: dict,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    publication = db.get(MfgConfigPublication, publication_id)
+    if publication is None or publication.status != "published":
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    if not publication.storefront_visible and session_user(user) is None:
+        raise HTTPException(status_code=404, detail="Configurator not found")
+    option_ids = body.get("option_ids") or []
+    colors = body.get("colors") or {}
+    return build_cart_configuration(publication_id, option_ids, colors)

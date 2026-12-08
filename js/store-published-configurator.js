@@ -139,8 +139,11 @@ export async function mountPublishedConfigurator(root) {
   cartBtn.type = "button";
   cartBtn.className = "btn btn-primary";
   cartBtn.textContent = "Add to cart";
-  cartBtn.disabled = true;
-  cartBtn.title = "Cart integration for published configurators is in progress.";
+  const retailSlug = body.retail_product_slug;
+  if (!retailSlug) {
+    cartBtn.disabled = true;
+    cartBtn.title = "This manufactured product is not linked to a shop catalog entry.";
+  }
   actions.appendChild(cartBtn);
   panelEl.appendChild(actions);
 
@@ -173,4 +176,39 @@ export async function mountPublishedConfigurator(root) {
     }
   }
   await refreshPrice();
+
+  if (retailSlug) {
+    cartBtn.addEventListener("click", async () => {
+      cartBtn.disabled = true;
+      try {
+        const cfgRes = await fetch(
+          "/api/store/configurator/publications/" + encodeURIComponent(publicationId) + "/cart-configuration",
+          {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ option_ids: [...state.optionIds], colors: state.colors }),
+          },
+        );
+        if (!cfgRes.ok) throw new Error("Could not build cart configuration.");
+        const configuration = await cfgRes.json();
+        const cartRes = await fetch("/api/cart/items", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_slug: retailSlug, quantity: 1, configuration }),
+        });
+        if (cartRes.status === 401) {
+          noteEl.textContent = "Sign in as staff to use the cart, then try again.";
+          return;
+        }
+        if (!cartRes.ok) throw new Error("Cart rejected this configuration.");
+        window.location.href = "/cart.html";
+      } catch (err) {
+        noteEl.textContent = err.message || "Add to cart failed.";
+      } finally {
+        cartBtn.disabled = false;
+      }
+    });
+  }
 }

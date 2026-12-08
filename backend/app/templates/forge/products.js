@@ -658,10 +658,44 @@
         button.classList.add("is-on");
         var id = button.getAttribute("data-config-section");
         var match = (ready && ready.sections || []).find(function (section) { return section.id === id; });
-        if (sectionNote && match) {
-          sectionNote.textContent = match.label + " — " + pretty(match.status) + ". " +
-            (match.status === "missing" ? "Not implemented or no records stored yet." : "Use the viewport and forms in the center column.");
+        if (!sectionNote || !match) return;
+        var extra = "";
+        if (id === "materials" && ready && ready.panels && ready.panels.length) {
+          extra = "<ul>" + ready.panels.map(function (panel) {
+            var mat = panel.materials && panel.materials.default;
+            var label = mat ? esc(mat.material_name + (mat.color_name ? " · " + mat.color_name : "")) : "no material assigned";
+            return "<li>" + esc(panel.name || panel.zone_code || "Zone") + " — " + label +
+              "<form class=\"hf-actions\" data-panel-material=\"" + esc(panel.id) + "\">" +
+              "<label>Material variant ID <input name=\"material_variant_id\" placeholder=\"uuid\"></label>" +
+              "<button type=\"submit\">Assign</button></form></li>";
+          }).join("") + "</ul><p class=\"hf-note\">Use a variant ID from <a href=\"/forge/materials\">Material Library</a>. Supplier costs are not shown here.</p>";
         }
+        if (id === "zones" && ready && ready.panels && ready.panels.length) {
+          extra = "<ul>" + ready.panels.map(function (panel) {
+            return "<li>" + esc(panel.name) + " · slot " + esc(panel.material_slot || "") + " · zone " + esc(panel.zone_code || "") + "</li>";
+          }).join("") + "</ul>";
+        }
+        if (id === "publishing" && ready && ready.publications) {
+          extra = "<p>Revisions: " + ready.publications.length + ". Storefront visible: " + (ready.storefront_visible ? "yes" : "no") + ".</p>";
+        }
+        sectionNote.innerHTML = match.label + " — " + pretty(match.status) + ". " +
+          (match.status === "missing" ? "Not implemented or no records stored yet." :
+            "Use the viewport and forms in the center column.") + extra;
+        sectionNote.querySelectorAll("[data-panel-material]").forEach(function (form) {
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var panelId = form.getAttribute("data-panel-material");
+            var vid = form.elements.material_variant_id.value.trim();
+            if (!vid) return;
+            HoodooShell.send("/api/mfg/configurator/panels/" + encodeURIComponent(panelId) + "/material", {
+              method: "PATCH",
+              body: JSON.stringify({ material_variant_id: vid })
+            }).then(function (result) {
+              note.textContent = result.ok ? "Material assigned." : (result.status + " " + HoodooShell.detail(result.body));
+              if (result.ok) setTimeout(function () { location.reload(); }, 400);
+            });
+          });
+        });
       });
     });
     var create = document.getElementById("config-create");

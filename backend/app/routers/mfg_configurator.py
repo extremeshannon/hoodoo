@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.mfg.configurator_manufacturing import build_manufacturing_configuration
+from app.mfg.configurator_materials import assign_panel_material, panel_material_settings
 from app.mfg.configurator import (
     ConfiguratorError,
     add_asset,
@@ -68,6 +69,12 @@ class PanelIn(BaseModel):
     customer_label: str | None = None
     mesh_names: list[str] = Field(default_factory=list, max_length=64)
     settings: dict = Field(default_factory=dict)
+
+
+class PanelMaterialIn(BaseModel):
+    material_variant_id: UUID | None = None
+    allowed_material_variant_ids: list[UUID] = Field(default_factory=list, max_length=32)
+    material_upgrade_price: str | None = None
 
 
 class OptionIn(BaseModel):
@@ -171,6 +178,21 @@ def post_panel(config_id: UUID, body: PanelIn, db: Session = Depends(get_db), _:
     except ConfiguratorError as exc:
         raise _http(exc) from exc
     return {"id": row.id}
+
+
+@router.patch("/panels/{panel_id}/material")
+def patch_panel_material(panel_id: UUID, body: PanelMaterialIn, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.products"))):
+    try:
+        row = assign_panel_material(
+            db,
+            panel_id,
+            material_variant_id=body.material_variant_id,
+            allowed_material_variant_ids=body.allowed_material_variant_ids or None,
+            material_upgrade_price=body.material_upgrade_price,
+        )
+    except ConfiguratorError as exc:
+        raise _http(exc) from exc
+    return {"id": row.id, "materials": panel_material_settings(db, row)}
 
 
 @router.post("/{config_id}/options", status_code=201)
