@@ -1,0 +1,55 @@
+{
+  "schema": "forge.phase5.e2e_acceptance.v1",
+  "published_at": "2026-12-08T01:28:00Z",
+  "assignment_id": "fc-e2e-phase5-accept-01",
+  "github_provenance": {
+    "repo": "extremeshannon/hoodoo-forge-command",
+    "commit": "ac3fd19a86d7b762ee3e13557895c68f9b7ad8e6",
+    "path": "inbox/fc-e2e-phase5-accept-01.json"
+  },
+  "authorization": {
+    "development_grant_active": true,
+    "development_grant_expires_at": "2026-12-08T02:15:34Z",
+    "operational_mode": "ACTIVE",
+    "session": "RUNNING",
+    "dispatch_allowed": true
+  },
+  "execution": {
+    "attempt_1": {
+      "attempt_id": "3428433",
+      "outcome": "failed",
+      "reason": "max turns reached",
+      "duration_s": 8.824
+    },
+    "attempt_2": {
+      "attempt_id": "att-a6235a5ff8d7",
+      "outcome": "completed",
+      "exit_code": 0,
+      "duration_s": 8.832,
+      "profile_key": "recovery",
+      "model": "composer-2.5"
+    }
+  },
+  "evidence": {
+    "path": ".forge-scratch/fc-e2e-phase5-accept-01/evidence.txt",
+    "workspace": "/home/ubuntu/projects/hoodoo-dev",
+    "sha256_note": "see Reports/fc-e2e-phase5-accept-01.json deliverables",
+    "line": "FORGE-E2E-PHASE5-OK"
+  },
+  "assignment_status": {
+    "status": "done",
+    "lifecycle_state": "AWAITING_REVIEW"
+  },
+  "dropbox": {
+    "results": "/Hoodoo Forge/Forge Command/Results/fc-e2e-phase5-accept-01.json",
+    "report": "/Hoodoo Forge/Forge Command/Reports/fc-e2e-phase5-accept-01.json"
+  },
+  "deployed_commit": "90e882ced979f7e9ef92d0f377c8526a1fb3ca6f",
+  "tasks_ui_commit": "26de5a1f3499310beb444580cd4f0a2b83c8763c",
+  "ui_corrections": [
+    "Task filters with counts (All, Active, Awaiting Review, Completed, Failed, Blocked, Historical)",
+    "Retry button with eligibility and remaining attempts",
+    "Assignment detail page /forge/command/tasks/{key}",
+    "Clickable identifiers and titles"
+  ]
+}
