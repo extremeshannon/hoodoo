@@ -4,47 +4,24 @@
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Quote Detail</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
 {% block content %}
-{% set q = QD %}
 <div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<a href="/forge/financials/quotes">Quotes &amp; Estimates</a>{{ icon('chevron-right','xs') }}<span>{{ q.no }}</span></div>
 <div class="page-head">
-  <img class="qd-hero" src="{{ media_src('') }}" alt="Jersey artwork">
-  <div class="page-tt"><h1>Quote {{ q.no }} {{ ui.qs('Sent') }}</h1><p>{{ q.title }}</p>
-    </div>
-  <div class="page-actions">
-    <button class="btn">{{ icon('pencil') }} Edit</button><button class="btn">{{ icon('copy') }} Duplicate</button>
-    <button class="btn">{{ icon('download') }} PDF</button>
-    <button class="btn">{{ icon('send') }} Send</button>
-    <button class="btn btn-primary">{{ icon('shopping-cart') }} Convert to Order</button>
-  </div>
+  <div class="page-ic">{{ icon('file-text') }}</div>
+  <div class="page-tt"><h1>Quote {{ q.no }} <span class="fqs">{{ q.status }}</span></h1><p><a class="olink" href="/forge/customers/{{ q.customer_id }}">{{ q.customer }}</a> &nbsp;•&nbsp; Revision {{ q.revision }} &nbsp;•&nbsp; Created {{ q.created }} &nbsp;•&nbsp; Expires {{ q.expires }}</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/manufacturing#sales">{{ icon('pencil') }} Edit in Sales</a></div>
 </div>
 <div class="fqd-grid">
-  <div class="ws-col" style="gap:8px">
-    <div class="fqd-r1">
-      <section class="panel">{% call ui.panel_head('user-round', 'Customer Information') %}{% endcall %}{{ ui.kv(q.cust) }}</section>
-      <section class="panel">{% call ui.panel_head('file-text', 'Quote Details') %}{% endcall %}{{ ui.kv(q.det) }}</section>
-    </div>
-    <section class="panel">
-      {% call ui.panel_head('list', 'Line Items (3)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus','sm') }} Add Item</button>{% endcall %}
-      <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Material</th><th>Labor</th><th>Prod.</th><th>Line Total</th></tr></thead>
-        {% for img, n, d, qty, up, m, l, p in q.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt="">{{ n }}</span></td><td class="mute">{{ d }}</td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>${{ '%.2f'|format(m) }}</td><td>${{ '%.2f'|format(l) }}</td><td>${{ '%.2f'|format(p) }}</td><td class="b">${{ '{:,.2f}'.format(qty * up) }}</td></tr>{% endfor %}</table>
-    </section>
-    <div class="fqd-r1">
-      <section class="panel">{% call ui.panel_head('notebook-pen', 'Notes & Specifications') %}{% endcall %}<ul class="nlist">{% for n in q.notes %}<li>{{ n }}</li>{% endfor %}</ul></section>
-      <section class="panel">{% call ui.panel_head('history', 'Revision History') %}{% endcall %}
-        <table class="tbl tbl-f"><thead><tr><th>Rev</th><th>Date</th><th>By</th><th>Change</th></tr></thead>{% for r, d, b, c in q.revs %}<tr class="{{ 'sel' if loop.first }}"><td class="or-t b">{{ r }}</td><td>{{ d }}</td><td>{{ b }}</td><td>{{ c }}</td></tr>{% endfor %}</table></section>
-    </div>
-  </div>
+  <section class="panel">
+    {{ ui.panel_head('list', 'Line Items (' ~ q.lines|length ~ ')') }}
+    <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item</th><th>Type</th><th>Qty</th><th>Unit Price</th><th>Line Total</th></tr></thead>
+      {% for l in q.lines %}<tr><td>{{ loop.index }}</td><td>{% if l.product_code %}<a class="olink" href="/forge/products/{{ l.product_code }}">{{ l.description }}</a>{% else %}{{ l.description }}{% endif %}</td><td>{{ l.kind }}</td><td>{{ l.qty }}</td><td>{{ l.price }}</td><td class="b">{{ l.total }}</td></tr>
+      {% else %}<tr><td colspan="6" style="text-align:center;padding:20px;color:#9aa0a6">No lines on this quote yet.</td></tr>{% endfor %}</table>
+  </section>
   <aside class="ws-col" style="gap:8px">
-    <section class="panel">{% call ui.panel_head('dollar-sign', 'Quote Summary') %}{% endcall %}
-      {% if q.summary %}<div class="fsum">{% for l, v in q.summary %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Grand Total</span><b>{{ q.total }}</b></div></div>
-      <div class="qmarg"><span>Est. Cost <b>{{ q.total }}</b></span><span>Est. Margin <b>{{ q.margin }}</b></span></div>{% else %}<p class="muted">Line totals not calculated.</p>{% endif %}</section>
-    <section class="panel">{% call ui.panel_head('git-branch', 'Status') %}{% endcall %}
-      <div class="qtrack">{% for s, st in [('Draft','done'),('Sent','cur'),('Approved',''),('Order','')] %}<div class="{{ st }}"><i>{{ icon('check','xs') if st == 'done' else loop.index }}</i><span>{{ s }}</span></div>{% endfor %}</div></section>
-    <section class="panel">{% call ui.panel_head('circle-dot', 'Cost Breakdown') %}{% endcall %}
-      {% if q.cost %}<div class="pie-row">{{ ui.pie(q.cost|map(attribute='0')|zip(q.cost|map(attribute='4'))|list, q.total, 'Total Cost', 128) }}
-        <ul class="plg">{% for c, n, v, p, x in q.cost %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b><span>{{ p }}</span></li>{% endfor %}</ul></div>{% else %}<p class="muted">No cost breakdown.</p>{% endif %}</section>
-    <section class="panel">{% call ui.panel_head('activity', 'Activity') %}{% endcall %}
-      <ul class="qact">{% for ic, m in q.act %}<li>{{ icon(ic,'sm') }}<span>{{ m }}</span></li>{% endfor %}</ul></section>
+    <section class="panel">{{ ui.panel_head('dollar-sign', 'Quote Summary') }}
+      <div class="fsum"><div class="tot"><span>Lines Total</span><b>{{ q.total }}</b></div></div>
+      <p style="color:#9aa0a6;font-size:13px">Tax and shipping are calculated when the quote is converted to an order.</p></section>
+    <section class="panel">{{ ui.panel_head('notebook-pen', 'Notes') }}<p style="margin:0">{{ q.notes }}</p></section>
   </aside>
 </div>
 {% endblock %}

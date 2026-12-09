@@ -3,122 +3,24 @@
 {% block body_class %}pg-order-new{% endblock %}
 {% block search_ph %}Search orders, customers, products, artwork...{% endblock %}
 {% block content %}
-{% set o = D.ORDER %}
+<div class="crumbs"><a href="/forge/orders">Orders</a>{{ icon('chevron-right','xs') }}<span>New Order</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('shopping-cart') }}</div>
-  <div class="page-tt"><h1>Create New Order</h1><p>Build a customer order from products, custom designs or a 3D configurator</p></div>
-  <div class="page-actions">
-    <button class="btn">{{ icon('save') }} Save Draft</button>
-    <a class="btn" href="/forge/orders">Cancel</a>
-    <a class="btn btn-primary" href="/forge/orders/new" style="padding:0 28px">Create Order</a>
-  </div>
+  <div class="page-tt"><h1>Create New Order</h1><p>Sales orders are created from an accepted quote or from the online store.</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/orders">Cancel</a></div>
 </div>
-
-<ol class="wiz" id="wiz">
-  {% for s in D.CO_STEPS %}<li class="{{ 'on' if loop.first }}" data-step="{{ loop.index }}"><span>{{ loop.index }}</span>{{ s }}</li>{% endfor %}
-</ol>
-
-<div class="co-grid">
-  <div class="ws-col" style="gap:10px">
-    <section class="panel">
-      {{ ui.panel_head('user', 'Customer') }}
-      <label class="select" style="height:34px"><span class="selsearch">{{ icon('search','sm') }}</span><select style="padding-left:34px"><option>Search existing customer...</option>{% for name in CUSTOMERS.keys() %}<option>{{ name }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <div class="co-cust">
-        <div class="co-cust-h">{{ ui.cust(o.cust) }}{{ icon('external-link','sm ext') }}</div>
-        <div class="co-line">{{ icon('user-round','sm') }}{{ o.contact }}</div>
-        <div class="co-line">{{ icon('mail','sm') }}<a class="mail" href="mailto:{{ o.email }}">{{ o.email }}</a></div>
-        <div class="co-line">{{ icon('phone','sm') }}{{ o.phone }}</div>
-      </div>
-      <div class="co-cb"><button class="btn btn-sm">{{ icon('plus') }} New Customer</button><button class="btn btn-sm">{{ icon('pencil') }} Edit Customer</button></div>
-    </section>
-    <section class="panel co-det">
-      {{ ui.panel_head('clipboard-list', 'Order Details') }}
-      <div class="frow"><label>Order Type <i>*</i></label><label class="select"><select><option>Custom</option><option>Storefront</option><option>Wholesale</option><option>Production</option></select>{{ icon('chevron-down') }}</label></div>
-      <div class="frow"><label>Sales Channel</label><label class="select"><select><option>Direct</option><option>Storefront</option></select>{{ icon('chevron-down') }}</label></div>
-      <div class="frow"><label>Priority</label><label class="select"><select><option>Normal</option><option>High</option><option>Rush</option></select>{{ icon('chevron-down') }}</label></div>
-      <label class="flbl">Requested Due Date <i>*</i></label>
-      <label class="input">{{ icon('calendar-days','sm') }}<input value="Dec 10, 2026">{{ icon('calendar','sm') }}</label>
-      <label class="flbl">Customer PO #</label>
-      <label class="input"><input value="ASC-7834"></label>
-      <label class="flbl">Internal Notes</label>
-      <textarea class="ta">Team jersyes for winter season.
-Include sponsor logos and names.</textarea>
-    </section>
-  </div>
-
-  <section class="panel co-prods">
-    {{ ui.panel_head('box', 'Select Products') }}
-    <div class="seg" data-pick style="margin:0 0 10px">
-      {% for c, n in D.CO_CATS %}<button class="seg-b {{ 'on' if loop.first }}" data-pick-item>{{ c }} ({{ n }})</button>{% endfor %}
-    </div>
-    <div class="co-f"><label class="input">{{ icon('search','sm') }}<input placeholder="Search products..."></label><label class="select"><select><option>Category: All</option></select>{{ icon('chevron-down') }}</label></div>
-    <div class="ptiles" id="ptiles">
-      {% for img, name in D.CO_PRODUCTS %}
-      <button class="ptile {{ 'on' if loop.first }}" data-name="{{ name }}"><img src="{{ media_src(img) }}" alt=""><span>{{ name }}</span><i class="pchk">{{ icon('check') }}</i></button>
-      {% endfor %}
-      <button class="ptile add">{{ icon('plus') }}<span>Custom Product</span></button>
-    </div>
+<div class="co-grid" style="grid-template-columns:1fr 1fr">
+  <section class="panel" style="padding:28px">
+    <h2 style="margin-top:0">{{ icon('file-text') }} Start from a quote</h2>
+    <p style="color:#9aa0a6">Build a quote for the customer, send it for approval, then convert the accepted quote into a sales order. This keeps pricing, proofs and approvals with the order.</p>
+    <a class="btn btn-primary" href="/manufacturing#sales">{{ icon('plus') }} New Quote</a>
+    <a class="btn" href="/forge/financials/quotes">{{ icon('list') }} Open Quotes</a>
   </section>
-
-  <section class="panel co-cfg">
-    {% call ui.panel_head('box', 'Configuration Preview') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Open in configurator">{{ icon('external-link') }}</button>{% endcall %}
-    <div class="co-stage">
-      <img id="co-img" src="{{ media_src('') }}" alt="Configured jersey">
-      <div class="vtools vt-right">
-        <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-        <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
-      </div>
-    </div>
-    <div class="jthumbs sm" data-pick data-swap-target="#co-img">
-      <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for i in range(1,7) %}<img src="/forge/north/static/img/co-t{{ i }}.jpg" data-src="{{ media_src('cfg-jersey' if i == 1 else 'co-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
-      <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
-    </div>
-    <nav class="dtabs4" data-pick style="margin-top:10px"><button class="on" data-pick-item>Design</button><button data-pick-item>Colors</button><button data-pick-item>Logos</button><button data-pick-item>Options</button></nav>
-    <div class="cpick">
-      {% for label, c, name in D.CO_COLORS %}
-      <div><span>{{ label }}</span><i class="cbox" style="background:{{ c }};{{ 'border-color:#FF7A00' if c == '#FF7A00' }}"></i>
-        <label class="select"><select>{% for n in ['Black','Orange','White','Red','Blue'] %}<option {{ 'selected' if n == name }}>{{ n }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label></div>
-      {% endfor %}
-    </div>
+  <section class="panel" style="padding:28px">
+    <h2 style="margin-top:0">{{ icon('users') }} Customers ({{ CUSTOMERS|length }}) &nbsp;•&nbsp; Products ({{ D.CO_PRODUCTS|length }})</h2>
+    <p style="color:#9aa0a6">The customer must exist before a quote can be created for them.</p>
+    <a class="btn" href="/forge/customers">{{ icon('users') }} Customer Directory</a>
+    <a class="btn" href="/forge/products">{{ icon('box') }} Product Library</a>
   </section>
-
-  <div class="ws-col" style="gap:14px">
-    <section class="panel osum">
-      {{ ui.panel_head('shopping-cart', 'Order Summary') }}
-      <div class="osum-l">
-        <img src="{{ media_src('') }}" alt="">
-        <div><b id="sum-name">—</b><span>Qty: <em id="qty">0</em> &nbsp; <em id="unit">—</em></span></div>
-        <b class="amt" id="line">—</b>
-        <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
-      </div>
-      <dl class="osum-kv"><dt>Setup / Art</dt><dd>—</dd><dt>Customization</dt><dd>—</dd><dt>Shipping (Est.)</dt><dd>—</dd></dl>
-      <div class="osum-t"><span>Order Total</span><b id="total">—</b></div>
-    </section>
-    <section class="panel nstep">
-      {{ ui.panel_head('circle-check', 'Next Step') }}
-      <p>Customer selected and products added. Continue to configure designs, upload artwork and add sizing or measurements.</p>
-      <button class="btn btn-primary btn-xl" id="next-step">Continue to Configure {{ icon('chevron-right') }}</button>
-    </section>
-  </div>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  // Wizard: "Continue" advances the step chip; tiles toggle product selection.
-  const steps = [...document.querySelectorAll("#wiz li")];
-  let cur = 0;
-  document.getElementById("next-step").onclick = () => {
-    cur = Math.min(cur + 1, steps.length - 1);
-    steps.forEach((s, i) => { s.classList.toggle("on", i === cur); s.classList.toggle("done", i < cur); });
-    document.getElementById("next-step").firstChild.textContent = cur < steps.length - 1 ? `Continue to ${steps[cur + 1].textContent.replace(/^\d+/, "").trim()} ` : "Create Order ";
-  };
-  document.getElementById("ptiles").addEventListener("click", (e) => {
-    const t = e.target.closest(".ptile:not(.add)"); if (!t) return;
-    t.classList.toggle("on");
-    hfToast(`${t.dataset.name} ${t.classList.contains("on") ? "added to" : "removed from"} order`);
-  });
-})();
-</script>
 {% endblock %}

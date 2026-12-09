@@ -17,7 +17,19 @@ def _customers_map(db: Session) -> dict[str, str]:
 
 
 def customers_directory_page(db: Session) -> dict[str, Any]:
+    from sqlalchemy import func
+
+    from app.mfg.sales_models import MfgQuote, MfgSalesOrder
+
     rows = db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()
+    open_orders = dict(
+        db.execute(
+            select(MfgSalesOrder.customer_id, func.count())
+            .where(MfgSalesOrder.status.in_(("open", "partial")))
+            .group_by(MfgSalesOrder.customer_id)
+        ).all()
+    )
+    quotes = dict(db.execute(select(MfgQuote.customer_id, func.count()).group_by(MfgQuote.customer_id)).all())
     directory = []
     for row in rows:
         directory.append(
@@ -25,12 +37,12 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
                 str(row.id),
                 live.PLACEHOLDER_IMG,
                 row.name,
+                row.kind.title(),
                 live.MISSING,
                 live.MISSING,
                 live.MISSING,
-                live.MISSING,
-                0,
-                0,
+                int(quotes.get(row.id, 0)),
+                int(open_orders.get(row.id, 0)),
                 live.MISSING,
                 live.fmt_date(row.created_at),
                 live.MISSING,
@@ -40,12 +52,13 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
     return {
         "title": "Customer Directory",
         "FIRST_CUSTOMER_ID": first_id,
-        "SD_STATS": live.zero_stats(
+        "SD_STATS": live.stats(
             [
                 ("users", "Customers", "orange"),
                 ("briefcase", "Active Projects", "blue"),
                 ("shopping-cart", "Open Orders", "green"),
-            ]
+            ],
+            {"Customers": len(directory), "Open Orders": live.sales_order_counts(db)["total"]},
         ),
         "SD_ST": [],
         "DIRECTORY": directory,
@@ -63,15 +76,50 @@ def _load_customer(db: Session, customer_id: str) -> MfgCustomer | None:
         return None
 
 
+def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
+    from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact, MfgQuote, MfgSalesOrder
+
+    contacts = db.scalars(select(MfgCustomerContact).where(MfgCustomerContact.customer_id == row.id)).all()
+    addresses = db.scalars(select(MfgCustomerAddress).where(MfgCustomerAddress.customer_id == row.id)).all()
+    first = contacts[0] if contacts else None
+    orders = db.scalars(
+        select(MfgSalesOrder).where(MfgSalesOrder.customer_id == row.id).order_by(MfgSalesOrder.created_at.desc())
+    ).all()
+    quotes = db.scalars(select(MfgQuote).where(MfgQuote.customer_id == row.id).order_by(MfgQuote.created_at.desc())).all()
+    return {
+        "id": str(row.id),
+        "name": row.name,
+        "kind": row.kind.title(),
+        "added": live.fmt_date(row.created_at),
+        "notes": live.fmt_plain(row.notes),
+        "contact": first.name if first else live.MISSING,
+        "email": (first.email if first and first.email else live.MISSING),
+        "phone": (first.phone if first and first.phone else live.MISSING),
+        "contacts": [(c.name, c.email or live.MISSING, c.phone or live.MISSING) for c in contacts],
+        "addresses": [(a.kind.title(), a.lines.replace("\n", ", ")) for a in addresses],
+        "orders": [(o.number, o.status.title(), live.fmt_date(o.created_at)) for o in orders],
+        "quotes": [(q.number, q.status.replace("_", " ").title(), live.fmt_date(q.created_at)) for q in quotes],
+    }
+
+
+CUSTOMER_TABS = [
+    ("overview", "Overview", ""),
+    ("branding", "Branding & Artwork", "/branding"),
+    ("communications", "Communications", "/communications"),
+    ("portal", "Portal View", "/portal"),
+]
+
+
 def customer_workspace_page(db: Session, customer_id: str) -> dict[str, Any] | None:
     row = _load_customer(db, customer_id)
     if row is None:
         return None
-    c = {"id": str(row.id), "name": row.name, "kind": row.kind}
+    c = _customer_record(db, row)
     return {
         "title": row.name,
         "c": c,
-        "CUST_TABS": [("user", "Overview", None)],
+        "CUST_TAB": "overview",
+        "CUSTOMER_TABS": CUSTOMER_TABS,
         "CUSTOMERS": _customers_map(db),
     }
 
@@ -81,7 +129,7 @@ def branding_page(db: Session, customer_id: str) -> dict[str, Any] | None:
     if base is None:
         return None
     base["title"] = f"{base['c']['name']} — Branding & Artwork"
-    base.update({"BL_TABS": [], "BL_STATS": [], "BL_FOLDERS": [], "BL_FILES": [], "BL_ST": {}})
+    base["CUST_TAB"] = "branding"
     return base
 
 
@@ -90,7 +138,7 @@ def communications_page(db: Session, customer_id: str) -> dict[str, Any] | None:
     if base is None:
         return None
     base["title"] = f"{base['c']['name']} — Communications"
-    base.update({"CM_TABS": [], "CM_KIND": {}, "COMMS": [], "CM_SUMMARY": [], "CM_RELATED": []})
+    base["CUST_TAB"] = "communications"
     return base
 
 
@@ -99,8 +147,7 @@ def customer_portal_page(db: Session, customer_id: str) -> dict[str, Any] | None
     if base is None:
         return None
     base["title"] = f"{base['c']['name']} — Portal"
-    base["p"] = {"projects": [], "orders": []}
-    base["PST2"] = {}
+    base["CUST_TAB"] = "portal"
     return base
 
 
@@ -127,13 +174,20 @@ def api_customer_detail(db: Session, cid: str) -> dict[str, Any]:
 
 
 def product_approval_page(db: Session) -> dict[str, Any]:
+    """Proof revisions sent to customers, newest first, linking to the staff preview of each."""
+    from app.forge import north_adapters_p002 as p002
+    from app.mfg.sales_models import MfgQuoteProofRevision
+
+    ids = db.scalars(select(MfgQuoteProofRevision.id).order_by(MfgQuoteProofRevision.created_at.desc()).limit(100)).all()
+    proofs = [p002.portal_page(db, str(i))["proof"] for i in ids]
+    counts = {k: sum(1 for p in proofs if p["decision"] == k) for k in ("Pending", "Approved", "Changes Requested")}
     return {
         "title": "Product Approval & Customer Review",
-        "PA_STATS": [],
-        "PA_TABS": [],
-        "PA_QUEUE": [],
-        "PA_STEPS": [],
-        "PA_DETAILS": [],
-        "QUEUE_EMPTY": True,
+        "PROOFS": proofs,
+        "PA_STATS": [
+            ("clock", str(counts["Pending"]), "Awaiting Customer", "orange"),
+            ("circle-check", str(counts["Approved"]), "Approved", "green"),
+            ("pencil", str(counts["Changes Requested"]), "Changes Requested", "red"),
+        ],
         "CUSTOMERS": _customers_map(db),
     }

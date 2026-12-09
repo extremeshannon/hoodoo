@@ -16,12 +16,13 @@ from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote
 def _base(db: Session) -> dict[str, Any]:
     counts = live.financial_counts(db)
     return {
-        "FIN_STATS": live.zero_stats(
+        "FIN_STATS": live.stats(
             [
                 ("file-text", "Quotes", "orange"),
                 ("receipt", "Invoices", "blue"),
                 ("credit-card", "Payments", "green"),
-            ]
+            ],
+            {"Quotes": counts["quotes"], "Invoices": counts["invoices"], "Payments": counts["payments"]},
         ),
         "FIN_KPI": [],
         "FIN_MONTHS": ["—"],
@@ -130,30 +131,93 @@ def fin_payments_page(db: Session) -> dict[str, Any]:
     }
 
 
+def _cust_name(db: Session, cid) -> str:
+    cust = db.get(MfgCustomer, cid) if cid else None
+    return cust.name if cust else live.MISSING
+
+
 def fin_quote_page(db: Session, qid: str) -> dict[str, Any] | None:
+    from decimal import Decimal
+
+    from app.mfg.models import MfgProduct
+    from app.mfg.sales_models import MfgQuoteLine
+
     row = db.scalar(select(MfgQuote).where(MfgQuote.number == qid))
     if row is None:
         return None
-    return {
-        "title": f"Quote {qid}",
-        "sub": "quotes",
-        **live.quote_detail_shell(row.number),
-        **_base(db),
+    lines = db.scalars(
+        select(MfgQuoteLine).where(MfgQuoteLine.quote_id == row.id, MfgQuoteLine.revision == row.revision)
+    ).all()
+    total = sum((ln.quantity * ln.unit_price for ln in lines), Decimal(0))
+
+    def code(pid) -> str:
+        prod = db.get(MfgProduct, pid) if pid else None
+        return prod.code if prod else ""
+
+    q = {
+        "no": row.number,
+        "status": row.status.replace("_", " ").title(),
+        "customer": _cust_name(db, row.customer_id),
+        "customer_id": str(row.customer_id),
+        "revision": row.revision,
+        "created": live.fmt_date(row.created_at),
+        "expires": live.fmt_date(row.expires_on),
+        "notes": live.fmt_plain(row.notes),
+        "lines": [
+            {
+                "description": ln.description,
+                "kind": ln.kind.replace("_", " ").title(),
+                "qty": f"{ln.quantity:g}",
+                "price": live.fmt_money(ln.unit_price),
+                "total": live.fmt_money(ln.quantity * ln.unit_price),
+                "product_code": code(ln.product_id),
+            }
+            for ln in lines
+        ],
+        "total": live.fmt_money(total) if lines else live.MISSING,
     }
-
-
-async def api_record_payment(iid: str, body: dict) -> dict[str, Any]:
-    _ = (iid, body)
-    return {"ok": False, "error": "not_available"}
+    return {"title": f"Quote {qid}", "sub": "quotes", "q": q, **_base(db)}
 
 
 def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
+    from decimal import Decimal
+
+    from app.mfg.sales_models import MfgInvoiceLine, MfgPaymentAllocation, MfgSalesOrder
+
     row = db.scalar(select(MfgInvoice).where(MfgInvoice.number == iid))
     if row is None:
         return None
-    return {
-        "title": f"Invoice {iid}",
-        "sub": "invoices",
-        **live.invoice_detail_shell(row.number, live.fmt_money(row.total)),
-        **_base(db),
+    lines = db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == row.id)).all()
+    allocs = db.execute(
+        select(MfgPaymentAllocation, MfgPayment)
+        .join(MfgPayment, MfgPayment.id == MfgPaymentAllocation.payment_id)
+        .where(MfgPaymentAllocation.invoice_id == row.id)
+    ).all()
+    paid = sum((a.amount for a, _ in allocs), Decimal(0))
+    so = db.get(MfgSalesOrder, row.sales_order_id) if row.sales_order_id else None
+    v = {
+        "no": row.number,
+        "status": row.status.replace("_", " ").title(),
+        "kind": row.kind.replace("_", " ").title(),
+        "customer": _cust_name(db, row.customer_id),
+        "customer_id": str(row.customer_id),
+        "order": so.number if so else "",
+        "issued": live.fmt_date(row.issued_at),
+        "due": live.fmt_date(row.due_on),
+        "subtotal": live.fmt_money(row.subtotal),
+        "shipping": live.fmt_money(row.shipping_amount),
+        "tax": live.fmt_money(row.tax_amount),
+        "total": live.fmt_money(row.total),
+        "paid": live.fmt_money(paid),
+        "balance": live.fmt_money(row.total - paid),
+        "notes": live.fmt_plain(row.notes),
+        "lines": [
+            (ln.description, f"{ln.quantity:g}", live.fmt_money(ln.unit_price), live.fmt_money(ln.quantity * ln.unit_price))
+            for ln in lines
+        ],
+        "payments": [
+            (live.fmt_date(p.posted_at), p.method.replace("_", " ").title(), live.fmt_money(a.amount), p.external_reference or live.MISSING)
+            for a, p in allocs
+        ],
     }
+    return {"title": f"Invoice {iid}", "sub": "invoices", "v": v, **_base(db)}

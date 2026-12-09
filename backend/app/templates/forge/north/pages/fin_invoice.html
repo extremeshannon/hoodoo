@@ -4,39 +4,26 @@
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Invoice Detail</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
 {% block content %}
-{% set v = INVD %}
 <div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<a href="/forge/financials/invoices">Invoices</a>{{ icon('chevron-right','xs') }}<span>Invoice {{ v.no }}</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
-  <div class="page-tt"><h1>Invoice {{ v.no }}</h1><p>Customer Invoice • Linked to Order {{ v.order }}</p></div>
-  <div class="page-actions">
-    <a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><button class="btn">{{ icon('pencil') }} Edit Invoice</button>
-    <button class="btn btn-primary">{{ icon('send') }} Send Invoice</button>
-    <button class="btn">{{ icon('download') }} Download {{ icon('chevron-down','sm') }}</button>
-    <button class="btn btn-primary" id="rec-pay">{{ icon('dollar-sign') }} Record Payment</button>
-    <button class="btn btn-red">{{ icon('ban') }} Void Invoice</button>
-  </div>
+  <div class="page-tt"><h1>Invoice {{ v.no }} <span class="fqs">{{ v.status }}</span></h1><p>{{ v.kind }} &nbsp;•&nbsp; <a class="olink" href="/forge/customers/{{ v.customer_id }}">{{ v.customer }}</a>{% if v.order %} &nbsp;•&nbsp; Order <a class="olink" href="/forge/orders/{{ v.order }}">{{ v.order }}</a>{% endif %}</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><a class="btn btn-primary" href="/manufacturing#sales">{{ icon('pencil') }} Manage in Sales</a></div>
 </div>
-<section class="panel ivk">{% for ic, l, val in v.kpi %}<div>{% if ic and ic != 'status' %}{{ icon(ic) }}{% endif %}<span>{{ l }}{% if ic == 'status' %}<b><span class="fqs qs-g2" id="iv-st">Open</span></b>{% elif loop.index == 4 %}<b class="o">{{ val }}</b><small class="o">(14 Days)</small>{% elif loop.last %}<b class="o big" id="iv-bal">{{ val }}</b>{% else %}<b class="{{ 'big' if loop.index == 5 }}">{{ val }}</b>{% endif %}</span></div>{% endfor %}</section>
+<section class="panel ivk">
+  <div><span>Issued<b>{{ v.issued }}</b></span></div><div><span>Due<b>{{ v.due }}</b></span></div><div><span>Total<b class="big">{{ v.total }}</b></span></div>
+  <div><span>Paid<b>{{ v.paid }}</b></span></div><div><span>Balance Due<b class="o big">{{ v.balance }}</b></span></div>
+</section>
 <div class="fiv-grid">
-  <section class="panel">{% call ui.panel_head('user-round', 'Customer Information') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View Customer</a>{% endcall %}
-    <dl class="ivkv">{% for l, val in v.cust %}<dt>{{ l }}</dt><dd class="{{ 'b' if loop.first }} {{ 'or-t u' if '@' in val }}">{{ val }}</dd>{% endfor %}</dl></section>
-  <section class="panel">{% call ui.panel_head('truck', 'Billing & Shipping') %}<button class="btn btn-sm" style="margin-left:auto">Edit Addresses</button>{% endcall %}
-    <div class="ivaddr"><div><b>Bill To:</b>{{ v.customer|default("—") }}<br>P.O. Box 1287<br>Wasilla, AK 99654<br>United States</div><div><b>Ship To:</b>{{ v.customer|default("—") }}<br>Palmer Municipal Airport (PAAQ)<br>2400 E. Aviation Ave<br>Palmer, AK 99645 <span class="or-t">{{ icon('map-pin','sm') }}</span></div></div></section>
-  <div class="ws-col" style="gap:8px">
-    <section class="panel">{% call ui.panel_head('link', 'Linked Records') %}{% endcall %}
-      <dl class="ivkv lr">{% for l, val, h in [('Order:','—','/orders'),('Work Order:','—','/production'),('Quote:','—','/forge/financials/quotes/{{ v.no }}')] %}<dt>{{ l }}</dt><dd><a class="or-t u" href="{{ h }}">{{ val }}</a> {{ icon('external-link','xs') }}</dd>{% endfor %}</dl></section>
-    <section class="panel">{% call ui.panel_head('credit-card', 'Payment History') %}{% endcall %}
-      <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody id="ph-body"><tr><td>—</td><td colspan="3" class="mute"><i>No payments recorded</i></td></tr></tbody></table></section>
-  </div>
-  <section class="panel span2">{% call ui.panel_head('box', 'Invoice Line Items (3)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus','sm') }} Add Line Item</button>{% endcall %}
-    <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item / Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Ext. Total</th></tr></thead>
-      {% for img, sku, n, d, d2, qty, up, disc, ext in v.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt=""><span><b>{{ sku }}</b><small>{{ n }}</small></span></span></td><td><span class="li-d">{{ d }}<small>{{ d2 }}</small></span></td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>{{ disc }}</td><td class="b">{{ ext }}</td></tr>{% endfor %}</table></section>
-  <section class="panel ivsum">{% call ui.panel_head('calculator', 'Invoice Summary') %}{% endcall %}
-    {% if v.summary %}<div class="fsum">{% for l, val in v.summary %}<div><span>{{ l }}</span><b>{{ val }}</b></div>{% endfor %}{% endif %}
-      <div class="ta"><span>Total Amount:</span><b>{{ v.total }}</b></div><div><span>Payments:</span><b id="iv-paid">{{ v.paid }}</b></div><div class="bd"><span>Balance Due:</span><b id="iv-bal2">{{ v.balance }}</b></div></div></section>
-  <section class="panel">{% call ui.panel_head('file-text', 'Notes') %}<button class="btn btn-sm" style="margin-left:auto">Edit Notes</button>{% endcall %}<ul class="nlist">{% for n in v.notes %}<li>{{ n }}</li>{% endfor %}</ul></section>
-  <section class="panel">{% call ui.panel_head('tag', 'Internal / Accounting') %}<button class="btn btn-sm" style="margin-left:auto">Edit</button>{% endcall %}<dl class="ivkv sm">{% for l, val in v.acct %}<dt>{{ l }}</dt><dd>{{ val }}</dd>{% endfor %}</dl></section>
+  <section class="panel span2">{{ ui.panel_head('box', 'Invoice Lines (' ~ v.lines|length ~ ')') }}
+    <table class="tbl tbl-f"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Line Total</th></tr></thead>
+      {% for d, qty, up, ext in v.lines %}<tr><td>{{ d }}</td><td>{{ qty }}</td><td>{{ up }}</td><td class="b">{{ ext }}</td></tr>{% else %}<tr><td colspan="4" style="color:#9aa0a6">No lines on this invoice.</td></tr>{% endfor %}</table></section>
+  <section class="panel ivsum">{{ ui.panel_head('calculator', 'Invoice Summary') }}
+    <div class="fsum"><div><span>Subtotal</span><b>{{ v.subtotal }}</b></div><div><span>Shipping</span><b>{{ v.shipping }}</b></div><div><span>Tax</span><b>{{ v.tax }}</b></div>
+      <div class="ta"><span>Total</span><b>{{ v.total }}</b></div><div><span>Payments</span><b>{{ v.paid }}</b></div><div class="bd"><span>Balance Due</span><b>{{ v.balance }}</b></div></div></section>
+  <section class="panel span2">{{ ui.panel_head('credit-card', 'Payment History') }}
+    <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Reference</th></tr></thead>
+      {% for d, m, a, ref in v.payments %}<tr><td>{{ d }}</td><td>{{ m }}</td><td>{{ a }}</td><td>{{ ref }}</td></tr>{% else %}<tr><td colspan="4" class="mute"><i>No payments recorded</i></td></tr>{% endfor %}</table></section>
+  <section class="panel">{{ ui.panel_head('file-text', 'Notes') }}<p style="margin:0">{{ v.notes }}</p></section>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/forge/north/static/js/fin.js"></script>{% endblock %}

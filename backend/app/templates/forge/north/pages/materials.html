@@ -3,36 +3,43 @@
 {% block body_class %}pg-materials{% endblock %}
 {% block search_ph %}Search materials, thread, colors, SKU, supplier...{% endblock %}
 {% block content %}
+{% set M = D.MATERIALS %}
+{% set m0 = M[0] if M else none %}
+{% set cur = D.CURRENT_PRODUCT %}
 <div class="page-head">
   <div class="page-ic">{{ icon('package-open') }}</div>
   <div class="page-tt">
     <h1>Materials, Thread &amp; Colors</h1>
     <p>Material library, thread colors and product colorways for design, production and inventory</p>
   </div>
+  {% if cur %}
   <div class="cur-prod">Current Product:
-    <button class="cur-sel"><img src="{{ media_src('') }}" alt=""><span><b>Ultimate Paw Covers</b><small>Snowmachine Handlebar Gauntlets</small></span>{{ icon('chevron-down') }}</button>
+    <a class="cur-sel" href="/forge/products/{{ cur.sku }}"><img src="{{ media_src(cur.img) }}" alt=""><span><b>{{ cur.name }}</b><small>{{ cur.cat }}</small></span></a>
   </div>
+  {% endif %}
 </div>
-<nav class="tabs mtabs" data-pick>
-  {% for ic, label in D.MAT_TABS %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ label }}</a>{% endfor %}
-</nav>
+{% if cur %}
+<nav class="tabs ptabs">{% for key, label, ic, suffix in D.PRODUCT_TABS %}<a href="/forge/products/{{ cur.sku }}{{ suffix }}" class="tab {{ 'active' if key == 'materials' }}">{{ icon(ic) }}{{ label }}</a>{% endfor %}</nav>
+{% endif %}
 
 <div class="mat-grid">
   <section class="panel mlib">
-    <div class="mlib-h">{{ icon('database','ph-i') }}<h2>Materials Library (148)</h2><button class="btn btn-primary">{{ icon('plus') }} Add Material</button></div>
+    <div class="mlib-h">{{ icon('database','ph-i') }}<h2>Materials Library ({{ M|length }})</h2><a class="btn btn-primary" href="/manufacturing#materials">{{ icon('plus') }} Add Material</a></div>
     <label class="input" style="margin-top:10px">{{ icon('search') }}<input id="mat-search" placeholder="Search materials (name, code, supplier)..."></label>
     <div class="mlib-body">
-      <ul class="mcats" data-pick>
-        {% for ic, label, n in D.MAT_CATS %}<li class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ label }}<b>{{ n }}</b></li>{% endfor %}
+      <ul class="mcats" id="mat-cats">
+        {% for ic, label, n in D.MAT_CATS %}<li class="{{ 'on' if loop.first }}" data-cat="{{ '' if loop.first else label }}">{{ icon(ic) }}{{ label }}<b>{{ n }}</b></li>{% endfor %}
       </ul>
       <table class="tbl tbl-mat">
         <thead><tr><th>Material {{ icon('arrow-up','xs') }}</th><th>Code</th><th>Inventory</th><th></th></tr></thead>
         <tbody id="mat-body">
-        {% for m in D.MATERIALS %}
-          <tr class="{{ 'sel' if loop.first }}" data-q="{{ m.name }} {{ m.sub }} {{ m.code }}">
+        {% for m in M %}
+          <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-cat="{{ m.cat }}" data-q="{{ m.name }} {{ m.sub }} {{ m.code }}">
             <td><div class="prod"><img src="{{ media_src(m.img) }}" alt=""><span><b>{{ m.name }}</b><small>{{ m.sub }}</small></span></div></td>
             <td>{{ m.code }}</td><td class="q">{{ m.inv }}</td><td>{{ icon('chevron-right','sm') }}</td>
           </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center;padding:24px;color:#9aa0a6">No materials yet. Add materials in the Manufacturing library.</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -40,77 +47,68 @@
   </section>
 
   <section class="panel mdet" style="padding:12px 14px">
-    <div class="mdet-h"><div><h2 id="md-name">CORDURA® 1000D</h2><p id="md-sub">Nylon Fabric – Black</p></div><span class="instock">{{ icon('check') }} In Stock</span></div>
+    {% if m0 %}
+    <div class="mdet-h"><div><h2 id="md-name">{{ m0.name }}</h2><p id="md-sub">{{ m0.sub }}</p></div></div>
     <div class="mdet-b">
-      <div>
-        <img id="md-img" src="{{ media_src('') }}" alt="">
-        <div class="mthumbs" data-pick data-swap-target="#md-img">
-          {% for i in range(1,5) %}<img src="/forge/north/static/img/cord-t{{ i }}.jpg" data-src="{{ media_src('cordura-big' if i == 1 else 'cord-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
-        </div>
-      </div>
-      <dl class="kv">
-        {% for k, v in D.MAT_DETAIL %}<dt>{{ k }}</dt><dd class="{{ 'g' if k == 'Inventory:' }}{{ 'o' if k == 'Reorder At:' }}">{% if k == 'Supplier:' %}<a href="#">{{ v }} {{ icon('external-link','xs') }}</a>{% else %}{{ v }}{% endif %}</dd>{% endfor %}
+      <div><img id="md-img" src="{{ media_src(m0.img) }}" alt=""></div>
+      <dl class="kv" id="md-kv">
+        {% for k, v in m0.detail %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
       </dl>
     </div>
-    <div class="props">
-      <h3>Properties</h3>
-      <div class="props-g">{% for ic, l in D.MAT_PROPS %}<div>{{ icon(ic) }}{{ l }}</div>{% endfor %}</div>
-    </div>
+    <div class="props"><h3>Description</h3><p id="md-desc" style="margin:4px 0 0">{{ m0.description }}</p></div>
+    {% else %}
+    <p style="color:#9aa0a6;padding:24px;text-align:center">Select a material to see its details.</p>
+    {% endif %}
   </section>
 
   <div class="ws-col" style="gap:12px">
-    <section class="panel compat">
-      <h3>{{ icon('circle-check') }}<span>Compatible With<br>Ultimate Paw Covers</span></h3>
-      <ul class="chk">{% for ok, l in D.COMPAT %}<li class="{{ '' if ok else 'no' }}">{{ icon('circle-check' if ok else 'circle-x') }}{{ l }}</li>{% endfor %}</ul>
-    </section>
     <section class="panel colors" style="margin:0">
-      <h3>Available Colors (12)</h3>
-      <div class="colors-g" data-pick>
-        {% for n, c in D.COLORS %}<button class="cs {{ 'on' if loop.first }}" data-pick-item>{{ ui.swatch(c) }}{{ n }}</button>{% endfor %}
+      <h3>Colors <span id="md-ncol">({{ m0.colors|length if m0 else 0 }})</span></h3>
+      <div class="colors-g" id="md-colors">
+        {% for c in (m0.colors if m0 else []) %}<span class="cs">{{ c }}</span>{% else %}<span style="color:#9aa0a6">No colors recorded.</span>{% endfor %}
       </div>
     </section>
   </div>
 </div>
 
+{% if cur %}
 <section class="panel assigned">
-  <img src="{{ media_src('') }}" alt="Ultimate Paw Covers">
+  <img src="{{ media_src(cur.img) }}" alt="{{ cur.name }}">
   <div class="asg-c">
-    <div class="asg-h">
-      <div><h2>Assigned Selections – Ultimate Paw Covers</h2><p>Snowmachine Handlebar Gauntlets</p></div>
-      <div class="cw-sel">Colorway:
-        <label class="select">{{ ui.swatch('bo') }}<select><option>Black / Orange (Standard)</option><option>Black / Camo</option><option>Black</option></select>{{ icon('chevron-down') }}</label>
-      </div>
-    </div>
-    <div class="asg-g" data-pick>
-      {% for slot, img, name, color, code in D.ASSIGNED %}
-      <div class="asg {{ 'on' if loop.first }}" data-pick-item>
-        <div class="asg-t">{{ slot }}{{ icon('pencil') }}</div>
-        <div class="asg-b"><img src="{{ media_src(img) }}" alt=""><span><b>{{ name }}</b>{{ color }}<br>{{ code }}</span></div>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  <div class="asg-r">
-    <span class="compat-b">{{ icon('circle-check') }} Compatible</span>
-    <button class="btn btn-primary">{{ icon('check') }} Save Selections to Product</button>
-    <button class="btn">{{ icon('rotate-ccw') }} Clear Selections</button>
+    <div class="asg-h"><div><h2>Assigned Materials – {{ cur.name }}</h2><p>{{ cur.cat }}</p></div></div>
+    <p style="color:#9aa0a6;margin:8px 0 0">No materials are assigned to this product yet. Material assignments come from the product's bill of materials.</p>
   </div>
 </section>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
 (() => {
+  const M = {{ D.MATERIALS | tojson }};
   const body = document.getElementById("mat-body");
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   body.addEventListener("click", (e) => {
-    const tr = e.target.closest("tr"); if (!tr) return;
+    const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+    const m = M[tr.dataset.i];
     body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
-    document.getElementById("md-name").textContent = tr.querySelector("b").textContent;
-    document.getElementById("md-sub").textContent = tr.querySelector("small").textContent;
-    document.getElementById("md-img").src = tr.querySelector("img").src;
+    document.getElementById("md-name").textContent = m.name;
+    document.getElementById("md-sub").textContent = m.sub;
+    document.getElementById("md-kv").innerHTML = m.detail.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    document.getElementById("md-desc").textContent = m.description;
+    document.getElementById("md-ncol").textContent = `(${m.colors.length})`;
+    document.getElementById("md-colors").innerHTML = m.colors.length
+      ? m.colors.map((c) => `<span class="cs">${esc(c)}</span>`).join("") : '<span style="color:#9aa0a6">No colors recorded.</span>';
   });
-  document.getElementById("mat-search").addEventListener("input", (e) => {
-    const q = e.target.value.toLowerCase();
-    body.querySelectorAll("tr").forEach((r) => (r.hidden = !r.dataset.q.toLowerCase().includes(q)));
+  let cat = "";
+  const apply = () => {
+    const q = document.getElementById("mat-search").value.toLowerCase();
+    body.querySelectorAll("tr[data-i]").forEach((r) => (r.hidden = !r.dataset.q.toLowerCase().includes(q) || (cat && r.dataset.cat !== cat)));
+  };
+  document.getElementById("mat-search").addEventListener("input", apply);
+  document.getElementById("mat-cats").addEventListener("click", (e) => {
+    const li = e.target.closest("li"); if (!li) return;
+    document.querySelectorAll("#mat-cats li").forEach((x) => x.classList.toggle("on", x === li));
+    cat = li.dataset.cat; apply();
   });
 })();
 </script>

@@ -18,9 +18,6 @@
   <label class="select"><select id="fg-c"><option value="">Customer: All</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select id="fg-s"><option value="">Status: All</option><option>Ready to Ship</option><option>Scheduled</option><option>On Hold</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select><option>Warehouse: Main Warehouse</option></select>{{ icon('chevron-down') }}</label>
-  <button class="btn btn-primary">{{ icon('plus') }} Receive Finished Goods</button>
-  <button class="btn">{{ icon('printer') }} Print Labels</button>
-  <button class="btn">{{ icon('download') }} Export</button>
 </div>
 
 <section class="panel" style="padding:4px 8px 8px">
@@ -40,17 +37,13 @@
         <td>{{ g.cust }}</td>
         <td><span class="shp {{ {'Ready to Ship':'sh-g','Scheduled':'sh-b','On Hold':'sh-y'}[g.ship] }}">{{ icon({'Ready to Ship':'truck','Scheduled':'calendar-days','On Hold':'circle-pause'}[g.ship]) }}{{ g.ship }}</span></td>
         <td><span class="lbls"><img src="{{ media_src('') }}" alt="barcode"><img src="{{ media_src('') }}" alt="QR"></span></td>
-        <td><div class="fgact">
-          <button aria-label="Hold" data-fg="Hold">{{ icon('circle-pause') }}</button><button aria-label="Transfer" data-fg="Transfer">{{ icon('arrow-left-right') }}</button>
-          <button aria-label="Ship" data-fg="Ship">{{ icon('truck') }}</button><button aria-label="More">{{ icon('ellipsis-vertical') }}</button></div></td>
+        <td></td>
       </tr>
     {% endfor %}{% endif %}
     </tbody>
   </table>
   <div class="tbl-foot">
     <span>{% if D.FG %}Showing {{ D.FG|length }} finished goods{% else %}No finished goods{% endif %}</span>
-    <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">•••</span><button data-pick-item>50</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-    <div class="rpp">Rows per page: <label class="select"><select><option>5</option><option>10</option></select>{{ icon('chevron-down') }}</label></div>
   </div>
 </section>
 
@@ -67,9 +60,7 @@
   </section>
   <section class="panel">
     <h2 class="pt">Size &amp; Color Breakdown</h2>
-    {% if D.FG_BREAKDOWN %}<table class="tbl brk"><thead><tr><th>Size</th><th>Black</th><th>Orange</th><th>White</th><th>Total</th></tr></thead>
-      {% for s, b, o, w, t in D.FG_BREAKDOWN %}<tr><td>{{ s }}</td><td>{{ b }}</td><td>{{ o }}</td><td>{{ w }}</td><td>{{ t }}</td></tr>{% endfor %}
-    </table>{% else %}<p class="muted">No breakdown data.</p>{% endif %}
+    <p class="muted">No breakdown data.</p>
   </section>
   <section class="panel">
     <h2 class="pt">Production &amp; Tracking</h2>
@@ -78,10 +69,10 @@
   <section class="panel">
     <h2 class="pt">Quick Actions</h2>
     <div class="fgqa">
-      <button class="qa4b gray" type="button" disabled title="Not available yet">{{ icon('circle-pause') }}Hold</button>
-      <button class="qa4b green" type="button" disabled title="Not available yet">{{ icon('check') }}Release</button>
-      <button class="qa4b blue" type="button" disabled title="Not available yet">{{ icon('arrow-left-right') }}Transfer</button>
-      <button class="qa4b orange" type="button" disabled title="Not available yet">{{ icon('truck') }}Ship</button>
+      
+      
+      
+      
     </div>
   </section>
 </div>
@@ -99,13 +90,8 @@
     const tr = e.target.closest("tr"); if (!tr) return;
     body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
     cur = F[tr.dataset.i];
-    $("fgd-n").textContent = cur.name; $("fgd-sku").textContent = cur.sku; $("fgd-wo").textContent = cur.wo; $("fgd-wo").href = "/production/work-orders/" + cur.wo;
+    $("fgd-n").textContent = cur.name; $("fgd-sku").textContent = cur.sku; $("fgd-wo").textContent = cur.wo; $("fgd-wo").href = "/forge/production/work-orders/" + cur.wo;
     $("fgd-q").textContent = cur.qty; $("fgd-c").textContent = cur.cust; $("fgd-l").textContent = cur.loc;
-  });
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-fg]"); if (!b) return;
-    const row = b.closest("tr"), item = row ? F[row.dataset.i] : cur;
-    hfToast(`${b.dataset.fg}: ${item.name} (${item.sku})`);
   });
   const apply = () => {
     const q = $("fg-q").value.toLowerCase(), c = $("fg-c").value, s = $("fg-s").value;

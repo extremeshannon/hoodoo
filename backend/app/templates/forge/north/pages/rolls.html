@@ -4,23 +4,15 @@
 {% block topbar_ctx %}{{ ui.ctx('Inventory & Purchasing', 'Material Roll, Lot &amp; Color Tracking') }}{% endblock %}
 {% block topbar_tools %}{{ ui.live_tools('SYSTEM LIVE') }}{% endblock %}
 {% block content %}
-{{ ui.hstats(D.ROLL_STATS, 'rstats') }}
+
 <div class="page-head rhead">
   <div class="page-ic">{{ icon('database') }}</div>
   <div class="page-tt"><h1>Material Roll, Lot &amp; Color Tracking</h1><p>Track fabric, webbing, and consumable rolls by lot, color, width, length and supplier with full traceability.</p></div>
-  <div class="page-actions r-act">
-    <button class="btn btn-primary">{{ icon('plus') }} Add Roll</button><button class="btn">{{ icon('barcode') }} Scan Roll</button>
-    <button class="btn">{{ icon('arrow-left-right') }} Adjust</button><button class="btn">{{ icon('arrow-right') }} Move</button>
-    <button class="btn">{{ icon('lock') }} Reserve</button><button class="btn">{{ icon('printer') }} Print Label</button><button class="btn">{{ icon('upload') }} Export</button>
-  </div>
+  <div class="page-actions r-act"><a class="btn btn-primary" href="/manufacturing#inventory">{{ icon('plus') }} Receive Material</a></div>
 </div>
 <div class="r-f">
   <label class="input">{{ icon('search') }}<input id="r-q" placeholder="Search rolls by material, lot, color, PO, supplier..."></label>
-  <label class="select"><select><option>Category: All</option></select>{{ icon('chevron-down') }}</label>
-  <label class="select"><select><option>Material: All</option></select>{{ icon('chevron-down') }}</label>
-  <label class="select"><select id="r-c"><option value="">Color: All</option><option>Black</option><option>Gray</option><option>Red</option></select>{{ icon('chevron-down') }}</label>
-  <label class="select"><select><option>Status: Active</option></select>{{ icon('chevron-down') }}</label>
-  <label class="select"><select><option>Location: All</option></select>{{ icon('chevron-down') }}</label>
+  <select id="r-c" hidden><option value=""></option></select>
   <button class="btn btn-clear" id="r-reset">Reset</button>
 </div>
 
@@ -28,50 +20,34 @@
   <div>
     <section class="panel" style="padding:2px 8px 6px">
       <table class="tbl tbl-roll tbl-sel">
-        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#r-body" aria-label="Select all"></th><th>Roll ID</th><th>Material / Description</th><th>Lot / Batch</th><th>Color</th><th>Width</th><th>Length (yd)</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Location</th><th>Status</th></tr></thead>
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#r-body" aria-label="Select all"></th><th>Lot</th><th>Item</th><th>Item Code</th><th>Color</th><th>Width</th><th>Received Qty</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Location</th><th>Status</th></tr></thead>
         <tbody id="r-body">
         {% for rid, mat, lot, c, cn, w, ln, oh, rs, av, loc in D.ROLLS %}
           <tr class="{{ 'sel' if loop.first }}" data-c="{{ cn }}" data-q="{{ rid }} {{ mat }} {{ lot }} {{ cn }}" data-id="{{ rid }}" data-mat="{{ mat }}" data-lot="{{ lot }}" data-oh="{{ oh }}" data-av="{{ av }}" data-rs="{{ rs }}" data-loc="{{ loc }}" data-cn="{{ cn }}">
             <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ rid }}"></td>
-            <td><b>{{ rid }}</b></td><td>{{ mat }}</td><td>{{ lot }}</td><td>{{ ui.sw2(c) }}{{ cn }}</td><td>{{ w }}</td><td>{{ ln }}</td><td>{{ oh }}</td><td>{{ rs }}</td><td>{{ av }}</td><td>{{ loc }}</td>
-            <td><span class="onl"><i class="dot ok"></i><span style="color:#fff">Active</span></span></td>
+            <td><b>{{ rid }}</b></td><td>{{ mat }}</td><td>{{ lot }}</td><td>{{ cn }}</td><td>{{ w }}</td><td>{{ ln }}</td><td>{{ oh }}</td><td>{{ rs }}</td><td>{{ av }}</td><td>{{ loc }}</td>
+            <td></td>
           </tr>
+        {% else %}
+          <tr><td colspan="13" style="text-align:center;padding:24px;color:#9aa0a6">No material lots received yet.</td></tr>
         {% endfor %}
         </tbody>
       </table>
       <div class="tbl-foot">
-        <span>Showing 1 – 10 of 112 rolls</span>
-        <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">...</span><button data-pick-item>12</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-        <div class="rpp"><label class="select"><select><option>Rows: 10</option><option>Rows: 25</option></select>{{ icon('chevron-down') }}</label></div>
+        <span>{{ D.ROLLS|length }} roll{{ "" if D.ROLLS|length == 1 else "s" }}</span>
       </div>
     </section>
-    <nav class="pod-tabs r-tabs" data-pick>{% for l in ['Traceability & Usage','Production Allocations','Stock Movements','Related Items','Documents (4)','Notes'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
   </div>
   <aside class="panel rdet or-b">
-    <div class="rdet-h"><img src="{{ media_src('') }}" alt=""><div><div class="rdet-t"><b id="rd-id">R-100145</b><span class="actv">{{ icon('circle-play') }} Active</span></div><div class="rd-mat" id="rd-mat">500D Cordura® PU (DWR )</div><p>High abrasion, water repellent, gauntlets, bags, apparel</p></div></div>
-    <dl class="kv kv-plain rd-kv" id="rd-kv">{% for k, v in D.ROLL_DETAIL %}<dt>{{ k }}</dt><dd data-k="{{ k }}">{{ v }}</dd>{% endfor %}
-      <dt>Color:</dt><dd data-k="Color:"><i class="sw2" style="background:#111"></i> Black</dd><dt>Material Code:</dt><dd>C500D-BLK</dd>
-      <dt>Spec Sheet:</dt><dd><a class="mail u" href="#">{{ icon('file-text','xs') }} Cordura_500D_Spec.pdf</a></dd><dt>COA / Lot Doc:</dt><dd><a class="mail u" href="#">{{ icon('file-text','xs') }} LOT-26-1043_COA.pdf</a></dd></dl>
+    {% if D.ROLLS %}{% set r0 = D.ROLLS[0] %}
+    <div class="rdet-h"><div><div class="rdet-t"><b id="rd-id">{{ r0[0] }}</b></div><div class="rd-mat" id="rd-mat">{{ r0[1] }}</div></div></div>
+    <dl class="kv kv-plain rd-kv" id="rd-kv"><dt>Item Code:</dt><dd>{{ r0[2] }}</dd><dt>Received Qty:</dt><dd>{{ r0[6] }}</dd><dt>On Hand:</dt><dd data-k="On Hand:">{{ r0[7] }}</dd></dl>
+    {% else %}
+    <p style="color:#9aa0a6;padding:24px;text-align:center">Select a lot to see its details.</p>
+    {% endif %}
   </aside>
 </div>
 
-<div class="r-bottom">
-  <img class="r-use" src="{{ media_src('') }}" alt="">
-  <section class="panel">
-    <h2 class="pt">Used In Products (BOM)</h2>
-    <table class="tbl tbl-ub"><thead><tr><th>Product</th><th>Code</th><th>Usage / Unit</th></tr></thead>
-      {% for img, n, code, u in D.ROLL_USE %}<tr><td><span class="oprod"><img src="{{ media_src(img) }}" alt="">{{ n }}</span></td><td>{{ code }}</td><td>{{ u }}</td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel">
-    <h2 class="pt">Lot Traceability</h2>
-    <ul class="ltr">{% for ic, k, v in D.ROLL_TRACE %}<li>{{ icon(ic) }}<b>{{ k }}</b>{{ v }}{{ icon('check','g') }}</li>{% endfor %}<li>{{ icon('clock-3') }}<b>In Production:</b>4 Work Orders{{ icon('arrow-right') }}</li></ul>
-  </section>
-  <section class="panel">
-    <h2 class="pt" style="display:flex;justify-content:space-between">Recent Transactions <a class="link sm u" style="color:#4FA0FF" href="/forge/inventory/movements">View All</a></h2>
-    <table class="tbl tbl-rt"><thead><tr><th>Date</th><th>Type</th><th>Qty (yd)</th><th>Reference</th></tr></thead>
-      {% for d, t, q, ref in D.ROLL_TX %}<tr><td>{{ d }}</td><td>{{ t }}</td><td class="{{ 'g' if q.startswith('+') else 'r' }}">{{ q }}</td><td><a class="mail" href="#">{{ ref }}</a></td></tr>{% endfor %}</table>
-  </section>
-</div>
 {% endblock %}
 {% block scripts %}
 <script>
@@ -80,16 +56,14 @@
   const set = (k, v) => { const d = document.querySelector(`#rd-kv dd[data-k="${k}"]`); if (d) d.innerHTML = v; };
   body.addEventListener("click", (e) => {
     if (e.target.closest("input")) return;
-    const tr = e.target.closest("tr"); if (!tr) return;
-    body.querySelectorAll("tr").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; });
+    const tr = e.target.closest("tr[data-id]"); if (!tr || !$("rd-id")) return;
+    body.querySelectorAll("tr[data-id]").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; });
     const d = tr.dataset;
-    $("rd-id").textContent = d.id; $("rd-mat").textContent = d.mat;
-    set("Lot / Batch:", d.lot); set("On Hand:", d.oh + " yd"); set("Reserved:", d.rs + " yd"); set("Available:", d.av + " yd"); set("Location:", d.loc);
-    set("Color:", tr.children[4].innerHTML);
+    $("rd-id").textContent = d.id; $("rd-mat").textContent = d.mat; set("On Hand:", d.oh);
   });
   const apply = () => {
     const q = $("r-q").value.toLowerCase(), c = $("r-c").value;
-    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (c && r.dataset.c !== c));
+    body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (c && r.dataset.c !== c));
   };
   $("r-q").addEventListener("input", apply); $("r-c").addEventListener("input", apply);
   $("r-reset").onclick = () => { $("r-q").value = $("r-c").value = ""; apply(); };

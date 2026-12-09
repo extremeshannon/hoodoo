@@ -8,8 +8,8 @@
   <div class="page-ic">{{ icon('folder') }}</div>
   <div class="page-tt"><h1>Document Management Dashboard</h1><p>Centralized control for product files, production documents, templates, SOPs and approvals</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary">{{ icon('upload') }} Upload Files</button><button class="btn">{{ icon('file-text') }} New Document</button>
-    <button class="btn">{{ icon('refresh-cw') }} Sync Dropbox</button><button class="btn">{{ icon('layers') }} Manage Categories</button>
+    
+    
   </div>
 </div>
 <div class="dstats">{% for ic, v, l, tone, d in DOC_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span>{{ l }}<b>{{ v }}{% if d %} <em>{{ icon('arrow-up','xs') }}{{ d }}</em>{% endif %}</b></span></div>{% endfor %}</div>
@@ -29,33 +29,20 @@
       {% call ui.panel_head('circle-check', 'Pending Approvals (12)') %}<a class="link sm u" style="margin-left:auto" href="#">View All</a>{% endcall %}
       <table class="tbl tbl-df2" id="pend"><thead><tr><th class="cb"><input type="checkbox" aria-label="Select all"></th><th>Document</th><th>Type</th><th>Product / Project</th><th>Submitted By</th><th>Age</th><th></th></tr></thead>
         {% for k, n, t, prj, by, age in DOC_PENDING %}<tr data-n="{{ n }}"><td class="cb"><input type="checkbox" aria-label="Select {{ n }}"></td><td><span class="fname">{{ ui.ftype(k) }}{{ n }}</span></td><td>{{ t }}</td><td>{{ prj }}</td><td>{{ by }}</td><td>{{ age }}</td>
-          <td class="ar"><button class="btn btn-sm btn-green" data-d="approve">{{ icon('check') }} Approve</button><button class="btn btn-sm btn-red" data-d="reject">{{ icon('x') }} Reject</button></td></tr>{% endfor %}</table>
+          <td class="ar"></td></tr>{% else %}<tr><td colspan="7" style="color:#9aa0a6;text-align:center;padding:16px">No documents waiting for approval.</td></tr>{% endfor %}</table>
     </section>
   </div>
   <div class="ws-col" style="gap:10px">
     <section class="panel">
-      {% call ui.panel_head('database', 'Storage Usage') %}<a class="link sm u" style="margin-left:auto" href="#">Manage</a>{% endcall %}
-      <div class="stu-h"><b>Hoodoo Forge (Dropbox)</b><span>1.92 TB / 4.00 TB</span></div>
-      <div class="stu-bar"><i style="width:48%">48%</i></div>
+      {% call ui.panel_head('database', 'Storage Usage') %}{% endcall %}
+      <div class="stu-h"><b>Hoodoo Forge (Dropbox)</b><span>{{ DX_QUOTA.label }}</span></div>
+      <div class="stu-bar"><i style="width:{{ DX_QUOTA.pct }}%">{{ DX_QUOTA.pct }}%</i></div>
       <ul class="stu">{% for c, n, v in DOC_STORAGE %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b></li>{% endfor %}</ul>
     </section>
     <section class="panel">
-      {% call ui.panel_head('activity', 'Activity Feed') %}<a class="link sm u" style="margin-left:auto" href="#">View All</a>{% endcall %}
-      <ul class="afeed" id="afeed">{% for ic, c, a, f, by, t in DOC_FEED %}<li><span class="af-i af-{{ c }}">{{ icon(ic) }}</span><div><b>{{ a }} &nbsp;{{ f }}</b><small>{{ by }} &nbsp;•&nbsp; {{ t }}</small></div></li>{% endfor %}</ul>
+      {% call ui.panel_head('activity', 'Activity Feed') %}{% endcall %}
+      <ul class="afeed" id="afeed">{% for ic, c, a, f, by, t in DOC_FEED %}<li><span class="af-i af-{{ c }}">{{ icon(ic) }}</span><div><b>{{ a }} &nbsp;{{ f }}</b><small>{{ by }} &nbsp;•&nbsp; {{ t }}</small></div></li>{% else %}<li style="color:#9aa0a6">No recent document activity.</li>{% endfor %}</ul>
     </section>
   </div>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-document.getElementById("pend").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-d]"); if (!b) return;
-  const tr = b.closest("tr"), d = b.dataset.d;
-  try { await fetch(`/api/documents/${encodeURIComponent(tr.dataset.n)}/${d}`, { method: "POST" }); } catch {}
-  b.parentElement.innerHTML = `<span class="dst ${d === "approve" ? "ok" : "rj"}">${d === "approve" ? "Approved" : "Rejected"}</span>`;
-  const li = document.createElement("li");
-  li.innerHTML = `<span class="af-i af-${d === "approve" ? "g" : "o"}"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#${d === "approve" ? "check" : "x"}"/></svg></span><div><b>${d === "approve" ? "Approved" : "Rejected"}: &nbsp;${tr.dataset.n}</b><small>by Shannon J. &nbsp;•&nbsp; just now</small></div>`;
-  document.getElementById("afeed").prepend(li); hfToast(`${tr.dataset.n}: ${d === "approve" ? "approved" : "rejected"}`);
-});
-</script>
 {% endblock %}

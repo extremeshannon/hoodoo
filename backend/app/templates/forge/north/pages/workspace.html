@@ -12,10 +12,8 @@
   </div>
   <div class="ws-actions">
     <a class="btn" href="/forge/products">{{ icon('arrow-left') }} Back to Products</a>
-    <button class="btn">{{ icon('copy') }} Duplicate</button>
-    <a class="btn btn-outline" href="/forge/products/JER-200/configurator">{{ icon('cube-3d') }} 3D Preview</a>
-    <button class="btn btn-primary">{{ icon('pencil') }} Edit Product</button>
-    <button class="btn" style="padding:0 10px" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
+    <a class="btn btn-outline" href="/forge/products/{{ p.sku }}/configurator">{{ icon('cube-3d') }} 3D Preview</a>
+    <a class="btn btn-primary" href="/manufacturing#products">{{ icon('pencil') }} Edit Product</a>
   </div>
 </div>
 <nav class="tabs">
@@ -28,39 +26,25 @@
   <div class="ws-col">
     <section class="panel viewer">
       <div class="viewer-img">
-        <img id="ws-hero" src="{{ media_src('') }}" alt="{{ p.name }}">
-        <div class="vtools" data-pick>
-          <button class="on" data-pick-item aria-label="3D view">{{ icon('cube-3d') }}3D</button>
-          <button data-pick-item aria-label="Rotate">{{ icon('rotate-cw') }}</button>
-          <button data-pick-item aria-label="Pan">{{ icon('move') }}</button>
-          <button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-          <button aria-label="Zoom out">{{ icon('zoom-out') }}</button>
-          <button aria-label="Fullscreen">{{ icon('maximize-2') }}</button>
-        </div>
+        <img id="ws-hero" src="{{ media_src(p.hero) }}" alt="{{ p.name }}">
       </div>
       <div class="vthumbs" data-pick data-swap-target="#ws-hero">
-        {% for g in p.gallery %}<img src="{{ media_src(g) }}" data-src="{{ media_src('paw-hero-wide' if loop.first else g) }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
-        <button aria-label="Play turntable">{{ icon('circle-play') }}</button>
+        {% for g in p.gallery %}<img src="{{ g }}" data-src="{{ g }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
       </div>
     </section>
     <section class="panel">
       {% call ui.panel_head('layers', 'Materials & Colors') %}<a class="btn edit-b" href="/forge/materials">{{ icon('pencil') }} Edit</a>{% endcall %}
-      <div class="mc">
-        <img src="{{ media_src('') }}" alt="CORDURA swatch">
-        {{ ui.kv(p.materials) }}
-        <div>
-          <h4>Approved Colorways</h4>
-          <div class="cws">{% for c in p.colorways %}{{ ui.swatch(c) }}{% endfor %}</div>
-          <h4>Inventory (Key Materials)</h4>
-          <ul class="chk">{% for n, q in p.key_materials %}<li>{{ icon('circle-check') }}{{ n }} – {{ q }}</li>{% endfor %}</ul>
-        </div>
-      </div>
+      {% if p.materials %}
+      <div class="mc">{{ ui.kv(p.materials) }}</div>
+      {% else %}
+      <p style="color:#9aa0a6;margin:6px 0">No materials assigned to this product yet.</p>
+      {% endif %}
     </section>
   </div>
 
   <div class="ws-col">
     <section class="panel pd">
-      {% call ui.panel_head('file-text', 'Product Details') %}<button class="btn edit-b">{{ icon('pencil') }} Edit</button>{% endcall %}
+      {% call ui.panel_head('file-text', 'Product Details') %}<a class="btn edit-b" href="/manufacturing#products">{{ icon('pencil') }} Edit</a>{% endcall %}
       <dl class="kv">
         <dt>Name</dt><dd>{{ p.name }}</dd><dt>SKU</dt><dd>{{ p.sku }}</dd><dt>Category</dt><dd>{{ p.category }}</dd>
         <dt>Status</dt><dd>{{ ui.pill(p.status) }}</dd><dt>Revision</dt><dd>{{ p.rev }}</dd><dt>Description</dt><dd>{{ p.description }}</dd>
@@ -70,19 +54,23 @@
       {% call ui.panel_head('tag', 'Variants & Sizing (' ~ p.variants|length ~ ')') %}<a class="btn add-var" href="/forge/products/{{ p.sku }}/variants">{{ icon('plus') }} Add Variant</a>{% endcall %}
       <table class="tbl var-mini">
         <thead><tr><th>Variant</th><th>SKU</th><th>Size</th><th>Colorway</th><th>Status</th></tr></thead>
-        {% for name, sku, size, cw in p.variants %}
-        <tr><td><img class="vic" src="/forge/north/static/img/var-r{{ loop.index }}.jpg" alt="">{{ name }}</td><td>{{ sku }}</td><td>{{ size }}</td><td>{{ cw }}</td><td>{{ ui.pill('Active') }}</td></tr>
+        {% for name, sku, size, cw, st in p.variants %}
+        <tr><td>{{ name }}</td><td>{{ sku }}</td><td>{{ size }}</td><td>{{ cw }}</td><td>{{ ui.pill(st) }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" style="color:#9aa0a6">No variants yet.</td></tr>
         {% endfor %}
       </table>
     </section>
     <section class="panel">
-      {% call ui.panel_head('file-text', 'Files & Artwork (12)') %}<a class="link sm" href="/forge/products/{{ p.sku }}/files">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
+      {% call ui.panel_head('file-text', 'Files & Artwork (' ~ p.file_count ~ ')') %}<a class="link sm" href="/forge/products/{{ p.sku }}/files">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
       <div class="ftiles">
         {% for ic, label, n, badge in p.file_tiles %}
         <a class="ftile" href="/forge/products/{{ p.sku }}/files">
           {% if badge in ('ai','ps','pdf') %}{{ ui.app_badge(badge) }}{% else %}{{ icon(ic) }}{% endif %}
           <span>{{ label }}</span><span>({{ n }})</span>
         </a>
+        {% else %}
+        <p style="color:#9aa0a6;margin:6px 0">No files linked yet.</p>
         {% endfor %}
       </div>
     </section>
@@ -90,27 +78,25 @@
 
   <div class="ws-col">
     <section class="panel pinfo">
-      {% call ui.panel_head('factory', 'Production Information') %}<button class="btn edit-b">{{ icon('pencil') }} Edit</button>{% endcall %}
-      {{ ui.kv(p.production) }}
+      {% call ui.panel_head('factory', 'Production Information') %}{% endcall %}
+      {% if p.production %}{{ ui.kv(p.production) }}{% else %}<p style="color:#9aa0a6;margin:6px 0">No production routing recorded yet.</p>{% endif %}
     </section>
     <section class="panel">
-      {% call ui.panel_head('archive', 'Inventory Status') %}<button class="btn edit-b">{{ icon('pencil') }} Edit</button>{% endcall %}
+      {% call ui.panel_head('archive', 'Inventory Status') %}{% endcall %}
       {% set inv = p.inventory %}
       <div class="invs">
-        <div><span>On Hand (Total)</span><b class="g">{{ inv.on_hand }} units</b></div>
-        <div><span>Allocated (Orders)</span><b>{{ inv.allocated }} units</b></div>
-        <div><span>Available</span><b>{{ inv.available }} units</b></div>
-        <div><span>Reorder Point</span><b class="o">{{ inv.reorder }} units</b></div>
-        <div style="border:0"><span>Material Readiness</span><b>{{ inv.readiness }}%</b></div>
+        <div><span>On Hand (Total)</span><b>{{ inv.on_hand }}</b></div>
+        <div><span>Allocated (Orders)</span><b>{{ inv.allocated }}</b></div>
+        <div><span>Available</span><b>{{ inv.available }}</b></div>
+        <div style="border:0"><span>Reorder Point</span><b>{{ inv.reorder }}</b></div>
       </div>
-      <div class="ready"><span style="width:{{ inv.readiness }}%"></span></div>
+      <p style="color:#9aa0a6;margin:6px 0 0;font-size:13px">Finished-goods stock isn't tracked per product yet.</p>
     </section>
     <section class="panel refs">
       {% call ui.panel_head('users', 'Customer / Order References') %}<a class="link sm" href="/forge/orders">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
-      {{ ui.kv(p.refs) }}
+      {% if p.refs %}{{ ui.kv(p.refs) }}{% else %}<p style="color:#9aa0a6;margin:6px 0">No orders reference this product yet.</p>{% endif %}
       <div class="refs-b">
-        <button class="btn btn-outline">{{ icon('shopping-cart') }} Create Work Order</button>
-        <button class="btn">{{ icon('file-text') }} Add to Order</button>
+        <a class="btn btn-outline" href="/forge/orders/new">{{ icon('shopping-cart') }} New Order</a>
       </div>
     </section>
   </div>

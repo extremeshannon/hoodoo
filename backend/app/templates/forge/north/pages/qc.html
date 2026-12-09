@@ -1,35 +1,29 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-eq{% endblock %}
+{% block search_ph %}Search equipment, maintenance, inspections...{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('shield-check') }}</div>
-  <div class="page-tt"><h1>Quality Control Dashboard</h1><p>Inspections, pass rates, rework and first-pass yield</p></div>
-  <div class="page-actions"><label class="select" style="width:170px;height:40px"><select><option>Last 30 Days</option></select>{{ icon('chevron-down') }}</label><a class="btn btn-primary" href="/forge/quality/inspections/WO-8841">{{ icon('plus') }} New Inspection</a></div>
+  <div class="page-tt"><h1>Quality Control Dashboard</h1><p>Accepted and rejected units recorded on work orders. All time.</p></div>
 </div>
 <section class="eq-kpi">{% for ic, v, l, tone in D.QC_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</section>
 <div class="qc-r1">
   <section class="panel">
-    {% call ui.panel_head('chart-no-axes-column-increasing', 'Inspection Results (30 Days)') %}<div class="lgd" style="margin-left:auto"><span><i style="background:#22C55E"></i>Passed</span><span><i style="background:#E0262C"></i>Failed</span><span><i style="background:#F59E0B"></i>Rework</span></div>{% endcall %}
-    <div class="sbars">{% for p, f, r in D.QC_BARS %}<div title="Passed {{ p }} / Failed {{ f }} / Rework {{ r }}"><i class="r" style="height:{{ r * 4 }}%"></i><i class="f" style="height:{{ f * 4 }}%"></i><i class="p" style="height:{{ p * 4 }}%"></i></div>{% endfor %}</div>
-    <div class="sbx"><span>Jan 6</span><span>Jan 13</span><span>Jan 20</span><span>Jan 27</span></div>
+    {% call ui.panel_head('clipboard-check', 'Recent Inspections') %}{% endcall %}
+    <table class="tbl tbl-mh"><thead><tr><th>Work Order</th><th>Product</th><th>Accepted</th><th>Rejected</th><th>Status</th></tr></thead>
+      {% for no, prod, a, r, st in D.QC_RECENT %}<tr><td><a class="olink" href="/forge/quality/inspections/{{ no }}">{{ no }}</a></td><td>{{ prod }}</td><td>{{ a }}</td><td>{{ r }}</td><td>{{ st }}</td></tr>
+      {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No inspections recorded yet.</td></tr>{% endfor %}</table>
   </section>
   <section class="panel">
     {{ ui.panel_head('target', 'First Pass Yield') }}
-    <div class="donut lg" style="--v:95.6"><svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>95.6%</b></div>
+    <div class="donut lg" style="--v:{{ D.QC_FPY_PCT }}"><svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>{{ D.QC_FPY }}</b></div>
   </section>
 </div>
 <div class="qc-r2">
   <section class="panel">
-    {% call ui.panel_head('clipboard-check', 'Recent Inspections') %}<a class="link sm" style="margin-left:auto" href="/forge/quality/inspections/WO-8841">Open Latest {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <table class="tbl tbl-mh"><thead><tr><th>Work Order</th><th>Product</th><th>Inspector</th><th>Result</th></tr></thead>
-      <tr><td><a class="olink" href="/forge/quality/inspections/WO-8841">WO-8841</a></td><td>Team Jacket – Softshell</td><td>M. Carter</td><td>{{ ui.chip('Passed','xs') }}</td></tr>
-      <tr><td>WO-8839</td><td>Hoodie – Custom</td><td>R. Davis</td><td><span class="eqs eq-offline">Failed</span></td></tr>
-      <tr><td>WO-8836</td><td>Jersey – Team</td><td>M. Carter</td><td><span class="eqs eq-maintenance">Rework</span></td></tr></table>
-  </section>
-  <section class="panel">
-    {% call ui.panel_head('triangle-alert', 'Open Defects (6)') %}<a class="link sm" style="margin-left:auto" href="/forge/quality/defects">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <ul class="eal">{% for d in D.DEFECTS[:3] %}<li>{{ icon('triangle-alert', 'yel') }}<span>{{ d[0] }} – {{ d[3] }}</span><em>{{ d[1] }}</em></li>{% endfor %}</ul>
+    {% call ui.panel_head('triangle-alert', 'Open Defects (' ~ D.DEFECTS|length ~ ')') %}<a class="link sm" style="margin-left:auto" href="/forge/quality/defects">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
+    <ul class="eal">{% for d in D.DEFECTS[:3] %}<li>{{ icon('triangle-alert', 'yel') }}<span>{{ d[0] }} – {{ d[3] }}</span><em>{{ d[1] }}</em></li>{% else %}<li style="color:#9aa0a6">No open defects.</li>{% endfor %}</ul>
   </section>
 </div>
 {% endblock %}

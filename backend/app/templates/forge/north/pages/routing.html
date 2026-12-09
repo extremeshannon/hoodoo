@@ -1,129 +1,17 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-routing{% endblock %}
-{% block search_ph %}Search orders, products, routings, instructions...{% endblock %}
 {% block content %}
-<div class="rt-head">
-  <div class="rt-nav"><button aria-label="Back">{{ icon('arrow-left') }}</button><button aria-label="Forward">{{ icon('arrow-right') }}</button></div>
-  <div><h1>Manufacturing Instructions &amp; Routing</h1><p>Product: {{ r.product }} &nbsp;|&nbsp; Code: {{ r.code }} &nbsp;|&nbsp; Routing: {{ r.id }}</p></div>
-  <span class="revb">Rev: {{ r.rev }}</span>
-  <span class="apb">{{ icon('check') }} Approved</span>
-  <div class="rt-act">
-    <button class="btn">{{ icon('copy') }} Clone Routing</button>
-    <button class="btn">{{ icon('workflow') }} Revision</button>
-    <button class="btn btn-primary">{{ icon('pencil') }} Edit Routing</button>
-  </div>
+<div class="crumbs"><a href="/forge/production">Production</a>{{ icon('chevron-right','xs') }}<span>Routing</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('list') }}</div>
+  <div class="page-tt"><h1>{{ r.name }}</h1><p>Product: {% if r.product_code %}<a class="olink" href="/forge/products/{{ r.product_code }}">{{ r.product }}</a>{% else %}{{ r.product }}{% endif %} &nbsp;|&nbsp; {{ r.revision }} &nbsp;|&nbsp; {{ r.status }}</p></div>
+  <div class="page-actions"><a class="btn" href="/manufacturing#production">{{ icon('pencil') }} Edit Routing</a></div>
 </div>
-<nav class="tabs rt-tabs" data-pick>{% for ic, l in D.ROUTING_TABS %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
-
-<div class="rt-grid">
-  <div class="ws-col" style="gap:10px">
-    <section class="panel">
-      {{ ui.panel_head('network', 'Routing: ' ~ r.id) }}
-      <dl class="kv kv-plain rkv"><dt>Product:</dt><dd>{{ r.product }}</dd><dt>Variant:</dt><dd>{{ r.variant }}</dd><dt>Revision:</dt><dd class="gtxt">B (Approved)</dd><dt>Est. Total Labor:</dt><dd>{{ r.labor }}</dd></dl>
-    </section>
-    <section class="panel">
-      {% call ui.panel_head('layers', 'Operations (8)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus') }} Add Operation</button>{% endcall %}
-      <ul class="rops" id="rops">
-        {% for n, name, hr in r.ops %}
-        <li class="{{ 'on' if loop.first }}" data-n="{{ n }}" data-name="{{ name }}" data-hr="{{ hr }}"><b>{{ n }}</b><span>{{ name }}</span><em>{{ hr }}</em>{{ icon('circle-check','gk') }}{{ icon('ellipsis-vertical','sm') }}</li>
-        {% endfor %}
-      </ul>
-    </section>
-  </div>
-
-  <div class="rt-mid">
-    <section class="panel rt-op">
-      <b class="opn" id="op-n">10</b><h2 id="op-name">Cut Materials</h2>
-      <div class="rt-op-r">
-        <button class="btn btn-sm" id="op-up" aria-label="Previous operation">{{ icon('chevron-up') }}</button><button class="btn btn-sm" id="op-dn" aria-label="Next operation">{{ icon('chevron-down') }}</button>
-        <span class="lab">{{ icon('clock-3') }} Est. Labor: <span id="op-hr">0.25 hr (15 min)</span></span>
-        <span class="act-b">{{ icon('check','sm') }} Active</span>
-        <button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button>
-      </div>
-    </section>
-    <div class="rt-r2">
-      <section class="panel">
-        {{ ui.panel_head('file-text', 'Operation Instructions') }}
-        <ol class="oi">{% for s in r.steps %}<li><b>{{ loop.index }}</b><span>{{ s }}</span><input type="checkbox" aria-label="Step {{ loop.index }} done"></li>{% endfor %}</ol>
-      </section>
-      <section class="panel">
-        {% call ui.panel_head('image', 'Visual / Reference') %}{% endcall %}
-        <div class="vis"><img src="{{ media_src('') }}" alt="Cut pattern layout"><button class="icon-btn sm vis-fs" aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
-        <div class="vis-f"><span>Pattern: UPC-001_Layout_vB.pdf</span><button class="btn btn-sm" aria-label="Previous">{{ icon('chevron-left','sm') }}</button><span>1 / 4</span><button class="btn btn-sm" aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-      </section>
-    </div>
-    <div class="rt-r3">
-      <section class="panel">
-        {% call ui.panel_head('box', 'Required Materials') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus') }} Add</button>{% endcall %}
-        <table class="tbl tbl-rm"><thead><tr><th>Item / Material</th><th>Qty / Unit</th></tr></thead>
-          {% for c, n, q in r.materials %}<tr><td><i class="rsw" style="background:{{ c }}"></i>{{ n }}</td><td>{{ q }}</td></tr>{% endfor %}</table>
-      </section>
-      <section class="panel">
-        {{ ui.panel_head('wrench', 'Tools & Equipment') }}
-        <table class="tbl tbl-rm"><thead><tr><th>Type</th><th>Item</th></tr></thead>{% for t, i in r.tools %}<tr><td>{{ t }}</td><td>{{ i }}</td></tr>{% endfor %}</table>
-      </section>
-      <section class="panel skill">
-        {{ ui.panel_head('users', 'Skill Requirements') }}
-        <h4>Operator Skill Level</h4><span class="lvl">Level 2 – Cutter</span>
-        <h4>Certifications</h4><div class="ok-l">{{ icon('check-fill') }} Laser Safety (Current)</div>
-        <h4>Training</h4><div class="ok-l">{{ icon('check-fill') }} Hoodoo Forge – Cutting SOP</div>
-      </section>
-    </div>
-    <div class="rt-r3">
-      <section class="panel">
-        {{ ui.panel_head('triangle-alert', 'Safety Notes') }}
-        <ul class="mi">{% for s in r.safety %}<li>{{ s }}</li>{% endfor %}</ul>
-      </section>
-      <section class="panel">
-        {{ ui.panel_head('shield-check', 'Quality Checkpoints') }}
-        <ul class="chk qck">{% for ok, s in r.qc %}<li><input type="checkbox" {{ 'checked' if ok }} aria-label="{{ s }}">{{ s }}</li>{% endfor %}</ul>
-      </section>
-      <section class="panel">
-        {{ ui.panel_head('message-square-text', 'Operation Comments') }}
-        <textarea class="ta" rows="4" placeholder="Add production notes, changes or or observations..."></textarea>
-      </section>
-    </div>
-  </div>
-
-  <div class="ws-col" style="gap:10px">
-    <section class="panel">
-      {{ ui.panel_head('circle-check', 'Routing Status') }}
-      <div class="rs-ok">{{ icon('check-fill') }} Approved</div>
-      <dl class="kv kv-plain rkv"><dt>Revision:</dt><dd>B</dd><dt>Approved By:</dt><dd>Shannon Jardine</dd><dt>Approved On:</dt><dd>Dec 3, 2026 10:24 AM</dd></dl>
-    </section>
-    <section class="panel">
-      {{ ui.panel_head('chart-no-axes-column-increasing', 'Routing Summary') }}
-      <dl class="rsum"><dt>Total Operations:</dt><dd>8</dd><dt>Total Est. Labor:</dt><dd>1.75 hr</dd><dt>Setup Time:</dt><dd>0.25 hr</dd><dt>Run Time:</dt><dd>1.50 hr</dd></dl>
-    </section>
-    <section class="panel">
-      {% call ui.panel_head('file-text', 'Attached Files (6)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus') }} Add</button>{% endcall %}
-      <ul class="afiles">{% for k, n, sz in r.files %}<li><span class="ft ft-{{ k }}">{{ k|upper if k != 'ai' else 'Ai' }}</span><span class="fn">{{ n }}</span><em>{{ sz }}</em>{{ icon('download','sm') }}</li>{% endfor %}</ul>
-    </section>
-    <section class="panel">
-      {% call ui.panel_head('history', 'Revision History') %}<a class="link sm u" href="#" style="margin-left:auto">View All</a>{% endcall %}
-      <table class="tbl rvt"><thead><tr><th>Rev</th><th>Description</th><th>By</th><th>Date</th></tr></thead>
-        {% for rv, d, by, dt in r.revs %}<tr class="{{ 'sel' if loop.first }}"><td>{{ rv }}</td><td>{{ d }}</td><td>{{ by }}</td><td>{{ dt }}</td></tr>{% endfor %}</table>
-    </section>
-  </div>
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const items = [...document.querySelectorAll("#rops li")];
-  let i = 0;
-  const sel = (n) => {
-    i = (n + items.length) % items.length; const li = items[i];
-    items.forEach((x) => x.classList.toggle("on", x === li));
-    document.getElementById("op-n").textContent = li.dataset.n;
-    document.getElementById("op-name").textContent = li.dataset.name;
-    const hr = parseFloat(li.dataset.hr);
-    document.getElementById("op-hr").textContent = `${li.dataset.hr} (${Math.round(hr * 60)} min)`;
-  };
-  items.forEach((li, n) => li.addEventListener("click", () => sel(n)));
-  document.getElementById("op-up").onclick = () => sel(i - 1);
-  document.getElementById("op-dn").onclick = () => sel(i + 1);
-})();
-</script>
+<section class="panel">
+  {% call ui.panel_head('list', 'Operations (' ~ r.ops|length ~ ')') %}<span style="margin-left:auto">Total time: <b>{{ r.total }}</b></span>{% endcall %}
+  <table class="tbl"><thead><tr><th>#</th><th>Operation</th><th>Equipment</th><th>Setup</th><th>Run</th></tr></thead>
+    {% for op in r.ops %}<tr><td>{{ op.pos }}</td><td><b>{{ op.name }}</b></td><td>{{ op.equipment }}</td><td>{{ op.setup }}</td><td>{{ op.run }}</td></tr>
+    {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">This routing has no operations yet.</td></tr>{% endfor %}</table>
+</section>
 {% endblock %}

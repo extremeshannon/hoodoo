@@ -9,9 +9,6 @@
   <div class="page-tt"><h1>Orders</h1><p>Manage customer, custom and manufacturing orders</p></div>
   <div class="page-actions">
     <a class="btn btn-primary" href="/forge/orders/new">{{ icon('plus') }} New Order</a>
-    <button class="btn">{{ icon('import') }} Import</button>
-    <button class="btn">{{ icon('download') }} Export</button>
-    <button class="btn">{{ icon('printer') }} Print</button>
   </div>
 </div>
 
@@ -28,12 +25,8 @@
     <div class="ofilters">
       <label class="input">{{ icon('search') }}<input id="ord-search" placeholder="Search orders..."></label>
       <label class="select"><select id="f-ost"><option value="">Status: All</option>{% for s in D.OSTATUS %}<option>{{ s }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Type: All</option><option>Custom</option><option>Storefront</option><option>Wholesale</option></select>{{ icon('chevron-down') }}</label>
       <label class="select"><select id="f-cust"><option value="">Customer: All</option>{% for c in D.CUSTOMERS %}<option>{{ c }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <button class="btn btn-clear">{{ icon('calendar') }} Date Range</button>
       <button class="btn btn-clear" id="ord-clear">Clear</button>
-      <div class="viewtog sm" data-pick><button class="on" data-pick-item aria-label="List">{{ icon('list') }}</button><button data-pick-item aria-label="Grid">{{ icon('layout-grid') }}</button></div>
-      <button class="btn btn-clear sq" aria-label="Table settings">{{ icon('settings') }}</button>
     </div>
     <section class="panel" style="padding:4px 8px 8px">
       <table class="tbl tbl-ord tbl-sel">
@@ -53,7 +46,7 @@
             <td>{{ ui.ostatus(r.status) }}</td>
             <td>{{ r.due }}</td>
             <td class="tot">{{ r.total }}</td>
-            <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+            <td></td>
           </tr>
         {% endfor %}
         {% endif %}
@@ -61,49 +54,34 @@
       </table>
       <div class="tbl-foot">
         <span>{% if D.ORDERS_EMPTY %}No orders{% else %}Showing {{ D.ORDERS|length }} order{% if D.ORDERS|length != 1 %}s{% endif %}{% endif %}</span>
-        <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-        <div class="rpp">Rows per page: <label class="select"><select><option>10</option><option>25</option></select>{{ icon('chevron-down') }}</label></div>
       </div>
     </section>
   </div>
 
   <aside class="panel odet" id="odet">
+    {% if not D.ORDERS_EMPTY %}
     <div class="odet-h">
-      {{ icon('cog','big') }}
+      {{ icon('clipboard-list','big') }}
       <div><h2 id="od-no">Order {{ o.no }}</h2><p>{{ o.kind }} • {{ o.cust }}</p></div>
-      <span class="ostat-b">{{ icon('cog') }} {{ o.status }}</span>
-      <button class="icon-btn sm" aria-label="Close panel">{{ icon('x') }}</button>
+      <span class="ostat-b">{{ o.status }}</span>
     </div>
     <div class="odet-prod">
       <img src="{{ media_src(o.img) }}" alt="{{ o.product }}">
       <div><h3>{{ o.product }}</h3>
-        <dl class="kv kv-plain"><dt>Qty:</dt><dd>{{ o.qty }}</dd><dt>Size Mix:</dt><dd>{{ o.sizes }}</dd><dt>Colorway:</dt><dd>{{ o.colorway }}</dd><dt>Artwork:</dt><dd>{{ o.artwork }}</dd><dt>Product:</dt><dd>{{ o.code }}</dd></dl>
+        <dl class="kv kv-plain"><dt>Qty:</dt><dd>{{ o.qty }}</dd><dt>Ordered:</dt><dd>{{ o.ordered }}</dd><dt>Fulfillment:</dt><dd>{{ o.fulfillment|default('—') }}</dd><dt>Total:</dt><dd>{{ o.value }}</dd></dl>
       </div>
     </div>
-    {{ ui.tracker(o.steps) }}
-    <nav class="dtabs4" data-pick><button class="on" data-pick-item>Details</button><button data-pick-item>Artwork &amp; Files</button><button data-pick-item>Production</button><button data-pick-item>History</button></nav>
-    <div class="odet-2">
-      <div class="box"><h3>Customer</h3>
-        <div class="cust-big">{{ ui.cust(o.cust) }}</div>
-        <dl class="kv kv-plain"><dt>Contact:</dt><dd>{{ o.contact }}</dd><dt>Email:</dt><dd><a class="mail" href="mailto:{{ o.email }}">{{ o.email }}</a></dd><dt>Phone:</dt><dd>{{ o.phone }}</dd></dl>
-      </div>
-      <div class="box"><h3>Order Info</h3>
-        <dl class="kv kv-plain"><dt>Order Date:</dt><dd>{{ o.ordered }}</dd><dt>Due Date:</dt><dd>{{ o.due }}</dd><dt>Order Type:</dt><dd>Custom</dd><dt>Sales Rep:</dt><dd>{{ o.rep }}</dd></dl>
-      </div>
-    </div>
-    <div class="box psum">
-      <h3>{{ icon('factory','sm') }} Production Summary</h3>
-      <div class="psum-g">
-        <dl class="kv kv-plain"><dt>Materials:</dt><dd>{{ icon('check-fill','ok') }}Allocated</dd><dt>Artwork:</dt><dd>{{ icon('check-fill','ok') }}Approved (v3)</dd><dt>Pattern:</dt><dd>{{ icon('check-fill','ok') }}Ready (CLO3D)</dd></dl>
-        <dl class="kv kv-plain"><dt>Work Order:</dt><dd><a class="olink" href="#">{{ o.wo }} {{ icon('external-link','xs') }}</a></dd><dt>BOM:</dt><dd><a class="olink" href="#">{{ o.bom }} {{ icon('external-link','xs') }}</a></dd><dt>Est. Time:</dt><dd>~4 hr 30 min</dd></dl>
-      </div>
-    </div>
+    <div class="box"><h3>Lines</h3>
+      <ul class="chk">{% for l in o.lines|default([]) %}<li>{{ l.qty }} × {{ l.description }} – {{ l.total }}</li>{% else %}<li style="color:#9aa0a6">No lines yet.</li>{% endfor %}</ul></div>
+    <div class="box"><h3>Work Orders</h3>
+      <ul class="chk">{% for no, st in o.work_orders|default([]) %}<li><a class="olink" href="/forge/production/work-orders/{{ no }}">{{ no }}</a>&nbsp;– {{ st }}</li>{% else %}<li style="color:#9aa0a6">None yet.</li>{% endfor %}</ul></div>
     <div class="odet-foot">
       <div><small>Total</small><b>{{ o.value }}</b></div>
-      <button class="btn btn-sm">{{ icon('printer') }} Print</button>
-      <a class="btn btn-sm" href="/forge/orders/{{ o.no }}">{{ icon('pencil') }} Edit Order</a>
-      {% if o.wo != '—' %}<a class="btn btn-sm btn-primary" href="/forge/production">{{ icon('cog') }} Work Orders</a>{% endif %}
+      <a class="btn btn-sm btn-primary" href="/forge/orders/{{ o.no }}">{{ icon('external-link') }} Open Order</a>
     </div>
+    {% else %}
+    <div style="padding:40px 20px;text-align:center;color:#9aa0a6">{{ icon('shopping-cart','big') }}<p>No orders yet. Orders from the storefront, quotes and manual entry appear here.</p><a class="btn btn-primary" href="/forge/orders/new">{{ icon('plus') }} New Order</a></div>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}
@@ -114,19 +92,17 @@
   const body = document.getElementById("ord-body");
   let type = "all";
   const q = document.getElementById("ord-search"), fs = document.getElementById("f-ost"), fc = document.getElementById("f-cust");
-  const apply = () => body.querySelectorAll("tr").forEach((r) => r.hidden =
+  const apply = () => body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden =
     (type !== "all" && type !== "hold" && r.dataset.type !== type) || (type === "hold") ||
     !r.dataset.q.toLowerCase().includes(q.value.toLowerCase()) || (fs.value && r.dataset.st !== fs.value) || (fc.value && r.dataset.cust !== fc.value));
   document.getElementById("otabs").addEventListener("pick", (e) => { type = e.detail.dataset.type; apply(); });
   [q, fs, fc].forEach((x) => x.addEventListener("input", apply));
   document.getElementById("ord-clear").onclick = () => { q.value = fs.value = fc.value = ""; type = "all"; document.querySelector("#otabs button").click(); };
+  // Click a row to open that order.
   body.addEventListener("click", (e) => {
     if (e.target.closest("input,a,button")) return;
-    const tr = e.target.closest("tr"); if (!tr) return;
-    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
-    document.getElementById("od-no").textContent = "Order " + tr.querySelector(".ono").textContent;
+    const tr = e.target.closest("tr"); const a = tr && tr.querySelector(".ono"); if (a) location.href = a.href;
   });
-  body.addEventListener("dblclick", (e) => { const tr = e.target.closest("tr"); if (tr) location.href = tr.querySelector(".ono").href; });
 })();
 </script>
 {% endblock %}

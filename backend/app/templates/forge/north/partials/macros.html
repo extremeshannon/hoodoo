@@ -48,9 +48,8 @@
   </div>
   <div class="phero-actions">
     <a class="btn" href="/forge/products/{{ p.sku }}">{{ icon('arrow-left') }} Back to Product</a>
-    <button class="btn">{{ icon('copy') }} Duplicate</button>
-    <button class="btn">{{ icon('history') }} Revision History</button>
-    <button class="btn btn-primary">{{ icon('pencil') }} Edit Product</button>
+    <a class="btn" href="/forge/products/{{ p.sku }}/history">{{ icon('history') }} History</a>
+    <a class="btn btn-primary" href="/manufacturing#products">{{ icon('pencil') }} Edit Product</a>
   </div>
 </section>
 <nav class="tabs" aria-label="Product sections">
@@ -110,7 +109,7 @@
 {% macro live_tools(label='SHOP FLOOR LIVE') -%}
 <div class="live">{{ icon('circle-dot') }} {{ label }}</div>
 <label class="select shift"><span>Shift:</span><select><option>Day (6:00 AM – 2:30 PM)</option><option>Swing (2:30 PM – 11:00 PM)</option></select>{{ icon('chevron-down') }}</label>
-<div class="hclock"><span data-clock-date>Thu, Dec 10, 2026</span><b data-clock-time>10:24 AM &nbsp;AKST</b></div>
+<div class="hclock"><span data-clock-date>{{ clock_now().date }}</span><b data-clock-time>{{ clock_now().time }}</b></div>
 {%- endmacro %}
 
 {% macro sw2(c, cls='') -%}
@@ -122,14 +121,14 @@
 {% macro cm_tools() -%}
 <div class="live">{{ icon('circle-dot') }} SYSTEM LIVE</div>
 <span class="vsep"></span>
-<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
-<button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button>
-<button class="upill">{{ icon('user-round') }} Shannon J. {{ icon('chevron-down','sm') }}</button>
-<div class="hclock"><span data-clock-date>Thu, Dec 10, 2026</span><b data-clock-time>10:24 AM &nbsp;AKST</b></div>
+
+
+<span class="upill">{{ icon('user-round') }} {{ D.USER.name }}</span>
+<div class="hclock"><span data-clock-date>{{ clock_now().date }}</span><b data-clock-time>{{ clock_now().time }}</b></div>
 {%- endmacro %}
 
 {% macro pj(status) -%}{% set s = D.PROJ_ST[status] %}<span class="pj {{ s[0] }}">{{ icon(s[1]) }}{{ status }}</span>{%- endmacro %}
-{% macro bs(status, map) -%}{% set s = map[status] %}<span class="bs {{ s[0] }}">{{ icon(s[1]) }}{{ status }}</span>{%- endmacro %}
+{% macro bs(status, map) -%}{% if map is mapping and status in map %}{% set s = map[status] %}<span class="bs {{ s[0] }}">{{ icon(s[1]) }}{{ status }}</span>{% else %}{{ status }}{% endif %}{%- endmacro %}
 
 {# ---------------- Package 008 atoms ---------------- #}
 {# File-type tile: pdf ai psd png dxf xls zip folder ... #}

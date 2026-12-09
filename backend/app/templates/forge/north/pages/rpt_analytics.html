@@ -6,44 +6,11 @@
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Analytics Dashboard</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
-  <div class="page-tt"><h1>Reports &amp; Analytics</h1><p>Operational insights, performance metrics and business reports for Hoodoo Forge manufacturing.</p></div>
-  <div class="page-actions">
-    <span class="fsel lg">{{ icon('calendar-days','sm') }} Last 30 Days {{ icon('chevron-down','sm') }}</span><button class="btn">{{ icon('list-filter') }} Filters</button>
-    <button class="btn btn-primary">{{ icon('upload') }} Export {{ icon('chevron-down','sm') }}</button>
-    <a class="btn btn-primary" href="/forge/reports/library">{{ icon('calendar-days') }} Schedule {{ icon('chevron-down','sm') }}</a>
-  </div>
+  <div class="page-tt"><h1>Reports &amp; Analytics</h1><p>Live record counts across the shop. Click a tile to open it.</p></div>
 </div>
-{{ ui.rtabs(RA_TABS, 'Analytics Dashboard') }}
-<section class="rkpi">{% for ic, t, v, d, s, c, sp in RA_KPI %}<div class="rk">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }}</b><em class="{{ c }}">{{ d }} <small>{{ s }}</small></em></div>{{ ui.spark(sp, '#2ECC55' if c == 'g' else '#FF3B30', 70, 24) }}</div>{% endfor %}</section>
-<div class="ra-r1">
-  <section class="panel">
-    {% call ui.panel_head('chart-no-axes-column-increasing', 'Sales & Revenue') %}<div class="seg" data-pick>{% for k in ['Revenue','Units','Orders'] %}<button class="seg-b {{ 'on' if loop.first }}" data-pick-item>{{ k }}</button>{% endfor %}</div>{% endcall %}
-    <div class="flgd" style="margin:0 0 2px 60px"><i style="background:#FF7A00"></i>Revenue <i style="background:#6B7078"></i>Orders</div>
-    {{ ui.area(RA_REV, 250, ['$0','$50K','$100K','$150K','$200K','$250K'], RA_DAYS, 150, RA_ORD, 250) }}
-  </section>
-  <section class="panel">
-    {% call ui.panel_head('factory', 'Production Performance') %}{% endcall %}
-    <div class="flgd" style="margin:0 0 2px 50px"><i style="background:#FF7A00"></i>Produced <i class="dash"></i>Target</div>
-    <div class="bars"><div class="bars-y">{% for t in ['1,500','1,250','1,000','750','500','250','0'] %}<span>{{ t }}</span>{% endfor %}</div>
-      <div class="bars-p"><div class="rvb">{% for l, v, t in RA_PROD %}<div><i class="tg" style="bottom:{{ t / 15 }}%"></i><i class="bv" style="height:{{ v / 15 }}%"></i></div>{% endfor %}</div>
-        <div class="bars-x">{% for l, v, t in RA_PROD %}<span>{{ l }}</span>{% endfor %}</div></div></div>
-  </section>
-  <section class="panel">
-    {% call ui.panel_head('chart-no-axes-column-increasing', 'Order Status') %}<small class="mute" style="font-size:14px">(Last 30 Days)</small>{% endcall %}
-    <div class="pie-row">{{ ui.pie(RA_ORDERS|map(attribute='0')|zip(RA_ORDERS|map(attribute='3'))|list, '—', 'Total Orders', 150, 26) }}
-      <ul class="plg">{% for c, n, v, p in RA_ORDERS %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }} ({{ p }}%)</b></li>{% endfor %}</ul></div>
-  </section>
-</div>
-<div class="ra-r2">
-  <section class="panel">
-    {% call ui.panel_head('box', 'Top Products') %}<small class="mute" style="font-size:14px">(Revenue)</small>{% endcall %}
-    <table class="tbl tbl-f tbl-r"><thead><tr><th>#</th><th>Product</th><th class="ar">Units</th><th class="ar">Revenue</th><th class="ar">Margin</th></tr></thead>
-      {% for img, n, u, r, m in RA_TOP %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt=""><b>{{ n }}</b></span></td><td class="ar">{{ u }}</td><td class="ar">{{ r }}</td><td class="ar">{{ m }}</td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel">
-    {% call ui.panel_head('file-text', 'Recent Report Activity') %}{% endcall %}
-    <table class="tbl tbl-f tbl-r"><thead><tr><th>Report</th><th>Generated</th><th>Range</th><th>User</th><th></th></tr></thead>
-      {% for n, g, r, u in RA_ACT %}<tr><td><a class="rfile" href="/forge/reports/library">{{ icon('file-text','sm') }}<b>{{ n }}</b></a></td><td>{{ g }}</td><td>{{ r }}</td><td>{{ u }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</table>
-  </section>
-</div>
+<section class="rkpi">{% for ic, v, t, href in D.RA_COUNTS %}<a class="rk rk2" href="{{ href }}">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span></div></a>{% endfor %}</section>
+<section class="panel" style="margin-top:10px">
+  {{ ui.panel_head('layers', 'Reports') }}
+  <div class="rfav">{% for ic, n, d, href in D.REPORTS %}<a href="{{ href }}">{{ icon(ic) }}<b>{{ n }}</b><small>{{ d }}</small></a>{% endfor %}</div>
+</section>
 {% endblock %}

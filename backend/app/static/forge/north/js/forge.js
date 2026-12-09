@@ -91,26 +91,9 @@
   };
   if ($("[data-clock-time]")) { liveClock(); setInterval(liveClock, 30000); }
 
-  const spark = $("#spark");
-  if (spark) {
-    const pts = Array.from({ length: 60 }, (_, i) => 30 + Math.sin(i / 3) * 8 + Math.random() * 10);
-    const draw = () => {
-      const step = 300 / (pts.length - 1);
-      const line = pts.map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(60 - v).toFixed(1)}`).join(" ");
-      $(".sp-line", spark).setAttribute("d", line);
-      $(".sp-fill", spark).setAttribute("d", line + " L300,60 L0,60 Z");
-    };
-    draw();
-    setInterval(async () => {
-      try {
-        const m = await (await fetch("/api/monitor")).json();
-        for (const k of ["cpu", "ram", "disk"]) {
-          const g = $(`[data-gauge=${k}]`); if (!g) continue;
-          g.style.setProperty("--v", m[k]); $("b", g).textContent = m[k] + "%";
-        }
-        $("#net-up").textContent = m.up; $("#net-down").textContent = m.down;
-        pts.shift(); pts.push(Math.min(55, 12 + m.up * 0.6)); draw();
-      } catch { /* offline mockup: keep last values */ }
-    }, 2000);
-  }
+  // A stored image that can't be fetched right now (e.g. Dropbox offline) shows the neutral placeholder.
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img instanceof HTMLImageElement && !img.src.endsWith("/placeholder.svg")) img.src = "/forge/north/static/img/placeholder.svg";
+  }, true);
 })();

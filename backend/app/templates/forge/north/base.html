@@ -27,7 +27,7 @@
   </label>
   <div class="topbar-right">
     <div class="dropdown">
-      <button class="icon-btn bell" data-action="toggle-dropdown" aria-label="Notifications (3)">{{ icon('bell') }}<span class="badge">{{ D.NOTIFICATIONS|length }}</span></button>
+      <button class="icon-btn bell" data-action="toggle-dropdown" aria-label="Notifications">{{ icon('bell') }}{% if D.NOTIFICATIONS %}<span class="badge">{{ D.NOTIFICATIONS|length }}</span>{% endif %}</button>
       <div class="dropdown-menu notif">
         <div class="dropdown-h">Notifications</div>
         {% for n in D.NOTIFICATIONS %}
@@ -45,7 +45,7 @@
       <div class="dropdown-menu">
         <a href="/forge/settings">{{ icon('user') }} Profile</a>
         <a href="/forge/settings">{{ icon('settings') }} Settings</a>
-        <a href="#">{{ icon('log-out') }} Sign out</a>
+        <a href="/login" onclick="event.preventDefault();fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>location.href='/login')">{{ icon('log-out') }} Sign out</a>
       </div>
     </div>
   </div>

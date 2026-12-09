@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
 from app.forge import service
-from app.mfg.models import MfgProduct, MfgProductVariant
+from app.mfg.models import MfgProduct, MfgProductVariant, MfgProductFile
 from app.mfg.work_order_models import MfgWorkOrder
 from app.models import User
 
@@ -201,7 +201,18 @@ def _product_shell(db: Session, code: str) -> dict[str, Any] | None:
     if product is None:
         return None
     row = live.product_row(db, product)
+    files = live.product_files(db, product.id)
+    roles: dict[str, int] = {}
+    for f in files:
+        roles[f["role_label"]] = roles.get(f["role_label"], 0) + 1
+    variants = [
+        (live.fmt_plain(v.description or v.sku), v.sku, live.MISSING, live.MISSING, "Active" if v.active else "Inactive")
+        for v in db.scalars(
+            select(MfgProductVariant).where(MfgProductVariant.product_id == product.id).order_by(MfgProductVariant.sku)
+        ).all()
+    ]
     paw = {
+        "hero": row["hero"],
         "sku": row["sku"],
         "name": row["name"],
         "status": row["status"],
@@ -218,13 +229,14 @@ def _product_shell(db: Session, code: str) -> dict[str, Any] | None:
             "reorder": live.MISSING,
             "readiness": 0,
         },
-        "variants": [],
+        "variants": variants,
         "materials": [],
         "colorways": [],
         "key_materials": [],
-        "file_tiles": [],
+        "file_tiles": [("file-text", label, n, "") for label, n in sorted(roles.items())],
+        "file_count": len(files),
         "refs": [],
-        "gallery": [row["hero"]] if row.get("hero") else [],
+        "gallery": row["gallery"],
     }
     tabs = live.product_tabs(code)
     const = live.lookup_constants()
@@ -276,20 +288,65 @@ def variants_page(db: Session, sku: str) -> dict[str, Any] | None:
 
 
 def materials_page(db: Session, sku: str | None) -> dict[str, Any]:
+    """Material library from stored MfgMaterial rows. Stock is not tracked per material yet."""
+    from app.forge import service as forge_service
+
     title = "Materials, Thread & Colors"
+    current = None
     if sku:
         product = live.product_by_code(db, sku)
         if product:
             title = f"{product.name} — Materials & Colors"
+            row = live.product_row(db, product)
+            current = {"sku": row["sku"], "name": row["name"], "cat": row["cat"], "img": row["hero"]}
+    summary = forge_service.materials_summary(db)
+    materials: list[dict[str, Any]] = []
+    cats: dict[str, int] = {}
+    for item in summary["items"]:
+        cats[item["category"]] = cats.get(item["category"], 0) + 1
+        variants = item.get("variants") or []
+        first = variants[0] if variants else {}
+        colors = [v["color"] for v in variants if v.get("color")]
+        detail: list[tuple[str, str]] = [
+            ("Code:", item["code"]),
+            ("Category:", item["category"]),
+            ("Status:", (item.get("status") or live.MISSING).title()),
+            ("Variants:", str(len(variants))),
+        ]
+        if first:
+            width = first.get("width")
+            detail += [
+                ("Width:", f"{width} {first.get('width_unit') or ''}".strip() if width else live.MISSING),
+                ("Content:", first.get("content") or live.MISSING),
+                ("Weight:", f"{first['weight']} {first.get('weight_unit') or ''}".strip() if first.get("weight") else live.MISSING),
+                ("Supplier Part #:", first.get("supplier_part_number") or live.MISSING),
+                ("Purchase Cost:", f"${first['purchase_cost']}" if first.get("purchase_cost") else live.MISSING),
+            ]
+        detail.append(("Inventory:", live.MISSING))
+        materials.append(
+            {
+                "img": "",
+                "name": item["name"],
+                "sub": " · ".join(x for x in (item["category"], ", ".join(colors[:3])) if x),
+                "code": item["code"],
+                "cat": item["category"],
+                "inv": live.MISSING,
+                "detail": detail,
+                "colors": colors,
+                "description": live.fmt_plain(item.get("description")),
+            }
+        )
+    mat_cats = [("layers", "All Materials", len(materials))] + [
+        ("swatch-book", name, n) for name, n in sorted(cats.items())
+    ]
     return {
         "title": title,
-        "MATERIALS": [],
-        "MATERIALS_EMPTY": True,
-        "MAT_DETAIL": [],
-        "COLORS": [],
-        "ASSIGNED": [],
-        "MAT_CATS": [("layers", "All Materials", 0)],
+        "CURRENT_PRODUCT": current,
+        "MATERIALS": materials,
+        "MATERIALS_EMPTY": not materials,
+        "MAT_CATS": mat_cats,
         **live.lookup_constants(),
+        "PRODUCT_TABS": live.product_tabs(current["sku"]) if current else [],
     }
 
 
@@ -299,12 +356,15 @@ def files_page(db: Session, sku: str) -> dict[str, Any] | None:
         return None
     product = live.product_by_code(db, sku)
     assert product is not None
+    files = live.product_files(db, product.id)
+    groups: dict[str, int] = {}
+    for f in files:
+        groups[f["role_label"]] = groups.get(f["role_label"], 0) + 1
     ctx["title"] = f"{product.name} — Files & Artwork"
     ctx["tab"] = "files"
-    ctx["FOLDERS"] = []
-    ctx["FILES_EMPTY"] = True
-    ctx["FILE_INFO"] = [("Product", product.name)]
-    ctx["FILE_SETS"] = []
+    ctx["FILES"] = files
+    ctx["FILES_EMPTY"] = not files
+    ctx["FOLDERS"] = sorted(groups.items())
     return ctx
 
 
@@ -312,11 +372,19 @@ def configurator_page(db: Session, sku: str) -> dict[str, Any] | None:
     product = live.product_by_code(db, sku)
     if product is None:
         return None
-    has_model = bool(product.dropbox_path or product.specifications)
+    row = live.product_row(db, product)
+    # A 3D source is a linked CLO3D/GLB file, not just any Dropbox folder or spec sheet.
+    has_model = bool(
+        db.scalar(
+            select(MfgProductFile.file_id)
+            .where(MfgProductFile.product_id == product.id, MfgProductFile.role == "clo3d")
+            .limit(1)
+        )
+    )
     empty = not has_model
     return {
         "title": f"{product.name} — 3D Configurator",
-        "p": live.product_row(db, product),
+        "p": row,
         "CONFIG_EMPTY": empty,
         "CONFIG_MESSAGE": "No 3D model yet" if empty else "",
         "C": {

@@ -11,7 +11,7 @@
 </div>
 <div class="sf-tabs">
   <nav class="seg-tabs" data-pick>{% for ic, l in D.PO_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
-  <button class="btn btn-primary" style="margin-left:auto">{{ icon('plus') }} Create Purchase Order</button>
+  <a class="btn btn-primary" style="margin-left:auto" href="/manufacturing#purchasing">{{ icon('plus') }} Create Purchase Order</a>
 </div>
 <div class="po-f">
   <label class="input">{{ icon('search') }}<input id="po-q" placeholder="Search PO #, supplier, material, or description..."></label>
@@ -31,42 +31,34 @@
         <td><b>{{ po }}</b></td><td><span class="supn">{{ icon('layers') }}{{ sup }}</span></td><td>{{ desc }}</td><td>{{ cat }}</td><td>{{ tot }}</td>
         <td><span class="pst {{ ps[0] }}">{{ icon(ps[1]) }}{{ st }}</span></td><td>{{ od }}</td><td>{{ ex }}</td><td>{{ rc }}</td>
         <td><span class="pbar"><i><i style="width:{{ pct }}%"></i></i>{{ pct }}%</span></td>
-        <td>{{ icon('file-text') }}</td><td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+        <td>{{ icon('file-text') }}</td><td></td>
       </tr>
+    {% else %}
+      <tr><td colspan="12" style="text-align:center;padding:24px;color:#9aa0a6">No purchase orders yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </section>
 
+{% if D.POS %}{% set po = D.POS[0] %}
 <div class="po-bottom">
   <section class="panel pod">
     <div class="pod-top">
-      <div class="pod-id"><div><b id="pod-no">PO-10784</b><span class="pst ps-blue" id="pod-st">{{ icon('truck') }}In Transit</span></div>
-        <dl class="kv kv-plain"><dt>Supplier:</dt><dd><a class="or-l" href="#" id="pod-sup">Quest Outfitters</a></dd><dt></dt><dd>{{ icon('phone','sm') }} (800) 657-4495</dd><dt></dt><dd>{{ icon('mail','sm') }} orders@questoutfitters.com</dd></dl></div>
-      <dl class="kv kv-plain pod-k"><dt>Ordered:</dt><dd>Dec 08, 2026</dd><dt>Expected:</dt><dd>Dec 12, 2026</dd><dt>Ship Method:</dt><dd>LTL Freight</dd><dt>Tracking:</dt><dd><a class="olink" href="#">1Z9Y44A80321456789 {{ icon('external-link','xs') }}</a></dd></dl>
-      <dl class="kv kv-plain pod-k"><dt>Total (6 Lines):</dt><dd>$8,412.50</dd><dt>Received:</dt><dd>$0.00</dd><dt>Open Balance:</dt><dd>$8,412.50</dd></dl>
-      <div class="pod-b">
-        <button class="btn btn-sm" id="receive">{{ icon('truck') }} Receive Items</button>
-        <button class="btn btn-sm">{{ icon('printer') }} Print PO</button>
-        <button class="btn btn-sm">{{ icon('mail') }} Email Supplier</button>
-        <div style="display:flex;gap:6px;align-items:center"><button class="btn btn-sm" style="flex:1">{{ icon('folder') }} Files (3)</button>{{ icon('ellipsis-vertical','sm') }}</div>
-      </div>
+      <div class="pod-id"><div><b id="pod-no">{{ po[0] }}</b><span class="pst" id="pod-st">{{ po[5] }}</span></div>
+        <dl class="kv kv-plain"><dt>Supplier:</dt><dd id="pod-sup">{{ po[1] }}</dd></dl></div>
+      <dl class="kv kv-plain pod-k"><dt>Ordered:</dt><dd>{{ po[6] }}</dd><dt>Expected:</dt><dd>{{ po[7] }}</dd></dl>
+      <dl class="kv kv-plain pod-k"><dt>Total:</dt><dd>{{ po[4] }}</dd><dt>Received:</dt><dd>{{ po[8] }}</dd></dl>
     </div>
-    <nav class="pod-tabs" data-pick>{% for l in ['Order Lines (6)','Receipts (0)','Files (3)','Notes (2)','History'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
     <table class="tbl tbl-pol" id="pol">
-      <thead><tr><th>#</th><th>Item / Description</th><th>SKU / Part #</th><th>Color</th><th>UoM</th><th>Ordered</th><th>Received</th><th>Unit Cost</th><th>Ext. Cost</th><th>Status</th></tr></thead>
-      {% for n, sku, c, cn, u, q, uc, ext in D.PO_LINES %}<tr><td>{{ loop.index }}</td><td>{{ n }}</td><td>{{ sku }}</td><td>{{ ui.sw2(c) }}{{ cn }}</td><td>{{ u }}</td><td>{{ q }}</td><td class="rcv">0.0</td><td>{{ uc }}</td><td>{{ ext }}</td><td><span class="pst ps-blue sm">{{ icon('truck') }}In Transit</span></td></tr>{% endfor %}
+      <thead><tr><th>#</th><th>Item / Description</th><th>SKU / Part #</th><th>Color</th><th>UoM</th><th>Ordered</th><th>Unit Cost</th><th>Ext. Cost</th></tr></thead>
+      {% for n, sku, c, cn, u, q, uc, ext in D.PO_LINES %}<tr><td>{{ loop.index }}</td><td>{{ n }}</td><td>{{ sku }}</td><td>{{ cn }}</td><td>{{ u }}</td><td>{{ q }}</td><td>{{ uc }}</td><td>{{ ext }}</td></tr>
+      {% else %}<tr><td colspan="8" style="color:#9aa0a6">No lines on this purchase order.</td></tr>{% endfor %}
     </table>
   </section>
-  <section class="panel sup">
-    <h3>Supplier</h3>
-    <div class="sup-h"><svg viewBox="0 0 120 60" class="sup-logo"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg><div><b>Quest Outfitters</b><span class="pref">{{ icon('circle-check') }} Preferred Supplier</span></div></div>
-    <dl class="kv kv-plain sup-k"><dt>Lead Time:</dt><dd>3–5 Days</dd><dt>Terms:</dt><dd>Net 30</dd><dt>On-Time (90d):</dt><dd>98%</dd></dl>
-    <a class="btn btn-sm" style="margin:8px auto 0;display:flex;width:150px" href="/forge/purchasing/suppliers">View Supplier</a>
-    <h3 class="rpu">Related Product Use</h3>
-    <div class="rpu-b"><img src="{{ media_src('') }}" alt=""><div><b>Snowmobile Gauntlets (Ultimate Paw Covers)</b><p>Materials for shell, reinforcement and closure system.</p><a class="btn btn-sm" href="/forge/products">View Products</a></div></div>
-  </section>
 </div>
+{% else %}
+<section class="panel" style="padding:28px;text-align:center;color:#9aa0a6">No purchase orders yet. Create one to track material purchases and receipts.</section>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
@@ -75,25 +67,18 @@
   const body = document.getElementById("po-body"), $ = (i) => document.getElementById(i);
   body.addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
-    const tr = e.target.closest("tr"); if (!tr) return;
+    const tr = e.target.closest("tr[data-i]"); if (!tr || !$("pod-no")) return;
     body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
     const p = P[tr.dataset.i];
     $("pod-no").textContent = p[0]; $("pod-sup").textContent = p[1];
-    $("pod-st").className = "pst " + S[p[5]][0]; $("pod-st").lastChild.textContent = p[5];
+    $("pod-st").textContent = p[5];
   });
   const apply = () => {
     const q = $("po-q").value.toLowerCase(), s = $("po-s").value;
-    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s));
+    body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s));
   };
   $("po-q").addEventListener("input", apply); $("po-s").addEventListener("input", apply);
   $("po-reset").onclick = () => { $("po-q").value = $("po-s").value = ""; apply(); };
-  // "Receive Items" marks every open line as received in full (front-end only).
-  $("receive").onclick = () => {
-    document.querySelectorAll("#pol tr").forEach((tr, i) => { if (!i) return;
-      tr.querySelector(".rcv").textContent = tr.children[5].textContent;
-      tr.lastElementChild.innerHTML = '<span class="pst ps-green sm"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#circle-check"/></svg>Received</span>'; });
-    hfToast(`${$("pod-no").textContent}: all lines received`);
-  };
 })();
 </script>
 {% endblock %}

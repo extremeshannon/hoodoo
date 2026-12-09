@@ -19,7 +19,7 @@
         <div class="kh">{{ icon(ic) }}{{ title }}</div>
         <div class="kbody">
           {% for no, prod, img, qty, due, pct in cards %}
-          <a class="kcard {{ 'on' if loop.first }}" href="/forge/production/work-orders/{{ no }}" draggable="true" data-no="{{ no }}">
+          <a class="kcard {{ 'on' if loop.first }}" href="/forge/production/work-orders/{{ no }}" data-no="{{ no }}">
             <img src="{{ media_src(img) }}" alt="">
             <span class="kt"><b>{{ no }}</b><span>{{ prod }}</span>
               <span class="kq">{{ qty }}{% if due %}<em>{{ due }}</em>{% endif %}{% if pct %}<em>{{ pct }}%</em>{% endif %}</span>
@@ -28,7 +28,7 @@
             {% if key == 'qc' %}{{ icon('search','kic yel') }}{% elif key == 'ship' %}{{ icon('check-fill') }}{% endif %}
           </a>
           {% endfor %}
-          {% if key == 'queue' %}<button class="kadd">{{ icon('plus') }} Add to Production</button>{% endif %}
+          {% if key == 'queue' %}<a class="kadd" href="/manufacturing#production">{{ icon('plus') }} Add to Production</a>{% endif %}
         </div>
       </div>
       {% endfor %}
@@ -37,28 +37,29 @@
     <section class="panel sched">
       <div class="ph">
         <span class="ph-t">{{ icon('calendar-days','ph-i') }}<h2>Production Schedule</h2></span>
-        <div class="sched-nav"><button class="btn btn-sm" aria-label="Previous">{{ icon('chevron-left') }}</button><span>Dec 1 – Dec 14, 2026</span><button class="btn btn-sm" aria-label="Next">{{ icon('chevron-right') }}</button></div>
-        <div class="seg" data-pick style="margin-left:24px"><button class="seg-b" data-pick-item>Day</button><button class="seg-b on" data-pick-item>Week</button><button class="seg-b" data-pick-item>2 Week</button></div>
+        <a class="link sm" style="margin-left:auto" href="/forge/production/scheduling">Open Scheduling {{ icon('arrow-right','sm') }}</a>
       </div>
       <div class="gantt" style="--cols:{{ D.GANTT_DAYS|length }}">
         <div class="g-head"><span>Work Order / Product</span>{% for d in D.GANTT_DAYS %}<span>{{ d }}</span>{% endfor %}</div>
         {% for label, start, span, text, css in D.GANTT %}
         <div class="g-row"><span>{{ label }}</span><div class="g-track"><i class="g-bar {{ css }}" style="left:calc({{ start }} / var(--cols) * 100%);width:calc({{ span }} / var(--cols) * 100%)">{{ text }}</i></div></div>
+        {% else %}
+        <p style="color:#9aa0a6;padding:16px">No work orders scheduled.</p>
         {% endfor %}
       </div>
     </section>
   </div>
 
   <div class="ws-col" style="gap:12px">
+    {% if w.no and w.no != '—' %}
     <section class="panel wod">
       <div class="ph">
         <span class="ph-t">{{ icon('file-text','ph-i') }}<h2>Work Order: &nbsp;{{ w.no }}</h2></span>
-        <span class="ipb">{{ icon('clock-3') }} In Production</span>
-        <button class="btn btn-sm" style="margin-left:auto;padding:0 8px" aria-label="More">{{ icon('ellipsis') }}</button>
+        <span class="ipb">{{ w.status|default('—') }}</span>
       </div>
       <div class="wod-b">
-        <img src="{{ media_src('') }}" alt="Performance Jersey">
-        <dl class="kv kv-plain"><dt>Product:</dt><dd>Performance Jersey</dd><dt>Order:</dt><dd>{{ w.order }}</dd><dt>Customer:</dt><dd>{{ w.customer }}</dd><dt>Qty:</dt><dd>{{ w.qty }}</dd><dt>Due Date:</dt><dd>{{ w.due }}</dd><dt>Priority:</dt><dd>{{ w.priority }}</dd></dl>
+        <img src="{{ media_src(w.img|default('')) }}" alt="{{ w.product }}">
+        <dl class="kv kv-plain"><dt>Product:</dt><dd>{{ w.product }}</dd><dt>Order:</dt><dd>{{ w.order }}</dd><dt>Customer:</dt><dd>{{ w.customer }}</dd><dt>Qty:</dt><dd>{{ w.qty }}</dd><dt>Due Date:</dt><dd>{{ w.due }}</dd><dt>Priority:</dt><dd>{{ w.priority }}</dd></dl>
         <div class="box pprog">
           <div class="pp-h"><b>Production Progress</b><b class="big">{{ w.progress }}%</b></div>
           <div class="ready"><span style="width:{{ w.progress }}%"></span></div>
@@ -67,46 +68,28 @@
           </ul>
         </div>
       </div>
-      <nav class="dtabs5" data-pick>
-        <button class="on" data-pick-item>{{ icon('scissors') }} Operations</button><button data-pick-item>{{ icon('box') }} Materials</button>
-        <button data-pick-item>{{ icon('file-text') }} Files</button><button data-pick-item>{{ icon('sticky-note') }} Notes</button><button data-pick-item>{{ icon('history') }} History</button>
-      </nav>
       <table class="tbl tbl-ops">
         <thead><tr><th colspan="2">Step</th><th>Operation</th><th>Resource</th><th>Status</th><th>Est. Time</th><th>Actual</th></tr></thead>
         {% for n, op, res, st, est, act in w.ops_short %}
         <tr><td><i class="sdot {{ {'Completed':'done','In Progress':'cur'}.get(st,'') }}">{% if st == 'Completed' %}{{ icon('check') }}{% endif %}</i></td><td>{{ n }}</td><td>{{ op }}</td><td>{{ res }}</td>
           <td><span class="stp {{ {'Completed':'s-green','In Progress':'s-blue'}.get(st,'s-gray') }}">{{ st }}</span></td><td>{{ est }}</td><td>{{ act }}</td></tr>
+        {% else %}
+        <tr><td colspan="7" style="color:#9aa0a6">No operations recorded.</td></tr>
         {% endfor %}
       </table>
     </section>
+    {% else %}
+    <section class="panel wod"><p style="color:#9aa0a6;padding:28px;text-align:center">No work orders yet. Work orders created from sales orders or the Manufacturing library appear here.</p></section>
+    {% endif %}
     <section class="panel">
       {{ ui.panel_head('zap', 'Quick Actions') }}
       <div class="qa4">
-        <button class="qa4b green">{{ icon('check') }}Complete Step</button>
-        <button class="qa4b blue">{{ icon('shield-check') }}Move to QC</button>
-        <button class="qa4b purple">{{ icon('printer') }}Print Work Order</button>
-        <a class="qa4b gray" href="/forge/production/shop-floor">{{ icon('scan-barcode') }}Scan / Update</a>
+        <a class="qa4b green" href="/manufacturing#production">{{ icon('plus') }}New Work Order</a>
+        <a class="qa4b blue" href="/forge/quality">{{ icon('shield-check') }}Quality Control</a>
+        <a class="qa4b purple" href="/forge/production/scheduling">{{ icon('calendar-days') }}Scheduling</a>
+        <a class="qa4b gray" href="/forge/production/shop-floor">{{ icon('scan-barcode') }}Shop Floor</a>
       </div>
     </section>
   </div>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  // Drag a card between columns (front-end only; POST /api/work-orders/{no}/move in the real build).
-  let drag;
-  document.querySelectorAll(".kcard").forEach((c) => c.addEventListener("dragstart", () => (drag = c)));
-  document.querySelectorAll(".kcol").forEach((col) => {
-    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
-    col.addEventListener("dragleave", () => col.classList.remove("over"));
-    col.addEventListener("drop", (e) => {
-      e.preventDefault(); col.classList.remove("over"); if (!drag) return;
-      const body = col.querySelector(".kbody"), add = body.querySelector(".kadd");
-      body.insertBefore(drag, add || null);
-      hfToast(`${drag.dataset.no} moved to ${col.querySelector(".kh").textContent.replace(/\(\d+\)/, "").trim()}`);
-    });
-  });
-})();
-</script>
 {% endblock %}

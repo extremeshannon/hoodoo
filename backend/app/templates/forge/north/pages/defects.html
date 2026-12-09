@@ -5,20 +5,19 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('triangle-alert') }}</div>
   <div class="page-tt"><h1>Defects, Rework &amp; Rejections</h1><p>Track every defect from report through rework to resolution</p></div>
-  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New Defect Report</button></div>
 </div>
-<nav class="seg-tabs" data-pick id="df-tabs" style="margin:8px 0 12px">{% for k, l in [('Open','Open (6)'),('In Rework','In Rework (4)'),('Resolved','Resolved'),('','All Records')] %}<button class="{{ 'on' if loop.first }}" data-pick-item data-k="{{ k }}">{{ l }}</button>{% endfor %}</nav>
+<nav class="seg-tabs" data-pick id="df-tabs" style="margin:8px 0 12px">{% for k in ['Open','In Rework','Resolved'] %}<button class="{{ 'on' if loop.first }}" data-pick-item data-k="{{ k }}">{{ k }} ({{ D.DF_COUNTS[k] }})</button>{% endfor %}<button data-pick-item data-k="">All Records ({{ D.DEFECTS|length }})</button></nav>
 <section class="panel" style="padding:4px 8px 8px">
-  <table class="tbl tbl-df tbl-sel">
-    <thead><tr><th>ID</th><th>Work Order</th><th>Product</th><th>Issue / Defect</th><th>Qty</th><th>Status</th><th>Assigned</th><th>Date</th><th></th></tr></thead>
+  <table class="tbl tbl-df">
+    <thead><tr><th>Work Order</th><th>Product</th><th>Operation</th><th class="num">Rejected Qty</th><th>Status</th></tr></thead>
     <tbody id="df-body">
-    {% for id, wo, prod, issue, qty, st, who, d in D.DEFECTS %}
-      <tr data-st="{{ st }}"><td><b>{{ id }}</b></td><td><a class="olink" href="#">{{ wo }}</a></td><td>{{ prod }}</td><td>{{ issue }}</td><td class="num">{{ qty }}</td>
-        <td><span class="eqs {{ 'eq-maintenance' if st == 'In Rework' else 'eq-offline' }}" data-s>{{ st }}</span></td><td>{{ who }}</td><td>{{ d }}</td>
-        <td><button class="btn btn-sm" data-next>{{ 'Mark Resolved' if st == 'In Rework' else 'Send to Rework' }}</button></td></tr>
+    {% for wo, prod, opn, qty, st in D.DEFECTS %}
+      <tr data-st="{{ st }}"><td><a class="olink" href="/forge/production/work-orders/{{ wo }}">{{ wo }}</a></td><td>{{ prod }}</td><td>{{ opn }}</td><td class="num">{{ qty }}</td>
+        <td><span class="eqs {{ 'eq-maintenance' if st == 'In Rework' else ('eq-online' if st == 'Resolved' else 'eq-offline') }}">{{ st }}</span></td></tr>
     {% endfor %}
     </tbody>
   </table>
+  {% if not D.DEFECTS %}<p style="text-align:center;padding:20px;color:#9aa0a6">No rejected units or rework recorded.</p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}
@@ -28,16 +27,7 @@
   let tab = "Open";
   const apply = () => body.querySelectorAll("tr").forEach((r) => (r.hidden = tab && r.dataset.st !== tab));
   document.getElementById("df-tabs").addEventListener("pick", (e) => { tab = e.detail.dataset.k; apply(); });
-  // "Open" tab in the mockup lists both open and in-rework items, so show all on first load.
-  tab = ""; apply();
-  body.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-next]"); if (!b) return;
-    const tr = b.closest("tr"), s = tr.querySelector("[data-s]");
-    const next = tr.dataset.st === "Open" ? "In Rework" : "Resolved";
-    tr.dataset.st = next; s.textContent = next; s.className = "eqs " + (next === "Resolved" ? "eq-online" : "eq-maintenance");
-    b.textContent = next === "Resolved" ? "Resolved ✓" : "Mark Resolved"; b.disabled = next === "Resolved";
-    hfToast(`${tr.querySelector("b").textContent}: ${next}`); apply();
-  });
+  apply();
 })();
 </script>
 {% endblock %}

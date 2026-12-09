@@ -5,117 +5,38 @@
 {% block content %}
 <a class="back" href="/forge/orders">{{ icon('chevron-left','sm') }} Back to Orders</a>
 <div class="ow-head">
-  <button class="ow-pin" aria-label="Pin">{{ icon('pencil-ruler') }}</button>
   {{ icon('clipboard-list','big') }}
-  <div><h1>Order {{ o.no }}</h1><p>{{ o.cust }} &nbsp;•&nbsp; {{ o.kind }} &nbsp;•&nbsp; Team Jerseys &nbsp;•&nbsp; Ordered: {{ o.ordered }}</p></div>
-  <span class="ostat-b lg">{{ icon('cog') }} {{ o.status }}</span>
-  <div class="ow-actions">
-    <button class="btn">{{ icon('pencil') }} Edit Order</button>
-    <button class="btn btn-primary">{{ icon('cog') }} Create Work Order</button>
-    <button class="btn">{{ icon('copy') }} Duplicate</button>
-    <button class="btn">{{ icon('printer') }} Print</button>
-    <button class="btn" style="padding:0 12px" aria-label="More">{{ icon('ellipsis') }}</button>
-  </div>
+  <div><h1>Order {{ o.no }}</h1><p>{{ o.cust }} &nbsp;•&nbsp; {{ o.kind }} &nbsp;•&nbsp; Ordered: {{ o.ordered }}</p></div>
+  <span class="ostat-b lg">{{ o.status }}</span>
+  <div class="ow-actions"><a class="btn" href="/manufacturing#sales">{{ icon('pencil') }} Edit Order</a></div>
 </div>
 
 <section class="ow-kpis">
   <div class="owk">{{ icon('shirt','c-or') }}<span><small>Qty</small><b>{{ o.qty }}</b></span></div>
   <div class="owk">{{ icon('dollar-sign','c-or') }}<span><small>Order Value</small><b>{{ o.value }}</b></span></div>
-  <div class="owk">{{ icon('credit-card','c-gr') }}<span><small>Deposit {{ icon('check-fill') }}</small><b>{{ o.deposit }}</b></span></div>
-  <div class="owk">{{ icon('credit-card','c-rd') }}<span><small>Balance</small><b>{{ o.balance }}</b></span></div>
-  <div class="owk">{{ icon('calendar-days','c-rd') }}<span><small>Due Date</small><b>{{ o.due }}</b></span></div>
-  <div class="owk">{{ icon('truck','c-bl') }}<span><small>Ship Date (Est.)</small><b>{{ o.ship }}</b></span></div>
-  <div class="owk prog"><div><b>Order Progress</b><b>{{ o.progress }}%</b></div><div class="ready"><span style="width:{{ o.progress }}%"></span></div></div>
+  <div class="owk">{{ icon('truck','c-bl') }}<span><small>Fulfillment</small><b>{{ o.fulfillment|default('—') }}</b></span></div>
 </section>
 
-<nav class="cfg-tabs ow-tabs" data-pick>
-  {% for t in D.OW_TABS %}<a href="#" class="{{ 'active' if loop.first }}" data-pick-item>{{ t }}</a>{% endfor %}
-</nav>
-
-<div class="ow-grid">
+<div class="ow-grid" style="grid-template-columns:1fr 340px">
+  <section class="panel">
+    {{ ui.panel_head('list', 'Order Lines') }}
+    <table class="tbl">
+      <thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Line Total</th><th>Invoiced</th></tr></thead>
+      {% for l in o.lines|default([]) %}
+      <tr><td>{% if l.product_code %}<a class="olink" href="/forge/products/{{ l.product_code }}">{{ l.description }}</a>{% else %}{{ l.description }}{% endif %}</td><td>{{ l.qty }}</td><td>{{ l.price }}</td><td>{{ l.total }}</td><td>{{ l.invoiced }}</td></tr>
+      {% else %}
+      <tr><td colspan="5" style="color:#9aa0a6;text-align:center;padding:20px">No lines on this order yet.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
   <div class="ws-col" style="gap:10px">
     <section class="panel">
-      {% call ui.panel_head('clipboard-list', 'Customer') %}<button class="icon-btn sm" style="margin-left:auto;color:var(--orange)" aria-label="Open customer">{{ icon('external-link') }}</button>{% endcall %}
-      <div class="co-cust" style="margin:0">
-        <div class="co-cust-h">{{ ui.cust(o.cust) }}</div>
-        <div class="co-line">{{ icon('user-round','sm') }}{{ o.contact }}</div>
-        <div class="co-line">{{ icon('mail','sm') }}<a class="mail" href="mailto:{{ o.email }}">{{ o.email }}</a></div>
-        <div class="co-line">{{ icon('phone','sm') }}{{ o.phone }}</div>
-      </div>
+      {{ ui.panel_head('user-round', 'Customer') }}
+      <div class="co-cust" style="margin:0"><div class="co-cust-h">{{ ui.cust(o.cust) }}</div></div>
     </section>
     <section class="panel">
-      {{ ui.panel_head('clipboard-list', 'Order Details') }}
-      <dl class="kv kv-plain ow-kv"><dt>Order #:</dt><dd>{{ o.no }}</dd><dt>Type:</dt><dd>Custom</dd><dt>Sales Rep:</dt><dd>{{ o.rep }}</dd><dt>Channel:</dt><dd>Direct</dd><dt>Priority:</dt><dd><span class="tag tag-red sm">High</span></dd></dl>
-    </section>
-    <section class="panel">
-      {{ ui.panel_head('calendar-days', 'Dates') }}
-      <dl class="kv kv-plain ow-kv"><dt>Order Date:</dt><dd>{{ o.ordered }}</dd><dt>Due Date:</dt><dd>{{ o.due }}</dd><dt>Ship (Est.):</dt><dd>{{ o.ship }}</dd><dt>In Hands By:</dt><dd>{{ o.in_hands }}</dd></dl>
-    </section>
-    <section class="panel">
-      {% call ui.panel_head('message-square-text', 'Notes') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit notes">{{ icon('square-pen') }}</button>{% endcall %}
-      <p class="notes">{{ o.notes }}</p>
-    </section>
-  </div>
-
-  <div class="ws-col" style="gap:10px">
-    <section class="panel">
-      {% call ui.panel_head('box', 'Order Products') %}<div class="ph-r" style="display:flex;gap:8px"><button class="btn btn-sm">{{ icon('plus') }} Add Product</button><button class="btn btn-sm">{{ icon('pencil') }} Edit</button></div>{% endcall %}
-      <table class="tbl tbl-op">
-        <thead><tr><th>#</th><th colspan="2">Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Status</th><th></th></tr></thead>
-        <tr><td>1</td><td><img src="{{ media_src('') }}" alt=""></td><td><b>{{ o.code }}</b></td><td class="wrap">{{ o.product }}</td><td>{{ o.qty }}</td><td>—</td><td>{{ o.value }}</td><td><span class="ost os-green sm">{{ icon('cog') }} {{ o.status }}</span></td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>
-      </table>
-    </section>
-    <section class="panel ow-design">
-      <div class="ow-stage">
-        <div class="vtools vt-left">
-          <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-          <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
-        </div>
-        <img id="ow-img" src="{{ media_src('') }}" alt="Order design">
-        <div class="jthumbs sm" data-pick data-swap-target="#ow-img">
-          <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-          {% for i in range(1,7) %}<img src="/forge/north/static/img/ow-t{{ i }}.jpg" data-src="{{ media_src('ow-jersey' if i == 1 else 'ow-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
-          <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
-        </div>
-      </div>
-      <div class="ws-col" style="gap:10px">
-        <div class="box">
-          <h3>Product Details</h3>
-          <dl class="kv kv-plain ow-kv"><dt>Product:</dt><dd>{{ o.product }}</dd><dt>Code:</dt><dd>{{ o.code }}</dd><dt>Size Mix:</dt><dd>{{ o.sizes }}</dd><dt>Colorway:</dt><dd>{{ o.colorway }}</dd><dt>Artwork:</dt><dd>{{ o.artwork }}</dd><dt>Revision:</dt><dd><a class="olink" href="/portal/AP-10458">v3 (Current)</a></dd></dl>
-          <a class="btn btn-sm" style="width:100%;margin-top:8px" href="/forge/products/JER-200/configurator">{{ icon('cube-3d') }} Open in 3D Configurator</a>
-        </div>
-        <div class="box">
-          <h3>{{ icon('pencil','sm') }} Design Notes</h3>
-          <ul class="chk dn">
-            <li><input type="checkbox" checked aria-label="done">Logo, colors and layout approved</li>
-            <li><input type="checkbox" checked aria-label="done">Sleeve text: "ASC SKYDIVING"</li>
-            <li><input type="checkbox" aria-label="todo">Final production file ready for release</li>
-          </ul>
-          <p class="rev-line">Revision v3 – Dec 3, 2026</p>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <div class="ws-col" style="gap:10px">
-    <section class="panel">
-      {{ ui.panel_head('clipboard-list', 'Order Progress') }}
-      {{ ui.tracker(o.steps) }}
-    </section>
-    <section class="panel">
-      {% call ui.panel_head('badge-check', 'Customer Approval') %}<span class="appr-b">{{ icon('circle-check') }} Design Approved</span>{% endcall %}
-      <div class="ca">
-        <img src="{{ media_src('') }}" alt="Approved artwork">
-        <dl class="kv kv-plain ow-kv"><dt>Approval:</dt><dd>AP-10458</dd><dt>Approved by:</dt><dd>{{ o.contact }}</dd><dt>Date:</dt><dd>Dec 4, 2026 &nbsp; 10:24 AM</dd><dt>Revision:</dt><dd>v3</dd></dl>
-      </div>
-      <div class="refs-b" style="margin-top:12px"><a class="btn" href="/portal/AP-10458">{{ icon('eye') }} View Approval</a><a class="btn" href="/forge/approvals">{{ icon('list') }} Approval History</a></div>
-    </section>
-    <section class="panel">
-      {{ ui.panel_head('factory', 'Production Summary') }}
-      <div class="psum-g ow-ps">
-        <dl class="kv kv-plain"><dt>Work Order:</dt><dd><a class="olink" href="#">{{ o.wo }} {{ icon('external-link','xs') }}</a></dd><dt>Materials:</dt><dd>{{ icon('check-fill','ok') }}Allocated</dd><dt>Artwork:</dt><dd>{{ icon('check-fill','ok') }}Approved (v3)</dd><dt>Pattern:</dt><dd>{{ icon('check-fill','ok') }}Ready (CLO3D)</dd></dl>
-        <dl class="kv kv-plain"><dt>Est. Time:</dt><dd>~4 hr 30 min</dd><dt>Labor:</dt><dd>2.5 hr</dd><dt>Status:</dt><dd><span class="ip">In Production</span></dd></dl>
-      </div>
+      {{ ui.panel_head('factory', 'Work Orders') }}
+      <ul class="chk">{% for no, st in o.work_orders|default([]) %}<li>{{ icon('file-text') }}<a class="olink" href="/forge/production/work-orders/{{ no }}">{{ no }}</a>&nbsp;– {{ st }}</li>{% else %}<li style="color:#9aa0a6">No work orders created for this order yet.</li>{% endfor %}</ul>
     </section>
   </div>
 </div>

@@ -27,8 +27,13 @@ def _base(db: Session) -> dict[str, Any]:
             )
         )
     return {
-        "EQ_STATS": live.zero_stats(
-            [("factory", "Equipment", "orange"), ("triangle-alert", "Attention", "red"), ("circle-check", "Online", "green")]
+        "EQ_STATS": live.stats(
+            [("factory", "Equipment", "orange"), ("triangle-alert", "Attention", "red"), ("circle-check", "Online", "green")],
+            {
+                "Equipment": total,
+                "Attention": sum(1 for r in eq_list if r[4].lower() == "out of service"),
+                "Online": sum(1 for r in eq_list if r[4].lower() == "in service"),
+            },
         ),
         "EQ_LIST": eq_list,
         "EQ_UTIL": [],
@@ -53,32 +58,139 @@ def preventive_maintenance_page(db: Session) -> dict[str, Any]:
 
 
 def qc_dashboard_page(db: Session) -> dict[str, Any]:
-    return {"title": "Quality Control Dashboard", "sub": "dashboard", **_base(db)}
+    from sqlalchemy import func
+
+    from app.mfg.models import MfgProduct
+    from app.mfg.work_order_models import MfgWorkOrder
+
+    accepted = db.scalar(select(func.coalesce(func.sum(MfgWorkOrder.accepted_qty), 0))) or 0
+    rejected = db.scalar(select(func.coalesce(func.sum(MfgWorkOrder.rejected_qty), 0))) or 0
+    inspected = accepted + rejected
+    awaiting = int(db.scalar(select(func.count()).select_from(MfgWorkOrder).where(MfgWorkOrder.status == "awaiting_inspection")) or 0)
+    rework = int(db.scalar(select(func.count()).select_from(MfgWorkOrder).where(MfgWorkOrder.status == "rework")) or 0)
+    recent = []
+    for wo, name in db.execute(
+        select(MfgWorkOrder, MfgProduct.name)
+        .join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id)
+        .where((MfgWorkOrder.accepted_qty > 0) | (MfgWorkOrder.rejected_qty > 0) | MfgWorkOrder.status.in_(("awaiting_inspection", "rework")))
+        .order_by(MfgWorkOrder.number.desc())
+        .limit(10)
+    ).all():
+        recent.append((wo.number, name, f"{wo.accepted_qty:g}", f"{wo.rejected_qty:g}", wo.status.replace("_", " ").title()))
+    ctx = {"title": "Quality Control Dashboard", "sub": "dashboard", **_base(db)}
+    ctx.update(
+        {
+            "QC_STATS": [
+                ("clipboard-list", f"{inspected:g}", "Units Inspected", "blue"),
+                ("shield-check", f"{accepted:g}", "Accepted", "green"),
+                ("triangle-alert", f"{rejected:g}", "Rejected", "red"),
+                ("clock-3", str(awaiting), "Awaiting Inspection", "orange"),
+                ("refresh-cw", str(rework), "In Rework", "yellow"),
+            ],
+            "QC_FPY": f"{accepted / inspected * 100:.1f}%" if inspected else live.MISSING,
+            "QC_FPY_PCT": float(accepted / inspected * 100) if inspected else 0,
+            "QC_RECENT": recent,
+        }
+    )
+    return ctx
 
 
 def defects_page(db: Session) -> dict[str, Any]:
-    return {"title": "Defects & Rework", "sub": "defects", **_base(db)}
+    """Rejected units recorded on work operations, plus work orders sent to rework."""
+    from app.mfg.models import MfgProduct
+    from app.mfg.work_order_models import MfgWorkOperation, MfgWorkOrder
+
+    rows = []
+    for op, wo, name in db.execute(
+        select(MfgWorkOperation, MfgWorkOrder, MfgProduct.name)
+        .join(MfgWorkOrder, MfgWorkOrder.id == MfgWorkOperation.work_order_id)
+        .join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id)
+        .where((MfgWorkOperation.rejected_qty > 0) | (MfgWorkOrder.status == "rework"))
+        .order_by(MfgWorkOrder.number.desc(), MfgWorkOperation.position)
+        .limit(200)
+    ).all():
+        if op.rejected_qty <= 0 and wo.status != "rework":
+            continue
+        st = "In Rework" if wo.status == "rework" else ("Resolved" if wo.status in ("completed", "closed") else "Open")
+        rows.append((wo.number, name, op.name, f"{op.rejected_qty:g}", st))
+    ctx = {"title": "Defects & Rework", "sub": "defects", **_base(db)}
+    ctx["DEFECTS"] = rows
+    ctx["DF_COUNTS"] = {k: sum(1 for r in rows if r[4] == k) for k in ("Open", "In Rework", "Resolved")}
+    return ctx
 
 
-def equipment_workspace_page(db: Session, eid: str) -> dict[str, Any] | None:
+def _equipment_record(db: Session, eid: str) -> dict[str, Any] | None:
+    from app.mfg.equipment_models import MfgMaintenanceEvent, MfgMaintenanceSchedule
+
     row = db.scalar(select(MfgEquipment).where(MfgEquipment.code == eid))
     if row is None:
         return None
+    events = db.scalars(
+        select(MfgMaintenanceEvent)
+        .where(MfgMaintenanceEvent.equipment_id == row.id)
+        .order_by(MfgMaintenanceEvent.performed_on.desc())
+    ).all()
+    schedules = db.scalars(select(MfgMaintenanceSchedule).where(MfgMaintenanceSchedule.equipment_id == row.id)).all()
+    make = " ".join(x for x in (row.manufacturer, row.model) if x) or live.MISSING
     return {
-        "title": row.name,
-        "e": {"id": row.code, "name": row.name, "status": row.status},
-        **_base(db),
+        "id": row.code,
+        "name": row.name,
+        "status": row.status.replace("_", " ").title(),
+        "category": row.category.replace("_", " ").title(),
+        "make": make,
+        "serial": row.serial_number or live.MISSING,
+        "department": row.department or live.MISSING,
+        "install": live.fmt_date(row.purchase_date),
+        "cost": live.fmt_money(row.purchase_cost) if row.purchase_cost is not None else live.MISSING,
+        "notes": live.fmt_plain(row.notes),
+        "last": live.fmt_date(events[0].performed_on) if events else live.MISSING,
+        "history": [
+            (
+                live.fmt_date(e.performed_on),
+                e.provider or live.MISSING,
+                live.fmt_plain(e.notes),
+                f"{e.downtime_hours:g} h" if e.downtime_hours is not None else live.MISSING,
+                live.fmt_money(e.cost) if e.cost is not None else live.MISSING,
+            )
+            for e in events
+        ],
+        "schedules": [(sc.name, f"Every {sc.interval_days} days" if sc.interval_days else live.MISSING) for sc in schedules],
     }
 
 
-def equipment_history_page(db: Session, eid: str) -> dict[str, Any] | None:
-    if equipment_workspace_page(db, eid) is None:
+def equipment_workspace_page(db: Session, eid: str) -> dict[str, Any] | None:
+    m = _equipment_record(db, eid)
+    if m is None:
         return None
-    return {"title": "Maintenance History", "sub": "history", **_base(db)}
+    return {"title": m["name"], "m": m, "e": m, **_base(db)}
 
 
-def inspection_page(db: Session, wo: str) -> dict[str, Any]:
-    return {"title": f"Inspection {wo}", "sub": "inspection", "wo": wo, **_base(db)}
+def equipment_history_page(db: Session, eid: str) -> dict[str, Any] | None:
+    m = _equipment_record(db, eid)
+    if m is None:
+        return None
+    return {"title": f"Maintenance History — {m['name']}", "sub": "history", "m": m, **_base(db)}
+
+
+def inspection_page(db: Session, wo: str) -> dict[str, Any] | None:
+    from app.mfg.models import MfgProduct
+    from app.mfg.work_order_models import MfgWorkOrder
+
+    row = db.scalar(select(MfgWorkOrder).where(MfgWorkOrder.number == wo))
+    if row is None:
+        return None
+    product = db.get(MfgProduct, row.product_id)
+    q = {
+        "wo": row.number,
+        "product": product.name if product else live.MISSING,
+        "img": live.product_image_url(db, row.product_id),
+        "customer": live.MISSING,
+        "qty": f"{row.quantity:g}",
+        "accepted": f"{row.accepted_qty:g}",
+        "rejected": f"{row.rejected_qty:g}",
+        "status": row.status.replace("_", " ").title(),
+    }
+    return {"title": f"Inspection {wo}", "sub": "inspection", "wo": wo, "q": q, **_base(db)}
 
 
 def api_equipment_list(db: Session):

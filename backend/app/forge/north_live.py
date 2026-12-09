@@ -15,7 +15,7 @@ from app.forge import service as forge_service
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
 from app.mfg.models import MfgProviderConnection
 from app.mfg.development import _photograph
-from app.mfg.models import MfgProduct, MfgProductCategory, MfgProductVariant
+from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductCategory, MfgProductFile, MfgProductVariant
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote, MfgSalesOrder
 from app.mfg.work_order_models import MfgWorkOrder
 
@@ -53,6 +53,25 @@ MOCK_MARKERS = (
     "PAY-0",
     "Q-104",
     "TODO",
+    # Added in the Claude pass-3 audit of forge.hoodooak.com (values seen live on 2026-12-08)
+    "CORDURA® 1000D",
+    "Cordura® 500D",
+    "Ultimate Jersey",
+    "Ultimate Paw Covers",
+    "Snowmachine",
+    "487.5",
+    "243.6 hrs",
+    "+17%",
+    "+6.8%",
+    "Thu, Dec 04, 2026",
+    "in stock for XL",
+    "~24 min",
+    "Wasilla, AK",
+    "$51.24",
+    "$248,730",
+    "$46,320",
+    "Q-1048",
+    "PAY-0",
 )
 
 DELETED_MOCK_IMG_PREFIXES = (
@@ -116,12 +135,108 @@ def product_by_code(db: Session, code: str) -> MfgProduct | None:
     return db.get(MfgProduct, pid)
 
 
+def version_servable(db: Session, version: MfgFileVersion | None) -> bool:
+    """True when the content endpoint can serve this version: stored here, or a live Dropbox copy exists."""
+    from app.config import get_settings
+    from app.mfg.models import MfgRemoteFile
+    from app.mfg.storage import StorageError, safe_storage_path, storage_root
+
+    if version is None:
+        return False
+    try:
+        if safe_storage_path(storage_root(get_settings().mfg_storage_root), version.storage_key).is_file():
+            return True
+    except StorageError:
+        return False
+    remote = db.scalar(select(MfgRemoteFile).where(MfgRemoteFile.file_version_id == version.id))
+    return remote is not None and not remote.missing and not remote.deleted_remote
+
+
 def product_image_url(db: Session, product_id: UUID) -> str:
     photo = _photograph(db, product_id)
     vid = photo.get("version_id")
-    if vid is not None:
+    if vid is not None and version_servable(db, db.get(MfgFileVersion, vid)):
         return f"/api/mfg/file-versions/{vid}/content"
     return PLACEHOLDER_IMG
+
+
+_IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+# Roles whose files are pictures of the product itself (not patterns, cut files or paperwork).
+_GALLERY_ROLES = ("photograph", "artwork", "variant", "dyesub", "embroidery", "screen", "layout")
+
+
+def product_gallery(db: Session, product_id: UUID, roles: tuple[str, ...] = _GALLERY_ROLES, limit: int = 6) -> list[str]:
+    """Image URLs for a product's own linked image files, newest version of each, photograph first.
+
+    Returns [] when the product has no linked images; templates then show the placeholder only.
+    """
+    rows = db.execute(
+        select(MfgProductFile.file_id, MfgProductFile.role)
+        .where(MfgProductFile.product_id == product_id, MfgProductFile.role.in_(roles))
+    ).all()
+    order = {role: i for i, role in enumerate(roles)}
+    urls: list[str] = []
+    seen: set = set()
+    for row in sorted(rows, key=lambda r: order.get(r.role, 99)):
+        if row.file_id in seen:
+            continue
+        seen.add(row.file_id)
+        version = db.scalar(
+            select(MfgFileVersion)
+            .where(MfgFileVersion.file_id == row.file_id)
+            .order_by(MfgFileVersion.version_number.desc())
+            .limit(1)
+        )
+        if version is None or not (version.original_filename or "").lower().endswith(_IMAGE_EXT):
+            continue
+        if not version_servable(db, version):
+            continue
+        urls.append(f"/api/mfg/file-versions/{version.id}/content")
+        if len(urls) >= limit:
+            break
+    hero = product_image_url(db, product_id)
+    if hero != PLACEHOLDER_IMG and hero in urls:
+        urls.remove(hero)
+        urls.insert(0, hero)
+    elif hero != PLACEHOLDER_IMG:
+        urls.insert(0, hero)
+    return urls[:limit]
+
+
+def product_files(db: Session, product_id: UUID) -> list[dict[str, Any]]:
+    """Files linked to a product (newest version each), for the Files & Artwork views."""
+    out: list[dict[str, Any]] = []
+    rows = db.execute(
+        select(MfgProductFile.file_id, MfgProductFile.role).where(MfgProductFile.product_id == product_id)
+    ).all()
+    for row in rows:
+        version = db.scalar(
+            select(MfgFileVersion)
+            .where(MfgFileVersion.file_id == row.file_id)
+            .order_by(MfgFileVersion.version_number.desc())
+            .limit(1)
+        )
+        if version is None:
+            continue
+        name = version.original_filename or ""
+        is_image = name.lower().endswith(_IMAGE_EXT) and version_servable(db, version)
+        url = f"/api/mfg/file-versions/{version.id}/content"
+        out.append(
+            {
+                "role": row.role,
+                "role_label": row.role.replace("_", " ").title(),
+                "filename": name,
+                "revision": version.revision_label or f"v{version.version_number}",
+                "status": (version.status or "").replace("_", " ").title(),
+                "updated": fmt_date(version.uploaded_at),
+                "url": url,
+                "preview": url if is_image else PLACEHOLDER_IMG,
+                "is_image": is_image,
+                "ext": (name.rsplit(".", 1)[-1].upper() if "." in name else "FILE")[:5],
+            }
+        )
+    out.sort(key=lambda f: (f["role"], f["filename"].lower()))
+    return out
 
 
 def variant_count(db: Session, product_id: UUID) -> int:
@@ -134,7 +249,6 @@ def variant_count(db: Session, product_id: UUID) -> int:
 
 
 def product_tabs(code: str) -> list[tuple[str, str, str, str]]:
-    base = f"/forge/products/{code}"
     return [
         ("overview", "Overview", "layout-grid", ""),
         ("variants", "Variants & Sizing", "tag", "/variants"),
@@ -224,10 +338,8 @@ def first_customer_id(db: Session) -> str | None:
 
 
 def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
-    code = first_product_code(db) or ""
     wo = first_work_order_no(db)
     cust = first_customer_id(db)
-    prod_ws = f"/forge/products/{code}" if code else "/forge/products"
     inv_item = f"/forge/inventory/items/{db.scalar(select(MfgInventoryItem.code).limit(1)) or 'list'}"
     return {
         "production": [
@@ -297,7 +409,13 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
 
 
 def zero_stats(labels: list[tuple[str, str, str]]) -> list[tuple[str, str, str, str]]:
-    return [(ic, "0", label, tone) for ic, label, tone in labels]
+    """Stat tiles for figures that are not tracked yet: shown as "—", never as a fake 0."""
+    return [(ic, MISSING, label, tone) for ic, label, tone in labels]
+
+
+def stats(labels: list[tuple[str, str, str]], values: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+    """Stat tiles with real values where known (by label) and "—" where the figure isn't tracked."""
+    return [(ic, str(values[label]) if label in values else MISSING, label, tone) for ic, label, tone in labels]
 
 
 def hstats_labels(labels: list[tuple[str, str, str]]) -> list[tuple[str, str, str, str]]:
@@ -345,12 +463,11 @@ def remote_explorer(db: Session) -> dict[str, Any]:
         name = parts[-1]
         ext = name.rsplit(".", 1)[-1].lower() if "." in name else "file"
         kind = "folder" if "." not in name else ext[:4]
-        files.append((kind, name, ext.upper(), MISSING, fmt_date(row.updated_at)))
-    cust_names = list(db.scalars(select(MfgCustomer.name).order_by(MfgCustomer.name).limit(50)).all())
+        files.append((kind, name, ext.upper(), MISSING, fmt_date(row.updated_at), top, "/" + raw))
     return {
         "DX_TREE": folders or [],
         "DX_FILES": files,
-        "DX_CUSTOMER_FOLDERS": cust_names,
+        "DX_CUSTOMER_FOLDERS": [],
         "DX_EMPTY": not files,
     }
 
@@ -562,7 +679,7 @@ def product_row(db: Session, product: MfgProduct) -> dict[str, Any]:
         "status": "Active" if product.status == "active" else product.status.title(),
         "updated": fmt_date(product.updated_at),
         "hero": product_image_url(db, product.id),
-        "gallery": [],
+        "gallery": product_gallery(db, product.id),
         "details": {
             "Category": category_label(db, product),
             "Variants": str(vc),

@@ -6,7 +6,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Manufacturing Templates</h1><p>Standardized, reusable files for design, production, quality and documentation.</p></div>
-  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New Template</button><button class="btn">{{ icon('download') }} Import</button><button class="btn">{{ icon('settings') }} Manage Categories</button></div>
+  <div class="page-actions"></div>
 </div>
 <div class="tcats" data-pick id="tcats">{% for ic, l, n in TPL_CATS %}<button class="{{ 'on' if loop.first }}" data-pick-item data-c="{{ '' if loop.first else l }}">{{ icon(ic) }}<b>{{ l }}</b><span>{{ n }}</span></button>{% endfor %}</div>
 <div class="tp-f">
@@ -25,18 +25,12 @@
       <div class="tpl-b"><span class="tcat">{{ cat }}</span><b>{{ n }}</b><small>{{ v }} &nbsp;|&nbsp; Updated {{ up }}</small>
         <div class="tfm">{% for f in fmts %}<span class="ftx ftx-{{ f|lower }}">{{ f }}</span>{% endfor %}<em>{{ icon('check-fill') }} Active</em></div></div>
       <button class="star" aria-label="Favorite">{{ icon('sparkles','sm') }}</button>
-      <div class="tpl-a"><button class="btn btn-sm">{{ icon('eye') }} Preview</button><button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm btn-primary" data-use>Use Template {{ icon('arrow-right','sm') }}</button></div>
+      
     </div>
     {% endfor %}
   </div>
   <aside class="panel tpd">
-    <div class="tpd-h"><b id="tpd-n">Paw Cover – Base Pattern</b><span class="vbadge sm" id="tpd-v">v3.2</span>{{ icon('sparkles','sm') }}</div>
-    <img id="tpd-img" src="{{ media_src('') }}" alt="">
-    <h4>Template Details</h4>
-    <dl class="kv kv-plain tpk"><dt>{{ icon('folder','xs') }} Category</dt><dd id="tpd-c">Patterns</dd><dt>{{ icon('file','xs') }} Formats</dt><dd id="tpd-f">AI, PDF, DXF</dd><dt>{{ icon('layers','xs') }} Version</dt><dd id="tpd-ver">v3.2</dd>
-      <dt>{{ icon('calendar-days','xs') }} Last Updated</dt><dd id="tpd-u">11/28/2026</dd><dt>{{ icon('user-round','xs') }} Updated By</dt><dd>Shannon Jardine</dd><dt>{{ icon('check-fill','xs') }} Status</dt><dd class="g">Active</dd></dl>
-    <button class="btn btn-primary" style="width:100%;height:44px;margin-top:10px" data-use>Use Template {{ icon('arrow-right') }}</button>
-    <button class="btn" style="width:100%;height:42px;margin-top:8px">{{ icon('download') }} Download</button>
+    <p style="color:#9aa0a6;padding:24px;text-align:center">{% if TEMPLATES|default([]) %}Select a template to see its details.{% else %}No templates yet. Reusable pattern, artwork and document templates will appear here.{% endif %}</p>
   </aside>
 </div>
 {% endblock %}
@@ -46,15 +40,6 @@
   const T = {{ TEMPLATES | tojson }};
   if (!T.length) return;
   const $ = (i) => document.getElementById(i), g = $("tpl-g");
-  let cur = T[0];
-  g.addEventListener("click", (e) => {
-    const t = e.target.closest(".tpl"); if (!t) return;
-    g.querySelectorAll(".tpl").forEach((x) => x.classList.toggle("on", x === t));
-    cur = T[t.dataset.i]; $("tpd-n").textContent = cur[2]; $("tpd-v").textContent = $("tpd-ver").textContent = cur[3];
-    $("tpd-u").textContent = cur[4]; $("tpd-f").textContent = cur[5].join(", "); $("tpd-c").textContent = cur[1][0] + cur[1].slice(1).toLowerCase();
-    $("tpd-img").src = t.dataset.i === "0" ? "/forge/north/static/img/tpl-hero.jpg" : `/static/img/${cur[0]}.jpg`;
-  });
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-use]")) hfToast(`New document created from “${cur[2]}”`); });
   let cat = "";
   const apply = () => { const q = $("tp-q").value.toLowerCase(); g.querySelectorAll(".tpl").forEach((t) => t.hidden = !t.dataset.q.toLowerCase().includes(q) || (cat && !cat.toLowerCase().startsWith(t.dataset.c.toLowerCase().slice(0, 4)))); };
   $("tcats").addEventListener("pick", (e) => { cat = e.detail.dataset.c; apply(); });

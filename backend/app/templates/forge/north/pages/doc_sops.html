@@ -6,7 +6,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Standard Operating Procedures (SOPs)</h1><p>Controlled procedures for safe, consistent, and quality manufacturing operations.</p></div>
-  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New SOP</button><button class="btn">{{ icon('upload') }} Import</button><button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button></div>
+  <div class="page-actions"></div>
 </div>
 <div class="sops-st">{% for ic, v, l, tone in SOP_STATS %}<div class="hstat lb t3-{{ tone }}">{{ icon(ic) }}<span>{{ l }}<b>{{ v }}</b></span></div>{% endfor %}</div>
 <div class="sop-f">
@@ -26,17 +26,16 @@
       <tbody id="sop-body">{% for sid, t, r, st, dep, eff, nx in SOPS %}<tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-d="{{ dep }}" data-s="{{ st }}" data-q="{{ sid }} {{ t }}">
         <td><span class="fname">{{ icon('file-text','sm') }}<b class="or-t">{{ sid }}</b></span></td><td>{{ t }}</td><td>{{ r }}</td><td><span class="sst {{ SOP_ST[st] }}">{{ st }}</span></td><td>{{ dep }}</td><td>{{ eff }}</td><td>{{ nx }}</td>
         <td><div class="ia">{{ icon('eye','sm') }}{{ icon('pencil','sm') }}{{ icon('square-check','sm') }}{{ icon('ellipsis','sm') }}</div></td></tr>{% endfor %}</tbody></table>
-    <div class="tbl-foot"><span>Showing 1 – 15 of 48 procedures</span><div style="margin-left:auto;display:flex;gap:16px;align-items:center"><span class="rpp">Rows per page: <label class="select"><select><option>15</option></select>{{ icon('chevron-down') }}</label></span>
-      <div class="pager" data-pick style="margin:0"><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,5) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div></div></div>
+    <div class="tbl-foot"><span>{{ SOPS|length }} procedure{{ "" if SOPS|length == 1 else "s" }}</span></div>
   </section>
   <aside class="panel sopd">
-    <div class="sopd-h">{{ icon('file-text','or') }}<b id="sd-id">SOP-1001</b><span class="sst ss-green" id="sd-st">Approved</span></div>
-    <h3 id="sd-t">Laser Cutter Setup &amp; Operation</h3>
-    <p class="sopd-m">Rev: <span id="sd-r">2.3</span> &nbsp;&nbsp; Dept: <span id="sd-d">Production</span> &nbsp;&nbsp; Effective: <span id="sd-e">11/15/2026</span><br>Next Review: <span id="sd-n">11/15/2027</span></p>
-    <nav class="dtabs4" data-pick><button class="on" data-pick-item>Preview</button><button data-pick-item>Details</button><button data-pick-item>Revisions</button><button data-pick-item>Approvals</button></nav>
-    <img class="sopd-img" src="{{ media_src('') }}" alt="SOP preview">
-    <div class="sopd-pg"><button class="icon-btn sm" aria-label="Previous page">{{ icon('chevron-left') }}</button>Page 1 of 6<button class="icon-btn sm" aria-label="Next page">{{ icon('chevron-right') }}</button><span style="margin-left:auto"></span>{{ icon('zoom-out','sm') }}{{ icon('zoom-in','sm') }}{{ icon('maximize-2','sm') }}</div>
-    <div class="sopd-b"><button class="btn btn-primary btn-sm">{{ icon('file-text') }} View Full PDF</button><button class="btn btn-sm">{{ icon('pencil') }} Edit SOP</button><button class="btn btn-sm">{{ icon('check') }} Request Approval</button></div>
+    {% if SOPS %}{% set s0 = SOPS[0] %}
+    <div class="sopd-h">{{ icon('file-text','or') }}<b id="sd-id">{{ s0[0] }}</b><span class="sst" id="sd-st">{{ s0[3] }}</span></div>
+    <h3 id="sd-t">{{ s0[1] }}</h3>
+    <p class="sopd-m">Rev: <span id="sd-r">{{ s0[2] }}</span> &nbsp;&nbsp; Dept: <span id="sd-d">{{ s0[4] }}</span> &nbsp;&nbsp; Effective: <span id="sd-e">{{ s0[5] }}</span><br>Next Review: <span id="sd-n">{{ s0[6] }}</span></p>
+    {% else %}
+    <p style="color:#9aa0a6;padding:24px;text-align:center">No SOPs yet. Equipment instructions from the Manufacturing library will be listed here.</p>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

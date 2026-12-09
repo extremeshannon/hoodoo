@@ -1,70 +1,14 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-mon{% endblock %}
-{% block topbar_ctx %}<div class="hctx"><b style="letter-spacing:1px">WORKSTATION MONITOR</b></div>{% endblock %}
-{% block topbar_tools %}
-<div class="hclock" style="margin-left:auto;border:0"><b data-clock-time>7:42 PM AKST</b><span>{{ icon('cloud','xs') }} Wasilla, AK &nbsp;28°F</span></div>
-<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
-<button class="icon-btn" aria-label="Settings">{{ icon('settings') }}</button>
-<button class="upill">{{ icon('user-round') }} Forge Admin {{ icon('chevron-down','sm') }}</button>
-{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="/forge/monitor">Monitor &amp; Command</a>{{ icon('chevron-right','xs') }}<a href="/forge/monitor">Workstations</a>{{ icon('chevron-right','xs') }}<span>{{ w.name }}</span></div>
-<section class="panel wsh">
-  {{ icon('monitor','big') }}<div><h1>{{ w.name }}</h1><p>{{ w.role }}</p></div>
-  <span class="onb" id="ws-st">● ONLINE</span>
-  <dl class="wsh-k"><dt>IP:</dt><dd>{{ w.ip }}</dd><dt>Uptime:</dt><dd>{{ w.uptime }}</dd></dl>
-  <span class="wsh-c">{{ icon('check','g') }} Last Check: <b id="ws-chk">{{ w.check }}</b></span>
-  <a class="btn" href="/forge/monitor" style="margin-left:auto">{{ icon('chevron-left','sm') }} Back to Workstations</a>
-</section>
-<nav class="tabs" data-pick style="margin:8px 0;max-width:840px">{% for ic, l in [('layout-grid','Overview'),('layers','Applications'),('activity','Performance'),('database','Storage'),('clipboard-list','Activity'),('triangle-alert','Alerts (2)'),('monitor','Remote')] %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
-<div class="wsg">
-  <section class="panel">
-    <h3 class="capt">{{ icon('activity','or') }} SYSTEM PERFORMANCE</h3>
-    <div class="arcs" id="arcs">{% for l, v, s, c in w.gauges %}<div class="arc a-{{ c }}" style="--v:{{ v }}"><svg viewBox="0 0 100 60"><path class="ab" d="M10 55 A40 40 0 0 1 90 55"/><path class="af" d="M10 55 A40 40 0 0 1 90 55" pathLength="100"/></svg><span>{{ l }}</span><b>{{ v }}%</b><small>{{ s }}</small></div>{% endfor %}</div>
-  </section>
-  <section class="panel">
-    <h3 class="capt">{{ icon('monitor','or') }} WORKSTATION DETAILS</h3>
-    <dl class="kv kv-plain wsd">{% for k, v in w.details %}<dt>{{ k }}</dt><dd>{% if v.startswith('✓') %}{{ icon('check-fill','xs') }}{{ v[2:] }}{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>
-  </section>
-  <section class="panel or-b">
-    <h3 class="capt">{{ icon('settings','or') }} WORKSTATION CONTROLS</h3>
-    <div class="wsc">{% for ic, l in w.controls %}<button class="btn btn-sm" data-ctl="{{ l }}">{{ icon(ic) }} {{ l }}</button>{% endfor %}</div>
-  </section>
-  <section class="panel">
-    <div class="ph"><h3 class="capt" style="margin:0">{{ icon('layout-grid','or') }} ACTIVE APPLICATIONS (5)</h3><a class="link sm" style="margin-left:auto;color:#fff" href="/forge/monitor/applications">All Applications {{ icon('arrow-right','sm') }}</a></div>
-    <table class="tbl tbl-m"><thead><tr><th>Application</th><th>Status</th><th>CPU</th><th>Memory</th><th>Runtime</th></tr></thead>
-      {% for k, n, cpu, mem, rt in w.apps %}<tr><td><span class="st-n">{{ ui.applogo(k,'sm') }}{{ n }}</span></td><td>{{ ui.dot('Running') }}</td><td>{{ cpu }}</td><td>{{ mem }}</td><td>{{ rt }}</td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel">
-    <div class="ph"><h3 class="capt" style="margin:0">{{ icon('database','or') }} STORAGE <small>(4.0 TB)</small></h3><span style="margin-left:auto;font-size:15px">2.7 TB Used (68%)</span></div>
-    <div class="sbar2">{% for c, n, v, p in w.storage %}<i style="width:{{ p }}%;background:{{ c }}"></i>{% endfor %}</div>
-    <ul class="stu">{% for c, n, v, p in w.storage %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b></li>{% endfor %}</ul>
-  </section>
-  <section class="panel or-b">
-    <div class="ph"><h3 class="capt" style="margin:0">{{ icon('triangle-alert','or') }} ALERTS (2)</h3><a class="link sm" style="margin-left:auto;color:#fff" href="/forge/monitor/health">View All {{ icon('arrow-right','sm') }}</a></div>
-    <ul class="mal">{% for c, t, s, tm in w.alerts %}<li class="a-{{ c }}">{{ icon('triangle-alert') }}<div><b>{{ t }}</b><small>{{ s }}</small></div><em>{{ tm }}</em></li>{% endfor %}</ul>
-  </section>
-</div>
-<section class="panel" style="margin-top:10px">
-  <div class="ph"><h3 class="capt" style="margin:0">{{ icon('list','or') }} RECENT ACTIVITY</h3><a class="link sm" style="margin-left:auto;color:#fff" href="/forge/monitor/logs">All Activity {{ icon('arrow-right','sm') }}</a></div>
-  <table class="tbl tbl-m" id="ws-act"><thead><tr><th>Time</th><th>Event</th><th>Details</th></tr></thead>
-    {% for t, c, e, d in w.activity %}<tr><td>{{ t }}</td><td><span class="st-n">{{ icon({'g':'check-fill','y':'triangle-alert','i':'info','d':'download'}[c], 'ev-' ~ c) }}<b>{{ e }}</b></span></td><td>{{ d }}</td></tr>{% endfor %}</table>
-</section>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  document.querySelector(".wsc").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-ctl]"); if (!b) return;
-    const tr = document.createElement("tr"), now = new Date().toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Anchorage" });
-    tr.innerHTML = `<td>${now}</td><td><span class="st-n"><b>${b.dataset.ctl}</b></span></td><td>Requested by Forge Admin</td>`;
-    document.querySelector("#ws-act tbody, #ws-act").insertBefore(tr, document.querySelector("#ws-act tr:nth-child(2)"));
-    hfToast(`${b.dataset.ctl} sent to {{ WS.name }}`);
-  });
-  setInterval(async () => { try { const m = await (await fetch("/api/monitor")).json(); const a = document.querySelectorAll("#arcs .arc");
-    [m.cpu, Math.min(99, m.cpu + 9), m.ram].forEach((v, i) => { a[i].style.setProperty("--v", v); a[i].querySelector("b").textContent = v + "%"; });
-    document.getElementById("ws-chk").textContent = new Date().toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Anchorage" }); } catch {} }, 3000);
-})();
-</script>
+<nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
+{% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
+{% set w = D.WS_ROW %}
+<div class="crumbs"><a href="/forge/monitor">Monitor</a>{{ icon('chevron-right','xs') }}<span>{{ w[0] }}</span></div>
+<div class="page-head"><div class="page-ic">{{ icon('monitor') }}</div><div class="page-tt"><h1>{{ w[0] }}</h1><p>Role: {{ w[1] }} &nbsp;•&nbsp; Status: {{ w[2] }} &nbsp;•&nbsp; Agent ID: {{ w[5] }}</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/monitor">{{ icon('arrow-left') }} Back to Monitor</a></div></div>
+<section class="panel">{{ ui.panel_head('list', 'Recent Activity') }}
+  <table class="tbl"><thead><tr><th>Time (UTC)</th><th>Source</th><th>Event</th><th>Details</th></tr></thead>
+    {% for t, k, src, msg, who, det in D.WS_LOGS %}<tr><td>{{ t }}</td><td>{{ src }}</td><td>{{ msg }}</td><td>{{ det }}</td></tr>{% else %}<tr><td colspan="4" style="color:#9aa0a6">No events from this workstation.</td></tr>{% endfor %}</table></section>
 {% endblock %}

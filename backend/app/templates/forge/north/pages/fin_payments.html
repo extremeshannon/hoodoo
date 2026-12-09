@@ -9,20 +9,19 @@
   <div class="page-ic">{{ icon('credit-card') }}</div>
   <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Record payments, issue credits, manage refunds and reconcile transactions.</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary">{{ icon('plus') }} Record Payment</button><button class="btn">{{ icon('plus') }} Issue Credit</button>
-    <button class="btn">{{ icon('rotate-ccw') }} Refund</button><button class="btn">{{ icon('check') }} Reconcile</button>
-    <button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button>
+    
+    
+    
   </div>
 </div>
 <section class="fkpi">{% for ic, t, v, c, d in PAY_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d }}">{{ d }}</em></div></div>{% endfor %}</section>
 <section class="panel pfilt">
-  {% for l, v in [('Customer','All Customers'),('Transaction Type','All (Payments, Credits, Refunds)'),('Status','All Statuses'),('Date Range','Last 30 Days')] %}<label><span>{{ l }}</span><span class="fsel">{% if loop.last %}{{ icon('calendar-days','sm') }}{% endif %}{{ v }} {{ icon('chevron-down','sm') }}</span></label>{% endfor %}
-  <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search by invoice #, order #, reference..." data-row-search="#pbody"></label>
+    <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search by invoice #, order #, reference..." data-row-search="#pbody"></label>
 </section>
 <div class="fp-grid">
   <div class="ws-col" style="gap:8px">
     <section class="panel">
-      {% call ui.panel_head('list', 'Transaction Ledger (72)') %}<div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All (72)','all'),('Payments (56)','Payment'),('Credits (6)','Credit'),('Refunds (2)','Refund'),('Unapplied (8)','Unapplied')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
+      {% call ui.panel_head('list', 'Transaction Ledger (' ~ PAYMENTS|length ~ ')') %}<div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All','all'),('Payments','Payment'),('Credits','Credit'),('Refunds','Refund'),('Unapplied','Unapplied')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
       <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date (AKST)</th><th>Type</th><th>Reference</th><th>Customer</th><th>Description</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr></thead>
         <tbody id="pbody">{% for d, t, r, c, desc, m, a, s in PAYMENTS %}<tr data-stage="{{ t }}"><td>{{ d }}</td><td><span class="fpt {{ PTYPE[t] }}">{{ t }}</span></td><td>{{ r }}</td><td>{{ c }}</td><td>{{ desc }}</td>
           <td class="pm">{% if m == 'visa' %}<span class="pm-visa">VISA</span>{% elif m == 'mc' %}<span class="pm-mc"><i></i><i></i></span>{% elif m == 'apple' %}<span class="pm-ap">Pay</span>{% else %}{{ m }}{% endif %}</td>
@@ -32,8 +31,7 @@
       <section class="panel">{% call ui.panel_head('users', 'Customer Account Summary') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View All Customers</a>{% endcall %}
         <table class="tbl tbl-f"><thead><tr><th>Customer</th><th>Open Invoices</th><th>Unapplied Payments</th><th>Credit Balance</th><th>Net Balance</th></tr></thead>
           {% for c, o, u, cb, n in PAY_ACCTS %}<tr><td>{{ c }}</td><td>{{ o }}</td><td>{{ u }}</td><td>{{ cb }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
-      <section class="panel">{% call ui.panel_head('zap', 'Quick Actions') %}{% endcall %}
-        <div class="qa5">{% for ic, l in [('credit-card','Record Payment'),('tag','Issue Credit'),('rotate-ccw','Process Refund'),('check-fill','Apply Payment'),('scale','Reconcile Accounts')] %}<button class="{{ 'on' if loop.first }}">{{ icon(ic) }}<span>{{ l }}</span></button>{% endfor %}</div></section>
+      
     </div>
   </div>
   <aside class="ws-col" style="gap:8px">

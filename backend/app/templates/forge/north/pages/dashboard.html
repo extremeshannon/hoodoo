@@ -9,9 +9,9 @@
     <p>Hoodoo Forge – Production, Materials, Equipment and Application Status</p>
   </div>
   <div class="page-status">
-    {{ icon('calendar') }}<span id="clock-date">Fri, Dec 5, 2026</span><span id="clock-time">7:48 PM AKST</span>
+    {{ icon('calendar') }}{% set _c = clock_now() %}<span id="clock-date">{{ _c.date_short }}</span><span id="clock-time">{{ _c.time }}</span>
     <span class="sys"><i class="dot ok"></i>System Online</span>
-    <span class="upd">{{ icon('history','sm') }}Last Update: <span id="last-upd">7:48 PM</span></span>
+    <span class="upd">{{ icon('history','sm') }}Last Update: <span id="last-upd" data-clock-time>{{ clock_now().time }}</span></span>
     <button class="icon-btn" data-action="refresh" aria-label="Refresh">{{ icon('refresh-cw') }}</button>
   </div>
 </div>
@@ -60,7 +60,7 @@
           <td class="num">{{ q.qty }}</td>
           <td><span class="stage {{ st[0] }}">{{ icon(st[1]) }}{{ q.stage }}</span></td>
           <td>{{ q.due }}</td>
-          <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+          <td></td>
         </tr>
       {% endfor %}
       {% endif %}
@@ -136,7 +136,7 @@
   <div class="cmd-b">
     {% if not D.COMMANDS %}<p class="muted">No command shortcuts configured.</p>{% endif %}
     {% for ic, label, primary in D.COMMANDS %}
-    <button class="btn btn-cmd {{ 'blue' if primary }}" type="button" disabled title="Not available">{{ icon(ic) }}{{ label }}</button>
+    
     {% endfor %}
   </div>
 </section>

@@ -9,10 +9,10 @@
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Invoicing Dashboard</h1><p>Create, manage and track customer invoices, payments and outstanding balances.</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary">{{ icon('plus') }} Create Invoice</button>
+    
     <div class="dd"><button class="btn" data-dd>{{ icon('layers') }} Actions {{ icon('chevron-down','sm') }}</button></div>
-    <button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button>
-    <a class="btn" href="/forge/reports">{{ icon('chart-no-axes-column-increasing') }} Reports</a><button class="btn">{{ icon('settings') }} Settings</button>
+    
+    <a class="btn" href="/forge/reports">{{ icon('chart-no-axes-column-increasing') }} Reports</a>
   </div>
 </div>
 <section class="fkpi">{% for ic, t, s, v, c, d in INV_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }} <small>{{ s }}</small></span><b class="{{ c }}">{{ v }}</b>{% if d %}<em class="{{ 'g' if '▲' in d }}">{{ d }}</em>{% endif %}</div></div>{% endfor %}</section>
@@ -31,13 +31,12 @@
   <div class="ftool">
     <div class="seg seg-f" data-filter-target="#ibody" style="margin-left:0">{% for ic, l, f in FINV_TABS %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f or 'all' }}">{{ icon(ic,'sm') }}{{ l }}</button>{% endfor %}</div>
     <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search invoices..." data-row-search="#ibody"></label>
-    <button class="btn">{{ icon('list-filter','sm') }} Filters {{ icon('chevron-down','sm') }}</button>
+    
   </div>
   <table class="tbl tbl-f tbl-finv"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#ibody" aria-label="Select all"></th><th>Invoice #</th><th>Customer</th><th>Order / Project</th><th>Invoice Date</th><th>Due Date</th><th>Amount</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody id="ibody">{% for no, c, p, d, due, a, b, s in INVOICES %}<tr data-stage="{{ s }}" class="{{ 'od' if s == 'Overdue' }}" data-href="/forge/financials/invoices/{{ no }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ ui.cust(c) }}</td><td>{{ p }}</td><td>{{ d }}</td><td><span class="{{ 'due-r' if s == 'Overdue' }}">{{ due }}</span></td><td>{{ a }}</td><td>{{ b }}</td><td>{{ ui.qs(s) }}</td>
       <td><span class="acts"><a href="/forge/financials/invoices/{{ no }}" aria-label="View">{{ icon('eye','sm') }}</a>{{ icon('pencil','sm') }}{{ icon('copy','sm') }}{{ icon('ellipsis','sm') }}</span></td></tr>{% endfor %}</tbody></table>
-  <div class="tfoot"><span class="mute">{% if INVOICES_EMPTY %}No invoices{% else %}Showing {{ INVOICES|length }} invoices{% endif %}</span><span class="frpp">Rows per page: <span class="fsel sm">10 {{ icon('chevron-down','xs') }}</span></span>
-    <div class="pager" data-pick style="margin:0"><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div></div>
+  <div class="tfoot"><span class="mute">{% if INVOICES_EMPTY %}No invoices{% else %}Showing {{ INVOICES|length }} invoices{% endif %}</span></div>
 </section>
 {% endblock %}
 {% block scripts %}<script src="/forge/north/static/js/fin.js"></script>{% endblock %}

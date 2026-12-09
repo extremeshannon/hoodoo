@@ -6,49 +6,9 @@
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Report Builder</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
-  <div class="page-tt"><h1>Reports &amp; Analytics – Report Builder</h1><p>Create custom reports, analyze performance and track manufacturing, sales, inventory and costs.</p></div>
-  <div class="page-actions">
-    <a class="btn" href="/forge/reports/library">{{ icon('folder') }} Saved Reports {{ icon('chevron-down','sm') }}</a><button class="btn">{{ icon('calendar-days') }} Schedule Report</button>
-    <button class="btn btn-primary" id="rb-run">Run Report {{ icon('play','sm') }}</button>
-  </div>
+  <div class="page-tt"><h1>Report Builder</h1><p>Custom report building isn't available yet. These reports run on live data today:</p></div>
 </div>
-<div class="rb-r1">
-  <section class="panel"><h2 class="rb-h"><i>1</i>Select Report Type</h2>
-    <ul class="rbtype" data-pick id="rb-type">{% for ic, n in RB_TYPES %}<li><button class="{{ 'on' if loop.first }}" data-pick-item data-v="{{ n }}">{{ icon(ic,'sm') }}<span>{{ n }}</span>{{ icon('check','sm') }}</button></li>{% endfor %}</ul></section>
-  <section class="panel"><h2 class="rb-h"><i>2</i>Set Filters</h2>
-    <div class="rbf">{% for ic, l, v in RB_FILTERS %}<label><span>{{ l }}</span><span class="fsel">{{ icon(ic,'sm') }}{{ v }}{{ icon('chevron-down','sm') }}</span></label>{% endfor %}
-      <label class="tg"><span>Include Sub-Assemblies</span><button class="rsw on" data-sw aria-pressed="true"><i></i></button></label></div></section>
-  <section class="panel"><h2 class="rb-h"><i>3</i>Visualization &amp; Options</h2>
-    <span class="rb-l">Chart Type</span>
-    <div class="rbchart" data-pick id="rb-chart">{% for ic, l in RB_CHARTS %}<button class="{{ 'on' if loop.first }}" data-pick-item data-v="{{ l|lower }}">{{ icon(ic) }}<span>{{ l }}</span></button>{% endfor %}</div>
-    <div class="rbf two"><label><span>Group By</span><span class="fsel">{{ icon('layers','sm') }}Product{{ icon('chevron-down','sm') }}</span></label><label><span>Breakdown By</span><span class="fsel">{{ icon('layers','sm') }}Production Status{{ icon('chevron-down','sm') }}</span></label></div>
-    <label class="tg2"><button class="rsw on" data-sw aria-pressed="true"><i></i></button>Show Comparison (Previous Period)</label>
-    <label class="tg2"><button class="rsw on" data-sw aria-pressed="true"><i></i></button>Include Totals and Averages</label></section>
-</div>
-<div class="rb-res">
-  <div class="page-ic sm">{{ icon('chart-no-axes-column-increasing') }}</div>
-  <div><h2>Report Results: <span id="rb-title">Production Report</span></h2><p>Last 30 Days &nbsp;|&nbsp; All Products &nbsp;|&nbsp; All Departments</p></div>
-  <div class="rbk">{% for ic, v, l in RB_KPI %}<div>{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</div>
-</div>
-<div class="rb-r2">
-  <section class="panel"><h2 class="rb-h2">Production by Product (Units)</h2>
-    <div id="rb-viz" data-mode="column">
-      <div class="viz viz-column"><div class="bars"><div class="bars-y">{% for t in ['150','125','100','75','50','25','0'] %}<span>{{ t }}</span>{% endfor %}</div>
-        <div class="bars-p"><div class="rvb lbl">{% for n, s, u, ot, lt, pc, er in RB_ROWS %}<div><b style="bottom:{{ u / 1.5 }}%">{{ u }}</b><i class="bv" style="height:{{ u / 1.5 }}%"></i></div>{% endfor %}</div>
-        <div class="bars-x">{% for n, s, u, ot, lt, pc, er in RB_ROWS %}<span>{{ s }}</span>{% endfor %}</div></div></div></div>
-      <div class="viz viz-line viz-area">{{ ui.area(RB_ROWS|map(attribute='2')|list, 150, ['0','25','50','75','100','125','150'], RB_ROWS|map(attribute='1')|list, 175) }}</div>
-      <div class="viz viz-pie viz-donut"><div class="pie-row" style="justify-content:center;height:205px">{{ ui.pie(RB_PIE, '427', 'Units', 170, 30) }}</div></div>
-    </div></section>
-  <section class="panel">
-    <table class="tbl tbl-f tbl-rb"><thead><tr><th>Product ⇅</th><th class="ar">Units ⇅</th><th class="ac">On-Time % ⇅</th><th class="ar">Avg. Lead Time ⇅</th><th class="ar">Prod. Cost ⇅</th><th class="ar">Est. Revenue ⇅</th></tr></thead>
-      {% for n, s, u, ot, lt, pc, er in RB_ROWS %}<tr><td><b>{{ n }}</b></td><td class="ar">{{ u }}</td><td class="ac"><span class="otp {{ 'y' if ot < 90 }}">{{ ot }}%</span></td><td class="ar">{{ lt }}</td><td class="ar">{{ pc }}</td><td class="ar">{{ er }}</td></tr>{% endfor %}
-      {% if RPT_TABLE %}<tr class="rtot"><td colspan="6" class="mute">Totals from saved report runs only.</td></tr>{% endif %}</table></section>
-</div>
-<section class="panel rb-foot">
-  <label>Report Name <input class="fin" value="Production Report – Last 30 Days" id="rb-name"></label>
-  <label>Save As <span class="fsel">Shared Report {{ icon('chevron-down','sm') }}</span></label>
-  <button class="btn" id="rb-save">{{ icon('star','sm') }} Save Report</button>
-  <span class="rb-ex">Export:{% for ic, l in [('file-text','PDF'),('file','Excel'),('file','CSV'),('printer','Print')] %}<button class="btn">{{ icon(ic,'sm') }} {{ l }}</button>{% endfor %}</span>
+<section class="panel">
+  <div class="rfav">{% for ic, n, d, href in D.REPORTS %}<a href="{{ href }}">{{ icon(ic) }}<b>{{ n }}</b><small>{{ d }}</small></a>{% endfor %}</div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/forge/north/static/js/rpt.js"></script>{% endblock %}

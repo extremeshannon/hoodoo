@@ -6,46 +6,17 @@
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Production Performance</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
-  <div class="page-tt"><h1>Production Performance</h1><p>Real-time and historical manufacturing performance, efficiency, quality and cost analytics.</p></div>
-  <div class="page-actions"><span class="fsel lg">{{ icon('calendar-days','sm') }} Last 30 Days {{ icon('chevron-down','sm') }}</span><span class="fsel lg">Product: All {{ icon('chevron-down','sm') }}</span><span class="fsel lg">Work Center: All {{ icon('chevron-down','sm') }}</span>
-    <button class="btn btn-primary">Export {{ icon('chevron-down','sm') }}</button></div>
+  <div class="page-tt"><h1>Production Performance</h1><p>Work-order output and quality from recorded production. All time.</p></div>
 </div>
-<section class="rkpi six">{% for ic, v, t, d, s, c in RP_KPI %}<div class="rk rk2">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span><em class="{{ c }}">{{ d }} <small>{{ s }}</small></em></div></div>{% endfor %}</section>
-<div class="rp-grid">
-  <div class="ws-col" style="gap:8px">
-    <div class="rp-r1">
-      <section class="panel">{% call ui.panel_head('chart-no-axes-column-increasing', 'Production Throughput') %}<span class="flgd"><i style="background:#FF7A00"></i>Units Produced <i class="ln w"></i>Cumulative</span>{% endcall %}
-        {% set cum = namespace(t=0, l=[]) %}{% for v in RP_DAILY %}{% set cum.t = cum.t + v %}{% set cum.l = cum.l + [cum.t] %}{% endfor %}
-        {{ ui.area(cum.l, 2100, ['0','20','40','60','80','100'], ['Nov 4','Nov 7','Nov 10','Nov 13','Nov 16','Nov 19','Nov 22','Nov 25','Nov 28','Dec 1','Dec 4'], 115, RP_DAILY, 100, True, False, ['0','300','600','900','1,200','1,500','1,800','2,100']) }}</section>
-      <section class="panel">{% call ui.panel_head('users', 'Labor Performance') %}{% endcall %}
-        <div class="rlab"><ul>{% for v, l in [('487.5 hrs','Total Labor'),('3.78 hrs','Avg. per Unit'),('243.6 hrs','Direct Labor (50%)'),('243.9 hrs','Indirect Labor (50%)')] %}<li><b>{{ v }}</b>{{ l }}</li>{% endfor %}</ul>
-          {{ ui.pie([('#FF7A00', 50), ('#6B7280', 50)], '487.5', 'Labor Hours', 130, 26) }}
-          <ul class="plg" style="flex:0 0 auto"><li><i style="background:#FF7A00"></i>Direct Labor<b>50.0%</b></li><li><i style="background:#6B7280"></i>Indirect Labor<b>50.0%</b></li></ul></div></section>
-    </div>
-    <div class="rp-r2">
-      <section class="panel">{% call ui.panel_head('settings', 'Machine Utilization') %}{% endcall %}
-        <ul class="hbars">{% for n, v in RP_MACH %}<li><span>{{ n }}</span><i><i style="width:{{ v }}%"></i></i><b>{{ v }}%</b></li>{% endfor %}</ul>
-        <div class="hbx">{% for t in ['0%','20%','40%','60%','80%','100%'] %}<span>{{ t }}</span>{% endfor %}</div></section>
-      <section class="panel">{% call ui.panel_head('award', 'Quality Performance') %}{% endcall %}
-        <div class="pie-row">{{ ui.pie(RP_QUAL|map(attribute='0')|zip(RP_QUAL|map(attribute='2'))|list, '—', 'First Pass', 130, 22) }}
-          <ul class="plg">{% for c, n, p in RP_QUAL %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ p }}%</b></li>{% endfor %}</ul></div></section>
-      <section class="panel">{% call ui.panel_head('database', 'Production Costs') %}{% endcall %}
-        <div class="rpc"><div class="big"><b>—</b><span>Total Production Cost</span></div><div><b>—</b><span>Cost per Unit <em class="g">▼ —</em></span></div>
-          {% for v, l in RP_COSTS %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div></section>
-    </div>
-    <div class="rp-r3">
-      <section class="panel">{% call ui.panel_head('clipboard-list', 'Production Orders – Performance') %}{% endcall %}
-        <table class="tbl tbl-f tbl-r"><thead><tr><th>Work Order</th><th>Product</th><th class="ar">Qty</th><th class="ar">Completed</th><th class="ac">On-Time</th><th class="ar">Quality</th><th class="ar">Labor (hrs)</th><th class="ar">Cost / Unit</th></tr></thead>
-          {% for wo, p, q, c, ql, lb, cu in RP_WO %}<tr><td><a class="or-t u" href="/forge/production/work-orders/{{ wo }}">{{ wo }}</a></td><td>{{ p }}</td><td class="ar">{{ q }}</td><td class="ar">{{ c }}</td><td class="ac g">{{ icon('check-fill','sm') }}</td><td class="ar">{{ ql }}</td><td class="ar">{{ lb }}</td><td class="ar">{{ cu }}</td></tr>{% endfor %}</table></section>
-      <section class="panel">{% call ui.panel_head('chart-no-axes-column-increasing', 'Trend – Key Metrics') %}<small class="mute" style="font-size:14px">(vs. Prior Period)</small>{% endcall %}
-        <ul class="rtrend">{% for n, d, c, s in RP_TREND %}<li><span>{{ n }}</span><em class="{{ c }}">{{ d }}</em>{{ ui.spark(s, '#FF7A00', 120, 20) }}</li>{% endfor %}</ul></section>
-    </div>
-  </div>
-  <aside class="panel rins">
-    {% call ui.panel_head('lightbulb', 'Production Insights') %}{% endcall %}
-    <ul class="rins-l">{% for t, s in RP_INSIGHTS %}<li>{{ icon('check-fill') }}<span><b>{{ t }}</b><small>{{ s }}</small></span></li>{% endfor %}</ul>
-    {% call ui.panel_head('clipboard-list', 'Action Items') %}{% endcall %}
-    <ul class="rins-a">{% for a in RP_ACTIONS %}<li><label><input type="checkbox"> <span>{{ a }}</span></label></li>{% endfor %}</ul>
-  </aside>
+<section class="rkpi">{% for ic, v, t in D.RP_KPIS %}<div class="rk rk2">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span></div></div>{% endfor %}</section>
+<div class="rp-grid" style="grid-template-columns:1fr 320px">
+  <section class="panel">{% call ui.panel_head('clipboard-list', 'Work Orders') %}{% endcall %}
+    <table class="tbl tbl-f tbl-r"><thead><tr><th>Work Order</th><th>Product</th><th class="ar">Qty</th><th class="ar">Accepted</th><th class="ar">Rejected</th><th>Status</th></tr></thead>
+      {% for r in D.RP_ROWS %}<tr><td><a class="or-t u" href="/forge/production/work-orders/{{ r.no }}">{{ r.no }}</a></td><td>{{ r.product }}</td><td class="ar">{{ r.qty }}</td><td class="ar">{{ r.accepted }}</td><td class="ar">{{ r.rejected }}</td><td>{{ r.status }}</td></tr>
+      {% else %}<tr><td colspan="6" style="text-align:center;padding:24px;color:#9aa0a6">No work orders yet. Production reports fill in once work orders are recorded.</td></tr>{% endfor %}
+    </table></section>
+  <section class="panel">{% call ui.panel_head('layers', 'Work Orders by Status') %}{% endcall %}
+    <ul class="rtrend">{% for st, n in D.RP_STATUS %}<li><span>{{ st|replace('_',' ')|title }}</span><b>{{ n }}</b></li>{% else %}<li style="color:#9aa0a6">No data for this period.</li>{% endfor %}</ul>
+    <p style="color:#9aa0a6;font-size:13px;margin:12px 0 0">Labor hours, machine utilization and production cost appear here once time tracking and costing are recorded on work orders.</p></section>
 </div>
 {% endblock %}

@@ -4,27 +4,27 @@
 {% block search_ph %}Search products, orders, materials, files...{% endblock %}
 {% block content %}
 {% call ui.product_head(p, D.PRODUCT_TABS, 'variants', p.hero or 'placeholder', [p.name, 'Variants & Sizing'], show_rev=True) %}
-  <span>Code: {{ p.sku }}</span><span>Category: Snowmachine / Accessories</span><span>Updated: {{ p.updated }}</span>
+  <span>Code: {{ p.sku }}</span><span>Category: {{ p.category }}</span><span>Updated: {{ p.updated }}</span>
 {% endcall %}
 
 <div class="var-grid">
   <section class="panel" style="padding:12px 14px">
     <div class="var-h">
       {{ icon('layers','big') }}
-      <div><h2>Product Variants (12)</h2><p>Sizes, colorways, materials, SKUs and pricing</p></div>
+      <div><h2>Product Variants ({{ D.VARIANTS|length }})</h2><p>Sizes, colorways, materials, SKUs and pricing</p></div>
       <div class="btns">
-        <button class="btn btn-primary">{{ icon('plus') }} Add Variant</button>
-        <button class="btn">{{ icon('ruler') }} Manage Sizing Rules</button>
-        <button class="btn">{{ icon('pencil') }} Bulk Edit</button>
-        <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
+        
+        
+        
+        
       </div>
     </div>
     <div class="var-filters">
       <label class="input">{{ icon('search') }}<input id="var-search" placeholder="Search variants..."></label>
-      <label class="select"><select id="f-size"><option value="">Size: All</option><option>L</option><option>XL</option><option>XXL</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select id="f-cw"><option value="">Colorway: All</option><option>Blk/Org</option><option>Camo</option><option>Black</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Material: All</option><option>CORDURA® 1000D</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select id="f-st"><option value="">Status: All</option><option>Active</option><option>Low Stock</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="f-size"><option value="">Size: All</option>{% for o in D.VARIANTS|map(attribute='size')|unique|reject('equalto','—') %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="f-cw"><option value="">Colorway: All</option>{% for o in D.VARIANTS|map(attribute='cw')|unique|reject('equalto','—') %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Material: All</option>{% for o in D.VARIANTS|map(attribute='mat')|unique|reject('equalto','—') %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="f-st"><option value="">Status: All</option>{% for o in D.VARIANTS|map(attribute='status')|unique %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <button class="btn btn-clear" id="var-clear">{{ icon('x') }} Clear</button>
     </div>
     <table class="tbl tbl-var tbl-sel">
@@ -40,52 +40,56 @@
           <td class="inv {{ 'zero' if v.inv == 0 }}" style="font-size:18px">{{ v.inv }}</td>
           <td style="text-align:center">{{ ui.pill(v.status) }}</td>
           <td>{{ v.price }}</td>
-          <td><div class="act"><button class="icon-btn sm" aria-label="Edit">{{ icon('pencil') }}</button><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></div></td>
+          <td><div class="act"></div></td>
         </tr>
+      {% else %}
+        <tr class="empty"><td colspan="10" style="text-align:center;padding:28px;color:#9aa0a6">No variants yet. Use <b>Add Variant</b> to create the first size or colorway.</td></tr>
       {% endfor %}
       </tbody>
     </table>
     <div class="tbl-foot">
-      <span>Showing 1 – 8 of 12 variants</span>
-      <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button><button class="on" data-pick-item>1</button><button data-pick-item>2</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-      <div class="rpp">Rows per page: <label class="select"><select><option>8</option><option>12</option></select>{{ icon('chevron-down') }}</label></div>
+      <span>{{ D.VARIANTS|length }} variant{{ '' if D.VARIANTS|length == 1 else 's' }}</span>
     </div>
   </section>
 
-  {% set v = D.VARIANTS[0] %}
+  {% set v = D.VARIANTS[0] if D.VARIANTS else none %}
   <aside class="panel vprev">
     <div class="ph" style="margin:0"><span class="ph-t">{{ icon('cube-3d','ph-i') }}<h2 style="font-size:23px">Variant Preview &amp; Configuration</h2></span></div>
     <div class="vprev-img">
       <img id="vp-img" src="{{ media_src('') }}" alt="Variant preview">
       <button class="nav-b l" aria-label="Previous image">{{ icon('chevron-left') }}</button>
       <button class="nav-b r" aria-label="Next image">{{ icon('chevron-right') }}</button>
-      <button class="icon-btn fs" aria-label="Fullscreen">{{ icon('maximize-2') }}</button>
+      
     </div>
     <div class="vg" data-pick data-swap-target="#vp-img">
-      {% for i in range(1, 6) %}<img src="/forge/north/static/img/var-g{{ i }}.jpg" data-src="{{ media_src('paw-variant' if i == 1 else 'var-g' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+      {% for src in (p.gallery if p is defined and p.gallery is defined else []) %}<img src="{{ src }}" data-src="{{ src }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
       <button aria-label="360 view">{{ icon('rotate-cw') }}</button>
     </div>
     <div class="cfg2">
       <div class="box">
         <h3>Configuration Details</h3>
         <dl class="kv" id="vp-kv">
-          <dt>Variant</dt><dd>{{ v.name }}</dd><dt>SKU</dt><dd>{{ v.sku }}</dd><dt>Size</dt><dd>Large</dd>
+          {% if v %}
+          <dt>Variant</dt><dd>{{ v.name }}</dd><dt>SKU</dt><dd>{{ v.sku }}</dd><dt>Size</dt><dd>{{ v.size }}</dd>
           <dt>Colorway</dt><dd>{{ ui.swatch(v.sw) }} {{ v.color }}</dd><dt>Material</dt><dd>{{ v.mat }}</dd><dt>Price</dt><dd>{{ v.price }}</dd>
-          <dt>Inventory</dt><dd style="color:#5BD13A;font-weight:700">{{ v.inv }} units</dd><dt>Status</dt><dd>{{ ui.pill(v.status) }}</dd>
+          <dt>Inventory</dt><dd style="font-weight:700">{{ v.inv }} units</dd><dt>Status</dt><dd>{{ ui.pill(v.status) }}</dd>
+          {% else %}
+          <dt>Variant</dt><dd>No variant selected</dd>
+          {% endif %}
         </dl>
       </div>
       <div class="box">
-        <h3>{{ icon('ruler','sm') }} Sizing (Handlebar/Gauntlet Fit)</h3>
+        <h3>{{ icon('ruler','sm') }} Sizing</h3>
         <table class="tbl size-t">
-          <thead><tr><th>Size</th><th>Bar Width (in)</th><th>Hand Clearance</th></tr></thead>
-          {% for s, w, c in D.SIZING %}<tr><td>{{ s }}</td><td>{{ w }}</td><td>{{ c }}</td></tr>{% endfor %}
+          <thead><tr><th>Size</th><th>Measurement</th><th>Notes</th></tr></thead>
+          {% for s, w, c in D.SIZING %}<tr><td>{{ s }}</td><td>{{ w }}</td><td>{{ c }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No sizing chart linked to this product yet.</td></tr>{% endfor %}
         </table>
-        <button class="btn" style="width:100%;height:38px;margin-top:12px;font-size:16px">{{ icon('book-open') }} View Full Sizing Guide</button>
+        
       </div>
     </div>
     <div class="vprev-b">
-      <a class="btn btn-outline" href="/forge/products/JER-200/configurator">{{ icon('cube-3d') }} Preview Configuration (3D)</a>
-      <button class="btn">{{ icon('download') }} Download Spec Sheet (PDF)</button>
+      <a class="btn btn-outline" href="/forge/products/{{ p.sku }}/configurator">{{ icon('cube-3d') }} Preview Configuration (3D)</a>
+      
     </div>
   </aside>
 </div>
@@ -96,20 +100,20 @@
   const V = {{ D.VARIANTS | tojson }};
   const body = document.getElementById("var-body");
   const kv = document.getElementById("vp-kv");
-  const sizeName = { L: "Large", XL: "X-Large", XXL: "XX-Large" };
+  
   body.addEventListener("click", (e) => {
     if (e.target.closest("input,button")) return;
-    const tr = e.target.closest("tr"); const v = V[tr.dataset.i];
+    const tr = e.target.closest("tr"); if (!tr || tr.dataset.i === undefined) return; const v = V[tr.dataset.i];
     body.querySelectorAll("tr").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; });
     const sw = tr.querySelector(".sw").outerHTML, pill = tr.children[7].innerHTML;
-    kv.innerHTML = `<dt>Variant</dt><dd>${v.name}</dd><dt>SKU</dt><dd>${v.sku}</dd><dt>Size</dt><dd>${sizeName[v.size]}</dd>
+    kv.innerHTML = `<dt>Variant</dt><dd>${v.name}</dd><dt>SKU</dt><dd>${v.sku}</dd><dt>Size</dt><dd>${v.size}</dd>
       <dt>Colorway</dt><dd>${sw} ${v.color}</dd><dt>Material</dt><dd>${v.mat}</dd><dt>Price</dt><dd>${v.price}</dd>
       <dt>Inventory</dt><dd style="color:${v.inv ? "#5BD13A" : "#FF3B30"};font-weight:700">${v.inv} units</dd><dt>Status</dt><dd>${pill}</dd>`;
   });
   const ids = ["var-search", "f-size", "f-cw", "f-st"].map((i) => document.getElementById(i));
   const apply = () => {
     const [q, s, c, st] = ids.map((x) => x.value.toLowerCase());
-    body.querySelectorAll("tr").forEach((r) => r.hidden =
+    body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden =
       !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.size.toLowerCase() !== s) || (c && r.dataset.cw.toLowerCase() !== c) || (st && r.dataset.st.toLowerCase() !== st));
   };
   ids.forEach((x) => x.addEventListener("input", apply));

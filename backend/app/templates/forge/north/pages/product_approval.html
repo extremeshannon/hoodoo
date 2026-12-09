@@ -5,79 +5,16 @@
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('circle-check','g') }}</div>
-  <div class="page-tt"><h1>Product Approval &amp; Customer Review</h1><p>Manage design approvals, artwork proofs, 3D previews and customer sign-off.</p></div>
+  <div class="page-tt"><h1>Product Approval &amp; Customer Review</h1><p>Design proofs sent to customers. Customers approve or request changes from their portal link.</p></div>
   {{ ui.hstats(D.PA_STATS, 'right sf') }}
 </div>
-<div class="sf-tabs">
-  <nav class="seg-tabs" data-pick>{% for ic, l in D.PA_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
-  <button class="btn btn-primary" style="margin-left:auto">{{ icon('plus') }} New Approval</button>
-</div>
-
-<div class="pa-grid">
-  <section class="panel">
-    {% call ui.panel_head('workflow', 'Approval Queue (7)') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Filter">{{ icon('list-filter') }}</button>{% endcall %}
-    <ul class="aq" id="aq">
-      {% for img, t, c, st, cls, due in D.PA_QUEUE %}
-      <li class="{{ 'on' if loop.first }}" data-t="{{ t }}" data-c="{{ c }}" data-st="{{ st }}" data-img="{{ img }}"><img src="{{ media_src(img) }}" alt=""><div><b>{{ t }}</b><span>{{ c }}</span><i class="qb {{ cls }}">{{ st }}</i></div><em>Due<br>{{ due }}</em></li>
-      {% endfor %}
-    </ul>
-    <div class="pager" data-pick style="justify-content:center;margin-top:10px"><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button><button class="on" data-pick-item>1</button><button data-pick-item>2</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-  </section>
-
-  <section class="panel pa-main">
-    <div class="pa-h">
-      {{ icon('box','big') }}
-      <div><h2 id="pa-t">— – Performance Jersey</h2><p>Customer: <span id="pa-c">—</span> &nbsp;|&nbsp; PO: — &nbsp;|&nbsp; Qty: 12</p></div>
-      <span class="crev" id="pa-st">{{ icon('clock-3') }} <span>Customer Review</span> {{ icon('chevron-right','xs') }}</span>
-      <button class="btn btn-sm" style="margin-left:auto" aria-label="More">{{ icon('ellipsis') }}</button>
-    </div>
-    <nav class="tabs patabs" data-pick>{% for ic, l in [('image','Design & Proofs'),('cube-3d','3D Preview'),('image','Artwork Files'),('message-square-text','Comments (3)'),('history','Approval History')] %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
-    <div class="pa-body">
-      <div class="pa-view">
-        <button class="rnd l" aria-label="Previous">{{ icon('chevron-left') }}</button>
-        <img id="pa-img" src="{{ media_src('') }}" alt="Design proof">
-        <button class="rnd r" aria-label="Next">{{ icon('chevron-right') }}</button>
-        <button class="icon-btn sm fs" aria-label="Fullscreen">{{ icon('fullscreen') }}</button>
-        <div class="pa-th" data-pick data-swap-target="#pa-img">{% for i in range(1,6) %}<img src="/forge/north/static/img/pa-t{{ i }}.jpg" data-src="{{ media_src('pa-hero' if i == 1 else 'pa-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}</div>
-      </div>
-      <div class="ws-col" style="gap:8px">
-        <div class="box"><h3>{{ icon('users','sm or') }} Approval Status</h3>{{ ui.tracker(D.PA_STEPS) }}</div>
-        <div class="box">
-          <h3>{{ icon('users','sm or') }} Customer Action Required</h3>
-          <p class="car" id="pa-msg">Review the design, artwork and details below. Approve, request changes or add comments.</p>
-          <div class="pa-btns" id="pa-btns">
-            <button class="btn btn-green" data-d="approve">{{ icon('check') }} Approve Design</button>
-            <button class="btn btn-blue" data-d="changes">{{ icon('pencil') }} Request Changes</button>
-            <button class="btn btn-red" data-d="reject">{{ icon('x') }} Reject</button>
-          </div>
-        </div>
-        <div class="box">
-          <h3 style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">{{ icon('file-text','sm or') }} Order &amp; Product Details</span>{{ icon('chevron-down','sm') }}</h3>
-          <div class="opd">{{ ui.kv(D.PA_DETAILS, 'kv-plain') }}<img src="{{ media_src('') }}" alt="Fabric swatch"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const $ = (i) => document.getElementById(i);
-  $("aq").addEventListener("click", (e) => {
-    const li = e.target.closest("li"); if (!li) return;
-    document.querySelectorAll("#aq li").forEach((x) => x.classList.toggle("on", x === li));
-    $("pa-t").textContent = li.dataset.t; $("pa-c").textContent = li.dataset.c;
-    $("pa-st").querySelector("span").textContent = li.dataset.st;
-  });
-  const done = { approve: ["Approved", "Design approved. Released to production."], changes: ["Revisions Requested", "Change request sent to design."], reject: ["Rejected", "Design rejected. Customer notified."] };
-  $("pa-btns").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-d]"); if (!b) return;
-    const [st, msg] = done[b.dataset.d], li = document.querySelector("#aq li.on");
-    try { await fetch(`/api/approvals/${li.dataset.t.split(" ")[0]}/${b.dataset.d}`, { method: "POST" }); } catch {}
-    $("pa-st").querySelector("span").textContent = st; $("pa-msg").textContent = msg;
-    li.querySelector(".qb").textContent = st; hfToast(`${li.dataset.t.split(" ")[0]}: ${st}`);
-  });
-})();
-</script>
+<section class="panel">
+  <table class="tbl"><thead><tr><th>Preview</th><th>Quote</th><th>Customer</th><th>Item</th><th class="ar">Qty</th><th>Rev</th><th>Sent</th><th>Decision</th><th></th></tr></thead>
+    {% for p in D.PROOFS %}<tr>
+      <td><img src="{{ p.preview }}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:6px"></td>
+      <td>{{ p.quote }}</td><td>{{ p.customer }}</td><td>{{ p.item }}</td><td class="ar">{{ p.qty }}</td><td>{{ p.revision }}</td><td>{{ p.created }}</td>
+      <td>{{ p.decision }}{% if p.decided != '—' %} <small style="color:#9aa0a6">{{ p.decided }}</small>{% endif %}</td>
+      <td><a class="btn btn-sm" href="/forge/portal/{{ p.id }}">Open</a></td></tr>
+    {% else %}<tr><td colspan="9" style="text-align:center;padding:24px;color:#9aa0a6">No design proofs have been sent yet.</td></tr>{% endfor %}</table>
+</section>
 {% endblock %}

@@ -3,83 +3,88 @@
 {% block body_class %}pg-files{% endblock %}
 {% block search_ph %}Search products, orders, files, materials...{% endblock %}
 {% block content %}
-{% call ui.product_head(p, D.FILES_TABS, 'files', 'paw-files-header', [p.name, 'Files & Artwork']) %}
-  <span>Code: {{ p.sku }}</span><i>|</i><span>Category: {{ p.category }}</span><i>|</i><span>Revision: {{ p.rev }}</span><i>|</i><span>Updated: {{ p.updated }}</span>
+{% set F = D.FILES %}
+{% set f0 = F[0] if F else none %}
+{% call ui.product_head(p, D.PRODUCT_TABS, 'files', p.hero, [p.name, 'Files & Artwork']) %}
+  <span>Code: {{ p.sku }}</span><i>|</i><span>Category: {{ p.category }}</span><i>|</i><span>Updated: {{ p.updated }}</span>
 {% endcall %}
 
-<div class="files-grid">
+<div class="files-grid" style="grid-template-columns:280px 1fr 320px">
   <section class="panel">
     {{ ui.panel_head('folder-open', 'Product Files') }}
-    <ul class="tree">
-      <li class="root">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>Ultimate Paw Covers (—)</li>
-      {% for name, ok in D.FOLDERS %}
-      <li>{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ name }}{% if ok %}{{ icon('circle-check','ok') }}{% endif %}</li>
+    <ul class="tree" id="f-roles">
+      <li class="root on" data-role="">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ p.name }} ({{ F|length }})</li>
+      {% for name, n in D.FOLDERS %}
+      <li data-role="{{ name }}">{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ name }} <b style="margin-left:auto">{{ n }}</b></li>
+      {% else %}
+      <li style="color:#9aa0a6">No files linked yet.</li>
       {% endfor %}
     </ul>
-    <div class="dbx">
-      <svg class="dbx-ic" viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M6 1 0 5l6 4 6-4zm12 0-6 4 6 4 6-4zM0 13l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 18.3l6 3.7 6-3.7-6-4z"/></svg>
-      <div class="dbx-t"><b>Dropbox (Hoodoo Forge)</b><span class="onl"><i class="dot ok"></i>Connected</span><div style="font-size:12.5px">48.3 GB of 2.0 TB (2%)</div><div class="dbx-bar"><span></span></div></div>
-      <button class="icon-btn sm" aria-label="Sync">{{ icon('refresh-cw') }}</button>
-    </div>
   </section>
 
   <section class="panel art">
     {{ ui.panel_head('image', 'Artwork & File Preview') }}
     <div class="art-v">
-      <img id="art-img" src="{{ media_src('') }}" alt="Artwork preview">
-      <div class="art-tools"><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button><button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
+      <img id="art-img" src="{{ f0.preview if f0 else media_src('') }}" alt="File preview">
     </div>
+    {% set imgs = F|selectattr('is_image')|list %}
+    {% if imgs %}
     <div class="art-th" data-pick data-swap-target="#art-img">
-      <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for i in range(1,7) %}<img src="/forge/north/static/img/art-t{{ i }}.jpg" data-src="{{ media_src('artwork-preview' if i == 1 else 'art-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
-      <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
+      {% for f in imgs %}<img src="{{ f.url }}" data-src="{{ f.url }}" data-pick-item class="{{ 'on' if loop.first }}" alt="{{ f.filename }}">{% endfor %}
     </div>
+    {% endif %}
   </section>
 
-  <div class="ws-col" style="gap:12px">
-    <section class="panel finfo">
-      {{ ui.panel_head('file-text', 'File Information') }}
-      <dl class="kv">
-        {% for k, v in D.FILE_INFO %}<dt>{{ k }}</dt><dd>{% if k == 'Type' %}{{ ui.app_badge('ai') }}{% endif %}{{ v }}</dd>{% endfor %}
-      </dl>
-      <div class="finfo-b">
-        <button class="btn btn-primary">{{ icon('eye') }} Preview</button>
-        <button class="btn">{{ icon('download') }} Download</button>
-        <button class="btn">{{ ui.app_badge('ai') }} Open in AI</button>
-      </div>
-    </section>
-    <section class="panel pind">
-      {{ ui.panel_head('factory', 'Production Indicators') }}
-      <ul class="chk">{% for l in D.INDICATORS %}<li>{{ icon('circle-check') }}{{ l }}</li>{% endfor %}</ul>
-    </section>
-  </div>
-
-  <div class="ws-col" style="gap:12px">
-    <section class="panel appr">
-      {% call ui.panel_head('check', 'Approval Status') %}{% endcall %}
-      <ul class="chk">{% for ok, l, ext in D.APPROVAL %}<li><input type="checkbox" {{ 'checked' if ok }} aria-label="{{ l }}">{{ l }}{% if ext %}{{ icon('external-link','ext') }}{% endif %}</li>{% endfor %}</ul>
-    </section>
-    <section class="panel">
-      {{ ui.panel_head('history', 'Revision History (v2.4)') }}
-      <table class="revs">{% for v, d, n in D.REVISIONS %}<tr><td>{{ v }}</td><td>{{ d }}</td><td>{{ n }}</td></tr>{% endfor %}</table>
-      <div style="text-align:right;margin-top:6px"><a class="link sm" href="#">View Full History {{ icon('arrow-right','sm') }}</a></div>
-    </section>
-  </div>
+  <section class="panel finfo">
+    {{ ui.panel_head('file-text', 'File Information') }}
+    {% if f0 %}
+    <dl class="kv" id="f-info">
+      <dt>File</dt><dd>{{ f0.filename }}</dd><dt>Role</dt><dd>{{ f0.role_label }}</dd><dt>Revision</dt><dd>{{ f0.revision }}</dd>
+      <dt>Status</dt><dd>{{ f0.status }}</dd><dt>Updated</dt><dd>{{ f0.updated }}</dd>
+    </dl>
+    <div class="finfo-b"><a class="btn" id="f-dl" href="{{ f0.url }}">{{ icon('download') }} Download</a></div>
+    {% else %}
+    <p style="color:#9aa0a6">No files are linked to {{ p.name }} yet. Link files from Dropbox in the Manufacturing library.</p>
+    {% endif %}
+  </section>
 </div>
 
 <section class="panel fsets">
-  {{ ui.panel_head('layers', 'Production File Sets') }}
-  <div class="fs-g">
-    {% for b, title, n, img, items, cta, cta_ic in D.FILE_SETS %}
-    <div class="fs">
-      <div class="fs-h">{{ ui.app_badge(b, 'lg') }}<span><b>{{ title }}</b>({{ n }} Files)</span>{{ icon('circle-check','ok') }}</div>
-      <div class="fs-b">
-        {% if img == 'pdf' %}<div class="pdf"><span class="appb">PDF</span></div>{% else %}<img src="{{ media_src(img) }}" alt="">{% endif %}
-        <ul>{% for it in items %}<li>{{ it }}</li>{% endfor %}</ul>
-      </div>
-      <button class="btn">{{ cta }} {{ icon(cta_ic) }}</button>
-    </div>
+  {{ ui.panel_head('layers', 'All Files (' ~ F|length ~ ')') }}
+  <table class="tbl">
+    <thead><tr><th>File</th><th>Role</th><th>Revision</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+    <tbody id="f-body">
+    {% for f in F %}
+      <tr data-i="{{ loop.index0 }}" data-role="{{ f.role_label }}" class="{{ 'sel' if loop.first }}" style="cursor:pointer">
+        <td><b>{{ f.filename }}</b></td><td>{{ f.role_label }}</td><td>{{ f.revision }}</td><td>{{ f.status }}</td><td>{{ f.updated }}</td>
+        <td><a class="icon-btn sm" href="{{ f.url }}" aria-label="Download {{ f.filename }}">{{ icon('download') }}</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:24px;color:#9aa0a6">No files linked to this product yet.</td></tr>
     {% endfor %}
-  </div>
+    </tbody>
+  </table>
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const F = {{ D.FILES | tojson }};
+  const body = document.getElementById("f-body"), info = document.getElementById("f-info");
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  body.addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-i]"); if (!tr || e.target.closest("a")) return;
+    const f = F[tr.dataset.i];
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+    document.getElementById("art-img").src = f.preview;
+    if (info) info.innerHTML = `<dt>File</dt><dd>${esc(f.filename)}</dd><dt>Role</dt><dd>${esc(f.role_label)}</dd><dt>Revision</dt><dd>${esc(f.revision)}</dd><dt>Status</dt><dd>${esc(f.status)}</dd><dt>Updated</dt><dd>${esc(f.updated)}</dd>`;
+    const dl = document.getElementById("f-dl"); if (dl) dl.href = f.url;
+  });
+  document.getElementById("f-roles").addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-role]"); if (!li) return;
+    document.querySelectorAll("#f-roles li").forEach((x) => x.classList.toggle("on", x === li));
+    body.querySelectorAll("tr[data-i]").forEach((r) => (r.hidden = li.dataset.role && r.dataset.role !== li.dataset.role));
+  });
+})();
+</script>
 {% endblock %}

@@ -1,70 +1,24 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
-{% block body_class %}pg-cust pg-live{% endblock %}
-{% block topbar_ctx %}{{ ui.ctx('Customer Management', 'Customer Workspace') }}{% endblock %}
-{% block topbar_tools %}{{ ui.cm_tools() }}{% endblock %}
+{% block body_class %}pg-comm{% endblock %}
 {% block content %}
-<section class="ch">
-  <img class="ch-logo" src="{{ media_src('') }}" alt="{{ c.name }} logo">
-  <div class="ch-id">
-    <h1>{{ c.name }}</h1>
-    <div class="ch-meta"><span>Customer ID: {{ c.id }}</span><span>Type: {{ c.type }}</span><span>Since: {{ c.since }}</span></div>
-    <span class="actc">{{ icon('circle-check') }} Active Customer</span>
-  </div>
-  <dl class="ch-ct">
-    <dt>{{ icon('user-round') }} Primary Contact:</dt><dd>{{ c.contact }}</dd>
-    <dt>{{ icon('mail') }} Email:</dt><dd>{{ c.email }}</dd>
-    <dt>{{ icon('phone') }} Phone:</dt><dd>{{ c.phone }}</dd>
-    <dt>{{ icon('map-pin') }} Location:</dt><dd>{{ c.location }}</dd>
-  </dl>
-  <div class="ch-act">
-    <a class="btn" href="mailto:{{ c.email }}">{{ icon('mail') }} Email</a><a class="btn" href="tel:9075550184">{{ icon('phone') }} Call</a><button class="btn">{{ icon('calendar-days') }} Meeting</button>
-    <button class="btn">{{ icon('square-pen') }} Edit</button><a class="btn wide" href="/forge/customers/{{ c.id }}/portal">{{ icon('external-link') }} Customer Portal</a>
-  </div>
-</section>
-<nav class="tabs ctabs" data-pick>
-  {% for ic, l, n in D.CUST_TABS %}<a href="{{ {'Branding & Artwork':'/forge/customers/'~c.id~'/branding','Communications':'/forge/customers/'~c.id~'/communications'}.get(l,'#') }}" class="tab {{ 'active' if loop.first }}">{{ icon(ic) }}{{ l }}{% if n %}&nbsp;&nbsp;{{ n }}{% endif %}</a>{% endfor %}
-</nav>
-
-<div class="cw-r1">
+{% include "north/partials/customer_head.html" %}
+<div class="cm-grid" style="grid-template-columns:1fr 1fr 1fr">
   <section class="panel or-b">
-    {% call ui.panel_head('user-round', 'Customer Details') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('pencil') }} Edit</button>{% endcall %}
-    <dl class="kv kv-plain cdet">{% for k, v in c.details %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
-  </section>
-  <img class="cw-hero" src="{{ media_src('') }}" alt="ASC skydiver">
-  <section class="panel or-b">
-    <div class="ph"><span class="ph-t"><h2>Quick Stats</h2></span><label class="select" style="margin-left:auto;width:120px;height:32px"><select><option>All Time</option><option>This Year</option></select>{{ icon('chevron-down') }}</label></div>
-    <ul class="qs">
-      {% for ic, l, v in c.stats %}<li>{{ icon(ic) }}<span>{{ l }}</span><b class="{{ 'g' if l == 'Balance' }}">{{ v }}</b></li>{% endfor %}
-      <li>{{ icon('cloud') }}<span>Dropbox Sync</span><em>{{ icon('check-fill') }} Synced • Dec 10, 10:22 AM</em></li>
-    </ul>
-  </section>
-</div>
-<div class="cw-r2">
-  <section class="panel or-b">
-    {% call ui.panel_head('layers', 'Active Manufacturing Projects (8)') %}<a class="link sm" style="margin-left:auto" href="#">View All Projects {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <table class="tbl tbl-cp"><thead><tr><th>Project #</th><th>Product / Description</th><th>Status</th><th>Due Date</th></tr></thead>
-      {% for n, d, st, due in c.projects %}<tr><td>{{ n }}</td><td>{{ d }}</td><td>{{ ui.pj(st) }}</td><td>{{ due }}</td></tr>{% endfor %}</table>
+    {{ ui.panel_head('shopping-cart', 'Sales Orders (' ~ c.orders|length ~ ')') }}
+    <table class="tbl"><thead><tr><th>Order</th><th>Status</th><th>Created</th></tr></thead>
+      {% for no, st, d in c.orders %}<tr><td><a class="olink" href="/forge/orders/{{ no }}">{{ no }}</a></td><td>{{ st }}</td><td>{{ d }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No orders yet.</td></tr>{% endfor %}</table>
   </section>
   <section class="panel or-b">
-    {% call ui.panel_head('image', 'Branding & Artwork') %}<a class="link sm" style="margin-left:auto" href="/forge/customers/{{ c.id }}/branding">View Library {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <div class="bart">{% for img, t, n in c.art %}<a class="bart-t" href="/forge/customers/{{ c.id }}/branding"><img src="{{ media_src(img) }}" alt=""><span class="ft ft-{{ {'AI':'ai','SVG':'svg','PNG':'png','TIF':'tif'}[t] }}">{{ t }}</span><b>{{ n }}</b></a>{% endfor %}</div>
-  </section>
-</div>
-<div class="cw-r3">
-  <section class="panel or-b">
-    {% call ui.panel_head('shopping-cart', 'Recent Orders (14)') %}<a class="link sm" style="margin-left:auto" href="/orders">View All Orders {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <table class="tbl tbl-co"><thead><tr><th>Order #</th><th>Date</th><th>Description</th><th>Status</th><th>Total</th></tr></thead>
-      {% for n, d, desc, st, t in c.orders %}<tr><td>{{ n }}</td><td>{{ d }}</td><td>{{ desc }}</td><td>{{ ui.pj(st) }}</td><td>{{ t }}</td></tr>{% endfor %}</table>
+    {{ ui.panel_head('file-text', 'Quotes (' ~ c.quotes|length ~ ')') }}
+    <table class="tbl"><thead><tr><th>Quote</th><th>Status</th><th>Created</th></tr></thead>
+      {% for no, st, d in c.quotes %}<tr><td><a class="olink" href="/forge/financials/quotes/{{ no }}">{{ no }}</a></td><td>{{ st }}</td><td>{{ d }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No quotes yet.</td></tr>{% endfor %}</table>
   </section>
   <section class="panel or-b">
-    {% call ui.panel_head('message-square-text', 'Communications (Recent)') %}<a class="link sm" style="margin-left:auto" href="/forge/customers/{{ c.id }}/communications">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <ul class="rcm">{% for ic, t, s, d in c.comms %}<li>{{ icon(ic, 'or' if ic == 'message-square-text' else '') }}<div><b>{{ t }}</b><small>{{ s }}</small></div><em>{{ d }}</em></li>{% endfor %}</ul>
-  </section>
-  <section class="panel or-b">
-    {% call ui.panel_head('file-text', 'Invoices (12)') %}<a class="link sm" style="margin-left:auto" href="#">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <table class="tbl tbl-co"><thead><tr><th>Invoice #</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
-      {% for n, d, a in c.invoices %}<tr><td>{{ n }}</td><td>{{ d }}</td><td>{{ a }}</td><td><span class="pj pj-green">{{ icon('circle-check') }}Paid</span></td></tr>{% endfor %}</table>
+    {{ ui.panel_head('users', 'Contacts & Addresses') }}
+    <ul class="chk">{% for n, e, ph in c.contacts %}<li>{{ icon('user-round') }}{{ n }} – {{ e }} – {{ ph }}</li>{% else %}<li style="color:#9aa0a6">No contacts recorded.</li>{% endfor %}</ul>
+    <ul class="chk">{% for k, lines in c.addresses %}<li>{{ icon('map-pin') }}<b>{{ k }}:</b>&nbsp;{{ lines }}</li>{% else %}<li style="color:#9aa0a6">No addresses recorded.</li>{% endfor %}</ul>
+    <h3 style="margin:10px 0 4px">Notes</h3><p style="margin:0">{{ c.notes }}</p>
   </section>
 </div>
 {% endblock %}

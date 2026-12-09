@@ -1,38 +1,16 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-rpt{% endblock %}
-{% block search_ph %}Search Hoodoo Forge (reports, products, orders...){% endblock %}
+{% block search_ph %}Search Hoodoo Forge...{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Report Library</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
-  <div class="page-tt"><h1>Reports &amp; Analytics</h1><p>Build, run and schedule reports across sales, production, inventory, materials, equipment and finance.</p></div>
-  <div class="page-actions">
-    <a class="btn" href="/forge/reports/builder">{{ icon('wrench') }} Custom Report</a><button class="btn">{{ icon('calendar-days') }} Schedule</button>
-    <a class="btn btn-primary" href="/forge/reports/builder">{{ icon('plus') }} New Report</a><button class="btn" aria-label="More">{{ icon('ellipsis') }}</button>
-  </div>
+  <div class="page-tt"><h1>Report Library</h1><p>Reports available in Forge. Each one reads live data.</p></div>
 </div>
-<section class="rkpi">{% for ic, v, t, d, c in RL_KPI %}<div class="rk rk2">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span><em class="chipd {{ c }}">{{ d }}</em></div>{{ ui.spark([3,4,3,5,4,4,6,5,7,6,8,9], '#FF7A00', 90, 30) }}</div>{% endfor %}</section>
-<nav class="rtabs ul" data-pick>{% for ic, l in [('layout-grid','Report Library'),('star','Favorites'),('clock-3','Recent'),('clock-3','Scheduled'),('wrench','Custom Builder')] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic,'sm') }}{{ l }}</button>{% endfor %}</nav>
-<div class="rl-tool">
-  <label class="fsearch" style="margin:0;flex:0 0 520px">{{ icon('search','sm') }}<input placeholder="Search reports by name, description or keyword..." id="rl-q"></label>
-  <span class="fsel lg">Category: <b id="rl-cat-l">All Categories</b> {{ icon('chevron-down','sm') }}</span><span class="fsel lg">Timeframe: <b>Last 30 Days</b> {{ icon('chevron-down','sm') }}</span>
-  <div class="vtog" data-pick style="margin-left:auto"><button class="on" data-pick-item aria-label="Grid view">{{ icon('layout-grid') }}</button><button data-pick-item aria-label="List view">{{ icon('list') }}</button></div>
-</div>
-<div class="rl-grid">
-  <section class="panel">{% call ui.panel_head('layers', 'Report Categories') %}{% endcall %}
-    <ul class="rcats" id="rl-cats">{% for ic, n, c, k in RL_CATS %}<li><button class="{{ 'on' if loop.first }}" data-cat="{{ k }}">{{ icon(ic,'sm') }}<span>{{ n }}</span><b>{{ c }}</b></button></li>{% endfor %}</ul></section>
-  <div class="ws-col" style="gap:8px">
-    <section class="panel">{% call ui.panel_head('star', 'Favorite Reports (4)') %}<a class="link sm" style="margin-left:auto" href="#">View All →</a>{% endcall %}
-      <div class="rfav">{% for ic, n, d, lr, h, k in RL_FAV %}<a href="{{ h }}" data-k="{{ k }}">{{ icon(ic) }}<span class="st">★</span><b>{{ n }}</b><small>{{ d }}</small><em>{{ icon('calendar-days','xs') }} Last Run: {{ lr }}</em></a>{% endfor %}</div></section>
-    <div class="rl-r2">
-      <section class="panel">{% call ui.panel_head('clock-3', 'Recent Reports (5)') %}<a class="link sm" style="margin-left:auto" href="#">View All →</a>{% endcall %}
-        <ul class="rrec">{% for n, d, k in RL_RECENT %}<li data-k="{{ k }}">{{ icon('file-text') }}<span><b>{{ n }}</b><small>{{ d }}</small></span><button aria-label="Run {{ n }}">{{ icon('play','sm') }}</button>{{ icon('ellipsis','sm') }}</li>{% endfor %}</ul></section>
-      <section class="panel">{% call ui.panel_head('calendar-days', 'Scheduled Reports (3)') %}<a class="link sm" style="margin-left:auto" href="#">View All →</a>{% endcall %}
-        <table class="tbl tbl-f tbl-r"><thead><tr><th>Report</th><th>Schedule</th><th>Recipients</th><th>Status</th><th></th></tr></thead>
-          {% for ic, n, s, r in RL_SCHED %}<tr><td><span class="rfile">{{ icon(ic,'sm') }}<b>{{ n }}</b></span></td><td>{{ s }}</td><td><span class="rfile">{{ icon('users','sm') }}{{ r }}</span></td><td><button class="rtog on" aria-pressed="true">Active</button></td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</table></section>
-    </div>
-  </div>
-</div>
+<section class="panel">
+  <table class="tbl"><thead><tr><th>Report</th><th>What it shows</th><th></th></tr></thead>
+    {% for ic, n, d, href in D.REPORTS %}<tr><td><span class="rfile">{{ icon(ic,'sm') }}<b>{{ n }}</b></span></td><td>{{ d }}</td><td><a class="btn btn-sm" href="{{ href }}">Open</a></td></tr>{% endfor %}</table>
+  <p style="color:#9aa0a6;font-size:13px;margin:10px 0 0">Saved and scheduled reports aren't available yet.</p>
+</section>
 {% endblock %}
-{% block scripts %}<script src="/forge/north/static/js/rpt.js"></script>{% endblock %}

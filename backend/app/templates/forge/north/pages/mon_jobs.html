@@ -1,65 +1,10 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-mon{% endblock %}
-{% block topbar_ctx %}<div class="hctx"><span style="font-size:19px">Monitor &amp; Command Center</span><b class="or-t" style="font-size:28px">Automation Job Queue</b></div>{% endblock %}
-{% block topbar_tools %}
-<div class="jqs"><div><small>System Status</small><b class="g">● Online</b></div><div><small>Active Jobs</small><b>6</b></div><div><small>Queued</small><b>12</b></div><div><small>Completed (24h)</small><b>148</b></div><div><small>Failed (24h)</small><b class="r">3</b></div></div>
-<div class="hclock"><span>AKST</span><span data-clock-date>Thu, Dec 4, 2026</span><b data-clock-time>19:42</b></div>
-<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button><button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button><button class="icon-btn" aria-label="Account">{{ icon('user-round') }}</button>
-{% endblock %}
 {% block content %}
-<nav class="mtabs2">{% for l, h in MON_TABS %}<a href="{{ h }}" class="{{ 'on' if l == 'Job Queue' }}">{{ l }}</a>{% endfor %}</nav>
-<section class="jqk">{% for ic, v, l, c in JQ_STATS %}<div class="jk jk-{{ c }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</section>
-<section class="panel" style="padding:6px 10px">
-  <div class="jq-h"><h2>Job Queue (20)</h2>
-    <label class="input">{{ icon('search') }}<input id="jq-q" placeholder="Search jobs, products, or files..."></label>
-    <label class="select"><select id="jq-s"><option value="">All Status</option><option>Running</option><option>Queued</option><option>Completed</option><option>Failed</option></select>{{ icon('chevron-down') }}</label>
-    <label class="select"><select><option>All Agents</option></select>{{ icon('chevron-down') }}</label><label class="select"><select><option>All Workstations</option></select>{{ icon('chevron-down') }}</label><label class="select"><select><option>All Job Types</option></select>{{ icon('chevron-down') }}</label>
-    <button class="btn btn-clear" id="jq-reset">Reset</button></div>
-  <table class="tbl tbl-jq"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#jq-body" aria-label="Select all"></th><th>Priority {{ icon('arrow-down','xs') }}</th><th>Status</th><th>Job Name / Description</th><th>Type</th><th>Assigned To</th><th>Progress</th><th>Started</th><th>Est. Complete</th><th>Actions</th></tr></thead>
-    <tbody id="jq-body">{% for p, st, n, d, ic, t, who, prog, s, e in JOBQ %}
-      <tr data-s="{{ st }}" data-q="{{ n }} {{ d }} {{ who }}">
-        <td class="cb"><input type="checkbox" aria-label="Select {{ n }}"></td><td><span class="pp p-{{ p|lower }}">{{ p }}</span></td>
-        <td><span class="jst j-{{ st|lower }}" data-st>{{ icon({'Running':'play','Queued':'clock-3','Completed':'check','Failed':'circle-x'}[st]) }}{{ st }}</span></td>
-        <td><div class="two"><b>{{ n }}</b><small>{{ d }}</small></div></td><td><span class="st-n">{{ icon(ic,'sm') }}{{ t }}</span></td><td><span class="st-n">{{ icon('monitor','sm') }}{{ who }}</span></td>
-        <td>{% if prog is not none %}<span class="mv">{{ ui.meter(prog, 'r' if st == 'Failed' else 'g') }} {{ prog }}%</span>{% else %}—{% endif %}</td><td>{{ s }}</td><td>{{ e }}</td>
-        <td><div class="ja">{% if st == 'Running' %}<button data-a="pause" aria-label="Pause">{{ icon('pause') }}</button><button data-a="stop" class="stop" aria-label="Stop">{{ icon('square') }}</button>
-          {% elif st == 'Queued' %}<button data-a="start" aria-label="Start">{{ icon('play') }}</button><button data-a="up" aria-label="Move up">{{ icon('arrow-up') }}</button><button data-a="down" aria-label="Move down">{{ icon('arrow-down') }}</button>
-          {% elif st == 'Failed' %}<button data-a="retry" aria-label="Retry">{{ icon('rotate-cw') }}</button><button aria-label="Log">{{ icon('file-text') }}</button>
-          {% else %}<button aria-label="Log">{{ icon('file-text') }}</button><button aria-label="Download">{{ icon('download') }}</button>{% endif %}<button aria-label="More">{{ icon('ellipsis') }}</button></div></td>
-      </tr>{% endfor %}</tbody></table>
-</section>
-<div class="jq-b">
-  <section class="panel"><h3 class="pt">Job Controls</h3>
-    <div class="jc"><button class="btn btn-primary">{{ icon('plus') }} New Job</button><button class="btn" id="retry-all">{{ icon('refresh-cw') }} Retry Failed</button><button class="btn" id="pause-all">{{ icon('pause') }} Pause All</button><button class="btn" id="resume-all">{{ icon('play') }} Resume All</button><button class="btn" id="cancel-sel">{{ icon('x') }} Cancel Selected</button></div></section>
-  <section class="panel"><h3 class="pt">Queue Summary</h3>
-    <div class="qsum"><i style="width:23%;background:#22C55E"></i><i style="width:46%;background:#2F80ED"></i><i style="width:28%;background:#8A9098"></i><i style="width:3%;background:#E0262C"></i></div>
-    <div class="qleg"><span><i style="background:#22C55E"></i>Running: 6 (23%)</span><span><i style="background:#2F80ED"></i>Queued: 12 (46%)</span><span><i style="background:#8A9098"></i>Completed: 148 (28%)</span><span><i style="background:#E0262C"></i>Failed: 3 (3%)</span></div></section>
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const $ = (i) => document.getElementById(i), body = $("jq-body");
-  const setSt = (tr, st, ic) => { tr.dataset.s = st; const s = tr.querySelector("[data-st]"); s.className = "jst j-" + st.toLowerCase();
-    s.innerHTML = `<svg class="i"><use href="/forge/north/static/icons/sprite.svg#${ic}"/></svg>${st}`; };
-  body.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-a]"); if (!b) return; const tr = b.closest("tr"), name = tr.querySelector("b").textContent, a = b.dataset.a;
-    if (a === "up" && tr.previousElementSibling) body.insertBefore(tr, tr.previousElementSibling);
-    else if (a === "down" && tr.nextElementSibling) body.insertBefore(tr.nextElementSibling, tr);
-    else if (a === "pause") setSt(tr, "Paused", "pause");
-    else if (a === "stop") setSt(tr, "Failed", "circle-x");
-    else if (a === "start" || a === "retry") setSt(tr, "Running", "play");
-    fetch(`/api/jobs/${encodeURIComponent(name)}/${a}`, { method: "POST" }).catch(() => {});
-    hfToast(`${name}: ${a}`);
-  });
-  const all = (from, to, ic) => body.querySelectorAll("tr").forEach((tr) => tr.dataset.s === from && setSt(tr, to, ic));
-  $("pause-all").onclick = () => { all("Running", "Paused", "pause"); hfToast("All running jobs paused"); };
-  $("resume-all").onclick = () => { all("Paused", "Running", "play"); hfToast("Jobs resumed"); };
-  $("retry-all").onclick = () => { all("Failed", "Queued", "clock-3"); hfToast("Failed jobs re-queued"); };
-  $("cancel-sel").onclick = () => { body.querySelectorAll("input:checked").forEach((c) => c.closest("tr").remove()); hfToast("Selected jobs cancelled"); };
-  const apply = () => { const q = $("jq-q").value.toLowerCase(), s = $("jq-s").value; body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s)); };
-  $("jq-q").addEventListener("input", apply); $("jq-s").addEventListener("input", apply); $("jq-reset").onclick = () => { $("jq-q").value = $("jq-s").value = ""; apply(); };
-})();
-</script>
+<nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
+{% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
+<div class="page-head"><div class="page-ic">{{ icon('list') }}</div><div class="page-tt"><h1>Automation Job Queue</h1><p>Automation jobs are dispatched and tracked in the Command Center.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/forge/command">{{ icon('code') }} Open Command Center</a></div></div>
+<section class="panel" style="padding:32px;text-align:center;color:#9aa0a6">No automation jobs are reported to this page yet.</section>
 {% endblock %}

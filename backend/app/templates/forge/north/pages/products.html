@@ -11,10 +11,10 @@
     <p>Product library, variants, files, BOMs and production configuration</p>
   </div>
   <div class="page-actions">
-    <button class="btn btn-primary">{{ icon('plus') }} New Product</button>
-    <button class="btn">{{ icon('import') }} Import</button>
-    <button class="btn">{{ icon('upload') }} Export</button>
-    <button class="btn">{{ icon('layers') }} Templates</button>
+    
+    
+    
+    
   </div>
 </div>
 
@@ -35,20 +35,19 @@
     </div>
     <div class="filters">
       <label class="input">{{ icon('search') }}<input id="prod-search" placeholder="Search products..."></label>
-      <label class="select"><select><option>Status: All</option><option>Active</option><option>Low Stock</option><option>Archived</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Category: All</option><option>Snow</option><option>Apparel</option><option>Skydiving</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Material: All</option><option>CORDURA®</option><option>Fleece</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="prod-status"><option value="">Status: All</option>{% for v in D.PRODUCTS|map(attribute='status')|unique|sort %}<option>{{ v }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="prod-cat"><option value="">Category: All</option>{% for v in D.PRODUCTS|map(attribute='cat')|unique|sort %}<option>{{ v }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <button class="btn btn-clear" id="clear-filters">{{ icon('x') }} Clear Filters</button>
     </div>
     <section class="panel" style="padding:4px 8px 10px">
       <table class="tbl tbl-prod tbl-sel">
-        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th>Last Updated {{ icon('arrow-up-down','xs') }}</th><th></th><th></th></tr></thead>
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th>Last Updated {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
         <tbody id="prod-body">
         {% if D.PRODUCTS_EMPTY %}
-        <tr class="empty-row"><td colspan="10"><p>No products in the library yet.</p></td></tr>
+        <tr class="empty-row"><td colspan="9"><p>No products in the library yet.</p></td></tr>
         {% else %}
         {% for p in D.PRODUCTS %}
-          <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
+          <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-status="{{ p.status }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
             <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ p.name }}"></td>
             <td><div class="prod"><img src="{{ media_src(p.img) }}" alt=""><span><b>{{ p.name }}</b><small>{{ p.sub }}</small></span></div></td>
             <td>{{ p.sku }}</td>
@@ -58,16 +57,13 @@
             <td style="text-align:center">{{ ui.pill(p.status) }}</td>
             <td>{{ p.updated }}</td>
             <td><a class="btn btn-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }}Open</a></td>
-            <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
-          </tr>
+                      </tr>
         {% endfor %}
         {% endif %}
         </tbody>
       </table>
       <div class="tbl-foot">
         <span>{% if D.PRODUCTS_EMPTY %}No products{% else %}Showing {{ D.PRODUCTS|length }} product{% if D.PRODUCTS|length != 1 %}s{% endif %}{% endif %}</span>
-        <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button><button class="on" data-pick-item>1</button><button data-pick-item>2</button><button data-pick-item>3</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-        <div class="rpp">Rows per page: <label class="select"><select><option>8</option><option>16</option><option>32</option></select>{{ icon('chevron-down') }}</label></div>
       </div>
     </section>
   </div>
@@ -77,7 +73,7 @@
     <div class="pdet-h">
       {{ icon('box') }}
       <div><h2><span id="pd-name">{{ p.name }}</span> <span id="pd-status">{{ ui.pill(p.status) }}</span></h2><p><span id="pd-sku">{{ p.sku }}</span> &nbsp;|&nbsp; <span id="pd-sub">{{ p.sub }}</span></p></div>
-      <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
+      
     </div>
     <img class="pdet-hero" id="pd-hero" src="{{ media_src(p.hero) }}" alt="">
     <div class="gal" data-pick data-swap-target="#pd-hero" id="pd-gal">
@@ -91,8 +87,8 @@
     </div>
     <div class="pdet-actions">
       <a class="btn btn-primary" id="pd-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }} Open Product</a>
-      <button class="btn">{{ icon('pencil') }} Edit</button>
-      <button class="btn">{{ icon('copy') }} Duplicate</button>
+      
+      
     </div>
   </aside>
   {% endif %}
@@ -122,11 +118,14 @@
   let cat = "all";
   const apply = () => {
     const q = $("prod-search").value.toLowerCase();
-    body.querySelectorAll("tr").forEach((r) => r.hidden = (cat !== "all" && r.dataset.cat !== cat) || !r.dataset.name.toLowerCase().includes(q));
+    const st = $("prod-status").value, sc = $("prod-cat").value;
+    body.querySelectorAll("tr").forEach((r) => r.hidden = (cat !== "all" && r.dataset.cat !== cat) || (sc && r.dataset.cat !== sc) || (st && r.dataset.status !== st) || !r.dataset.name.toLowerCase().includes(q));
   };
   $("cat-chips").addEventListener("pick", (e) => { if (e.detail.dataset.cat) { cat = e.detail.dataset.cat; apply(); } });
   $("prod-search").addEventListener("input", apply);
-  $("clear-filters").addEventListener("click", () => { $("prod-search").value = ""; cat = "all"; document.querySelector("[data-cat=all]").click(); apply(); });
+  $("prod-status").addEventListener("change", apply);
+  $("prod-cat").addEventListener("change", apply);
+  $("clear-filters").addEventListener("click", () => { $("prod-search").value = ""; $("prod-status").value = ""; $("prod-cat").value = ""; cat = "all"; document.querySelector("[data-cat=all]").click(); apply(); });
 })();
 </script>
 {% endblock %}

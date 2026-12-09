@@ -2,61 +2,41 @@
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-docs{% endblock %}
 {% block content %}
+{% set v = D.PV %}
 <div class="pv-top">
   <h1>{{ icon('file-text','big') }} File Preview &amp; Revision History</h1>
-  <div class="pv-nav"><button class="btn btn-sm" aria-label="Previous file">{{ icon('arrow-left') }}</button><button class="btn btn-sm" aria-label="Next file">{{ icon('arrow-right') }}</button></div>
 </div>
-<div class="crumbs">{% for c in ['Documents','Products','Ultimate Paw Covers','Patterns'] %}<a href="/forge/documents/explorer">{{ c }}</a>{{ icon('chevron-right','xs') }}{% endfor %}<span>Ultimate-Paw-Cover-XL_v3.pdf</span></div>
+{% if v %}
+<div class="crumbs"><a href="/forge/documents">Documents</a>{{ icon('chevron-right','xs') }}{% if v.product_code %}<a href="/forge/products/{{ v.product_code }}/files">{{ v.product }}</a>{{ icon('chevron-right','xs') }}{% endif %}<span>{{ v.filename }}</span></div>
 <section class="panel pv-h">
-  <span class="pdfbig">{{ icon('file-text') }}<b>PDF</b></span>
-  <div><h2>Ultimate-Paw-Cover-XL_v3.pdf</h2><p>Pattern / Cut File &nbsp;|&nbsp; <span class="mute">Ultimate Paw Covers</span> &nbsp;|&nbsp; Size: XL</p></div>
-  <span class="vbadge" id="pv-v">v3.0</span>
-  <div class="pv-act">
-    <button class="btn btn-sm sq2" aria-label="Favorite">{{ icon('sparkles') }}</button><button class="btn btn-sm sq2" aria-label="Share">{{ icon('share-2') }}</button><button class="btn btn-sm sq2" aria-label="Download">{{ icon('download') }}</button>
-    <button class="btn">{{ icon('layout-grid') }} Compare</button><button class="btn btn-primary">{{ icon('pencil') }} Edit Metadata</button>
-  </div>
+  <span class="pdfbig">{{ icon('file-text') }}<b>{{ v.ext }}</b></span>
+  <div><h2>{{ v.title }}</h2><p>{{ v.filename }} &nbsp;|&nbsp; <span class="mute">{{ v.product }}</span></p></div>
+  <span class="vbadge">{{ v.revision }}</span>
+  <div class="pv-act"><a class="btn btn-sm" href="{{ v.url }}" aria-label="Download">{{ icon('download') }} Download</a></div>
 </section>
 <div class="pv-grid">
-  <section class="panel pv-th" data-pick data-swap-target="#pv-img">
-    {% for i in range(1,5) %}<button class="{{ 'on' if i == 1 }}" data-pick-item data-src="{{ media_src('doc-sheet' if i == 1 else 'doc-p' ~ i) }}"><img src="/forge/north/static/img/doc-p{{ i }}.jpg" alt="Page {{ i }}"><span>{{ i }}</span></button>{% endfor %}
+  <section class="panel pv-th">
+    <h3 class="pt" style="font-size:16px;margin:0 0 6px">Recent Files</h3>
+    {% for r in D.PV_RECENT %}<a class="{{ 'on' if r.id == v.id }}" href="/forge/documents/preview?v={{ r.id }}" style="display:block;padding:4px 0"><span class="vbadge sm">{{ r.ext }}</span> {{ r.filename }}</a>{% endfor %}
   </section>
   <section class="panel pv-view">
-    <div class="pv-page"><img id="pv-img" src="{{ media_src('') }}" alt="Pattern sheet"></div>
-    <div class="pv-tools">
-      <button class="btn btn-sm" aria-label="Previous page">{{ icon('chevron-left') }}</button><span>1 / 4</span><button class="btn btn-sm" aria-label="Next page">{{ icon('chevron-right') }}</button>
-      <span class="gap"></span><button class="btn btn-sm" id="zo" aria-label="Zoom out">{{ icon('zoom-out') }}</button><b id="zv">100%</b><button class="btn btn-sm" id="zi" aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-      <span class="gap"></span><button class="btn btn-sm" aria-label="Fit">{{ icon('fullscreen') }}</button><button class="btn btn-sm" id="rot" aria-label="Rotate">{{ icon('rotate-cw') }}</button><span class="gap"></span><button class="btn btn-sm" aria-label="Print">{{ icon('printer') }}</button>
+    <div class="pv-page">
+      {% if v.is_image %}<img id="pv-img" src="{{ v.preview }}" alt="{{ v.filename }}">
+      {% else %}<div style="padding:48px;text-align:center;color:#9aa0a6">{{ icon('file-text','big') }}<p>No inline preview for {{ v.ext }} files. <a href="{{ v.url }}">Download</a> to open it.</p></div>{% endif %}
     </div>
   </section>
   <div class="ws-col" style="gap:10px">
     <section class="panel">
-      <nav class="dtabs3" data-pick><button class="on" data-pick-item>{{ icon('refresh-cw') }} Revisions</button><button data-pick-item>{{ icon('info') }} Details</button><button data-pick-item>{{ icon('list') }} Activity</button></nav>
-      <ul class="rvl" id="rvl">{% for v, t, d, cur in REVS %}<li class="{{ 'on' if cur }}" data-v="{{ v }}"><i></i><span class="vb">{{ v }}</span><div><b>{{ t }}{% if cur %} {{ icon('check-fill') }}{% endif %}</b><small>{{ d }}</small></div><span class="avatar xs">SJ</span></li>{% endfor %}</ul>
+      <h3 class="pt" style="font-size:18px">Revisions</h3>
+      <ul class="rvl">{% for r in D.PV_REVS %}<li class="{{ 'on' if r.id == v.id }}"><i></i><span class="vb">{{ r.revision }}</span><div><b><a href="/forge/documents/preview?v={{ r.id }}">{{ r.status }}</a></b><small>{{ r.uploaded }}</small></div></li>{% endfor %}</ul>
     </section>
     <section class="panel">
-      <h3 class="pt" style="font-size:18px">Approval &amp; Workflow</h3>
-      <ul class="awf"><li>{{ icon('check-fill') }}<b>Engineering:</b> Approved <em>Dec 3, 2026</em></li><li>{{ icon('check-fill') }}<b>Production:</b> Approved <em>Dec 3, 2026</em></li>
-        <li id="cust-ap"><i class="pend"></i><b>Customer:</b> <span>Pending</span><button class="btn btn-primary btn-sm" id="req-ap" style="margin-left:auto">Request Approval</button></li></ul>
-    </section>
-    <section class="panel">
-      <h3 class="pt" style="font-size:18px">Version Information (v3.0)</h3>
-      <div class="vinfo"><dl class="kv kv-plain"><dt>{{ icon('file','xs') }} File Type:</dt><dd>PDF</dd><dt>{{ icon('layers','xs') }} File Size:</dt><dd>4.8 MB</dd><dt>{{ icon('ruler','xs') }} Dimensions:</dt><dd>44" x 34"</dd><dt>{{ icon('layers','xs') }} Pages:</dt><dd>4</dd></dl>
-        <dl class="kv kv-plain"><dt>{{ icon('box','xs') }} Product:</dt><dd>Ultimate Paw Covers</dd><dt>{{ icon('tag','xs') }} Category:</dt><dd>Pattern / Cut File</dd><dt>{{ icon('calendar-days','xs') }} Created:</dt><dd>Nov 22, 2026</dd><dt>{{ icon('history','xs') }} Updated:</dt><dd>Dec 3, 2026</dd><dt>{{ icon('user-round','xs') }} By:</dt><dd>Shannon Jardine</dd></dl></div>
+      <h3 class="pt" style="font-size:18px">Version Information ({{ v.revision }})</h3>
+      <dl class="kv kv-plain"><dt>File Type:</dt><dd>{{ v.ext }}</dd><dt>Size:</dt><dd>{{ v.size }}</dd><dt>Status:</dt><dd>{{ v.status }}</dd><dt>Uploaded:</dt><dd>{{ v.uploaded }}</dd><dt>Product:</dt><dd>{{ v.product }}</dd></dl>
     </section>
   </div>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const $ = (i) => document.getElementById(i);
-  let z = 100, r = 0;
-  const draw = () => { $("pv-img").style.transform = `scale(${z / 100}) rotate(${r}deg)`; $("zv").textContent = z + "%"; };
-  $("zi").onclick = () => { z = Math.min(200, z + 25); draw(); }; $("zo").onclick = () => { z = Math.max(50, z - 25); draw(); };
-  $("rot").onclick = () => { r = (r + 90) % 360; draw(); };
-  $("rvl").addEventListener("click", (e) => { const li = e.target.closest("li"); if (!li) return;
-    document.querySelectorAll("#rvl li").forEach((x) => x.classList.toggle("on", x === li)); $("pv-v").textContent = li.dataset.v; });
-  $("req-ap").onclick = () => { $("cust-ap").querySelector("span").textContent = "Requested – Dec 8"; $("req-ap").remove(); hfToast("Approval request sent to customer"); };
-})();
-</script>
+{% else %}
+<section class="panel" style="padding:40px;text-align:center;color:#9aa0a6">No files stored yet. Uploaded and Dropbox-linked files will be previewable here.</section>
+{% endif %}
 {% endblock %}

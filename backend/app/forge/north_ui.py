@@ -38,15 +38,39 @@ def portal_icon(name: str, cls: str = "") -> Markup:
     )
 
 
+_NORTH_IMG_DIR = Path(__file__).resolve().parents[1] / "static" / "forge" / "north" / "img"
+
+
 def media_src(path: str | None) -> str:
+    """Image URL for a template.
+
+    Real media is passed as a full path (e.g. /api/mfg/file-versions/<id>/content). A bare name
+    is a leftover reference-mockup crop; those files were deleted, so a bare name only resolves
+    when the file is actually shipped. Anything else falls back to the neutral placeholder.
+    """
     if not path:
         return live.PLACEHOLDER_IMG
     if path.startswith("/"):
         return path
-    return f"{live.STATIC_PREFIX}/img/{path}.jpg"
+    if (_NORTH_IMG_DIR / f"{path}.jpg").is_file():
+        return f"{live.STATIC_PREFIX}/img/{path}.jpg"
+    return live.PLACEHOLDER_IMG
+
+
+def clock_now() -> dict[str, str]:
+    """Server-rendered Alaska time for header clocks (forge.js keeps it ticking after load)."""
+    from datetime import datetime
+
+    now = datetime.now(live.AKST)
+    return {
+        "date": now.strftime("%a, %b %d, %Y"),
+        "date_short": now.strftime("%a, %b %-d, %Y"),
+        "time": now.strftime("%-I:%M %p") + " AKST",
+    }
 
 
 def _setup_env() -> None:
+    _env.globals["clock_now"] = clock_now
     _env.filters["zip"] = lambda a, *b: list(zip(a, *b))  # noqa: B023
     _env.globals["icon"] = icon
     _env.globals["media_src"] = media_src

@@ -7,7 +7,6 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -227,7 +226,8 @@ def portal_static(asset_path: str):
 
 
 @router.get("/portal/{approval_id}")
-def customer_approval_portal(request: Request, approval_id: str, db: Session = Depends(get_db)):
+def customer_approval_portal(request: Request, approval_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    # Staff preview only until the customer approval flow is wired: it shows quote and customer details.
     ctx = p002.portal_page(db, approval_id)
     if ctx is None:
         raise HTTPException(status_code=404, detail="Approval not found")
@@ -298,6 +298,8 @@ def forge_work_order(
 @router.get("/forge/production/routing/{routing_id}")
 def forge_routing(request: Request, routing_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p003.routing_page(db, routing_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Routing not found")
     return render_page(request, "routing", active="production", ctx=ctx, user=user)
 
 
@@ -453,6 +455,8 @@ def forge_equipment_dashboard(
 @router.get("/forge/quality/inspections/{wo}")
 def forge_quality_inspection(request: Request, wo: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p007.inspection_page(db, wo)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
     return render_page(request, "inspection", active="quality", ctx=ctx, user=user)
 
 
@@ -489,8 +493,8 @@ def forge_documents_explorer(request: Request, db: Session = Depends(get_db), us
 
 
 @router.get("/forge/documents/preview")
-def forge_documents_preview(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p008.doc_preview_page(db)
+def forge_documents_preview(request: Request, v: str | None = None, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_preview_page(db, v)
     return render_page(request, "doc_preview", active="documents", ctx=ctx, user=user)
 
 
@@ -569,6 +573,8 @@ def forge_monitor_workstation(
     request: Request, ws_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
 ):
     ctx = p009.mon_workstation_page(db, user, ws_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Workstation not found")
     return render_page(request, "mon_workstation", active="monitor", ctx=ctx, user=user)
 
 
@@ -622,10 +628,10 @@ def forge_north_command_center(
     user: User = Depends(reader),
     legacy: str | None = None,
 ):
-    if legacy is not None:
-        return _legacy_command_center(request)
-    ctx = p009.mon_command_page(db, user)
-    return render_page(request, "mon_command", active="monitor", ctx=ctx, user=user)
+    # The working Command Center (operational mode, dispatch, checkpoints) is the legacy page. The North
+    # mockup version only had sample data, so it stays hidden until it is wired to the same services.
+    _ = (db, user, legacy)
+    return _legacy_command_center(request)
 
 
 @router.get("/forge/financials/quotes/{qid}")

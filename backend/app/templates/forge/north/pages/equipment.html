@@ -6,46 +6,39 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('cog') }}</div>
   <div class="page-tt"><h1>Equipment Dashboard</h1><p>Machines, utilization, maintenance and alerts across the shop</p></div>
-  <div class="page-actions"><label class="select" style="width:170px;height:40px"><select><option>Last 30 Days</option><option>Last 7 Days</option></select>{{ icon('chevron-down') }}</label><a class="btn btn-primary" href="/forge/equipment/maintenance">{{ icon('wrench') }} Preventive Maintenance</a></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/forge/equipment/maintenance">{{ icon('wrench') }} Preventive Maintenance</a></div>
 </div>
 <section class="eq-kpi">{% for ic, v, l, tone in D.EQ_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</section>
 <div class="eq-r1">
   <section class="panel">
-    {{ ui.panel_head('gauge', 'Equipment Utilization') }}
-    <div class="donut" style="--v:87"><svg viewBox="0 0 120 120"><circle class="g-bg" cx="60" cy="60" r="50"/><circle class="g-fg" cx="60" cy="60" r="50" pathLength="100"/></svg><b>87%</b><span>In Use</span></div>
-  </section>
-  <section class="panel">
-    {{ ui.panel_head('activity', 'Production Status') }}
-    <ul class="pst3"><li><i class="dot ok"></i>Running<b>20</b></li><li><i class="dot" style="background:#FF7A00"></i>Maintenance<b>3</b></li><li><i class="dot" style="background:#E0262C"></i>Offline<b>1</b></li></ul>
-  </section>
-  <section class="panel">
-    {{ ui.panel_head('chart-no-axes-column-increasing', 'Utilization (7 Days)') }}
-    <div class="vbars">{% for v in D.EQ_UTIL %}<div><i style="height:{{ v }}%"></i><span>{{ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][loop.index0] }}</span></div>{% endfor %}</div>
+    {{ ui.panel_head('activity', 'Equipment Status') }}
+    <ul class="pst3">{% for ic, v, l, tone in D.EQ_STATS[1:] %}<li><i class="dot {{ 'ok' if tone == 'green' else '' }}"{% if tone == 'red' %} style="background:#E0262C"{% endif %}></i>{{ l }}<b>{{ v }}</b></li>{% endfor %}</ul>
+    <p style="color:#9aa0a6;font-size:13px;margin:8px 0 0">Utilization appears once machine run time is reported to Forge Monitor.</p>
   </section>
 </div>
 <div class="eq-r2">
   <section class="panel">
     {{ ui.panel_head('printer', 'Equipment') }}
-    <table class="tbl tbl-eql"><thead><tr><th>Equipment</th><th>ID</th><th>Model</th><th>Status</th><th>Utilization</th><th>Current Job</th><th></th></tr></thead>
+    <table class="tbl tbl-eql"><thead><tr><th>Equipment</th><th>ID</th><th>Model</th><th>Status</th><th></th></tr></thead>
       {% for ic, n, eid, model, st, u, job in D.EQ_LIST %}
       <tr><td><span class="st-n">{{ icon(ic) }}<b>{{ n }}</b></span></td><td>{{ eid }}</td><td>{{ model }}</td>
-        <td><span class="eqs eq-{{ st|lower }}">{{ st }}</span></td><td><span class="pbar"><i><i style="width:{{ u }}%"></i></i>{{ u }}%</span></td><td>{{ job }}</td>
+        <td><span class="eqs">{{ st }}</span></td>
         <td><a class="btn btn-sm" href="/forge/equipment/{{ eid }}">Open</a></td></tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No equipment recorded yet.</td></tr>
       {% endfor %}
     </table>
   </section>
   <div class="ws-col" style="gap:12px">
     <section class="panel">
-      {{ ui.panel_head('bell', 'Alerts & Notifications (4)') }}
-      <ul class="eal">{% for ic, c, t, w in D.EQ_ALERTS %}<li>{{ icon(ic, c) }}<span>{{ t }}</span><em>{{ w }}</em></li>{% endfor %}</ul>
+      {{ ui.panel_head('bell', 'Alerts & Notifications (' ~ D.EQ_ALERTS|length ~ ')') }}
+      <ul class="eal">{% for ic, c, t, w in D.EQ_ALERTS %}<li>{{ icon(ic, c) }}<span>{{ t }}</span><em>{{ w }}</em></li>{% else %}<li style="color:#9aa0a6">No equipment alerts.</li>{% endfor %}</ul>
     </section>
     <section class="panel">
       {{ ui.panel_head('zap', 'Quick Actions') }}
       <div class="eqa">
-        <button class="btn btn-sm">{{ icon('plus') }} Add Equipment</button>
-        <a class="btn btn-sm" href="/forge/equipment/maintenance">{{ icon('calendar-days') }} Schedule Maintenance</a>
-        <a class="btn btn-sm" href="/forge/equipment">{{ icon('history') }} View Maintenance Log</a>
-        <button class="btn btn-sm">{{ icon('chart-no-axes-column-increasing') }} Equipment Reports</button>
+        <a class="btn btn-sm" href="/manufacturing#equipment">{{ icon('plus') }} Add Equipment</a>
+        <a class="btn btn-sm" href="/forge/equipment/maintenance">{{ icon('calendar-days') }} Maintenance Schedules</a>
       </div>
     </section>
   </div>

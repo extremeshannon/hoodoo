@@ -4,76 +4,21 @@
 {% block topbar_ctx %}{{ ui.ctx('Inventory & Purchasing', 'Inventory &nbsp;&gt;&nbsp; Inventory Item') }}{% endblock %}
 {% block topbar_tools %}{{ ui.live_tools() }}{% endblock %}
 {% block content %}
+<div class="crumbs"><a href="/forge/inventory">Inventory</a>{{ icon('chevron-right','xs') }}<span>{{ it.sku }}</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('box') }}</div>
-  <div class="page-tt"><h1>Inventory Item</h1><p>View, manage and track a single inventory item, stock, lots, usage and reorder information.</p></div>
+  <div class="page-tt"><h1>{{ it.name }}</h1><p>{{ it.sku }} &nbsp;•&nbsp; {{ 'Active' if it.active else 'Inactive' }}</p></div>
   {{ ui.hstats(D.ITEM_STATS, 'right sf') }}
 </div>
-<nav class="tabs ii-tabs" data-pick>{% for ic, l in D.ITEM_TABS %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
-
-<div class="ii-top">
-  <img class="ii-hero" src="{{ media_src('') }}" alt="{{ it.name }}">
-  <div class="ii-main">
-    <div class="ii-h"><b class="sku">{{ it.sku }}</b><h1>{{ it.name }}</h1><span class="actv">{{ icon('circle-check') }} Active</span></div>
-    <div class="ii-meta">
-      <span><b>Category:</b> {{ icon('shirt') }} {{ it.cat }}</span><span><b>Type:</b> {{ it.type }}</span><span><b>Unit:</b> {{ it.unit }}</span><span><b>Revision:</b> {{ it.rev }}</span>
-      <span class="stip">Status: &nbsp;In Production</span>
-    </div>
-    <div class="ii-row">
-      <section class="panel ii-desc">
-        <dl class="kv kv-plain">
-          <dt>Description:</dt><dd class="wrap">{{ it.desc }}</dd>
-          <dt>Locations:</dt><dd class="col">{{ icon('map-pin','sm or') }} FG-A1 (Primary)<br>{{ icon('map-pin','sm or') }} FG-A2 (Overflow)</dd>
-          <dt>Barcode:</dt><dd>{{ icon('barcode','sm') }} {{ it.sku }}</dd>
-          <dt>UOM:</dt><dd>{{ icon('tag','sm') }} {{ it.unit }}</dd>
-          <dt>Weight:</dt><dd>{{ icon('weight','sm') }} 1.6 lb (pair)</dd>
-          <dt>Dimensions:</dt><dd>{{ icon('box','sm') }} 14" L × 8" W × 4" H</dd>
-        </dl>
-      </section>
-      <section class="panel or-b">
-        {% call ui.panel_head('settings', 'Stock by Color') %}<small class="ph-sub">(All Sizes)</small><span class="viewby">View by: <label class="select"><select><option>Color</option><option>Size</option></select>{{ icon('chevron-down') }}</label></span>{% endcall %}
-        <table class="tbl tbl-sc">
-          <thead><tr><th>Color / Variant</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>On Order</th><th>Reorder</th></tr></thead>
-          {% for c, n, oh, rs, av, oo, ro in it.colors %}<tr><td>{{ ui.sw2(c) }}{{ n }}</td><td>{{ oh }}</td><td>{{ rs }}</td><td class="g">{{ av }}</td><td>{{ oo }}</td><td>{{ ro }}</td></tr>{% endfor %}
-          <tr class="tot"><td>Total</td><td>256</td><td>48</td><td class="g">208</td><td>60</td><td>—</td></tr>
-        </table>
-      </section>
-      <section class="panel or-b">
-        {{ ui.panel_head('shopping-cart', 'Reorder & Supply') }}
-        <dl class="kv kv-plain rsup">{% for k, v in it.supply %}<dt>{{ k }}</dt><dd>{% if 'Supplier' in k %}<a class="mail u" href="/forge/purchasing">{{ v }}</a>{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>
-        <a class="btn btn-primary" style="width:100%;margin-top:8px" href="/forge/purchasing">{{ icon('shopping-cart') }} Create Purchase Order</a>
-      </section>
-    </div>
-  </div>
+<div style="display:grid;grid-template-columns:360px 1fr;gap:10px">
+  <section class="panel">{{ ui.panel_head('info', 'Item Details') }}
+    <dl class="kv kv-plain">{% for k, v in it.kv %}<dt>{{ k }}:</dt><dd>{{ v }}</dd>{% endfor %}</dl></section>
+  <section class="panel">{{ ui.panel_head('layers', 'Lots') }}
+    <table class="tbl"><thead><tr><th>Lot #</th><th class="ar">Original Qty</th><th class="ar">On Hand</th></tr></thead>
+      {% for r in it.lots %}<tr><td>{{ r[0] }}</td><td class="ar">{{ r[6] }}</td><td class="ar">{{ r[7] }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No lots for this item.</td></tr>{% endfor %}</table></section>
 </div>
-
-<div class="ii-r2">
-  <section class="panel or-b">
-    {% call ui.panel_head('calendar-days', 'Variants / Units') %}<small class="ph-sub">(Inventory by Size)</small>{% endcall %}
-    <table class="tbl tbl-vu"><thead><tr><th>Size</th><th>Black</th><th>Orange</th><th>Gray</th><th>Blue</th><th>Red</th><th>Camo</th><th>Total</th></tr></thead>
-      {% for r in it.sizes %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
-      <tr class="tot"><td>Total</td><td>96</td><td>54</td><td>38</td><td>28</td><td>20</td><td>20</td><td>256</td></tr></table>
-  </section>
-  <section class="panel or-b">
-    {% call ui.panel_head('settings', 'Material Usage') %}<small class="ph-sub">(Per Pair) – From BOM</small>{% endcall %}
-    <table class="tbl tbl-mu"><thead><tr><th>Material / Component</th><th>Part #</th><th>Usage</th><th>Unit</th></tr></thead>
-      {% for n, p, u, un in it.bom %}<tr><td><i class="mu-sw"></i>{{ n }}</td><td>{{ p }}</td><td>{{ u }}</td><td>{{ un }}</td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel or-b">
-    {{ ui.panel_head('folder-open', 'Files & Documents') }}
-    <ul class="afiles ii-files">{% for k, n, t, sz in it.files %}<li><span class="ft ft-{{ 'pdf' if k in ('pdf','zip') else ('ai' if k == 'ai' else 'png') }}">{{ 'Ai' if k == 'ai' else ('▶' if k == 'mp4' else k|upper) }}</span><a class="mail u fn" href="#">{{ n }}</a><em>{{ t }}</em><em>{{ sz }}</em>{{ icon('download','sm') }}</li>{% endfor %}</ul>
-  </section>
-</div>
-<div class="ii-r3">
-  <section class="panel or-b">
-    {% call ui.panel_head('layers', 'Lot History') %}<small class="ph-sub">(Production &amp; Receiving)</small>{% endcall %}
-    <table class="tbl tbl-lot"><thead><tr><th>Lot #</th><th>Received / Produced</th><th>Qty</th><th>Supplier / Source</th><th>Status</th></tr></thead>
-      {% for l, d, q, s, st in it.lots %}<tr><td>{{ l }}</td><td>{{ d }}</td><td>{{ q }}</td><td>{{ s }}</td><td><span class="lst {{ 'a' if st == 'Active' else 'c' }}">{{ st }}</span></td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel or-b">
-    {% call ui.panel_head('arrow-left-right', 'Recent Movements') %}<small class="ph-sub">(Last 10)</small>{% endcall %}
-    <table class="tbl tbl-lot"><thead><tr><th>Date / Time</th><th>Type</th><th>Qty</th><th>From</th><th>To</th><th>Reference</th><th>User</th></tr></thead>
-      {% for d, t, q, f, to, ref, u in it.moves %}<tr><td>{{ d }}</td><td><span class="mvt {{ D.MOVE_CLS[t] }}">{{ t }}</span></td><td class="{{ 'g' if q.startswith('+') else '' }}">{{ q }}</td><td>{{ f }}</td><td>{{ to }}</td><td>{% if ref.startswith('SO') %}<a class="u" href="#">{{ ref }}</a>{% else %}{{ ref }}{% endif %}</td><td>{{ u }}</td></tr>{% endfor %}</table>
-  </section>
-</div>
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('history', 'Recent Movements') }}
+  <table class="tbl"><thead><tr><th>Date / Time</th><th>Type</th><th>Lot</th><th class="ar">Qty</th><th>Reference</th><th>Reason</th></tr></thead>
+    {% for m in it.moves %}<tr><td>{{ m[0] }}</td><td>{{ m[1] }}</td><td>{{ m[5] }}</td><td class="ar">{{ m[6] }}</td><td>{{ m[10] }}</td><td>{{ m[12] }}</td></tr>{% else %}<tr><td colspan="6" style="color:#9aa0a6">No movements recorded.</td></tr>{% endfor %}</table>
+</section>
 {% endblock %}

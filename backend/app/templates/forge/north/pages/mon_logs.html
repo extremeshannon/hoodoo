@@ -1,66 +1,12 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
 {% block body_class %}pg-mon{% endblock %}
-{% block topbar_ctx %}<div class="hctx it"><b>Activity Logs</b></div>{% endblock %}
-{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
 {% block content %}
-<div class="crumbs"><a href="/forge/monitor">Monitor &amp; Command</a>{{ icon('chevron-right','xs') }}<span>Activity Logs</span></div>
-<div class="page-head" style="min-height:0">
-  <div class="page-ic">{{ icon('clipboard-list') }}</div>
-  <div class="page-tt"><h1>Activity Logs</h1><p>Centralized activity, job, system and user event history for full traceability and audit.</p></div>
-  <div class="page-actions"><button class="btn btn-primary" id="live-btn">{{ icon('radio') }} Live View</button><button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button><button class="btn">{{ icon('chart-no-axes-column-increasing') }} Reports</button><button class="btn">{{ icon('database') }} Retention</button><button class="btn">{{ icon('settings') }} Settings</button></div>
-</div>
-<section class="lgk">{% for ic, l, v, s, c in LOG_STATS %}<div class="mk">{{ icon(ic) }}<div><span>{{ l }}</span><b class="{{ c }}">{% if v == 'Compliant' %}{{ icon('check-fill','sm') }} {% endif %}{{ v }}</b>{% if s %}<em>{{ s }}</em>{% endif %}</div></div>{% endfor %}</section>
-<div class="lg-r1">
-  <section class="panel or-b">
-    {% call ui.panel_head('list', 'Activity Log (Live)') %}<div class="lgf">
-      <label class="select"><select id="lg-src"><option value="">All Sources</option>{% for s in ['Production','Automation','Files','AI Agent','System','Alert','Equipment','User','Error'] %}<option>{{ s }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>All Users</option></select>{{ icon('chevron-down') }}</label><label class="select"><select><option>All Events</option></select>{{ icon('chevron-down') }}</label><label class="select"><select><option>Last 24 Hours</option></select>{{ icon('chevron-down') }}</label>
-      <button class="btn btn-sm" id="lg-ref">{{ icon('refresh-cw') }} Refresh</button></div>{% endcall %}
-    <table class="tbl tbl-m tbl-log"><thead><tr><th></th><th>Time (AKST)</th><th>Source</th><th>Event</th><th>User / Agent</th><th>Details</th></tr></thead>
-      <tbody id="lg-body">{% for t, k, src, e, who, d in LOGS %}<tr class="lv-{{ k }}" data-src="{{ src }}"><td>{{ icon({'ok':'check-fill','cog':'settings','file':'file-text','bot':'bot','layers':'layers','warn':'triangle-alert','user':'user-round','err':'circle-x'}[k], 'lic-' ~ k) }}</td><td>{{ t }}</td><td>{{ src }}</td><td>{{ e }}</td><td>{{ who }}</td><td>{{ d }}</td></tr>{% endfor %}</tbody></table>
-  </section>
-  <div class="ws-col" style="gap:10px">
-    <section class="panel or-b">
-      {{ ui.panel_head('list', 'Event Breakdown (30 Days)') }}
-      <div class="ebk">
-        <div class="donut2"><svg viewBox="0 0 42 42">{% set ns = namespace(off=25) %}{% for c, n, v, p in LOG_BREAK %}<circle cx="21" cy="21" r="15.9" fill="none" stroke="{{ c }}" stroke-width="7" stroke-dasharray="{{ p }} {{ 100 - p }}" stroke-dashoffset="{{ ns.off }}"/>{% set ns.off = ns.off - p %}{% endfor %}</svg><b>{{ LOGS|length }}</b><span>Total Events</span></div>
-        <ul class="eleg">{% for c, n, v, p in LOG_BREAK %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b></li>{% endfor %}</ul>
-      </div>
-    </section>
-    <section class="panel or-b">
-      {{ ui.panel_head('activity', 'Activity Trend (Last 7 Days)') }}
-      <div class="lcw"><div class="ly">{% for v in ['2,500','2,000','1,500','1,000','500','0'] %}<span>{{ v }}</span>{% endfor %}</div>{{ ui.linechart(LOG_TREND, 2500, 130) }}
-        <ul class="eleg sm">{% for n, (c, v) in LOG_TREND.items() %}<li><i style="background:{{ c }};border-radius:50%"></i>{{ n }}</li>{% endfor %}</ul></div>
-      <div class="lx">{% for d in ['Nov 28','Nov 29','Nov 30','Dec 01','Dec 02','Dec 03','Dec 04'] %}<span>{{ d }}</span>{% endfor %}</div>
-    </section>
-  </div>
-</div>
-<div class="lg-r2">
-  <section class="panel or-b">
-    {% call ui.panel_head('triangle-alert', 'Recent Alerts & Errors (5)') %}<button class="btn btn-sm" style="margin-left:auto">View All</button>{% endcall %}
-    <table class="tbl tbl-m"><thead><tr><th>Time (AKST)</th><th>Level</th><th>Source</th><th>Message</th><th>Status</th></tr></thead>
-      {% for t, l, s, m, st in LOG_ALERTS %}<tr><td>{{ t }}</td><td><span class="lvl2 {{ 'w' if l == 'Warning' else 'e' }}">{{ icon('triangle-alert' if l == 'Warning' else 'circle-x','xs') }}{{ l }}</span></td><td>{{ s }}</td><td>{{ m }}</td><td><span class="lst2 {{ st|lower }}">{{ st }}</span></td></tr>{% endfor %}</table>
-  </section>
-  <section class="panel or-b">
-    {% call ui.panel_head('shield-check', 'Audit & Retention') %}<button class="btn btn-sm" style="margin-left:auto">View Policy</button>{% endcall %}
-    <ul class="aud">{% for ic, k, v, n in [('calendar-days','Log Retention','365 Days','(Policy: Manufacturing)'),('file-text','Audit Status','Compliant','(Last Audit: Dec 01, 2026)'),('lock','Data Integrity','Verified','(Hash: 7f3a9c...d21e)'),('download','Last Archive','Dec 04, 2026 19:00','(12.4 GB)')] %}
-      <li>{{ icon(ic) }}<span>{{ k }}</span><b class="{{ 'g' if v in ('Compliant','Verified') }}">{{ v }}</b><em>{{ n }}</em>{{ icon('check-fill') }}</li>{% endfor %}</ul>
-  </section>
-</div>
+<nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
+{% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
+<div class="page-head"><div class="page-ic">{{ icon('list') }}</div><div class="page-tt"><h1>Activity Logs</h1><p>Most recent events reported to Forge Monitor.</p></div>
+  <label class="input" style="margin-left:auto;width:320px">{{ icon('search') }}<input id="lg-q" placeholder="Search events..."></label></div>
+<section class="panel"><table class="tbl"><thead><tr><th>Time (UTC)</th><th>Source</th><th>Event</th><th>User / Agent</th><th>Details</th></tr></thead>
+  <tbody id="lg-body">{% for t, k, src, msg, who, det in D.LOGS %}<tr><td>{{ t }}</td><td>{{ src }}</td><td>{{ msg }}</td><td>{{ who }}</td><td>{{ det }}</td></tr>{% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No events reported.</td></tr>{% endfor %}</tbody></table></section>
 {% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const $ = (i) => document.getElementById(i), body = $("lg-body");
-  $("lg-src").addEventListener("input", (e) => body.querySelectorAll("tr").forEach((r) => (r.hidden = e.target.value && r.dataset.src !== e.target.value)));
-  let live = true, n = 0;
-  const add = () => { const tr = document.createElement("tr"); tr.className = "lv-ok"; tr.dataset.src = "System";
-    tr.innerHTML = `<td><svg class="i lic-ok"><use href="/forge/north/static/icons/sprite.svg#check-fill"/></svg></td><td>${new Date().toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Anchorage" })}</td><td>System</td><td>Heartbeat</td><td>System</td><td>All agents reporting (${++n})</td>`;
-    body.prepend(tr); body.lastElementChild.remove(); };
-  setInterval(() => live && add(), 5000);
-  $("live-btn").onclick = () => { live = !live; $("live-btn").classList.toggle("btn-primary", live); hfToast(live ? "Live view on" : "Live view paused"); };
-  $("lg-ref").onclick = add;
-})();
-</script>
-{% endblock %}
+{% block scripts %}<script>document.getElementById("lg-q").addEventListener("input",(e)=>{const q=e.target.value.toLowerCase();document.querySelectorAll("#lg-body tr").forEach((r)=>r.hidden=!r.textContent.toLowerCase().includes(q));});</script>{% endblock %}

@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
+from app.mfg.models import MfgFileVersion
 from app.mfg.business_models import MfgCustomer
 from app.mfg.models import MfgProduct
 from app.mfg.sales_models import MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
@@ -136,9 +137,40 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
             "qty": qty,
             "ordered": live.fmt_dt(row.created_at),
             "value": live.fmt_money(total),
+            "fulfillment": row.fulfillment.title(),
+            "lines": [
+                {
+                    "description": line.description,
+                    "qty": f"{line.quantity:g}",
+                    "price": live.fmt_money(line.unit_price),
+                    "total": live.fmt_money(line.quantity * line.unit_price),
+                    "invoiced": f"{line.qty_invoiced:g}",
+                    "product_code": _product_code(db, line.product_id),
+                }
+                for line in lines
+            ],
+            "work_orders": _order_work_orders(db, row.id),
         }
     )
+    if lines and lines[0].product_id:
+        merged["img"] = live.product_image_url(db, lines[0].product_id)
     return merged
+
+
+def _product_code(db: Session, product_id) -> str:
+    if product_id is None:
+        return ""
+    product = db.get(MfgProduct, product_id)
+    return product.code if product else ""
+
+
+def _order_work_orders(db: Session, order_id) -> list[tuple[str, str]]:
+    from app.mfg.work_order_models import MfgWorkOrder
+
+    return [
+        (wo.number, wo.status.replace("_", " ").title())
+        for wo in db.scalars(select(MfgWorkOrder).where(MfgWorkOrder.sales_order_id == order_id).order_by(MfgWorkOrder.number)).all()
+    ]
 
 
 def orders_list_page(db: Session) -> dict[str, Any]:
@@ -209,21 +241,38 @@ def approvals_page(db: Session) -> dict[str, Any]:
 
 
 def portal_page(db: Session, approval_id: str) -> dict[str, Any] | None:
-    row = db.scalar(select(MfgQuoteProofRevision).where(MfgQuoteProofRevision.id == approval_id))
-    if row is None:
-        try:
-            from uuid import UUID
+    """Staff preview of one proof revision as the customer sees it. Real record only."""
+    from uuid import UUID
 
-            row = db.get(MfgQuoteProofRevision, UUID(approval_id))
-        except ValueError:
-            row = None
+    from app.mfg.sales_models import MfgQuote, MfgQuoteLine
+
+    try:
+        row = db.get(MfgQuoteProofRevision, UUID(approval_id))
+    except ValueError:
+        row = None
     if row is None:
         return None
-    return {
-        "title": "Customer approval",
-        "o": _blank_order_detail(),
-        "ap": str(row.id),
+    line = db.get(MfgQuoteLine, row.quote_line_id)
+    quote = db.get(MfgQuote, line.quote_id) if line else None
+    proof = {
+        "id": str(row.id),
+        "revision": row.revision,
+        "quote": quote.number if quote else live.MISSING,
+        "customer": _customer_name(db, quote.customer_id) if quote else live.MISSING,
+        "item": line.description if line else live.MISSING,
+        "qty": f"{line.quantity:g}" if line else live.MISSING,
+        "created": live.fmt_dt(row.created_at),
+        "decision": (row.decision or "pending").replace("_", " ").title(),
+        "decided": live.fmt_dt(row.decided_at),
+        "comment": live.fmt_plain(row.comment),
+        "preview": (
+            f"/api/mfg/file-versions/{row.preview_version_id}/content"
+            if live.version_servable(db, db.get(MfgFileVersion, row.preview_version_id))
+            else live.PLACEHOLDER_IMG
+        ),
+        "artwork": f"/api/mfg/file-versions/{row.artwork_version_id}/content",
     }
+    return {"title": "Customer approval", "proof": proof, "ap": str(row.id)}
 
 
 def api_orders_list(db: Session) -> list[dict[str, Any]]:

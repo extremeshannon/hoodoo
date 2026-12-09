@@ -141,40 +141,40 @@ def _base(db: Session, user: User) -> dict[str, Any]:
 
 
 def mon_dashboard_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "Forge Monitor Dashboard", "sub": "dashboard", **_base(db, user)}
+    return {"MON_TAB": "Forge Monitor", "title": "Forge Monitor Dashboard", "sub": "dashboard", **_base(db, user)}
 
 
 def mon_apps_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "Applications", "sub": "apps", **_base(db, user)}
+    return {"MON_TAB": "Applications", "title": "Applications", "sub": "apps", **_base(db, user)}
 
 
 def mon_agents_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "AI Agents", "sub": "agents", **_base(db, user)}
+    return {"MON_TAB": "AI Agents", "title": "AI Agents", "sub": "agents", **_base(db, user)}
 
 
 def mon_jobs_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "Automation Jobs", "sub": "jobs", **_base(db, user)}
+    return {"MON_TAB": "Job Queue", "title": "Automation Jobs", "sub": "jobs", **_base(db, user)}
 
 
 def mon_logs_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "System Logs", "sub": "logs", **_base(db, user)}
+    return {"MON_TAB": "Activity Logs", "title": "System Logs", "sub": "logs", **_base(db, user)}
 
 
 def mon_health_page(db: Session, user: User) -> dict[str, Any]:
-    return {"title": "System Health", "sub": "health", **_base(db, user)}
+    return {"MON_TAB": "System Health", "title": "System Health", "sub": "health", **_base(db, user)}
 
 
 def mon_command_page(db: Session, user: User) -> dict[str, Any]:
     return {"title": "Forge Command", "sub": "command", **_base(db, user)}
 
 
-def mon_workstation_page(db: Session, user: User, ws_id: str) -> dict[str, Any]:
-    return {
-        "title": f"Workstation {ws_id}",
-        "sub": "workstation",
-        "WS": {"name": ws_id, "role": live.MISSING, "gauges": [], "apps": [], "alerts": [], "activity": []},
-        **_base(db, user),
-    }
+def mon_workstation_page(db: Session, user: User, ws_id: str) -> dict[str, Any] | None:
+    base = _base(db, user)
+    row = next((w for w in base["WORKSTATIONS"] if w[5] == ws_id), None)
+    if row is None:
+        return None
+    logs = [lg for lg in base["LOGS"] if ws_id in " ".join(lg)] if base["LOGS"] else []
+    return {"title": f"Workstation {row[0]}", "sub": "workstation", "MON_TAB": "Workstations", "WS_ROW": row, "WS_LOGS": logs, **base}
 
 
 def api_agents_list():
@@ -185,5 +185,3 @@ def api_monitor_feed(db: Session, user: User):
     return live.monitor_context(db, user)
 
 
-def api_job_action(name: str, action: str):
-    return {"ok": False, "error": "not_available"}

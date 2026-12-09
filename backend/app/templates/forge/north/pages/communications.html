@@ -1,108 +1,11 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
-{% block body_class %}pg-comm pg-live{% endblock %}
-{% block topbar_ctx %}{{ ui.ctx('Customer Management', 'Customer Communications &amp; History') }}{% endblock %}
-{% block topbar_tools %}{{ ui.cm_tools() }}{% endblock %}
+{% block body_class %}pg-comm{% endblock %}
 {% block content %}
-<section class="panel cmh or-b">
-  <div class="cmh-top">
-    <img src="{{ media_src('') }}" alt="ASC logo">
-    <div class="cmh-id"><div><h1>{{ c.name }}</h1><span class="actc">{{ icon('circle-check') }} Active Customer</span></div><p>DZ Operations / Apparel / Custom Gear</p></div>
-    <dl class="kv kv-plain cmh-k"><dt>Customer ID:</dt><dd>C-1001</dd><dt>Account Type:</dt><dd>Commercial</dd><dt>Sales Rep:</dt><dd>Shannon J.</dd></dl>
-    <ul class="cmh-c"><li>{{ icon('phone') }}{{ c.phone }}</li><li>{{ icon('mail') }}{{ c.email }}</li><li>{{ icon('map-pin') }}Wasilla, AK</li></ul>
-    <div class="cmh-b"><a class="btn btn-outline btn-sm" href="/forge/customers/{{ c.id }}">{{ icon('folder') }} Open Workspace</a><button class="btn btn-outline btn-sm">{{ icon('pencil') }} Edit Customer</button></div>
-  </div>
-  <nav class="cmtabs">{% for t in D.CM_TABS %}<a href="{{ '/customers/' ~ c.id if t == 'Overview' else '#' }}" class="{{ 'on' if 'Communications' in t }}">{{ t }}</a>{% endfor %}</nav>
+{% include "north/partials/customer_head.html" %}
+<section class="panel or-b" style="padding:40px;text-align:center;color:#9aa0a6">
+  {{ icon('message-square-text','big') }}
+  <p>No communications are logged for {{ c.name }}. Email and call logging isn't connected to Forge yet.</p>
+  {% if c.email != '—' %}<a class="btn btn-primary" href="mailto:{{ c.email }}">{{ icon('mail') }} Email {{ c.contact }}</a>{% endif %}
 </section>
-
-<div class="cm-grid">
-  <section class="panel or-b">
-    <div class="cm-h">
-      {{ icon('message-square-text','big') }}
-      <div><h2>Customer Communications &amp; History</h2><p>All communications, notes, approvals, files and activity for this customer.</p></div>
-      <label class="input">{{ icon('search') }}<input id="cm-q" placeholder="Search communications, notes, files..."></label>
-    </div>
-    <div class="cm-f">
-      <label class="select"><select id="cm-t"><option value="">Type: All</option>{% for k in D.CM_KIND %}<option>{{ k }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Author: All</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Project: All</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Date Range: All</option></select>{{ icon('calendar','sm') }}</label>
-      <button class="btn btn-clear" id="cm-reset">Reset</button>
-    </div>
-    <ul class="tl" id="tl">
-      {% for kind, ic, t, s, tag, who, when, att, sz in D.COMMS %}{% set k = D.CM_KIND[kind] %}
-      <li data-k="{{ kind }}" data-q="{{ t }} {{ s }} {{ att }}">
-        <i class="tl-dot {{ k }}"></i>
-        <span class="tl-ic {{ k }}">{{ icon(ic) }}</span>
-        <div class="tl-b"><b>{{ t }}</b><small>{{ s }}</small></div>
-        <span class="tl-tag {{ k }}">{{ tag }}</span>
-        <div class="tl-w"><span>{{ icon('user-round','xs') }} {{ who }}</span><span>{{ icon('calendar-days','xs') }} {{ when }}</span></div>
-        {% if att == 'audio' %}<div class="tl-att audio"><button class="play" aria-label="Play call recording">{{ icon('play') }}</button><i class="wave"></i><span>{{ sz }}</span></div>
-        {% elif att %}<div class="tl-att"><span class="att">{{ icon('file-text') }}<span>{{ att }}{% if sz %}<br>{{ sz }}{% endif %}</span></span><button class="btn btn-sm" aria-label="Download">{{ icon('download') }}</button></div>
-        {% else %}<div></div>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    <div class="tbl-foot" style="border-top:1px solid #2A2E33;padding-top:10px">
-      <span>Showing 1 – 8 of 146 communications</span>
-      <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">...</span><button data-pick-item>19</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-      <div class="rpp"><label class="select"><select><option>Rows: 10</option></select>{{ icon('chevron-down') }}</label></div>
-    </div>
-  </section>
-
-  <div class="ws-col" style="gap:10px">
-    <section class="panel or-b compose">
-      <h2>Add Communication <span>/</span> Note</h2>
-      <div class="ctype" data-pick id="ctype">
-        {% for ic, l in [('mail','Email'),('file-text','Note'),('phone','Call Log'),('circle-check','Approval')] %}<button class="{{ 'on' if loop.first }}" data-pick-item data-k="{{ l }}">{{ icon(ic) }} {{ l }}</button>{% endfor %}
-      </div>
-      <div class="frow2"><label>To:</label><div class="to"><span class="chipx">shane@ascdz.com ×</span></div><a class="link sm" href="#">CC / BCC</a></div>
-      <div class="frow2"><label>Subject:</label><label class="input"><input id="c-subj" value="Jump Suit Production Update"></label></div>
-      <div class="rte">
-        <div class="rte-t">{% for ic in ['bold','italic','underline','list','list-ordered','link-2','image','table'] %}<button aria-label="{{ ic }}">{{ icon(ic) }}</button>{% endfor %}<button style="margin-left:auto" aria-label="Expand">{{ icon('maximize-2') }}</button></div>
-        <textarea id="c-body">Shane,
-The jump suit artwork has been finalized and is in the production queue for a Dec 15 start. Materials are reserved and we'll keep you updated with progress and photos.</textarea>
-      </div>
-      <div class="cbtns"><button class="btn btn-sm">{{ icon('paperclip') }} Attach Files</button><button class="btn btn-sm" style="margin-left:auto">Save Draft</button><button class="btn btn-sm btn-primary" id="c-send">{{ icon('send') }} <span>Send Email</span></button></div>
-    </section>
-    <div class="cm-b2">
-      <section class="panel or-b">
-        <h2 class="pt">Communication Summary</h2>
-        <ul class="csm">{% for ic, l, n in D.CM_SUMMARY %}<li>{{ icon(ic) }}<span>{{ l }}</span><b>{{ n }}</b></li>{% endfor %}<li class="tot">{{ icon('layers') }}<span>Total Activity</span><b>146</b></li></ul>
-      </section>
-      <section class="panel or-b">
-        <h2 class="pt">Related Items</h2>
-        <ul class="rel">{% for ic, l in D.CM_RELATED %}<li>{{ icon(ic) }}<span>{{ l }}</span>{{ icon('arrow-right','sm') }}</li>{% endfor %}</ul>
-      </section>
-    </div>
-  </div>
-</div>
-{% endblock %}
-{% block scripts %}
-<script>
-(() => {
-  const $ = (i) => document.getElementById(i), tl = $("tl");
-  const apply = () => {
-    const q = $("cm-q").value.toLowerCase(), t = $("cm-t").value;
-    tl.querySelectorAll("li").forEach((li) => li.hidden = !li.dataset.q.toLowerCase().includes(q) || (t && li.dataset.k !== t));
-  };
-  $("cm-q").addEventListener("input", apply); $("cm-t").addEventListener("input", apply);
-  $("cm-reset").onclick = () => { $("cm-q").value = $("cm-t").value = ""; apply(); };
-  let kind = "Email";
-  $("ctype").addEventListener("pick", (e) => { kind = e.detail.dataset.k; $("c-send").querySelector("span").textContent = kind === "Email" ? "Send Email" : `Save ${kind}`; });
-  // Send: POST to the stub, then prepend the new entry to the timeline.
-  $("c-send").onclick = async () => {
-    const subj = $("c-subj").value || "(no subject)";
-    try { await fetch("/api/customers/{{ c.id }}/communications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: kind, subject: subj, body: $("c-body").value }) }); } catch {}
-    const k = { Email: "k-blue", Note: "k-purple", "Call Log": "k-orange", Approval: "k-green" }[kind];
-    const ic = { Email: "mail", Note: "file-text", "Call Log": "phone", Approval: "check" }[kind];
-    const now = new Date().toLocaleString("en-US", { timeZone: "America/Anchorage", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-    const li = document.createElement("li"); li.dataset.k = kind === "Call Log" ? "Call" : kind; li.dataset.q = subj;
-    li.innerHTML = `<i class="tl-dot ${k}"></i><span class="tl-ic ${k}"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#${ic}"/></svg></span>
-      <div class="tl-b"><b>${kind.replace(" Log", "")} – ${subj}</b><small>${$("c-body").value.split("\n").slice(-1)[0].slice(0, 80)}</small></div>
-      <span class="tl-tag ${k}">${kind.replace(" Log", "")}</span><div class="tl-w"><span>Shannon J.</span><span>${now}</span></div><div></div>`;
-    tl.prepend(li); hfToast(`${kind} logged for {{ c.name }}`);
-  };
-})();
-</script>
 {% endblock %}

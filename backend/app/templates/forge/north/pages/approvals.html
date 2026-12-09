@@ -7,10 +7,7 @@
   <div class="page-ic">{{ icon('circle-check-big') }}</div>
   <div class="page-tt"><h1>Customer Approvals</h1><p>Manage artwork, 3D designs, measurements and customer agreements</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary">{{ icon('plus') }} Send Approval</button>
-    <button class="btn">{{ icon('layers') }} Templates</button>
-    <button class="btn">{{ icon('settings') }} Settings</button>
-    <button class="btn">{{ icon('download') }} Export</button>
+    <a class="btn btn-primary" href="/manufacturing#sales">{{ icon('plus') }} Send Approval</a>
   </div>
 </div>
 
@@ -26,12 +23,9 @@
     </nav>
     <div class="ofilters af">
       <label class="input">{{ icon('search') }}<input id="ap-search" placeholder="Search approvals..."></label>
-      <label class="select"><select><option>Status: All</option><option>Pending</option><option>Revision</option><option>Approved</option></select>{{ icon('chevron-down') }}</label>
-      <label class="select"><select><option>Type: All</option><option>3D Design</option><option>Artwork</option><option>Measurements</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Status: All</option>{% for k in D.ASTATUS %}<option>{{ k }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Type: All</option>{% for k in D.ATYPE %}<option>{{ k }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <label class="select"><select><option>Customer: All</option>{% for c in D.CUSTOMERS %}<option>{{ c }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
-      <button class="btn btn-clear">{{ icon('calendar') }} Date Range</button>
-      <button class="btn btn-clear sq on-or" aria-label="List view">{{ icon('list') }}</button>
-      <button class="btn btn-clear sq" aria-label="Table settings">{{ icon('settings') }}</button>
     </div>
     <section class="panel" style="padding:4px 8px 8px">
       <table class="tbl tbl-ord tbl-apr tbl-sel">
@@ -46,69 +40,31 @@
             <td><span class="oprod"><img src="{{ media_src(img) }}" alt="">{{ prod }}</span></td>
             <td><span class="ast {{ ast[0] }}">{{ icon(ast[1]) }}{{ st }}</span></td>
             <td>{{ due }}</td>
-            <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+            <td></td>
           </tr>
+        {% else %}
+          <tr><td colspan="8" style="text-align:center;padding:24px;color:#9aa0a6">No approvals yet.</td></tr>
         {% endfor %}
         </tbody>
       </table>
       <div class="tbl-foot">
-        <span>Showing 1 – 10 of 24 approvals</span>
-        <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,4) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
-        <div class="rpp">Rows per page: <label class="select"><select><option>10</option><option>25</option></select>{{ icon('chevron-down') }}</label></div>
+        <span>{{ D.APPROVALS|length }} approval{{ '' if D.APPROVALS|length == 1 else 's' }}</span>
       </div>
     </section>
   </div>
 
   <aside class="panel adet">
+    {% if D.APPROVALS %}{% set a0 = D.APPROVALS[0] %}
     <div class="odet-h">
-      <img class="ap-head" id="ad-img" src="{{ media_src('') }}" alt="">
-      <div><h2>Approval <span id="ad-id">—</span></h2><p><span id="ad-c">—</span> &nbsp;•&nbsp; <span id="ad-p">Custom Jersey – Team</span></p></div>
-      <span class="pend-b" id="ad-st">{{ icon('clock-3') }} Pending Approval</span>
-      <button class="icon-btn sm" aria-label="Close panel">{{ icon('x') }}</button>
+      <img class="ap-head" id="ad-img" src="{{ media_src(a0[3]) }}" alt="">
+      <div><h2>Approval <span id="ad-id">{{ a0[0] }}</span></h2><p><span id="ad-c">{{ a0[1] }}</span> &nbsp;•&nbsp; <span id="ad-p">{{ a0[4] }}</span></p></div>
+      <span class="pend-b" id="ad-st">{{ a0[5] }}</span>
     </div>
-    <nav class="dtabs4" data-pick><button class="on" data-pick-item>Design Review</button><button data-pick-item>Details</button><button data-pick-item>Files</button><button data-pick-item>History</button></nav>
-    <div class="ad-body">
-      <div class="ad-stage">
-        <div class="vtools vt-left">
-          <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
-          <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
-        </div>
-        <img id="ad-jersey" src="{{ media_src('') }}" alt="Design under review">
-        <div class="views sm" data-pick>{% for v in ['Front','Back','Left','Right'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ v }}</button>{% endfor %}</div>
-        <div class="jthumbs sm" data-pick data-swap-target="#ad-jersey">
-          <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-          {% for i in range(1,7) %}<img src="/forge/north/static/img/ap-t{{ i }}.jpg" data-src="{{ media_src('ap-jersey' if i == 1 else 'ap-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
-          <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
-        </div>
-      </div>
-      <div class="ws-col" style="gap:10px">
-        <div class="box">
-          <h3>Customer View</h3>
-          <ul class="chk cv">
-            <li><input type="checkbox" checked aria-label="3D Design">3D Design</li>
-            <li><input type="checkbox" checked aria-label="Artwork">Artwork</li>
-            <li><input type="checkbox" checked aria-label="Colors">Colors / Materials</li>
-            <li><input type="checkbox" aria-label="Sizing">Sizing</li>
-          </ul>
-          <a class="btn btn-sm" style="margin:8px auto 2px;display:flex;width:120px" href="/portal/—">{{ icon('maximize-2') }} Full Screen</a>
-        </div>
-        <div class="box">
-          <h3 style="justify-content:space-between">Revision History {{ icon('x','sm') }}</h3>
-          <table class="revs rh"><tr class="cur"><td><i class="dot cur"></i>V3</td><td>Dec 3, 2026</td><td>(Current)</td></tr><tr><td>V2</td><td>Dec 2, 2026</td><td></td></tr><tr><td>V1</td><td>Dec 1, 2026</td><td></td></tr></table>
-        </div>
-      </div>
-    </div>
-    <div class="box cmsg">
-      <h3>{{ icon('message-square-text') }} Customer Message</h3>
-      <p>Looks great. Change the sleeve text to white and we're good to go.</p>
-      <small>Dec 3, 2026 &nbsp;10:24 AM</small>
-    </div>
-    <div class="ad-foot">
-      <button class="btn btn-green" id="ad-approve">{{ icon('check') }} Approve Design</button>
-      <button class="btn btn-blue" id="ad-rev">{{ icon('pencil') }} Request Revision</button>
-      <button class="btn">{{ icon('message-square') }} Add Comment</button>
-      <button class="btn" style="padding:0 12px" aria-label="More">{{ icon('ellipsis') }}</button>
-    </div>
+    <div class="ad-body"><dl class="kv kv-plain"><dt>Type:</dt><dd>{{ a0[2] }}</dd><dt>Due:</dt><dd>{{ a0[6] }}</dd></dl></div>
+    <p style="color:#9aa0a6;font-size:13px">Customers approve or request changes from their portal link.</p>
+    {% else %}
+    <div style="padding:40px 20px;text-align:center;color:#9aa0a6">{{ icon('circle-check-big','big') }}<p>No approvals in progress. Proofs sent to customers for sign-off will appear here.</p></div>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}
@@ -120,29 +76,19 @@
   let sel = body.querySelector("tr.sel");
   body.addEventListener("click", (e) => {
     if (e.target.closest("input,button")) return;
-    const tr = e.target.closest("tr"); if (!tr) return;
+    const tr = e.target.closest("tr[data-id]"); if (!tr || !$("ad-id")) return;
     sel = tr; body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
     $("ad-id").textContent = tr.dataset.id; $("ad-c").textContent = tr.dataset.c; $("ad-p").textContent = tr.dataset.prod;
-    $("ad-img").src = `/static/img/${tr.dataset.img}.jpg`;
-    $("ad-st").lastChild.textContent = " " + (tr.dataset.st === "Pending" ? "Pending Approval" : tr.dataset.st);
+    $("ad-st").textContent = tr.dataset.st;
   });
   let tab = "all";
   const apply = () => {
     const q = $("ap-search").value.toLowerCase();
-    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) ||
+    body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) ||
       (tab !== "all" && r.dataset.t !== tab && r.dataset.st !== tab));
   };
   $("atabs").addEventListener("pick", (e) => { tab = e.detail.dataset.k; apply(); });
   $("ap-search").addEventListener("input", apply);
-  const decide = async (d, label, cls, ic) => {
-    try { await fetch(`/api/approvals/${sel.dataset.id}/${d}`, { method: "POST" }); } catch {}
-    const cell = sel.children[5];
-    cell.innerHTML = `<span class="ast ${cls}"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#${ic}"/></svg>${label}</span>`;
-    sel.dataset.st = label; $("ad-st").lastChild.textContent = " " + label;
-    hfToast(`${sel.dataset.id}: ${label}`);
-  };
-  $("ad-approve").onclick = () => decide("approve", "Approved", "as-green", "circle-check");
-  $("ad-rev").onclick = () => decide("changes", "Revision", "as-red", "clock-3");
 })();
 </script>
 {% endblock %}
