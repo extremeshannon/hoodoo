@@ -39,13 +39,16 @@
       <table class="tbl tbl-ord tbl-sel">
         <thead><tr><th class="cb"><input type="checkbox" data-select-all="#ord-body" aria-label="Select all"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Customer</th><th>Type</th><th>Products</th><th>Qty</th><th>Status</th><th>Due Date {{ icon('arrow-down','xs') }}</th><th>Total</th><th></th></tr></thead>
         <tbody id="ord-body">
+        {% if D.ORDERS_EMPTY %}
+        <tr class="empty-row"><td colspan="10"><p>No orders yet. <a href="/forge/orders/new">+ New Order</a></p></td></tr>
+        {% else %}
         {% for r in D.ORDERS %}
           <tr class="{{ 'sel' if loop.first }}" data-type="{{ r.type }}" data-st="{{ r.status }}" data-cust="{{ r.cust }}" data-q="{{ r.no }} {{ r.cust }} {{ r.prod }}">
             <td class="cb"><input type="checkbox" aria-label="Select {{ r.no }}"></td>
             <td><a class="ono" href="/forge/orders/{{ r.no }}">{{ r.no }}</a></td>
             <td>{{ ui.cust(r.cust) }}</td>
-            <td><span class="ty {{ D.TYPE_CLS[r.type] }}">{{ r.type }}</span></td>
-            <td><span class="oprod"><img src="/forge/north/static/img/{{ r.img }}.jpg" alt="">{{ r.prod }}</span></td>
+            <td><span class="ty {{ D.TYPE_CLS.get(r.type, 'ty-gray') }}">{{ r.type }}</span></td>
+            <td><span class="oprod"><img src="{{ media_src(r.img) }}" alt="">{{ r.prod }}</span></td>
             <td class="num">{{ r.qty }}</td>
             <td>{{ ui.ostatus(r.status) }}</td>
             <td>{{ r.due }}</td>
@@ -53,10 +56,11 @@
             <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
           </tr>
         {% endfor %}
+        {% endif %}
         </tbody>
       </table>
       <div class="tbl-foot">
-        <span>Showing 1 – 10 of 48 orders</span>
+        <span>{% if D.ORDERS_EMPTY %}No orders{% else %}Showing {{ D.ORDERS|length }} order{% if D.ORDERS|length != 1 %}s{% endif %}{% endif %}</span>
         <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
         <div class="rpp">Rows per page: <label class="select"><select><option>10</option><option>25</option></select>{{ icon('chevron-down') }}</label></div>
       </div>
@@ -71,7 +75,7 @@
       <button class="icon-btn sm" aria-label="Close panel">{{ icon('x') }}</button>
     </div>
     <div class="odet-prod">
-      <img src="/forge/north/static/img/jersey-pair.jpg" alt="{{ o.product }}">
+      <img src="{{ media_src(o.img) }}" alt="{{ o.product }}">
       <div><h3>{{ o.product }}</h3>
         <dl class="kv kv-plain"><dt>Qty:</dt><dd>{{ o.qty }}</dd><dt>Size Mix:</dt><dd>{{ o.sizes }}</dd><dt>Colorway:</dt><dd>{{ o.colorway }}</dd><dt>Artwork:</dt><dd>{{ o.artwork }}</dd><dt>Product:</dt><dd>{{ o.code }}</dd></dl>
       </div>
@@ -98,7 +102,7 @@
       <div><small>Total</small><b>{{ o.value }}</b></div>
       <button class="btn btn-sm">{{ icon('printer') }} Print</button>
       <a class="btn btn-sm" href="/forge/orders/{{ o.no }}">{{ icon('pencil') }} Edit Order</a>
-      <button class="btn btn-sm btn-primary" data-toast="Opening {{ o.wo }}">{{ icon('cog') }} Open Work Order</button>
+      {% if o.wo != '—' %}<a class="btn btn-sm btn-primary" href="/forge/production">{{ icon('cog') }} Work Orders</a>{% endif %}
     </div>
   </aside>
 </div>

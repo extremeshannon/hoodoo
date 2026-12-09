@@ -160,8 +160,8 @@ def lookup_constants() -> dict[str, Any]:
         "PRODUCT_TABS": [],
         "QUEUE_FILTERS": [("all", "All", 0)],
         "QUICK_ACTIONS": [
-            ("clipboard-plus", "+ New Order", True),
-            ("package-plus", "New Product", False),
+            ("clipboard-plus", "+ New Order", True, "/forge/orders/new"),
+            ("package-plus", "Products", False, "/forge/products"),
         ],
         "APPS": [],
         "STATIONS": [],

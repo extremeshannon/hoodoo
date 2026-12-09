@@ -48,11 +48,14 @@
     <table class="tbl tbl-queue">
       <thead><tr><th class="cb"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Product {{ icon('arrow-up-down','xs') }}</th><th>Variant / Details</th><th>Qty {{ icon('arrow-up-down','xs') }}</th><th>Stage {{ icon('arrow-up-down','xs') }}</th><th>Due {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
       <tbody id="queue-body">
-      {% for q in D.QUEUE %}{% set st = D.STAGES[q.stage] %}
+      {% if D.QUEUE_EMPTY %}
+      <tr class="empty-row"><td colspan="8"><p>No work orders in the production queue.</p></td></tr>
+      {% else %}
+      {% for q in D.QUEUE %}{% set st = D.STAGES.get(q.stage, ('', 'circle')) %}
         <tr data-stage="{{ q.stage }}">
           <td class="cb"><input type="checkbox" aria-label="Select {{ q.no }}"></td>
-          <td><a class="ord" href="/forge/orders">{{ q.no }}</a></td>
-          <td><div class="prod"><img src="/forge/north/static/img/{{ q.img }}.jpg" alt=""><span><b>{{ q.product }}</b><small>{{ q.sub }}</small></span></div></td>
+          <td><a class="ord" href="{{ q.href or '/forge/production' }}">{{ q.no }}</a></td>
+          <td><div class="prod"><img src="{{ media_src(q.img) }}" alt=""><span><b>{{ q.product }}</b><small>{{ q.sub }}</small></span></div></td>
           <td>{{ q.variant }}</td>
           <td class="num">{{ q.qty }}</td>
           <td><span class="stage {{ st[0] }}">{{ icon(st[1]) }}{{ q.stage }}</span></td>
@@ -60,13 +63,15 @@
           <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
         </tr>
       {% endfor %}
+      {% endif %}
       </tbody>
     </table>
   </section>
 
   <section class="panel attention">
-    <div class="ph"><span class="ph-t">{{ icon('triangle-alert','ph-i warn') }}<h2>Needs Your Attention ({{ 7 }})</h2></span><a class="link" href="#">View All {{ icon('arrow-right','sm') }}</a></div>
+    <div class="ph"><span class="ph-t">{{ icon('triangle-alert','ph-i warn') }}<h2>Needs Your Attention ({{ D.ATTENTION|length }})</h2></span><a class="link" href="/forge/monitor">View All {{ icon('arrow-right','sm') }}</a></div>
     <ul class="att">
+      {% if D.ATTENTION_EMPTY %}<li class="empty-row"><p>No alerts from Forge Monitor.</p></li>{% endif %}
       {% for a in D.ATTENTION %}
       <li>
         <span class="att-i tone-{{ a.tone }}">{{ icon(a.icon) }}</span>
@@ -82,8 +87,8 @@
   <section class="panel qa">
     <div class="ph"><span class="ph-t">{{ icon('zap','ph-i') }}<h2>Quick Actions</h2></span></div>
     <div class="qa-grid">
-      {% for ic, label, primary in D.QUICK_ACTIONS %}
-      <button class="qa-b {{ 'on' if primary }}" data-toast="{{ label|replace('+ ','') }} – opens in a later package">{{ icon(ic) }}<span>{{ label }}</span></button>
+      {% for ic, label, primary, href in D.QUICK_ACTIONS %}
+      <a class="qa-b {{ 'on' if primary }}" href="{{ href }}">{{ icon(ic) }}<span>{{ label }}</span></a>
       {% endfor %}
     </div>
   </section>
@@ -91,6 +96,7 @@
   <section class="panel apps">
     <div class="ph"><span class="ph-t">{{ icon('layers','ph-i') }}<h2>Application Status</h2></span><a class="link sm" href="/forge/monitor">All Systems {{ icon('arrow-right','sm') }}</a></div>
     <table class="tbl tbl-apps">
+      {% if not D.APPS %}<tr><td colspan="4"><p>No application status reported.</p></td></tr>{% endif %}
       {% for b, cls, name, st, host in D.APPS %}
       <tr><td>{{ ui.app_badge(cls) }}</td><td><b>{{ name }}</b></td><td><span class="onl"><i class="dot ok"></i>{{ st }}</span></td><td>{{ host }}</td></tr>
       {% endfor %}
@@ -101,6 +107,7 @@
     <div class="ph"><span class="ph-t">{{ icon('monitor','ph-i') }}<h2>Workstations &amp; Equipment</h2></span><a class="link sm" href="/forge/equipment">View All {{ icon('arrow-right','sm') }}</a></div>
     <table class="tbl tbl-st">
       <thead><tr><th>Station / Equipment</th><th>Status</th><th>Job / Activity</th></tr></thead>
+      {% if not D.STATIONS %}<tr><td colspan="3"><p>No workstations registered.</p></td></tr>{% endif %}
       {% for ic, name, st, job in D.STATIONS %}
       <tr><td><span class="st-n">{{ icon(ic) }}{{ name }}</span></td><td><span class="pill p-green sq">{{ st }}</span></td><td>{{ job }}</td></tr>
       {% endfor %}
@@ -110,34 +117,28 @@
   <section class="panel monitor">
     <div class="ph"><span class="ph-t">{{ icon('activity','ph-i') }}<h2>Monitor <small>(Live)</small></h2></span><a class="link sm" href="/forge/monitor">View Details {{ icon('arrow-right','sm') }}</a></div>
     <div class="gauges">
-      {% for key, label, val in [('cpu','CPU',24),('ram','RAM',62),('disk','Disk',41)] %}
+      {% if D.SYSTEM_GAUGES %}
+      {% for key, label, val in D.SYSTEM_GAUGES %}
       <div class="gauge" data-gauge="{{ key }}" style="--v:{{ val }}">
         <svg viewBox="0 0 64 64"><circle class="g-bg" cx="32" cy="32" r="27"/><circle class="g-fg" cx="32" cy="32" r="27" pathLength="100"/></svg>
         <b>{{ val }}%</b><span>{{ label }}</span>
       </div>
       {% endfor %}
-      <div class="net"><b>Net</b><span>{{ icon('arrow-up','xs') }}<em id="net-up">52</em> Mb/s</span><span>{{ icon('arrow-down','xs') }}<em id="net-down">11</em> Mb/s</span><b>Net</b></div>
+      {% else %}
+      <p class="muted" style="padding:12px">No live host metrics from Forge Monitor{% if D.monitor_note %} ({{ D.monitor_note }}){% endif %}.</p>
+      {% endif %}
     </div>
-    <svg class="spark" id="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><path class="sp-fill"/><path class="sp-line"/></svg>
   </section>
 </div>
 
 <section class="command">
   <div class="cmd-t">{{ icon('target','cmd-i') }}<span><b>Command Center</b><small>Production Controls &amp; System Operations</small></span></div>
   <div class="cmd-b">
+    {% if not D.COMMANDS %}<p class="muted">No command shortcuts configured.</p>{% endif %}
     {% for ic, label, primary in D.COMMANDS %}
-    <button class="btn btn-cmd {{ 'blue' if primary }}" data-toast="{{ label }} sent">{{ icon(ic) }}{{ label }}</button>
+    <button class="btn btn-cmd {{ 'blue' if primary }}" type="button" disabled title="Not available">{{ icon(ic) }}{{ label }}</button>
     {% endfor %}
   </div>
 </section>
 
-<section class="focus">
-  <img src="/forge/north/static/img/focus.jpg" alt="">
-  <div class="focus-t"><b>Today's Focus</b><span>Complete 6 Work Orders <i>|</i> Restock Webbing <i>|</i> Run Dye-Sub Prints</span></div>
-  <div class="focus-p">
-    <div class="focus-l"><b>Production Completion</b> (This Week)</div>
-    <div class="bar"><span style="width:42%"></span></div>
-    <b class="focus-v">42%</b>
-  </div>
-</section>
 {% endblock %}

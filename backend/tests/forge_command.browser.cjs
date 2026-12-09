@@ -1,6 +1,6 @@
 /**
  * Authenticated Forge browser smoke (production or local).
- * Requires FORGE_SMOKE_BASE and FORGE_SMOKE_TOKEN from tools/forge-deploy/smoke-forge-browser.sh
+ * Supports legacy shell (#hf-main) and North UI (#main).
  */
 const assert = require("node:assert/strict");
 const { chromium, devices } = require("playwright");
@@ -36,17 +36,21 @@ async function staffContext(browser) {
   return { context, page };
 }
 
+function mainLocator(page) {
+  return page.locator("#main, #hf-main").first();
+}
+
 async function assertPageReady(page, label) {
   await page.waitForFunction(
     () => {
-      const main = document.getElementById("hf-main");
+      const main = document.getElementById("main") || document.getElementById("hf-main");
       if (!main) return false;
       const text = (main.innerText || "").trim();
       return text.length > 0 && !/^Loading recorded sections\.?$/i.test(text);
     },
     { timeout: LOAD_MS }
   );
-  const text = await page.locator("#hf-main").innerText();
+  const text = await mainLocator(page).innerText();
   assert(text.trim().length > 20, label + " main content too short");
 }
 
@@ -61,11 +65,10 @@ async function runDesktop(browser) {
 
   await page.goto(BASE + "/forge/command", { waitUntil: "domcontentloaded", timeout: LOAD_MS });
   await assertPageReady(page, "Command Center");
-  await page.getByRole("heading", { name: "Command Center" }).waitFor({ timeout: LOAD_MS });
-  await page.locator("#fc-op-mode, .hf-mode").first().waitFor({ timeout: LOAD_MS });
+  await page.getByRole("heading", { name: /Forge Command Center|Command Center/i }).waitFor({ timeout: LOAD_MS });
 
   await page.goto(BASE + "/forge/products", { waitUntil: "domcontentloaded", timeout: LOAD_MS });
-  await page.locator("#hf-main").waitFor({ timeout: LOAD_MS });
+  await mainLocator(page).waitFor({ timeout: LOAD_MS });
   await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: LOAD_MS });
 
   const syntax = errors.filter((m) => /SyntaxError|Unexpected token/i.test(m));
@@ -79,7 +82,7 @@ async function runMobile(browser) {
   await page.setViewportSize(iphone.viewport);
   await page.goto(BASE + "/forge/command", { waitUntil: "domcontentloaded", timeout: LOAD_MS });
   await assertPageReady(page, "Command Center (mobile)");
-  await page.getByRole("heading", { name: "Command Center" }).waitFor({ timeout: LOAD_MS });
+  await page.getByRole("heading", { name: /Forge Command Center|Command Center/i }).waitFor({ timeout: LOAD_MS });
   await context.close();
 }
 

@@ -27,10 +27,10 @@
 <div class="prodlist">
   <div>
     <div class="filters-top" data-pick id="cat-chips">
-      <button class="chip on" data-pick-item data-cat="all">{{ icon('box') }} All Products (17)</button>
-      <button class="chip" data-pick-item data-cat="Snow">{{ icon('snowflake') }} Snow Products (6)</button>
-      <button class="chip" data-pick-item data-cat="Apparel">{{ icon('shirt') }} Apparel (7)</button>
-      <button class="chip" data-pick-item data-cat="Skydiving">{{ icon('orbit') }} Skydiving (4)</button>
+      <button class="chip on" data-pick-item data-cat="all">{{ icon('box') }} All Products ({{ D.PRODUCTS|length }})</button>
+      {% for cat, n in D.PRODUCT_CAT_COUNTS.items() %}
+      <button class="chip" data-pick-item data-cat="{{ cat }}">{{ icon(D.CAT_ICON.get(cat, 'box')) }} {{ cat }} ({{ n }})</button>
+      {% endfor %}
       <div class="viewtog" data-pick><button data-pick-item aria-label="Grid view">{{ icon('layout-grid') }}</button><button class="on" data-pick-item aria-label="List view">{{ icon('list') }}</button></div>
     </div>
     <div class="filters">
@@ -44,12 +44,15 @@
       <table class="tbl tbl-prod tbl-sel">
         <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th>Last Updated {{ icon('arrow-up-down','xs') }}</th><th></th><th></th></tr></thead>
         <tbody id="prod-body">
+        {% if D.PRODUCTS_EMPTY %}
+        <tr class="empty-row"><td colspan="10"><p>No products in the library yet.</p></td></tr>
+        {% else %}
         {% for p in D.PRODUCTS %}
           <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
             <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ p.name }}"></td>
-            <td><div class="prod"><img src="/forge/north/static/img/{{ p.img }}.jpg" alt=""><span><b>{{ p.name }}</b><small>{{ p.sub }}</small></span></div></td>
+            <td><div class="prod"><img src="{{ media_src(p.img) }}" alt=""><span><b>{{ p.name }}</b><small>{{ p.sub }}</small></span></div></td>
             <td>{{ p.sku }}</td>
-            <td><span class="catb">{{ icon(D.CAT_ICON[p.cat]) }}{{ p.cat }}</span></td>
+            <td><span class="catb">{{ icon(D.CAT_ICON.get(p.cat, 'box')) }}{{ p.cat }}</span></td>
             <td class="num">{{ p.variants }}</td>
             <td class="inv">{{ p.inv }}</td>
             <td style="text-align:center">{{ ui.pill(p.status) }}</td>
@@ -58,26 +61,27 @@
             <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
           </tr>
         {% endfor %}
+        {% endif %}
         </tbody>
       </table>
       <div class="tbl-foot">
-        <span>Showing 1 – 8 of 17 products</span>
+        <span>{% if D.PRODUCTS_EMPTY %}No products{% else %}Showing {{ D.PRODUCTS|length }} product{% if D.PRODUCTS|length != 1 %}s{% endif %}{% endif %}</span>
         <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button><button class="on" data-pick-item>1</button><button data-pick-item>2</button><button data-pick-item>3</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
         <div class="rpp">Rows per page: <label class="select"><select><option>8</option><option>16</option><option>32</option></select>{{ icon('chevron-down') }}</label></div>
       </div>
     </section>
   </div>
 
-  {% set p = D.PRODUCTS[0] %}
+  {% if not D.PRODUCTS_EMPTY %}{% set p = D.PRODUCTS[0] %}
   <aside class="panel pdet" id="pdet">
     <div class="pdet-h">
       {{ icon('box') }}
       <div><h2><span id="pd-name">{{ p.name }}</span> <span id="pd-status">{{ ui.pill(p.status) }}</span></h2><p><span id="pd-sku">{{ p.sku }}</span> &nbsp;|&nbsp; <span id="pd-sub">{{ p.sub }}</span></p></div>
       <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
     </div>
-    <img class="pdet-hero" id="pd-hero" src="/forge/north/static/img/{{ p.hero }}.jpg" alt="">
+    <img class="pdet-hero" id="pd-hero" src="{{ media_src(p.hero) }}" alt="">
     <div class="gal" data-pick data-swap-target="#pd-hero" id="pd-gal">
-      {% for g in p.gallery %}<img src="/forge/north/static/img/{{ g }}.jpg" data-src="/forge/north/static/img/{{ 'paw-hero' if loop.first else g }}.jpg" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
+      {% for g in p.gallery %}<img src="{{ media_src(g) }}" data-src="{{ media_src(g) }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
     </div>
     <div class="qd">
       <h3>{{ icon('info','sm') }} Quick Details</h3>
@@ -91,12 +95,14 @@
       <button class="btn">{{ icon('copy') }} Duplicate</button>
     </div>
   </aside>
+  {% endif %}
 </div>
 {% endblock %}
 {% block scripts %}
 <script>
 (() => {
   const products = {{ D.PRODUCTS | tojson }};
+  if (!products.length) return;
   const body = document.getElementById("prod-body");
   const $ = (id) => document.getElementById(id);
   // Clicking a row (not the checkbox / Open button) updates the right-hand detail panel.
@@ -106,8 +112,8 @@
     body.querySelectorAll("tr").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; });
     $("pd-name").textContent = p.name; $("pd-sku").textContent = p.sku; $("pd-sub").textContent = p.sub;
     $("pd-status").innerHTML = tr.children[6].innerHTML;
-    $("pd-hero").src = `/forge/north/static/img/${p.hero || p.img}.jpg`;
-    $("pd-open").href = `/products/${p.sku}`;
+    $("pd-hero").src = p.hero || p.img || "";
+    $("pd-open").href = `/forge/products/${p.sku}`;
     $("pd-gal").style.visibility = p.gallery ? "visible" : "hidden";
     const det = p.details || { Category: p.cat, Variants: p.variants, "Inventory (Total)": p.inv + " units", "Last Updated": p.updated };
     $("pd-kv").innerHTML = Object.entries(det).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");

@@ -90,6 +90,8 @@ def _order_stats(db: Session, orders: list[dict[str, Any]]) -> list[tuple[str, s
 def _blank_order_detail() -> dict[str, Any]:
     return {
         "no": live.MISSING,
+        "img": live.PLACEHOLDER_IMG,
+        "img_is_url": True,
         "cust": live.MISSING,
         "kind": live.MISSING,
         "status": "Open",
@@ -128,6 +130,8 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
             "kind": "Sales Order",
             "status": _display_status(row.status),
             "product": lines[0].description if lines else live.MISSING,
+            "img": live.PLACEHOLDER_IMG,
+            "img_is_url": True,
             "qty": qty,
             "ordered": live.fmt_dt(row.created_at),
             "value": live.fmt_money(total),

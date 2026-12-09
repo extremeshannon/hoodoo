@@ -14,9 +14,10 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => toastEl.classList.remove("show"), 2200);
   };
+  // Demo toasts are disabled — only elements with data-toast-live show feedback.
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-toast]");
-    if (t) hfToast(t.dataset.toast);
+    const t = e.target.closest("[data-toast-live]");
+    if (t?.dataset.toastLive) hfToast(t.dataset.toastLive);
   });
 
   // ---------- sidebar + dropdowns
@@ -33,7 +34,7 @@
       e.stopPropagation();
       return;
     }
-    if (a?.dataset.action === "refresh") { tickClock(); hfToast("Dashboard refreshed"); }
+    if (a?.dataset.action === "refresh") tickClock();
     if (!e.target.closest(".dropdown-menu")) $$(".dropdown.open").forEach((x) => x.classList.remove("open"));
   });
 

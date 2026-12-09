@@ -100,6 +100,7 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
         queue.append(
             {
                 "no": wo.number,
+                "href": f"/forge/production/work-orders/{wo.number}",
                 "img": live.PLACEHOLDER_IMG,
                 "img_is_url": True,
                 "product": prod.name if prod else live.MISSING,
@@ -128,8 +129,32 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
                 }
             )
 
+    apps: list[tuple[str, str, str, str, str]] = []
+    for item in monitor.get("applications") or []:
+        if isinstance(item, dict):
+            apps.append(
+                (
+                    "forge",
+                    "forge",
+                    live.fmt_plain(item.get("name")) or live.MISSING,
+                    live.fmt_plain(item.get("state")) or live.MISSING,
+                    live.fmt_plain(item.get("module") or item.get("detail")) or live.MISSING,
+                )
+            )
+
+    stations: list[tuple[str, str, str, str]] = []
+    for ws in monitor.get("workstations") or []:
+        if isinstance(ws, dict):
+            conn = live.fmt_plain(ws.get("connection_state")) or "unknown"
+            st = "Online" if conn == "current" else conn.replace("_", " ").title()
+            task_obj = ws.get("task") if isinstance(ws.get("task"), dict) else {}
+            job = live.fmt_plain(task_obj.get("text")) or live.MISSING
+            stations.append(("monitor", live.fmt_plain(ws.get("name")) or live.MISSING, st, job))
+
     const = live.lookup_constants()
     const["QUEUE_FILTERS"] = [("all", "All", len(queue))]
+    const["APPS"] = apps
+    const["STATIONS"] = stations
     return {
         "title": "Manufacturing Dashboard",
         "KPIS": kpis,
@@ -137,6 +162,8 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
         "QUEUE_EMPTY": not queue,
         "ATTENTION": attention,
         "ATTENTION_EMPTY": not attention,
+        "SYSTEM_GAUGES": [],
+        "FOCUS_EMPTY": True,
         "monitor_note": live.fmt_plain(monitor["monitor"].get("connection", {}).get("state")),
         **const,
     }
@@ -149,7 +176,10 @@ def products_page(db: Session) -> dict[str, Any]:
     products = [live.product_row(db, r) for r in rows]
     total = len(products)
     variants = int(db.scalar(select(func.count()).select_from(MfgProductVariant)) or 0)
-    categories = len({p["cat"] for p in products})
+    cat_counts: dict[str, int] = {}
+    for p in products:
+        cat_counts[p["cat"]] = cat_counts.get(p["cat"], 0) + 1
+    categories = len(cat_counts)
     stats = [
         ("box", "Total Products", str(total), None, "orange"),
         ("layers", "Variants", str(variants), None, "orange"),
@@ -160,6 +190,7 @@ def products_page(db: Session) -> dict[str, Any]:
         "title": "Products",
         "PRODUCTS": products,
         "PRODUCTS_EMPTY": not products,
+        "PRODUCT_CAT_COUNTS": cat_counts,
         "PRODUCT_STATS": stats,
         **live.lookup_constants(),
     }
