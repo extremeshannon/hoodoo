@@ -2,6 +2,10 @@
 
 Standing rules in place (`deploy-everything`, `claude-mailbox`). Completed owner prompt: merge/rename 19 product master folders under `APP - Apparel`, refresh handoffs, re-seed, deploy.
 
+### Re-run verification (2026-12-09 UTC)
+
+Owner re-issued the same prompt; no duplicate work required. Checked: **0** active `_PENDING-ID BATCH*` folders at apparel root; **19/19** permanent target folders present; handoffs contain **no** `_PENDING-ID` paths; **19/19** DB `dropbox_path` values on new masters; sample public size charts (`TSH-006`, `TSH-015`, `HDY-002`) hash-verify via `sizing.fetch_asset`.
+
 ## Step 1–3 — folder rename (19 products)
 
 | key | permanent ID | file count | hash verified |
