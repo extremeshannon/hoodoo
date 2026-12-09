@@ -14,6 +14,7 @@ from app.database import get_db
 from app.forge import north_adapters_p001 as p001
 from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
+from app.forge import north_adapters_p004 as p004
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -270,6 +271,58 @@ def forge_scheduling(request: Request, user: User = Depends(reader)):
 def forge_finished_goods(request: Request, user: User = Depends(reader)):
     ctx = p003.finished_goods_page()
     return render_page(request, "finished_goods", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/inventory")
+def forge_inventory_dashboard(request: Request, user: User = Depends(reader)):
+    ctx = p004.inventory_dashboard_page()
+    return render_page(request, "inventory", active="inventory", ctx=ctx, user=user)
+
+
+@router.get("/forge/inventory/items/{sku}")
+def forge_inventory_item(request: Request, sku: str, user: User = Depends(reader)):
+    ctx = p004.inventory_item_page(sku)
+    return render_page(request, "inventory_item", active="inventory", ctx=ctx, user=user)
+
+
+@router.get("/forge/inventory/rolls")
+def forge_inventory_rolls(request: Request, user: User = Depends(reader)):
+    ctx = p004.rolls_page()
+    return render_page(request, "rolls", active="inventory", ctx=ctx, user=user)
+
+
+@router.get("/forge/inventory/movements")
+def forge_stock_movements(request: Request, user: User = Depends(reader)):
+    ctx = p004.movements_page()
+    return render_page(request, "movements", active="inventory", ctx=ctx, user=user)
+
+
+@router.get("/forge/inventory/{section}")
+def forge_inventory_placeholder(request: Request, section: str, user: User = Depends(reader)):
+    ctx = {
+        "title": section.replace("-", " ").title(),
+        "sub": section,
+        "section": section.replace("-", " ").title(),
+        "pkg": "Package 004",
+    }
+    return render_page(request, "placeholder", active="inventory", ctx=ctx, user=user)
+
+
+@router.get("/forge/purchasing")
+def forge_purchase_orders(request: Request, user: User = Depends(reader)):
+    ctx = p004.purchase_orders_page()
+    return render_page(request, "purchase_orders", active="purchasing", ctx=ctx, user=user)
+
+
+@router.get("/forge/purchasing/{section}")
+def forge_purchasing_placeholder(request: Request, section: str, user: User = Depends(reader)):
+    ctx = {
+        "title": section.replace("-", " ").title(),
+        "sub": section,
+        "section": section.replace("-", " ").title(),
+        "pkg": "Package 004",
+    }
+    return render_page(request, "placeholder", active="purchasing", ctx=ctx, user=user)
 
 
 @router.get("/forge/production/history")

@@ -32,6 +32,22 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("settings", "Settings", "settings", "/forge/config"),
 ]
 
+_SUBNAV_INV: list[tuple[str, str, str]] = [
+    ("board", "Inventory Dashboard", "/forge/inventory"),
+    ("items", "Inventory Items", "/forge/inventory/items/UPC-001"),
+    ("rolls", "Material Rolls / Lots", "/forge/inventory/rolls"),
+    ("movements", "Stock Movements", "/forge/inventory/movements"),
+    ("adjustments", "Adjustments", "/forge/inventory/adjustments"),
+]
+
+_SUBNAV_PUR: list[tuple[str, str, str]] = [
+    ("orders", "Purchase Orders", "/forge/purchasing"),
+    ("receiving", "Receiving", "/forge/purchasing/receiving"),
+    ("suppliers", "Suppliers", "/forge/purchasing/suppliers"),
+    ("alerts", "Reorder Alerts", "/forge/purchasing/alerts"),
+    ("spend", "Spend Analysis", "/forge/purchasing/spend"),
+]
+
 _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "production": [
         ("board", "Production Board", "/forge/production"),
@@ -41,6 +57,8 @@ _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
         ("finished-goods", "Finished Goods", "/forge/production/finished-goods"),
         ("history", "Production History", "/forge/production/history"),
     ],
+    "inventory": _SUBNAV_INV,
+    "purchasing": _SUBNAV_PUR,
 }
 
 _NAV_BADGES: dict[str, int] = {}

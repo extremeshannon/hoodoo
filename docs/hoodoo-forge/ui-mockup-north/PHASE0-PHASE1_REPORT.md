@@ -83,6 +83,22 @@ Adapters: `north_adapters_p003.py` (reference shapes; demo WO **WO-10458** + opt
 
 Screenshots: `python3 tools/forge_north_shoot_p001.py --p003`
 
+## Phase 4 — Package 004 (Inventory & Purchasing)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Inventory dashboard | `/forge/inventory` | `inventory.html` |
+| Inventory item | `/forge/inventory/items/UPC-001` | `inventory_item.html` |
+| Purchase orders | `/forge/purchasing` | `purchase_orders.html` |
+| Rolls / lots | `/forge/inventory/rolls` | `rolls.html` |
+| Stock movements | `/forge/inventory/movements` | `movements.html` |
+
+Sub-nav placeholders: `/forge/inventory/adjustments`, `/forge/purchasing/receiving`, etc. → `placeholder.html`.
+
+Adapters: `north_adapters_p004.py` (reference demo data; live `MfgInventoryItem` merge TODO).
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p004`
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.

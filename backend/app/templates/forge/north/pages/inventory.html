@@ -1,0 +1,95 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-inv{% endblock %}
+{% block search_ph %}Search inventory, materials, products, SKU, lot, supplier...{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('box') }}</div>
+  <div class="page-tt"><h1>Inventory &amp; Materials</h1><p>Track materials, components and finished goods across production</p></div>
+  {{ ui.hstats(D.INV_STATS, 'right ivstats') }}
+</div>
+<nav class="tabs ptabs3" data-pick>
+  {% for ic, l in D.INV_TABS %}<a href="{{ '/forge/inventory/movements' if l == 'Stock Movements' else ('/forge/purchasing' if 'Purchasing' in l else '#') }}" class="tab {{ 'active' if loop.first }}">{{ icon(ic) }}{{ l }}</a>{% endfor %}
+</nav>
+
+<div class="inv-grid">
+  <section class="panel" style="padding:8px 8px 8px">
+    <div class="inv-f">
+      <label class="input">{{ icon('search') }}<input id="inv-q" placeholder="Search by SKU, name, category..."></label>
+      <label class="select"><select id="inv-c"><option value="">Category: All</option>{% for c in D.CAT_CLS %}<option>{{ c }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="inv-s"><option value="">Status: All</option><option>In Stock</option><option>Low Stock</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Location: All</option><option>A-01</option><option>B-01</option></select>{{ icon('chevron-down') }}</label>
+      <button class="btn btn-clear" id="inv-reset">Reset</button>
+    </div>
+    <table class="tbl tbl-inv tbl-sel">
+      <thead><tr><th class="cb"><input type="checkbox" data-select-all="#inv-body" aria-label="Select all"></th><th>SKU #</th><th style="padding-left:40px">Item / Description</th><th>Category</th><th>On Hand</th><th>Allocated</th><th>Available</th><th>Reorder</th><th>Status</th><th></th></tr></thead>
+      <tbody id="inv-body">
+      {% for r in D.INVENTORY %}
+        <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-c="{{ r.cat }}" data-s="{{ r.st }}" data-q="{{ r.sku }} {{ r.name }} {{ r.sub }} {{ r.cat }}">
+          <td class="cb"><input type="checkbox" aria-label="Select {{ r.sku }}"></td>
+          <td><div class="prod"><img src="/forge/north/static/img/{{ r.img }}.jpg" alt=""><b class="sku">{{ r.sku }}</b></div></td>
+          <td><div class="two"><b>{{ r.name }}</b><small>{{ r.sub }}</small></div></td>
+          <td><span class="ctg {{ D.CAT_CLS[r.cat] }}">{{ r.cat }}</span></td>
+          <td>{{ r.oh }}</td><td>{{ r.al }}</td><td>{{ r.av }}</td><td>{{ r.ro }}</td>
+          <td>{% if r.st == 'In Stock' %}<span class="isb ok">{{ icon('check') }}In Stock</span>{% else %}<span class="isb low">{{ icon('triangle-alert') }}Low Stock</span>{% endif %}</td>
+          <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="tbl-foot">
+      <span>Showing 1 – 8 of 412 items</span>
+      <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">•••</span><button data-pick-item>52</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
+      <div class="rpp">Rows per page: <label class="select"><select><option>8</option><option>25</option></select>{{ icon('chevron-down') }}</label></div>
+    </div>
+  </section>
+
+  <div class="ws-col" style="gap:12px">
+    <div class="inv-act"><button class="btn btn-primary">{{ icon('plus') }} Add Item</button><button class="btn">{{ icon('upload') }} Import</button><button class="btn">{{ icon('download') }} Export</button></div>
+    <section class="panel ivd">
+      <div class="ivd-h">{{ icon('box','ph-i') }}<h2 id="ivd-t">PIA-T-5038 – Type 3 Webbing – 1.5"</h2><span class="isb ok lg" id="ivd-s">{{ icon('check') }}In Stock</span></div>
+      <div class="ivd-b">
+        <div class="ivd-sw" data-pick>{% for c in D.INV_SW %}<button style="background:{{ c }}" class="{{ 'on' if loop.first }}" data-pick-item aria-label="Color {{ c }}"></button>{% endfor %}<button class="more">+4</button></div>
+        <img id="ivd-img" src="/forge/north/static/img/inv-hero.jpg" alt="">
+        <dl class="kv kv-plain" id="ivd-kv">{% for k, v in D.INV_DETAIL %}<dt>{{ k }}</dt><dd>{% if k == 'Colors:' %}{{ v }} &nbsp;<a class="olink" href="/forge/inventory/rolls">View Colors</a>{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>
+      </div>
+      <nav class="dtabs4" data-pick><button class="on" data-pick-item>Stock &amp; Usage</button><button data-pick-item>Build / BOM</button><button data-pick-item>Supplier &amp; Cost</button><button data-pick-item>History</button></nav>
+      <div class="ivd-2">
+        <div class="box"><h3>{{ icon('box','sm or') }} Stock Summary</h3>
+          <dl class="ssum">{% for k, v in D.INV_SUMMARY %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl></div>
+        <div class="box"><h3 style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">{{ icon('arrow-left-right','sm or') }} Recent Stock Movement</span><a class="link sm u" style="color:#fff" href="/forge/inventory/movements">View All</a></h3>
+          <ul class="rsm">{% for s, t, q, d in D.INV_MOVES %}<li><i class="pm {{ 'p' if s == '+' else 'm' }}">{{ s }}</i><span>{{ t }}</span><b>{{ q }}</b><em>{{ d }}</em></li>{% endfor %}</ul></div>
+      </div>
+    </section>
+    <div class="qa4 inv-qa">
+      <button class="qa4b green row" data-toast="Adjust stock dialog">{{ icon('pencil') }}Adjust Stock</button>
+      <a class="qa4b blue row" href="/forge/purchasing">{{ icon('shopping-cart') }}Reorder / Purchase</a>
+      <button class="qa4b purple row" data-toast="Usage report">{{ icon('chart-no-axes-column-increasing') }}View Usage</button>
+      <a class="qa4b gray row" href="/forge/inventory/items/UPC-001">{{ icon('square-pen') }}Edit Item</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const I = {{ D.INVENTORY | tojson }};
+  const body = document.getElementById("inv-body"), $ = (i) => document.getElementById(i);
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("input,button")) return;
+    const tr = e.target.closest("tr"); if (!tr) return;
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+    const r = I[tr.dataset.i];
+    $("ivd-t").textContent = `${r.sku} – ${r.name}`;
+    $("ivd-img").src = tr.querySelector("img").src;
+    $("ivd-s").outerHTML = tr.children[8].innerHTML.replace('class="isb', 'id="ivd-s" class="isb lg');
+  });
+  const apply = () => {
+    const q = $("inv-q").value.toLowerCase(), c = $("inv-c").value, s = $("inv-s").value;
+    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (c && r.dataset.c !== c) || (s && r.dataset.s !== s));
+  };
+  ["inv-q", "inv-c", "inv-s"].forEach((i) => $(i).addEventListener("input", apply));
+  $("inv-reset").onclick = () => { ["inv-q", "inv-c", "inv-s"].forEach((i) => ($(i).value = "")); apply(); };
+})();
+</script>
+{% endblock %}

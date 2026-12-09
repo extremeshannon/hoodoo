@@ -1,0 +1,97 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mv pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Inventory & Purchasing', 'Stock Movements &amp; Adjustments') }}{% endblock %}
+{% block topbar_tools %}{{ ui.live_tools() }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('arrow-left-right') }}</div>
+  <div class="page-tt"><h1>Stock Movements &amp; Adjustments</h1><p>Complete inventory transaction ledger: receipts, reservations, transfers, consumption, waste and adjustments.</p></div>
+  {{ ui.hstats(D.MV_STATS, 'right sf') }}
+</div>
+<div class="sf-tabs">
+  <nav class="seg-tabs" data-pick id="mv-tabs">{% for ic, l in D.MV_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item data-t="{{ l }}">{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
+  <button class="btn btn-primary" style="margin-left:auto" data-toast="New adjustment form">{{ icon('plus') }} New Adjustment</button>
+</div>
+<div class="mv-f">
+  <label class="input">{{ icon('search') }}<input id="mv-q" placeholder="Search by item, lot, color, WO, PO, or reason..."></label>
+  <label class="select">{{ icon('calendar-days','sm lic') }}<select style="padding-left:38px"><option>Date Range: &nbsp;Last 30 Days</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select id="mv-t"><option value="">Transaction Type: All</option>{% for t in D.MV_TYPE %}<option>{{ t }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select><option>Item Category: All</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select><option>Location: All</option></select>{{ icon('chevron-down') }}</label>
+  <button class="btn btn-clear" id="mv-reset">Reset</button>
+</div>
+
+<div class="mv-grid">
+  <section class="panel" style="padding:2px 6px 6px">
+    <table class="tbl tbl-mv tbl-sel">
+      <thead><tr><th>Date / Time {{ icon('arrow-down','xs') }}</th><th>Type</th><th>Item Code &amp; Description</th><th>Color</th><th>Qty</th><th>Unit</th><th>From Location</th><th>To Location</th><th>Ref (WO/PO)</th><th>User</th><th>Reason / Notes</th></tr></thead>
+      <tbody id="mv-body">
+      {% for when, t, code, desc, c, cn, q, u, fr, to, ref, user, why in D.MOVES %}{% set mt = D.MV_TYPE[t] %}
+        <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-t="{{ t }}" data-q="{{ code }} {{ desc }} {{ cn }} {{ ref }} {{ why }}">
+          <td>{{ when }}</td><td><span class="mtb {{ mt[0] }}">{{ icon(mt[1]) }}{{ t }}</span></td>
+          <td><div class="two"><b>{{ code }}</b><small>{{ desc }}</small></div></td>
+          <td>{{ ui.sw2(c) }}{{ cn }}</td><td class="q">{{ q }}</td><td>{{ u }}</td><td>{{ fr }}</td><td>{{ to }}</td>
+          <td><a class="olink" href="{{ '/production/work-orders/' ~ ref if ref.startswith('WO') else '#' }}">{{ ref }}</a></td><td>{{ user }}</td><td class="why">{{ why }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="tbl-foot">
+      <span>Showing 1 – 12 of 1,248 transactions</span>
+      <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">...</span><button data-pick-item>104</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
+      <div class="rpp">Rows: <label class="select"><select><option>25</option><option>50</option></select>{{ icon('chevron-down') }}</label></div>
+    </div>
+  </section>
+  <div class="ws-col" style="gap:10px">
+    <section class="panel or-b txd">
+      {% call ui.panel_head('layers', 'Transaction Details') %}<small style="margin-left:auto;font-size:16px" id="tx-id">TXN-149872</small>{% endcall %}
+      <div class="txd-h"><span class="mtb mt-purple" id="tx-type">{{ icon('scissors') }}Consumption</span><b id="tx-when">Dec 10, 2026 09:58</b></div>
+      <div class="txd-i"><img src="/forge/north/static/img/tx-swatch.jpg" alt=""><div><b id="tx-code">FAB-SH-500D</b><span id="tx-desc">500D Cordura® Fabric</span><span>Color: &nbsp;<span id="tx-color">Black</span></span></div></div>
+      <dl class="kv kv-plain txk">
+        <dt>{{ icon('ruler','sm') }} Quantity:</dt><dd id="tx-q">-18.00 YD</dd>
+        <dt>{{ icon('archive','sm') }} From Location:</dt><dd id="tx-from">Main Stock &nbsp;(A-01-04)</dd>
+        <dt>{{ icon('arrow-right','sm') }} To Location:</dt><dd id="tx-to">WO-10458</dd>
+        <dt>{{ icon('link-2','sm') }} Reference:</dt><dd><a class="olink" href="/production/work-orders/WO-10458" id="tx-ref">WO-10458</a> – Ultimate Paw Covers (L)</dd>
+        <dt>{{ icon('user-round','sm') }} User:</dt><dd id="tx-user">J. Miller</dd>
+        <dt>{{ icon('clipboard-list','sm') }} Reason:</dt><dd id="tx-why">Cutting – Gauntlet Shells</dd>
+        <dt>{{ icon('message-square','sm') }} Notes:</dt><dd class="wrap">Cut 18 yards for shells, L size run (12 pairs).</dd>
+      </dl>
+    </section>
+    <section class="panel or-b">
+      {{ ui.panel_head('folder-open', 'Linked Records & Files') }}
+      <ul class="lrf">
+        {% for k, n, ref, wo in D.MV_LINKS %}<li>{% if k == 'clipboard-list' %}{{ icon(k) }}{% elif k == 'clo' %}<span class="ft ft-png" style="background:#111;border:1px solid #888">CLO</span>{% else %}<span class="ft ft-{{ k }}">{{ 'Ai' if k == 'ai' else 'PDF' }}</span>{% endif %}<span>{{ n }} {% if ref %}<a class="olink" href="/production/work-orders/{{ ref }}">{{ ref }}</a>{% endif %}</span>{{ icon('external-link','sm') }}</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const M = {{ D.MOVES | tojson }};
+  const body = document.getElementById("mv-body"), $ = (i) => document.getElementById(i);
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const tr = e.target.closest("tr"); if (!tr) return;
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+    const m = M[tr.dataset.i];
+    $("tx-id").textContent = "TXN-" + (149872 - +tr.dataset.i);
+    $("tx-type").outerHTML = tr.children[1].innerHTML.replace('class="mtb', 'id="tx-type" class="mtb');
+    $("tx-when").textContent = m[0]; $("tx-code").textContent = m[2]; $("tx-desc").textContent = m[3]; $("tx-color").textContent = m[5];
+    $("tx-q").textContent = `${m[6]} ${m[7]}`; $("tx-from").textContent = m[8]; $("tx-to").textContent = m[9];
+    $("tx-ref").textContent = m[10]; $("tx-user").textContent = m[11]; $("tx-why").textContent = m[12];
+  });
+  let tab = "Movement Ledger";
+  const tabType = { Adjustments: "Adjustment", Reservations: "Reservation", Transfers: "Transfer", Consumption: "Consumption", "Waste / Scrap": "Waste" };
+  const apply = () => {
+    const q = $("mv-q").value.toLowerCase(), t = $("mv-t").value || tabType[tab] || "";
+    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (t && r.dataset.t !== t));
+  };
+  $("mv-tabs").addEventListener("pick", (e) => { tab = e.detail.dataset.t; apply(); });
+  $("mv-q").addEventListener("input", apply); $("mv-t").addEventListener("input", apply);
+  $("mv-reset").onclick = () => { $("mv-q").value = $("mv-t").value = ""; apply(); };
+})();
+</script>
+{% endblock %}

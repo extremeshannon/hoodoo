@@ -1,0 +1,99 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-po pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Inventory & Purchasing', 'Purchasing &amp; Purchase Orders') }}{% endblock %}
+{% block topbar_tools %}{{ ui.live_tools() }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('shopping-cart') }}</div>
+  <div class="page-tt"><h1>Purchase Orders</h1><p>Create, manage and track material purchases.</p></div>
+  {{ ui.hstats(D.PO_STATS, 'right sf po') }}
+</div>
+<div class="sf-tabs">
+  <nav class="seg-tabs" data-pick>{% for ic, l in D.PO_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
+  <button class="btn btn-primary" style="margin-left:auto" data-toast="New purchase order draft created">{{ icon('plus') }} Create Purchase Order</button>
+</div>
+<div class="po-f">
+  <label class="input">{{ icon('search') }}<input id="po-q" placeholder="Search PO #, supplier, material, or description..."></label>
+  <label class="select"><span class="pre">Status:</span><select id="po-s" style="padding-left:74px"><option value="">All Open</option><option>In Transit</option><option>Receiving</option><option>Open</option><option>Received</option><option>Closed</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><span class="pre">Supplier:</span><select style="padding-left:86px"><option>All</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><span class="pre">Category:</span><select style="padding-left:92px"><option>All</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><span class="pre">Date Range:</span><select style="padding-left:112px"><option>Last 90 Days</option><option>Last 30 Days</option></select>{{ icon('chevron-down') }}</label>
+  <button class="btn btn-clear" id="po-reset">Reset</button>
+</div>
+
+<section class="panel" style="padding:2px 8px 6px">
+  <table class="tbl tbl-po tbl-sel">
+    <thead><tr><th>PO # {{ icon('chevron-down','xs') }}</th><th>Supplier</th><th>Description</th><th>Category</th><th>Total</th><th>Status</th><th>Ordered</th><th>Expected</th><th>Received</th><th>Progress</th><th></th><th></th></tr></thead>
+    <tbody id="po-body">
+    {% for po, sup, desc, cat, tot, st, od, ex, rc, pct in D.POS %}{% set ps = D.PO_STATUS[st] %}
+      <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-s="{{ st }}" data-q="{{ po }} {{ sup }} {{ desc }} {{ cat }}">
+        <td><b>{{ po }}</b></td><td><span class="supn">{{ icon('layers') }}{{ sup }}</span></td><td>{{ desc }}</td><td>{{ cat }}</td><td>{{ tot }}</td>
+        <td><span class="pst {{ ps[0] }}">{{ icon(ps[1]) }}{{ st }}</span></td><td>{{ od }}</td><td>{{ ex }}</td><td>{{ rc }}</td>
+        <td><span class="pbar"><i><i style="width:{{ pct }}%"></i></i>{{ pct }}%</span></td>
+        <td>{{ icon('file-text') }}</td><td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="po-bottom">
+  <section class="panel pod">
+    <div class="pod-top">
+      <div class="pod-id"><div><b id="pod-no">PO-10784</b><span class="pst ps-blue" id="pod-st">{{ icon('truck') }}In Transit</span></div>
+        <dl class="kv kv-plain"><dt>Supplier:</dt><dd><a class="or-l" href="#" id="pod-sup">Quest Outfitters</a></dd><dt></dt><dd>{{ icon('phone','sm') }} (800) 657-4495</dd><dt></dt><dd>{{ icon('mail','sm') }} orders@questoutfitters.com</dd></dl></div>
+      <dl class="kv kv-plain pod-k"><dt>Ordered:</dt><dd>Dec 08, 2026</dd><dt>Expected:</dt><dd>Dec 12, 2026</dd><dt>Ship Method:</dt><dd>LTL Freight</dd><dt>Tracking:</dt><dd><a class="olink" href="#">1Z9Y44A80321456789 {{ icon('external-link','xs') }}</a></dd></dl>
+      <dl class="kv kv-plain pod-k"><dt>Total (6 Lines):</dt><dd>$8,412.50</dd><dt>Received:</dt><dd>$0.00</dd><dt>Open Balance:</dt><dd>$8,412.50</dd></dl>
+      <div class="pod-b">
+        <button class="btn btn-sm" id="receive">{{ icon('truck') }} Receive Items</button>
+        <button class="btn btn-sm" data-toast="Printing PO">{{ icon('printer') }} Print PO</button>
+        <button class="btn btn-sm" data-toast="Email sent to supplier">{{ icon('mail') }} Email Supplier</button>
+        <div style="display:flex;gap:6px;align-items:center"><button class="btn btn-sm" style="flex:1">{{ icon('folder') }} Files (3)</button>{{ icon('ellipsis-vertical','sm') }}</div>
+      </div>
+    </div>
+    <nav class="pod-tabs" data-pick>{% for l in ['Order Lines (6)','Receipts (0)','Files (3)','Notes (2)','History'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
+    <table class="tbl tbl-pol" id="pol">
+      <thead><tr><th>#</th><th>Item / Description</th><th>SKU / Part #</th><th>Color</th><th>UoM</th><th>Ordered</th><th>Received</th><th>Unit Cost</th><th>Ext. Cost</th><th>Status</th></tr></thead>
+      {% for n, sku, c, cn, u, q, uc, ext in D.PO_LINES %}<tr><td>{{ loop.index }}</td><td>{{ n }}</td><td>{{ sku }}</td><td>{{ ui.sw2(c) }}{{ cn }}</td><td>{{ u }}</td><td>{{ q }}</td><td class="rcv">0.0</td><td>{{ uc }}</td><td>{{ ext }}</td><td><span class="pst ps-blue sm">{{ icon('truck') }}In Transit</span></td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="panel sup">
+    <h3>Supplier</h3>
+    <div class="sup-h"><svg viewBox="0 0 120 60" class="sup-logo"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg><div><b>Quest Outfitters</b><span class="pref">{{ icon('circle-check') }} Preferred Supplier</span></div></div>
+    <dl class="kv kv-plain sup-k"><dt>Lead Time:</dt><dd>3–5 Days</dd><dt>Terms:</dt><dd>Net 30</dd><dt>On-Time (90d):</dt><dd>98%</dd></dl>
+    <a class="btn btn-sm" style="margin:8px auto 0;display:flex;width:150px" href="/forge/purchasing/suppliers">View Supplier</a>
+    <h3 class="rpu">Related Product Use</h3>
+    <div class="rpu-b"><img src="/forge/north/static/img/po-prod.jpg" alt=""><div><b>Snowmobile Gauntlets (Ultimate Paw Covers)</b><p>Materials for shell, reinforcement and closure system.</p><a class="btn btn-sm" href="/products/UPC-100">View Products</a></div></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const P = {{ D.POS | tojson }}, S = {{ D.PO_STATUS | tojson }};
+  const body = document.getElementById("po-body"), $ = (i) => document.getElementById(i);
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    const tr = e.target.closest("tr"); if (!tr) return;
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+    const p = P[tr.dataset.i];
+    $("pod-no").textContent = p[0]; $("pod-sup").textContent = p[1];
+    $("pod-st").className = "pst " + S[p[5]][0]; $("pod-st").lastChild.textContent = p[5];
+  });
+  const apply = () => {
+    const q = $("po-q").value.toLowerCase(), s = $("po-s").value;
+    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s));
+  };
+  $("po-q").addEventListener("input", apply); $("po-s").addEventListener("input", apply);
+  $("po-reset").onclick = () => { $("po-q").value = $("po-s").value = ""; apply(); };
+  // "Receive Items" marks every open line as received in full (front-end only).
+  $("receive").onclick = () => {
+    document.querySelectorAll("#pol tr").forEach((tr, i) => { if (!i) return;
+      tr.querySelector(".rcv").textContent = tr.children[5].textContent;
+      tr.lastElementChild.innerHTML = '<span class="pst ps-green sm"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#circle-check"/></svg>Received</span>'; });
+    hfToast(`${$("pod-no").textContent}: all lines received`);
+  };
+})();
+</script>
+{% endblock %}

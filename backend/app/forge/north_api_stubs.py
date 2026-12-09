@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
+from app.forge import north_adapters_p004 as p004
 
 router = APIRouter(tags=["forge-north-api-stubs"])
 
@@ -68,3 +69,28 @@ def api_work_order_action(wo_no: str, action: str):
 @router.get("/api/finished-goods")
 def api_finished_goods():
     return p003.api_finished_goods()
+
+
+@router.get("/api/inventory")
+def api_inventory_list():
+    return p004.api_inventory()
+
+
+@router.get("/api/inventory/items/{sku}")
+def api_inventory_item(sku: str):
+    return p004.api_inventory_item(sku)
+
+
+@router.get("/api/purchase-orders")
+def api_purchase_orders():
+    return p004.api_purchase_orders()
+
+
+@router.get("/api/rolls")
+def api_rolls():
+    return p004.api_rolls()
+
+
+@router.get("/api/stock-movements")
+def api_stock_movements():
+    return p004.api_stock_movements()
