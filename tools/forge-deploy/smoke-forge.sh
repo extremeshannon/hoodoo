@@ -41,7 +41,7 @@ python3 -c "import json; d=json.load(open('/tmp/smoke-overview.json')); assert '
 for path in /forge /forge/products /forge/command; do
   html=$(curl -sS -m 12 -H "$auth_h" -b "$COOKIE" "$BASE$path")
   if echo "$html" | grep -q 'forge/north/static'; then
-    echo "$html" | grep -q 'north/app.js' || fail "$path missing north/app.js"
+    echo "$html" | grep -q 'north/static/js/forge.js' || fail "$path missing north/static/js/forge.js"
   else
     echo "$html" | grep -q 'hf-main' || fail "$path missing hf-main"
     echo "$html" | grep -q 'shell.js' || fail "$path missing shell.js"
@@ -50,7 +50,7 @@ for path in /forge /forge/products /forge/command; do
 done
 mon=$(curl -sS -m 12 -H "$auth_h" -b "$COOKIE" "$BASE/forge/monitor")
 if echo "$mon" | grep -q 'forge/north/static'; then
-  echo "$mon" | grep -q 'north/app.js' || fail "/forge/monitor missing north/app.js"
+  echo "$mon" | grep -q 'north/static/js/forge.js' || fail "/forge/monitor missing north/static/js/forge.js"
 else
   echo "$mon" | grep -q 'id="panel"' || fail "/forge/monitor missing panel"
   echo "$mon" | grep -q 'monitor/app.js' || fail "/forge/monitor missing app.js"
