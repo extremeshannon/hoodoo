@@ -53,5 +53,6 @@ Original `_PENDING-ID BATCH01/02-*` folders, merged `INTAKE-APP-0002` … `0044`
 ## Git / deploy
 
 - **Branch:** `cursor/forge-lifecycle-stages`
-- **Commit:** `5e771161ba9abb479647ea875839cf25a1799f8f`
-- **Deploy:** `tools/forge-deploy/deploy.sh cursor/forge-lifecycle-stages` — forge.hoodooak.com verified post-deploy.
+- **Commits:** `5e77116` (folder rename + handoffs + rename script), `77c0733` (receipt), `c0d8a3e` (BATCH-01 `link_handoff_dropbox` on seed — **deployed tip**)
+- **Deploy:** `tools/forge-deploy/deploy.sh cursor/forge-lifecycle-stages` — running `BUILD_COMMIT` `c0d8a3eb324cfd9305f3f8e66488c441c2b95d97`; smoke + browser smoke OK (2026-12-09 UTC).
+- **DB:** 19/19 permanent IDs in scope have `mfg_products.dropbox_path` under the new `HF-APP-* - …` master folders; BATCH-01/02 seeds re-run with updated handoff SHA allow-lists.
