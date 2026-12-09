@@ -1,0 +1,104 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-shop{% endblock %}
+{% block topbar_ctx %}
+<div class="hctx"><b>Production &amp; Manufacturing</b><span>Shop Floor Operations</span></div>
+{% endblock %}
+{% block topbar_tools %}
+<div class="live">{{ icon('circle-dot') }} SHOP FLOOR LIVE</div>
+<label class="select shift"><span>Shift:</span><select><option>Day (6:00 AM – 2:30 PM)</option><option>Swing (2:30 PM – 11:00 PM)</option></select>{{ icon('chevron-down') }}</label>
+<div class="hclock"><span id="sf-date">Thu, Dec 10, 2026</span><b id="sf-time">10:24 AM &nbsp;AKST</b></div>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('factory') }}</div>
+  <div class="page-tt"><h1>Shop Floor Operations</h1><p>Live production, workstations, operators and work order execution.</p></div>
+  {{ ui.hstats(D.SHOP_STATS, 'right sf') }}
+</div>
+<div class="sf-tabs">
+  <nav class="seg-tabs" data-pick>{% for ic, l in D.SHOP_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
+  <button class="btn btn-primary" style="margin-left:auto">{{ icon('plus') }} New Work Order</button>
+</div>
+<div class="sf-filters">
+  <label class="input">{{ icon('search') }}<input id="sf-search" placeholder="Search by WO, product, customer, operator..."></label>
+  <button class="btn btn-scan" data-toast="Scanner ready – scan a WO barcode">{{ icon('scan-barcode') }} Scan WO / Barcode</button>
+  <label class="select"><select><option>Workstation: All</option><option>Sew-01</option><option>Sew-02</option><option>Print-01</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select><option>Operator: All</option><option>J. Miller</option><option>S. Rummel</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select><option>Product: All</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select><option>Priority: All</option><option>P1</option><option>P2</option></select>{{ icon('chevron-down') }}</label>
+  <button class="btn btn-clear">Reset</button>
+</div>
+
+<div class="sf-list" id="sf-list">
+  {% for w in D.SHOP_WOS %}
+  <section class="panel sfc {{ 'on' if loop.first }}" data-q="{{ w.no }} {{ w.prod }} {{ w.cust }} {{ w.op }}" data-no="{{ w.no }}">
+    <img class="sfc-img" src="/forge/north/static/img/{{ w.img }}.jpg" alt="{{ w.prod }}">
+    <div class="sfc-info">
+      <div class="sfc-h"><b>{{ w.no }}</b><span class="sbadge {{ 'q' if w.status == 'In Queue' }}">{{ icon('calendar-days' if w.status == 'In Queue' else 'circle-play') }}{{ w.status }}</span></div>
+      <div class="sfc-p">{{ w.prod }}<span class="pri {{ w.pri|lower }}">{{ w.pri }}</span></div>
+      <div>PO: {{ w.po }}</div>
+      <div>Customer: &nbsp;{{ w.cust }}</div>
+      <div>Qty: {{ w.qty }} &nbsp;&nbsp; <span class="done-n">{{ w.done }}</span></div>
+      <div class="due">{{ icon('calendar-days') }} Due: {{ w.due }}</div>
+    </div>
+    <div class="sfc-steps">
+      <h3>Operation Steps ({{ w.steps|length }})</h3>
+      <ol>
+        {% for n, st, t in w.steps %}
+        <li class="op-{{ st or 'todo' }}"><i>{% if st == 'done' %}{{ icon('check') }}{% elif st == 'cur' %}{{ icon('play') }}{% endif %}</i>{{ loop.index }}. {{ n }}{% if t %}<em>{% if st == 'done' %}✓ {% endif %}<span {% if st == 'cur' %}data-timer{% endif %}>{{ t }}</span></em>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="sfc-prog">
+      <div class="pp-h"><span>Progress</span><b>{{ w.progress }}%</b></div>
+      <div class="ready"><span style="width:{{ w.progress }}%"></span></div>
+      <dl class="kv kv-plain"><dt>{{ icon('user-round','sm') }} Operator</dt><dd>{{ w.op }}</dd><dt>{{ icon('printer','sm') }} Workstation</dt><dd>{{ w.ws }}</dd><dt>{{ icon('clock-3','sm') }} {{ w.rem_label }}</dt><dd>{{ w.rem }}</dd></dl>
+    </div>
+    <div class="sfc-id"><img src="/forge/north/static/img/barcode.jpg" alt=""><b>{{ w.no }}</b><img class="qr" src="/forge/north/static/img/qr.jpg" alt="QR for {{ w.no }}"></div>
+    <div class="sfc-act">
+      <button class="sa green" data-act="start">{{ icon('play') }}{{ w.start }}</button>
+      <button class="sa" data-act="pause">{{ icon('pause') }}Pause</button>
+      <button class="sa" data-act="complete">{{ icon('check') }}Complete</button>
+      <button class="sa" data-act="issue">{{ icon('triangle-alert','yel') }}Report Issue</button>
+      <button class="sa" data-act="help">{{ icon('headset') }}Request Help</button>
+    </div>
+    <button class="icon-btn sm sfc-more" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="sf-sum">
+  <div class="sf-sum-t">{{ icon('chart-no-axes-column-increasing') }}<span><b>Shop Floor Summary</b>Shift: Day</span></div>
+  {% for ic, v, l in D.SHOP_SUMMARY %}<div class="sf-sum-i">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}
+  <div class="sf-alerts">{{ icon('triangle-alert') }}<b>Alerts (2)</b><button class="btn btn-sm">View</button></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  // Live clock + running operation timers + action buttons.
+  const tick = () => {
+    const d = new Date(), o = { timeZone: "America/Anchorage" };
+    document.getElementById("sf-date").textContent = d.toLocaleDateString("en-US", { ...o, weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    document.getElementById("sf-time").innerHTML = d.toLocaleTimeString("en-US", { ...o, hour: "numeric", minute: "2-digit" }) + " &nbsp;AKST";
+  };
+  tick(); setInterval(tick, 30000);
+  const timers = [...document.querySelectorAll("[data-timer]")].map((el) => { const [m, s] = el.textContent.split(":").map(Number); return { el, t: m * 60 + s, run: true }; });
+  setInterval(() => timers.forEach((x) => { if (!x.run) return; x.t++; x.el.textContent = `${String(Math.floor(x.t / 60)).padStart(2, "0")}:${String(x.t % 60).padStart(2, "0")}`; }), 1000);
+  const labels = { start: "started", pause: "paused", complete: "step completed", issue: "issue reported", help: "help requested" };
+  document.getElementById("sf-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const card = b.closest(".sfc"), no = card.dataset.no, act = b.dataset.act;
+    try { await fetch(`/api/work-orders/${no}/${act}`, { method: "POST" }); } catch {}
+    const tm = timers.find((x) => card.contains(x.el));
+    if (tm && (act === "pause" || act === "start")) tm.run = act === "start";
+    document.querySelectorAll(".sfc").forEach((c) => c.classList.toggle("on", c === card));
+    hfToast(`${no}: ${labels[act]}`);
+  });
+  document.getElementById("sf-search").addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll(".sfc").forEach((c) => (c.hidden = !c.dataset.q.toLowerCase().includes(q)));
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-prod{% endblock %}
+{% block search_ph %}Search orders, work orders, products, customers...{% endblock %}
+{% block content %}
+{% set w = D.WO %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('factory') }}</div>
+  <div class="page-tt"><h1>Production &amp; Manufacturing</h1><p>Manage work orders, production, shop floor and finished goods</p></div>
+  {{ ui.hstats(D.PROD_STATS, 'right') }}
+</div>
+{{ ui.prod_tabs(tab) }}
+
+<div class="pb-grid">
+  <div class="ws-col" style="gap:12px">
+    <section class="kanban" id="kanban">
+      {% for key, title, ic, cards in D.KANBAN %}
+      <div class="kcol k-{{ key }}" data-col="{{ key }}">
+        <div class="kh">{{ icon(ic) }}{{ title }}</div>
+        <div class="kbody">
+          {% for no, prod, img, qty, due, pct in cards %}
+          <a class="kcard {{ 'on' if no == 'WO-10458' }}" href="/forge/production/work-orders/{{ no }}" draggable="true" data-no="{{ no }}">
+            <img src="/forge/north/static/img/{{ img }}.jpg" alt="">
+            <span class="kt"><b>{{ no }}</b><span>{{ prod }}</span>
+              <span class="kq">{{ qty }}{% if due %}<em>{{ due }}</em>{% endif %}{% if pct %}<em>{{ pct }}%</em>{% endif %}</span>
+              {% if pct %}<i class="kbar"><i style="width:{{ pct }}%"></i></i>{% endif %}
+            </span>
+            {% if key == 'qc' %}{{ icon('search','kic yel') }}{% elif key == 'ship' %}{{ icon('check-fill') }}{% endif %}
+          </a>
+          {% endfor %}
+          {% if key == 'queue' %}<button class="kadd" data-toast="Pick a queued WO to start">{{ icon('plus') }} Add to Production</button>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+
+    <section class="panel sched">
+      <div class="ph">
+        <span class="ph-t">{{ icon('calendar-days','ph-i') }}<h2>Production Schedule</h2></span>
+        <div class="sched-nav"><button class="btn btn-sm" aria-label="Previous">{{ icon('chevron-left') }}</button><span>Dec 1 – Dec 14, 2026</span><button class="btn btn-sm" aria-label="Next">{{ icon('chevron-right') }}</button></div>
+        <div class="seg" data-pick style="margin-left:24px"><button class="seg-b" data-pick-item>Day</button><button class="seg-b on" data-pick-item>Week</button><button class="seg-b" data-pick-item>2 Week</button></div>
+      </div>
+      <div class="gantt" style="--cols:{{ D.GANTT_DAYS|length }}">
+        <div class="g-head"><span>Work Order / Product</span>{% for d in D.GANTT_DAYS %}<span>{{ d }}</span>{% endfor %}</div>
+        {% for label, start, span, text, css in D.GANTT %}
+        <div class="g-row"><span>{{ label }}</span><div class="g-track"><i class="g-bar {{ css }}" style="left:calc({{ start }} / var(--cols) * 100%);width:calc({{ span }} / var(--cols) * 100%)">{{ text }}</i></div></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="ws-col" style="gap:12px">
+    <section class="panel wod">
+      <div class="ph">
+        <span class="ph-t">{{ icon('file-text','ph-i') }}<h2>Work Order: &nbsp;{{ w.no }}</h2></span>
+        <span class="ipb">{{ icon('clock-3') }} In Production</span>
+        <button class="btn btn-sm" style="margin-left:auto;padding:0 8px" aria-label="More">{{ icon('ellipsis') }}</button>
+      </div>
+      <div class="wod-b">
+        <img src="/forge/north/static/img/pd-jersey.jpg" alt="Performance Jersey">
+        <dl class="kv kv-plain"><dt>Product:</dt><dd>Performance Jersey</dd><dt>Order:</dt><dd>{{ w.order }}</dd><dt>Customer:</dt><dd>{{ w.customer }}</dd><dt>Qty:</dt><dd>{{ w.qty }}</dd><dt>Due Date:</dt><dd>{{ w.due }}</dd><dt>Priority:</dt><dd>{{ w.priority }}</dd></dl>
+        <div class="box pprog">
+          <div class="pp-h"><b>Production Progress</b><b class="big">{{ w.progress }}%</b></div>
+          <div class="ready"><span style="width:{{ w.progress }}%"></span></div>
+          <ul class="phases">
+            {% for n, d, st in w.phases %}<li class="ph-{{ st or 'todo' }}"><i></i>{{ n }}<em>{{ d }}</em></li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      <nav class="dtabs5" data-pick>
+        <button class="on" data-pick-item>{{ icon('scissors') }} Operations</button><button data-pick-item>{{ icon('box') }} Materials</button>
+        <button data-pick-item>{{ icon('file-text') }} Files</button><button data-pick-item>{{ icon('sticky-note') }} Notes</button><button data-pick-item>{{ icon('history') }} History</button>
+      </nav>
+      <table class="tbl tbl-ops">
+        <thead><tr><th colspan="2">Step</th><th>Operation</th><th>Resource</th><th>Status</th><th>Est. Time</th><th>Actual</th></tr></thead>
+        {% for n, op, res, st, est, act in w.ops_short %}
+        <tr><td><i class="sdot {{ {'Completed':'done','In Progress':'cur'}.get(st,'') }}">{% if st == 'Completed' %}{{ icon('check') }}{% endif %}</i></td><td>{{ n }}</td><td>{{ op }}</td><td>{{ res }}</td>
+          <td><span class="stp {{ {'Completed':'s-green','In Progress':'s-blue'}.get(st,'s-gray') }}">{{ st }}</span></td><td>{{ est }}</td><td>{{ act }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+    <section class="panel">
+      {{ ui.panel_head('zap', 'Quick Actions') }}
+      <div class="qa4">
+        <button class="qa4b green" data-toast="Step 2 (Cutting) marked complete">{{ icon('check') }}Complete Step</button>
+        <button class="qa4b blue" data-toast="{{ w.no }} moved to QC">{{ icon('shield-check') }}Move to QC</button>
+        <button class="qa4b purple" data-toast="Printing work order {{ w.no }}">{{ icon('printer') }}Print Work Order</button>
+        <a class="qa4b gray" href="/forge/production/shop-floor">{{ icon('scan-barcode') }}Scan / Update</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  // Drag a card between columns (front-end only; POST /api/work-orders/{no}/move in the real build).
+  let drag;
+  document.querySelectorAll(".kcard").forEach((c) => c.addEventListener("dragstart", () => (drag = c)));
+  document.querySelectorAll(".kcol").forEach((col) => {
+    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
+    col.addEventListener("dragleave", () => col.classList.remove("over"));
+    col.addEventListener("drop", (e) => {
+      e.preventDefault(); col.classList.remove("over"); if (!drag) return;
+      const body = col.querySelector(".kbody"), add = body.querySelector(".kadd");
+      body.insertBefore(drag, add || null);
+      hfToast(`${drag.dataset.no} moved to ${col.querySelector(".kh").textContent.replace(/\(\d+\)/, "").trim()}`);
+    });
+  });
+})();
+</script>
+{% endblock %}

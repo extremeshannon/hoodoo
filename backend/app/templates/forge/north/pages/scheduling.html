@@ -1,0 +1,98 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-sched{% endblock %}
+{% block search_ph %}Search work orders, products, customers...{% endblock %}
+{% block topbar_ctx %}
+<div class="hctx wide">{{ icon('calendar-days','hc-i') }}<span><b>Production Scheduling</b><span>Plan, schedule and optimize production across work centers, equipment and teams.</span></span></div>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('calendar-days') }}</div>
+  <div class="page-tt"><h1>Production Scheduling</h1><p>Sequence work, allocate resources and keep production on time.</p></div>
+  {{ ui.hstats(D.SCHED_STATS, 'right sf') }}
+</div>
+<div class="sf-tabs">
+  <nav class="seg-tabs" data-pick>{% for ic, l in D.SCHED_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
+  <div class="split"><button class="btn btn-primary">{{ icon('plus') }} Create</button><button class="btn btn-primary" aria-label="More create options">{{ icon('chevron-down') }}</button></div>
+</div>
+<div class="sc-filters">
+  <div><label>Date Range</label><label class="select">{{ icon('calendar','sm lic') }}<select style="padding-left:36px"><option>Dec 1, 2026 – Dec 14, 2026</option></select>{{ icon('chevron-down') }}</label></div>
+  <div><label>View By</label><label class="select"><select><option>Work Center</option><option>Work Order</option><option>Operator</option></select>{{ icon('chevron-down') }}</label></div>
+  <div><label>Status</label><label class="select"><select><option>All Statuses</option></select>{{ icon('chevron-down') }}</label></div>
+  <div><label>Product</label><label class="select"><select><option>All Products</option></select>{{ icon('chevron-down') }}</label></div>
+  <div><label>Customer</label><label class="select"><select><option>All Customers</option></select>{{ icon('chevron-down') }}</label></div>
+  <label class="input sc-q">{{ icon('search') }}<input id="sc-q" placeholder="Search work orders..."></label>
+  <button class="btn btn-clear sq" aria-label="Filter">{{ icon('list-filter') }}</button>
+  <button class="btn btn-clear">Reset</button>
+</div>
+
+<section class="panel sg" style="--days:{{ D.SCHED_DAYS|length }}">
+  <div class="sg-h">
+    <div class="sg-l"><span>Work Center / Resource</span><span>Capacity</span></div>
+    <div class="sg-t">
+      <div class="sg-wk"><span>Week 1 – Dec 1 – Dec 7, 2026</span><span>Week 2 – Dec 8 – Dec 14, 2026</span></div>
+      <div class="sg-days">{% for d in D.SCHED_DAYS %}<span class="{{ 'today' if loop.index0 == 2 }}">{{ d }}</span>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="sg-body" id="sg-body">
+    <i class="sg-now" style="left:calc(2.5 / var(--days) * 100%)"></i>
+    {% for name, ic, cap, cc, res, bars in D.SCHED_GROUPS %}
+    <div class="sg-grp" data-g="{{ loop.index0 }}">
+      <div class="sg-l">
+        <div class="sg-gn"><button class="tw" aria-label="Collapse">{{ icon('chevron-down','sm') }}</button>{{ icon(ic,'gi') }}<b>{{ name }}</b><span class="cap"><b>{{ cap }}%</b><i class="cb-{{ cc }}"><i style="width:{{ cap }}%"></i></i></span></div>
+        {% for r in res %}<div class="sg-res"><i class="dot ok"></i>{{ r }}</div>{% endfor %}
+      </div>
+      <div class="sg-t">
+        {% for row in range(res|length + 1) %}<div class="sg-lane">
+          {% for b in bars if b[0] == row %}<span class="sbar {{ b[5] }}" style="left:calc({{ b[1] }} / var(--days) * 100%);width:calc({{ b[2] }} / var(--days) * 100%)" data-wo="{{ b[3] }}">{{ b[3] }} &nbsp;{{ icon(b[6]) }} {{ b[4] }}</span>{% endfor %}
+        </div>{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="sc-bottom">
+  <section class="panel">
+    {{ ui.panel_head('box', 'Selected Work Order') }}
+    <div class="swo">
+      <img src="/forge/north/static/img/sc-jersey.jpg" alt="">
+      <div>
+        <div class="swo-h"><b id="swo-t">WO-10458 – Performance Jersey</b><span class="ip">In Production</span></div>
+        <dl class="kv kv-plain"><dt>Customer:</dt><dd>ASC Skydiving</dd><dt>Qty:</dt><dd>12</dd><dt>Priority:</dt><dd>Normal</dd><dt>Due Date:</dt><dd>Dec 10, 2026 (7 days)</dd></dl>
+        <div class="swo-b"><a class="btn btn-sm" href="/forge/production/work-orders/WO-10458">{{ icon('external-link') }} Open WO</a><button class="btn btn-sm">{{ icon('file-text') }} Details</button><button class="btn btn-sm">{{ icon('folder') }} Files (5)</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('calendar-days', 'Workload Summary') %}<small class="ph-sub">(Dec 1 – Dec 14)</small>{% endcall %}
+    <ul class="wl">{% for n, v, c in D.SCHED_LOAD %}<li><span>{{ n }}</span><i class="cb-{{ c }}"><i style="width:{{ v }}%"></i></i><b>{{ v }}%</b></li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('triangle-alert', 'Schedule Alerts (4)') %}<a class="link sm u" style="margin-left:auto;color:#fff" href="#">View All</a>{% endcall %}
+    <ul class="sal">{% for ic, c, t in D.SCHED_ALERTS %}<li>{{ icon(ic, 'al-' ~ c) }}{{ t }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  // Click a bar to select it; collapse/expand work-center groups; search dims non-matching bars.
+  const body = document.getElementById("sg-body");
+  body.addEventListener("click", (e) => {
+    const bar = e.target.closest(".sbar");
+    if (bar) {
+      body.querySelectorAll(".sbar").forEach((b) => b.classList.toggle("sel", b === bar));
+      document.getElementById("swo-t").textContent = bar.dataset.wo.replace("⚠ ", "").replace(/ \(\d+\)$/, "");
+      return;
+    }
+    const tw = e.target.closest(".tw");
+    if (tw) tw.closest(".sg-grp").classList.toggle("collapsed");
+  });
+  document.getElementById("sc-q").addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase();
+    body.querySelectorAll(".sbar").forEach((b) => b.classList.toggle("dim", q && !b.dataset.wo.toLowerCase().includes(q)));
+  });
+})();
+</script>
+{% endblock %}

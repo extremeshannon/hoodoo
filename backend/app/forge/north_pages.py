@@ -6,13 +6,14 @@ from pathlib import Path
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.forge import north_adapters_p001 as p001
 from app.forge import north_adapters_p002 as p002
+from app.forge import north_adapters_p003 as p003
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -203,3 +204,80 @@ def portal_static(asset_path: str):
 def customer_approval_portal(request: Request, approval_id: str):
     ctx = p002.portal_page(approval_id)
     return render_portal(request, ctx=ctx)
+
+
+def _legacy_production(request: Request):
+    return legacy_template(
+        request,
+        filename="production.html",
+        active="production",
+        title="Production",
+        page_css=["/forge/shell.css"],
+        page_js=_LEGACY_JS + ["/forge/production.js"],
+    )
+
+
+@router.get("/forge/production")
+def forge_production_board(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+    tab: str | None = None,
+):
+    if tab is not None:
+        return _legacy_production(request)
+    ctx = p003.production_board_page(db)
+    return render_page(request, "production", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/shop-floor")
+def forge_shop_floor(request: Request, user: User = Depends(reader)):
+    ctx = p003.shop_floor_page()
+    return render_page(request, "shop_floor", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/work-orders")
+def forge_work_orders_index():
+    return RedirectResponse("/forge/production/work-orders/WO-10458", status_code=302)
+
+
+@router.get("/forge/production/work-orders/{wo_no}")
+def forge_work_order(
+    request: Request,
+    wo_no: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+):
+    ctx = p003.work_order_page(db, wo_no)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    return render_page(request, "work_order", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/routing/{routing_id}")
+def forge_routing(request: Request, routing_id: str, user: User = Depends(reader)):
+    ctx = p003.routing_page(routing_id)
+    return render_page(request, "routing", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/scheduling")
+def forge_scheduling(request: Request, user: User = Depends(reader)):
+    ctx = p003.scheduling_page()
+    return render_page(request, "scheduling", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/finished-goods")
+def forge_finished_goods(request: Request, user: User = Depends(reader)):
+    ctx = p003.finished_goods_page()
+    return render_page(request, "finished_goods", active="production", ctx=ctx, user=user)
+
+
+@router.get("/forge/production/history")
+def forge_production_history(request: Request, user: User = Depends(reader)):
+    ctx = {
+        "title": "Production History",
+        "sub": "history",
+        "section": "Production History",
+        "pkg": "Package 003 (history view coming soon)",
+    }
+    return render_page(request, "placeholder", active="production", ctx=ctx, user=user)

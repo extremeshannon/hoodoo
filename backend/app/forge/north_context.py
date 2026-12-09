@@ -34,11 +34,12 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
 
 _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "production": [
-        ("board", "Board", "/forge/production"),
-        ("work-orders", "Work Orders", "/forge/production"),
-        ("scheduling", "Scheduling", "/forge/production"),
-        ("shop-floor", "Shop Floor", "/forge/production"),
-        ("finished-goods", "Finished Goods", "/forge/production"),
+        ("board", "Production Board", "/forge/production"),
+        ("work-orders", "Work Orders", "/forge/production/work-orders/WO-10458"),
+        ("scheduling", "Scheduling", "/forge/production/scheduling"),
+        ("shop-floor", "Shop Floor", "/forge/production/shop-floor"),
+        ("finished-goods", "Finished Goods", "/forge/production/finished-goods"),
+        ("history", "Production History", "/forge/production/history"),
     ],
 }
 

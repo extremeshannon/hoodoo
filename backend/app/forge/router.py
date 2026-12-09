@@ -480,20 +480,6 @@ def forge_orders_script():
     return _static("orders.js", "text/javascript")
 
 
-@page_router.get("/forge/production")
-def forge_production_page(request: Request, _: User = Depends(reader)):
-    from app.forge.north_legacy import legacy_template
-
-    return legacy_template(
-        request,
-        filename="production.html",
-        active="production",
-        title="Production",
-        page_css=["/forge/shell.css"],
-        page_js=["/js/api.js", "/forge/shell.js", "/forge/production.js"],
-    )
-
-
 @page_router.get("/forge/production.js")
 def forge_production_script():
     return _static("production.js", "text/javascript")

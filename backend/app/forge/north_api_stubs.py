@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.forge import north_adapters_p002 as p002
+from app.forge import north_adapters_p003 as p003
 
 router = APIRouter(tags=["forge-north-api-stubs"])
 
@@ -47,3 +48,23 @@ def api_approvals():
 def api_approval_decision(approval_id: str, decision: str):
     """Stub until proof revision workflow is wired (reference: approve | changes)."""
     return {"id": approval_id, "decision": decision, "ok": decision in ("approve", "changes")}
+
+
+@router.get("/api/production/board")
+def api_production_board():
+    return p003.api_board()
+
+
+@router.get("/api/work-orders/{wo_no}")
+def api_work_order(wo_no: str, db: Session = Depends(get_db)):
+    return p003.api_work_order(wo_no, db)
+
+
+@router.post("/api/work-orders/{wo_no}/{action}")
+def api_work_order_action(wo_no: str, action: str):
+    return {"wo": wo_no, "action": action, "ok": True}
+
+
+@router.get("/api/finished-goods")
+def api_finished_goods():
+    return p003.api_finished_goods()

@@ -1,0 +1,132 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-wo{% endblock %}
+{% block search_ph %}Search orders, products, materials, files...{% endblock %}
+{% block content %}
+<div class="crumbs">{{ icon('printer','sm') }}<a href="/forge/production">Production &amp; Manufacturing</a>{{ icon('chevron-right','xs') }}<a href="/forge/production/work-orders">Work Orders</a>{{ icon('chevron-right','xs') }}<span style="font-weight:600">{{ w.no }}</span></div>
+<div class="wo-head">
+  {{ icon('file-text','big') }}
+  <h1>Work Order: {{ w.no }}</h1>
+  <label class="select wo-st"><select><option>In Production</option><option>Paused</option><option>In QC</option><option>Complete</option></select>{{ icon('chevron-down') }}</label>
+  <div class="wo-meta"><span><b>Order:</b> <a class="mail u" href="/forge/orders/{{ w.order }}">{{ w.order }}</a></span><span><b>Customer:</b> {{ w.customer }}</span><span><b>Product:</b> {{ w.product }}</span></div>
+  <div class="wo-nav"><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button><button class="btn btn-sm" aria-label="Previous WO">{{ icon('chevron-left') }}</button><button class="btn btn-sm" aria-label="Next WO">{{ icon('chevron-right') }}</button></div>
+</div>
+<section class="panel wo-bar">
+  <img src="/forge/north/static/img/wo-head.jpg" alt="">
+  <div class="wb-p"><b>{{ w.product }}</b><span>Qty: {{ w.qty }} &nbsp;&nbsp;&nbsp; Sizes: {{ w.sizes }}</span></div>
+  <div class="wb-prog"><div class="pp-h"><b>Production Progress</b><b class="big">{{ w.progress }}%</b></div><div class="ready"><span style="width:{{ w.progress }}%"></span></div></div>
+  <div class="wb-c">{{ icon('circle-check','g') }}<span><b>4</b>Complete</span></div>
+  <div class="wb-c">{{ icon('circle-play') }}<span><b>2</b>In Progress</span></div>
+  <div class="wb-c">{{ icon('circle') }}<span><b>2</b>Pending</span></div>
+  <div class="wb-c sep">{{ icon('calendar-days') }}<span><b class="sm">Due Date:</b>{{ w.due }}</span></div>
+  <div class="wb-c">{{ icon('flag','or') }}<span><b class="sm">Priority:</b>{{ w.priority }}</span></div>
+  <div class="wb-act">
+    <button class="btn" id="wo-pause">{{ icon('pause') }} Pause</button>
+    <button class="btn btn-green" data-toast="{{ w.no }} marked complete">{{ icon('check') }} Complete</button>
+    <button class="btn">{{ icon('printer') }} Print {{ icon('chevron-down','sm') }}</button>
+  </div>
+</section>
+<nav class="tabs wo-tabs" data-pick>
+  {% for ic, l in [('list','Work Order'),('layers','Operations'),('box','BOM & Materials'),('image','Files & Artwork'),('file-text','Instructions'),('shield-check','Quality'),('history','History')] %}
+  <a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}
+</nav>
+
+<div class="wo-g1">
+  <section class="panel">
+    {% call ui.panel_head('box', 'Product Visualization') %}<div class="seg" data-pick style="gap:4px"><button class="seg-b on" data-pick-item>3D</button><button class="seg-b" data-pick-item>2D</button><button class="seg-b" aria-label="Fullscreen">{{ icon('maximize-2','sm') }}</button></div>{% endcall %}
+    <div class="wo-viz"><button class="rnd" aria-label="Previous view">{{ icon('chevron-left') }}</button><img id="wo-img" src="/forge/north/static/img/wo-jersey.jpg" alt=""><button class="rnd" aria-label="Next view">{{ icon('chevron-right') }}</button></div>
+    <div class="jthumbs sm" data-pick data-swap-target="#wo-img">
+      <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
+      {% for i in range(1,6) %}<img src="/forge/north/static/img/wo-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'wo-jersey' if i == 1 else 'wo-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+      <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
+    </div>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('arrow-left-right', 'Operation Sequence') %}<small class="ph-sub">(8 Steps)</small><button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <table class="tbl tbl-seq">
+      <thead><tr><th></th><th>#</th><th>Operation</th><th>Workstation</th><th>Est. Time</th><th>Status</th></tr></thead>
+      {% for op, ws, t, st in w.ops %}
+      <tr class="{{ 'sel' if st == 'In Progress' }}"><td><i class="sdot {{ {'Complete':'done','In Progress':'cur'}.get(st,'grey') }}">{% if st == 'Complete' %}{{ icon('check') }}{% endif %}</i></td><td>{{ loop.index }}</td><td>{{ op }}</td><td>{{ ws }}</td><td>{{ t }}</td><td>{{ ui.chip(st, 'xs') }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('file-text', 'Manufacturing Instructions') %}<small style="margin-left:auto;font-size:15px">Rev: v3.0</small>{% endcall %}
+    <h3 class="mi-h">3. Sew / Assembly <span>– Performance Jersey</span></h3>
+    <ul class="mi">{% for i in w.instructions %}<li>{{ i }}</li>{% endfor %}</ul>
+    <h4 class="refs-h">{{ icon('file-text','sm') }} References</h4>
+    <div class="refs3">
+      {% for k, n in w.refs %}<a href="#" class="ref3">{% if k == 'pdf' %}<span class="appb b-pdf sm">PDF</span>{% elif k == 'video' %}{{ icon('circle-play','blue') }}{% else %}{{ icon('image') }}{% endif %}{{ n }}{{ icon('external-link','sm') }}</a>{% endfor %}
+    </div>
+  </section>
+  <div class="ws-col" style="gap:10px">
+    <section class="panel">
+      {% call ui.panel_head('database', 'Bill of Materials (BOM)') %}<small style="margin-left:auto;font-size:15px">Rev: v3.0</small>{% endcall %}
+      <table class="tbl tbl-bom"><thead><tr><th>Item</th><th>Description</th><th>UoM</th><th>Req</th><th>Alloc</th><th>Cons</th><th>Rem</th></tr></thead>
+        {% for r in w.bom %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</table>
+    </section>
+    <section class="panel">
+      {{ ui.panel_head('database', 'Material Reservation & Consumption') }}
+      <div class="mrc">
+        <div>{{ icon('square-check','g') }}<span>Allocated<b>24.40 yd</b></span></div>
+        <div>{{ icon('square','b') }}<span>Consumed<b>12.64 yd (48%)</b></span></div>
+        <div>{{ icon('square','y') }}<span>Remaining<b>12.76 yd</b></span></div>
+      </div>
+      <button class="btn btn-sm" style="margin:6px 0 0 auto;display:flex">View Details {{ icon('arrow-right','sm') }}</button>
+    </section>
+  </div>
+</div>
+
+<div class="wo-g2">
+  <section class="panel">
+    {% call ui.panel_head('wrench', 'Equipment Assignments') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <table class="tbl tbl-eq"><thead><tr><th>Equipment</th><th>Status</th></tr></thead>
+      {% for ic, n, st in w.equipment %}<tr><td><span class="st-n">{{ icon(ic) }}{{ n }}</span></td><td>{% if st == 'Available' %}{{ ui.chip(st, 'xs') }}{% else %}<span class="chip3 c-blue xs inuse">{{ icon('circle-dot') }}{{ st }}</span>{% endif %}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('users', 'Employee Assignments') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <table class="tbl tbl-eq"><thead><tr><th>Role</th><th>Employee</th><th>Status</th></tr></thead>
+      {% for r, e, st in w.people %}<tr><td>{{ r }}</td><td>{{ e }}</td><td>{% if st %}<span class="onl"><i class="dot ok"></i>{{ st }}</span>{% else %}–{% endif %}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel ltimer">
+    {% call ui.panel_head('timer', 'Labor Timer') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <div class="lt-op">Operation: &nbsp;<b>Sew / Assembly</b></div>
+    <div class="lt-row"><b id="lt-clock">00:37:24</b><button class="lt-b or" id="lt-pause" aria-label="Pause timer">{{ icon('pause') }}</button><button class="lt-b rd" id="lt-stop" aria-label="Stop timer">{{ icon('square') }}</button></div>
+    <div class="lt-k"><span>Est. Time: &nbsp;2:00</span><span>Elapsed: &nbsp;<b id="lt-el">0:37</b></span></div>
+    <div class="lt-bar"><div class="ready"><span id="lt-pct-bar" style="width:31%"></span></div><b id="lt-pct">31%</b></div>
+    <div class="lt-k sm"><span>Total Labor (WO): 1.92 hr</span><span>Est. Total: 6.00 hr</span></div>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('shield-check', 'Quality Checkpoints') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <ul class="qcl">{% for n, st in w.checks %}<li class="q-{{ st or 'todo' }}"><i>{% if st == 'done' %}{{ icon('check') }}{% endif %}</i>{{ n }}</li>{% endfor %}</ul>
+  </section>
+  <section class="panel ident">
+    {% call ui.panel_head('barcode', 'Identification') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
+    <div class="id-img"><img src="/forge/north/static/img/wo-barcode.jpg" alt="Barcode {{ w.no }}"><img src="/forge/north/static/img/wo-qr.jpg" alt="QR {{ w.no }}"></div>
+    <div class="refs-b"><button class="btn btn-sm" data-toast="Label sent to printer">{{ icon('printer') }} Print Label</button><a class="btn btn-sm" href="/forge/production/shop-floor">{{ icon('scan-line') }} Scan / Update</a></div>
+  </section>
+  <section class="panel">
+    {{ ui.panel_head('history', 'Production History') }}
+    <ul class="phist">{% for t, e, c in w.history %}<li><i class="hd-{{ c }}"></i><span>{{ t }}</span>{{ e }}</li>{% endfor %}</ul>
+    <button class="btn btn-sm" style="width:100%;margin-top:6px">View Full History {{ icon('arrow-right','sm') }}</button>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  // Labor timer: counts up from 37:24; pause/stop buttons; elapsed vs 2:00 estimate.
+  let t = 37 * 60 + 24, run = true;
+  const $ = (i) => document.getElementById(i);
+  const draw = () => {
+    const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = (n) => String(n).padStart(2, "0");
+    $("lt-clock").textContent = `${p(h)}:${p(m)}:${p(s)}`; $("lt-el").textContent = `${h}:${p(m)}`;
+    const pct = Math.min(100, Math.round(t / 7200 * 100)); $("lt-pct").textContent = pct + "%"; $("lt-pct-bar").style.width = pct + "%";
+  };
+  setInterval(() => { if (run) { t++; draw(); } }, 1000);
+  $("lt-pause").onclick = () => { run = !run; hfToast(run ? "Timer resumed" : "Timer paused"); };
+  $("lt-stop").onclick = () => { run = false; hfToast(`Labor logged: ${$("lt-clock").textContent}`); };
+  $("wo-pause").onclick = () => { run = false; hfToast("Work order paused"); };
+})();
+</script>
+{% endblock %}

@@ -66,6 +66,23 @@ Adapters: `north_adapters_p002.py`. API stubs: `/api/orders`, `/api/orders/{no}`
 
 Screenshots: `python3 tools/forge_north_shoot_p001.py --p002` (portal login not required for last route).
 
+## Phase 3 — Package 003 (Production & Manufacturing)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Production board | `/forge/production` | `production.html` |
+| Shop floor | `/forge/production/shop-floor` | `shop_floor.html` |
+| Work order | `/forge/production/work-orders/WO-10458` | `work_order.html` |
+| Routing | `/forge/production/routing/RT-UPC-001` | `routing.html` |
+| Scheduling | `/forge/production/scheduling` | `scheduling.html` |
+| Finished goods | `/forge/production/finished-goods` | `finished_goods.html` |
+
+**Legacy production tools:** `/forge/production?tab=…` (dashboard, work, schedule, floor, routing, goods).
+
+Adapters: `north_adapters_p003.py` (reference shapes; demo WO **WO-10458** + optional DB row by `number`).
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p003`
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.
