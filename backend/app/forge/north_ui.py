@@ -14,6 +14,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
 from app.forge import north_context
+from app.forge import north_live as live
 
 FORGE_ROOT = Path(__file__).resolve().parents[1] / "templates" / "forge"
 STATIC_PREFIX = "/forge/north/static"
@@ -37,9 +38,18 @@ def portal_icon(name: str, cls: str = "") -> Markup:
     )
 
 
+def media_src(path: str | None) -> str:
+    if not path:
+        return live.PLACEHOLDER_IMG
+    if path.startswith("/"):
+        return path
+    return f"{live.STATIC_PREFIX}/img/{path}.jpg"
+
+
 def _setup_env() -> None:
     _env.filters["zip"] = lambda a, *b: list(zip(a, *b))  # noqa: B023
     _env.globals["icon"] = icon
+    _env.globals["media_src"] = media_src
 
 
 _setup_env()
@@ -87,7 +97,9 @@ def render_page(
     template = _env.get_template(f"north/pages/{tpl}.html")
     token = _current_d.set(d)
     try:
-        body = template.render(active=active, request=request, icon=icon, D=d, **bundle)
+        body = template.render(
+            active=active, request=request, icon=icon, media_src=media_src, D=d, **bundle
+        )
     finally:
         _current_d.reset(token)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
@@ -115,6 +127,7 @@ def render_legacy_shell(
             page_js=page_js or [],
             body_html=body_html,
             icon=icon,
+            media_src=media_src,
             D=d,
             **bundle,
         )

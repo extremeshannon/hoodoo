@@ -9,6 +9,7 @@ from fastapi import Request
 from app.database import SessionLocal
 from app.deps import session_user
 from app.forge import north_adapters_p001 as p001
+from app.forge import north_live as live
 from app.models import User
 
 # Reference NAV shape: (key, label, icon, href) — hrefs are Forge-prefixed.
@@ -30,7 +31,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("reports", "Reports", "chart-no-axes-column-increasing", "/forge/reports"),
     ("monitor", "Monitor", "activity", "/forge/monitor"),
     ("command", "Command", "code", "/forge/command"),
-    ("settings", "Settings", "settings", "/forge/config"),
+    ("settings", "Settings", "settings", "/forge/settings"),
 ]
 
 _SUBNAV_INV: list[tuple[str, str, str]] = [
@@ -153,11 +154,14 @@ def template_context(
 ) -> dict[str, Any]:
     """Build `D` namespace plus uppercase globals for templates."""
     base = p001.reference_constants()
+    with SessionLocal() as db:
+        subnav = live.subnav(db)
+        badges = live.nav_badges(db)
     base.update(
         {
             "NAV": _NAV_LIVE,
-            "SUBNAV": _SUBNAV,
-            "NAV_BADGES": _NAV_BADGES,
+            "SUBNAV": subnav,
+            "NAV_BADGES": badges,
             "USER": _user_block(request, user),
             "NOTIFICATIONS": p001.notifications(),
         }

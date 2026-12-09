@@ -3,7 +3,7 @@
 {% block body_class %}pg-variants{% endblock %}
 {% block search_ph %}Search products, orders, materials, files...{% endblock %}
 {% block content %}
-{% call ui.product_head(p, D.VAR_TABS, 'variants', 'paw-header', [p.name, 'Variants & Sizing'], show_rev=True) %}
+{% call ui.product_head(p, D.PRODUCT_TABS, 'variants', p.hero or 'placeholder', [p.name, 'Variants & Sizing'], show_rev=True) %}
   <span>Code: {{ p.sku }}</span><span>Category: Snowmachine / Accessories</span><span>Updated: {{ p.updated }}</span>
 {% endcall %}
 

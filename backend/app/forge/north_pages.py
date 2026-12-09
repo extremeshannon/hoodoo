@@ -131,7 +131,26 @@ def forge_files(request: Request, product_id: str, db: Session = Depends(get_db)
 @router.get("/forge/products/{product_id}/configurator")
 def forge_configurator(request: Request, product_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p001.configurator_page(db, product_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Product not found")
     return render_page(request, "configurator", active="products", ctx=ctx, user=user)
+
+
+@router.get("/forge/products/{product_id}/production")
+@router.get("/forge/products/{product_id}/inventory")
+@router.get("/forge/products/{product_id}/orders")
+@router.get("/forge/products/{product_id}/history")
+def forge_product_section(
+    request: Request,
+    product_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+):
+    section = request.url.path.rsplit("/", 1)[-1]
+    ctx = p001.product_subpage(db, product_id, section)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return render_page(request, "placeholder", active="products", ctx=ctx, user=user)
 
 
 @router.get("/forge/materials")
@@ -193,8 +212,8 @@ def forge_order_workspace(
 
 
 @router.get("/forge/approvals")
-def forge_approvals(request: Request, user: User = Depends(reader)):
-    ctx = p002.approvals_page()
+def forge_approvals(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p002.approvals_page(db)
     return render_page(request, "approvals", active="approvals", ctx=ctx, user=user)
 
 
@@ -208,8 +227,18 @@ def portal_static(asset_path: str):
 
 
 @router.get("/portal/{approval_id}")
-def customer_approval_portal(request: Request, approval_id: str):
-    ctx = p002.portal_page(approval_id)
+def customer_approval_portal(request: Request, approval_id: str, db: Session = Depends(get_db)):
+    ctx = p002.portal_page(db, approval_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Approval not found")
+    return render_portal(request, ctx=ctx)
+
+
+@router.get("/forge/portal/{approval_id}")
+def forge_customer_portal(request: Request, approval_id: str, db: Session = Depends(get_db)):
+    ctx = p002.portal_page(db, approval_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Approval not found")
     return render_portal(request, ctx=ctx)
 
 
@@ -238,14 +267,19 @@ def forge_production_board(
 
 
 @router.get("/forge/production/shop-floor")
-def forge_shop_floor(request: Request, user: User = Depends(reader)):
-    ctx = p003.shop_floor_page()
+def forge_shop_floor(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p003.shop_floor_page(db)
     return render_page(request, "shop_floor", active="production", ctx=ctx, user=user)
 
 
 @router.get("/forge/production/work-orders")
-def forge_work_orders_index():
-    return RedirectResponse("/forge/production/work-orders/WO-10458", status_code=302)
+def forge_work_orders_index(db: Session = Depends(get_db)):
+    from app.forge import north_live as live
+
+    wo = live.first_work_order_no(db)
+    if wo:
+        return RedirectResponse(f"/forge/production/work-orders/{wo}", status_code=302)
+    return RedirectResponse("/forge/production", status_code=302)
 
 
 @router.get("/forge/production/work-orders/{wo_no}")
@@ -262,44 +296,46 @@ def forge_work_order(
 
 
 @router.get("/forge/production/routing/{routing_id}")
-def forge_routing(request: Request, routing_id: str, user: User = Depends(reader)):
-    ctx = p003.routing_page(routing_id)
+def forge_routing(request: Request, routing_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p003.routing_page(db, routing_id)
     return render_page(request, "routing", active="production", ctx=ctx, user=user)
 
 
 @router.get("/forge/production/scheduling")
-def forge_scheduling(request: Request, user: User = Depends(reader)):
-    ctx = p003.scheduling_page()
+def forge_scheduling(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p003.scheduling_page(db)
     return render_page(request, "scheduling", active="production", ctx=ctx, user=user)
 
 
 @router.get("/forge/production/finished-goods")
-def forge_finished_goods(request: Request, user: User = Depends(reader)):
-    ctx = p003.finished_goods_page()
+def forge_finished_goods(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p003.finished_goods_page(db)
     return render_page(request, "finished_goods", active="production", ctx=ctx, user=user)
 
 
 @router.get("/forge/inventory")
-def forge_inventory_dashboard(request: Request, user: User = Depends(reader)):
-    ctx = p004.inventory_dashboard_page()
+def forge_inventory_dashboard(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p004.inventory_dashboard_page(db)
     return render_page(request, "inventory", active="inventory", ctx=ctx, user=user)
 
 
 @router.get("/forge/inventory/items/{sku}")
-def forge_inventory_item(request: Request, sku: str, user: User = Depends(reader)):
-    ctx = p004.inventory_item_page(sku)
+def forge_inventory_item(request: Request, sku: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p004.inventory_item_page(db, sku)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Inventory item not found")
     return render_page(request, "inventory_item", active="inventory", ctx=ctx, user=user)
 
 
 @router.get("/forge/inventory/rolls")
-def forge_inventory_rolls(request: Request, user: User = Depends(reader)):
-    ctx = p004.rolls_page()
+def forge_inventory_rolls(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p004.rolls_page(db)
     return render_page(request, "rolls", active="inventory", ctx=ctx, user=user)
 
 
 @router.get("/forge/inventory/movements")
-def forge_stock_movements(request: Request, user: User = Depends(reader)):
-    ctx = p004.movements_page()
+def forge_stock_movements(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p004.movements_page(db)
     return render_page(request, "movements", active="inventory", ctx=ctx, user=user)
 
 
@@ -315,8 +351,8 @@ def forge_inventory_placeholder(request: Request, section: str, user: User = Dep
 
 
 @router.get("/forge/purchasing")
-def forge_purchase_orders(request: Request, user: User = Depends(reader)):
-    ctx = p004.purchase_orders_page()
+def forge_purchase_orders(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p004.purchase_orders_page(db)
     return render_page(request, "purchase_orders", active="purchasing", ctx=ctx, user=user)
 
 
@@ -327,56 +363,77 @@ def forge_customers_directory(request: Request, db: Session = Depends(get_db), u
 
 
 @router.get("/forge/customers/{customer_id}")
-def forge_customer_workspace(request: Request, customer_id: str, user: User = Depends(reader)):
-    ctx = p005.customer_workspace_page(customer_id)
+def forge_customer_workspace(
+    request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
+):
+    ctx = p005.customer_workspace_page(db, customer_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "customer_workspace", active="customers", ctx=ctx, user=user)
 
 
 @router.get("/forge/customers/{customer_id}/branding")
-def forge_customer_branding(request: Request, customer_id: str, user: User = Depends(reader)):
-    ctx = p005.customer_branding_page(customer_id)
+def forge_customer_branding(
+    request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
+):
+    ctx = p005.customer_branding_page(db, customer_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "branding", active="customers", ctx=ctx, user=user)
 
 
 @router.get("/forge/customers/{customer_id}/communications")
-def forge_customer_communications(request: Request, customer_id: str, user: User = Depends(reader)):
-    ctx = p005.customer_communications_page(customer_id)
+def forge_customer_communications(
+    request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
+):
+    ctx = p005.customer_communications_page(db, customer_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "communications", active="customers", ctx=ctx, user=user)
 
 
 @router.get("/forge/customers/{customer_id}/portal")
-def forge_customer_portal_view(request: Request, customer_id: str, user: User = Depends(reader)):
-    ctx = p005.customer_portal_view_page(customer_id)
+def forge_customer_portal_view(
+    request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
+):
+    ctx = p005.customer_portal_view_page(db, customer_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "customer_portal", active="customers", ctx=ctx, user=user)
 
 
 @router.get("/forge/approvals/review")
-def forge_product_approval(request: Request, user: User = Depends(reader)):
-    ctx = p005.product_approval_page()
+def forge_product_approval(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p005.product_approval_page(db)
     return render_page(request, "product_approval", active="approvals", ctx=ctx, user=user)
 
 
 @router.get("/forge/equipment/maintenance")
-def forge_preventive_maintenance(request: Request, user: User = Depends(reader)):
-    ctx = p007.preventive_maintenance_page()
+def forge_preventive_maintenance(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p007.preventive_maintenance_page(db)
     return render_page(request, "maintenance", active="equipment", ctx=ctx, user=user)
 
 
 @router.get("/forge/equipment/{eid}/history")
-def forge_equipment_history(request: Request, eid: str, user: User = Depends(reader)):
-    ctx = p007.equipment_history_page(eid)
+def forge_equipment_history(request: Request, eid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p007.equipment_history_page(db, eid)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
     return render_page(request, "equipment_history", active="equipment", ctx=ctx, user=user)
 
 
 @router.get("/forge/equipment/{eid}")
-def forge_equipment_workspace(request: Request, eid: str, user: User = Depends(reader)):
-    ctx = p007.equipment_workspace_page(eid)
+def forge_equipment_workspace(request: Request, eid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p007.equipment_workspace_page(db, eid)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
     return render_page(request, "equipment_ws", active="equipment", ctx=ctx, user=user)
 
 
 @router.get("/forge/equipment")
 def forge_equipment_dashboard(
     request: Request,
+    db: Session = Depends(get_db),
     user: User = Depends(reader),
     library: str | None = None,
 ):
@@ -389,25 +446,26 @@ def forge_equipment_dashboard(
             page_css=["/forge/shell.css"],
             page_js=_LEGACY_JS + ["/forge/library.js"],
         )
-    ctx = p007.equipment_dashboard_page()
+    ctx = p007.equipment_dashboard_page(db)
     return render_page(request, "equipment", active="equipment", ctx=ctx, user=user)
 
 
 @router.get("/forge/quality/inspections/{wo}")
-def forge_quality_inspection(request: Request, wo: str, user: User = Depends(reader)):
-    ctx = p007.inspection_page(wo)
+def forge_quality_inspection(request: Request, wo: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p007.inspection_page(db, wo)
     return render_page(request, "inspection", active="quality", ctx=ctx, user=user)
 
 
 @router.get("/forge/quality/defects")
-def forge_quality_defects(request: Request, user: User = Depends(reader)):
-    ctx = p007.defects_page()
+def forge_quality_defects(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p007.defects_page(db)
     return render_page(request, "defects", active="quality", ctx=ctx, user=user)
 
 
 @router.get("/forge/quality")
 def forge_quality_dashboard(
     request: Request,
+    db: Session = Depends(get_db),
     user: User = Depends(reader),
     library: str | None = None,
 ):
@@ -420,43 +478,44 @@ def forge_quality_dashboard(
             page_css=["/forge/shell.css"],
             page_js=_LEGACY_JS + ["/forge/library.js"],
         )
-    ctx = p007.qc_dashboard_page()
+    ctx = p007.qc_dashboard_page(db)
     return render_page(request, "qc", active="quality", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents/explorer")
-def forge_documents_explorer(request: Request, user: User = Depends(reader)):
-    ctx = p008.doc_explorer_page()
+def forge_documents_explorer(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_explorer_page(db)
     return render_page(request, "doc_explorer", active="documents", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents/preview")
-def forge_documents_preview(request: Request, user: User = Depends(reader)):
-    ctx = p008.doc_preview_page()
+def forge_documents_preview(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_preview_page(db)
     return render_page(request, "doc_preview", active="documents", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents/templates")
-def forge_documents_templates(request: Request, user: User = Depends(reader)):
-    ctx = p008.doc_templates_page()
+def forge_documents_templates(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_templates_page(db)
     return render_page(request, "doc_templates", active="documents", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents/sops")
-def forge_documents_sops(request: Request, user: User = Depends(reader)):
-    ctx = p008.doc_sops_page()
+def forge_documents_sops(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_sops_page(db)
     return render_page(request, "doc_sops", active="documents", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents/design-library")
-def forge_documents_design(request: Request, user: User = Depends(reader)):
-    ctx = p008.doc_design_page()
+def forge_documents_design(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p008.doc_design_page(db)
     return render_page(request, "doc_design", active="documents", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents")
 def forge_documents_dashboard(
     request: Request,
+    db: Session = Depends(get_db),
     user: User = Depends(reader),
     library: str | None = None,
 ):
@@ -469,7 +528,7 @@ def forge_documents_dashboard(
             page_css=["/forge/shell.css"],
             page_js=_LEGACY_JS + ["/forge/library.js"],
         )
-    ctx = p008.doc_dashboard_page()
+    ctx = p008.doc_dashboard_page(db)
     return render_page(request, "doc_dashboard", active="documents", ctx=ctx, user=user)
 
 
@@ -506,135 +565,154 @@ def _legacy_monitor(request: Request):
 
 
 @router.get("/forge/monitor/workstations/{ws_id}")
-def forge_monitor_workstation(request: Request, ws_id: str, user: User = Depends(reader)):
-    ctx = p009.mon_workstation_page(ws_id)
+def forge_monitor_workstation(
+    request: Request, ws_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
+):
+    ctx = p009.mon_workstation_page(db, user, ws_id)
     return render_page(request, "mon_workstation", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor/applications")
-def forge_monitor_applications(request: Request, user: User = Depends(reader)):
-    ctx = p009.mon_apps_page()
+def forge_monitor_applications(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p009.mon_apps_page(db, user)
     return render_page(request, "mon_apps", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor/agents")
-def forge_monitor_agents(request: Request, user: User = Depends(reader)):
-    ctx = p009.mon_agents_page()
+def forge_monitor_agents(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p009.mon_agents_page(db, user)
     return render_page(request, "mon_agents", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor/jobs")
-def forge_monitor_jobs(request: Request, user: User = Depends(reader)):
-    ctx = p009.mon_jobs_page()
+def forge_monitor_jobs(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p009.mon_jobs_page(db, user)
     return render_page(request, "mon_jobs", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor/logs")
-def forge_monitor_logs(request: Request, user: User = Depends(reader)):
-    ctx = p009.mon_logs_page()
+def forge_monitor_logs(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p009.mon_logs_page(db, user)
     return render_page(request, "mon_logs", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor/health")
-def forge_monitor_health(request: Request, user: User = Depends(reader)):
-    ctx = p009.mon_health_page()
+def forge_monitor_health(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p009.mon_health_page(db, user)
     return render_page(request, "mon_health", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/monitor")
 def forge_monitor_dashboard(
     request: Request,
+    db: Session = Depends(get_db),
     user: User = Depends(reader),
     legacy: str | None = None,
 ):
     if legacy is not None:
         return _legacy_monitor(request)
-    ctx = p009.mon_dashboard_page()
+    ctx = p009.mon_dashboard_page(db, user)
     return render_page(request, "mon_dashboard", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/command")
 def forge_north_command_center(
     request: Request,
+    db: Session = Depends(get_db),
     user: User = Depends(reader),
     legacy: str | None = None,
 ):
     if legacy is not None:
         return _legacy_command_center(request)
-    ctx = p009.mon_command_page()
+    ctx = p009.mon_command_page(db, user)
     return render_page(request, "mon_command", active="monitor", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/quotes/{qid}")
-def forge_financial_quote(request: Request, qid: str, user: User = Depends(reader)):
-    ctx = p010.fin_quote_page(qid)
+def forge_financial_quote(request: Request, qid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_quote_page(db, qid)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Quote not found")
     return render_page(request, "fin_quote", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/quotes")
-def forge_financial_quotes(request: Request, user: User = Depends(reader)):
-    ctx = p010.fin_quotes_page()
+def forge_financial_quotes(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_quotes_page(db)
     return render_page(request, "fin_quotes", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/invoices/{iid}")
-def forge_financial_invoice(request: Request, iid: str, user: User = Depends(reader)):
-    ctx = p010.fin_invoice_page(iid)
+def forge_financial_invoice(request: Request, iid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_invoice_page(db, iid)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
     return render_page(request, "fin_invoice", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/invoices")
-def forge_financial_invoices(request: Request, user: User = Depends(reader)):
-    ctx = p010.fin_invoices_page()
+def forge_financial_invoices(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_invoices_page(db)
     return render_page(request, "fin_invoices", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/payments")
-def forge_financial_payments(request: Request, user: User = Depends(reader)):
-    ctx = p010.fin_payments_page()
+def forge_financial_payments(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_payments_page(db)
     return render_page(request, "fin_payments", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials")
-def forge_financial_dashboard(request: Request, user: User = Depends(reader)):
-    ctx = p010.fin_dashboard_page()
+def forge_financial_dashboard(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_dashboard_page(db)
     return render_page(request, "fin_dashboard", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports/library")
-def forge_reports_library(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_library_page()
+def forge_reports_library(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_library_page(db)
     return render_page(request, "rpt_library", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports/builder")
-def forge_reports_builder(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_builder_page()
+def forge_reports_builder(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_builder_page(db)
     return render_page(request, "rpt_builder", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports/financial")
-def forge_reports_financial(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_financial_page()
+def forge_reports_financial(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_financial_page(db)
     return render_page(request, "rpt_financial", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports/inventory")
-def forge_reports_inventory(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_inventory_page()
+def forge_reports_inventory(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_inventory_page(db)
     return render_page(request, "rpt_inventory", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports/production")
-def forge_reports_production(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_production_page()
+def forge_reports_production(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_production_page(db)
     return render_page(request, "rpt_production", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/reports")
-def forge_reports_analytics(request: Request, user: User = Depends(reader)):
-    ctx = p011.rpt_analytics_page()
+def forge_reports_analytics(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_analytics_page(db)
     return render_page(request, "rpt_analytics", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/settings")
+def forge_settings(request: Request, user: User = Depends(reader)):
+    ctx = {
+        "title": "Forge Settings",
+        "section": "Manufacturing preferences and integrations",
+        "EMPTY_MESSAGE": "Staff settings are managed under Configuration until a dedicated layout ships.",
+        "pkg": "",
+    }
+    return render_page(request, "placeholder", active="settings", ctx=ctx, user=user)
 
 
 @router.get("/forge/purchasing/{section}")

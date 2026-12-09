@@ -40,7 +40,7 @@
   {%- for c in crumbs %}{% if loop.last %}<span>{{ c }}</span>{% else %}<a href="/forge/products/{{ p.sku }}">{{ c }}</a>{{ icon('chevron-right','xs') }}{% endif %}{% endfor %}
 </div>
 <section class="phero">
-  <img class="phero-img" src="/forge/north/static/img/{{ thumb }}.jpg" alt="{{ p.name }}">
+  <img class="phero-img" src="{{ media_src(thumb) }}" alt="{{ p.name }}">
   <div class="phero-txt">
     <h1>{{ p.name }} {{ pill(p.status, 'pill-lg') }}{% if show_rev %}<span class="rev">{{ p.rev }}</span>{% endif %}</h1>
     <div class="phero-sub">{{ p.sub }}</div>

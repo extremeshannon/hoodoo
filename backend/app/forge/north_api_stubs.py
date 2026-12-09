@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import random
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
@@ -20,18 +18,6 @@ from app.forge import north_adapters_p011 as p011
 router = APIRouter(tags=["forge-north-api-stubs"])
 
 
-@router.get("/api/monitor")
-def api_monitor():
-    """Dashboard gauge poll (reference: random live-ish values every 2s)."""
-    return {
-        "cpu": random.randint(18, 40),
-        "ram": random.randint(58, 68),
-        "disk": 41,
-        "up": round(random.uniform(30, 70), 0),
-        "down": round(random.uniform(6, 18), 0),
-    }
-
-
 @router.get("/api/orders")
 def api_orders(db: Session = Depends(get_db)):
     return p002.api_orders_list(db)
@@ -39,15 +25,15 @@ def api_orders(db: Session = Depends(get_db)):
 
 @router.get("/api/orders/{order_no}")
 def api_order(order_no: str, db: Session = Depends(get_db)):
-    row = p002.api_order_detail(db, order_no)
+    row = p002.api_order_detail(db, order_no)  # noqa: SLF001
     if row is None:
-        raise HTTPException(status_code=404, detail="not in mock")
+        raise HTTPException(status_code=404, detail="not found")
     return row
 
 
 @router.get("/api/approvals")
-def api_approvals():
-    return p002.api_approvals_list()
+def api_approvals(db: Session = Depends(get_db)):
+    return p002.api_approvals_list(db)
 
 
 @router.post("/api/approvals/{approval_id}/{decision}")
@@ -57,8 +43,8 @@ def api_approval_decision(approval_id: str, decision: str):
 
 
 @router.get("/api/production/board")
-def api_production_board():
-    return p003.api_board()
+def api_production_board(db: Session = Depends(get_db)):
+    return p003.api_board(db)
 
 
 @router.get("/api/work-orders/{wo_no}")
@@ -77,13 +63,13 @@ def api_finished_goods():
 
 
 @router.get("/api/inventory")
-def api_inventory_list():
-    return p004.api_inventory()
+def api_inventory_list(db: Session = Depends(get_db)):
+    return p004.api_inventory(db)
 
 
 @router.get("/api/inventory/items/{sku}")
-def api_inventory_item(sku: str):
-    return p004.api_inventory_item(sku)
+def api_inventory_item(sku: str, db: Session = Depends(get_db)):
+    return p004.api_inventory_item(sku, db)
 
 
 @router.get("/api/purchase-orders")
@@ -102,13 +88,13 @@ def api_stock_movements():
 
 
 @router.get("/api/customers")
-def api_customers():
-    return p005.api_customers_list()
+def api_customers(db: Session = Depends(get_db)):
+    return p005.api_customers_list(db)
 
 
 @router.get("/api/customers/{cid}")
-def api_customer(cid: str):
-    return p005.api_customer_detail(cid)
+def api_customer(cid: str, db: Session = Depends(get_db)):
+    return p005.api_customer_detail(db, cid)
 
 
 @router.post("/api/customers/{cid}/communications")
@@ -118,8 +104,8 @@ async def api_customer_communication(cid: str, request: Request):
 
 
 @router.get("/api/equipment")
-def api_equipment():
-    return p007.api_equipment_list()
+def api_equipment(db: Session = Depends(get_db)):
+    return p007.api_equipment_list(db)
 
 
 @router.get("/api/quality/defects")
@@ -134,7 +120,7 @@ def api_document_decision(name: str, decision: str):
 
 @router.get("/api/monitor")
 def api_monitor_feed():
-    return p009.api_monitor_feed()
+    return {"cpu": 0, "ram": 0, "disk": 0, "up": 0, "down": 0, "offline": True}
 
 
 @router.get("/api/agents")
@@ -154,6 +140,6 @@ async def api_invoice_payment(iid: str, request: Request):
 
 
 @router.post("/api/reports/run")
-async def api_reports_run(request: Request):
+async def api_reports_run(request: Request, db: Session = Depends(get_db)):
     body = await request.json()
-    return p011.api_run_report(body)
+    return p011.api_run_report(body, db)

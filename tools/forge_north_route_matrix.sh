@@ -17,18 +17,16 @@ curl -sS -c "$COOKIE" -b "$COOKIE" -X POST "$BASE/api/auth/token" \
 paths=(
   /forge
   /forge/products
-  /forge/products/UPC-100
+  /forge/products/UPC-CFG
   /forge/materials
   /forge/orders
   /forge/orders/new
-  /forge/orders/HF-10458
   /forge/approvals
   /forge/production
   /forge/inventory
   /forge/purchasing
   /forge/customers
-  /forge/customers/C-0017
-  /forge/customers/C-0017/branding
+  /forge/settings
   /forge/equipment
   /forge/equipment/maintenance
   /forge/quality

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · Hoodoo Forge</title>
+  <title>{% if title %}{{ title }} · {% endif %}Hoodoo Forge</title>
   <link rel="icon" href="/forge/north/static/favicon.ico">
   <link rel="stylesheet" href="/forge/north/static/css/forge.css">
   {% block head_extra %}{% endblock %}
