@@ -317,3 +317,33 @@ def test_robots_and_favicon_follow_maintenance(client):
     finally:
         with SessionLocal() as db:
             storefront_mode.save(db, False, "", None)
+
+
+def test_forge_options_editor_feeds_store_and_orders(client):
+    from tests.test_forge_north_live import _FORGE_HOST, _sign_in, _staff_user
+
+    code = _forge_product()
+    _sign_in(client, _staff_user("mfg_admin"))
+    act = lambda op, **d: client.post(f"/forge/actions/products/{code}/options/{op}", data=d, headers=_FORGE_HOST, follow_redirects=False)
+    page = client.get(f"/forge/products/{code}", headers=_FORGE_HOST)
+    assert page.status_code == 200 and "Options · sizes, colors, cuts" in page.text and "Adult sizes XS–5XL" in page.text
+    assert act("preset", preset="adult").status_code == 303
+    assert act("add-option", name="Color").status_code == 303
+    assert act("add-values", option="COLOR", labels="Black, Hunter Orange\nNavy").status_code == 303
+    assert act("move-value", option="COLOR", value="NAVY", dir="up").status_code == 303
+    assert act("rename-value", option="COLOR", value="HUNTER-ORANGE", label="Blaze Orange").status_code == 303
+    assert act("delete-value", option="size", value="m").status_code == 303
+    assert act("add-option", name="Color").status_code == 303  # duplicate: error flash, no crash
+    p = next(p for p in _script_json(client.get("/js/catalog.js").text, "HAK")["products"] if p["id"] == code)
+    size, color = p["groups"]
+    assert [c["id"] for c in size["choices"]] == ["xl", "xs", "s", "l", "2xl", "3xl", "4xl", "5xl"]
+    assert size["choices"][0]["priceAdjust"] == 3.0
+    assert [c["label"] for c in color["choices"]] == ["Black", "Navy", "Blaze Orange"]
+    _, h = _customer(client)
+    body = {"lines": [{"product_slug": code, "quantity": 1, "configuration": {"option_selections": {"size": "xl", "color": "navy"}}}]}
+    r = client.post("/api/orders", json=body, headers=h)
+    assert r.status_code == 201 and r.json()["subtotal"] == "43.00"
+    _sign_in(client, _staff_user("mfg_admin"))
+    assert act("delete-option", option="COLOR").status_code == 303
+    p = next(p for p in _script_json(client.get("/js/catalog.js").text, "HAK")["products"] if p["id"] == code)
+    assert [g["id"] for g in p["groups"]] == ["size"]

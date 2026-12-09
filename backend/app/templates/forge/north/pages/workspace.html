@@ -92,6 +92,44 @@
       </div>
       <p style="color:#9aa0a6;margin:6px 0 0;font-size:13px">Finished-goods stock isn't tracked per product yet.</p>
     </section>
+    {% if OPTS %}
+    <section class="panel" id="options"><style>#options .ov{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#options .chip{display:inline-flex;align-items:center;gap:2px;background:#0f1418;border:1px solid #2a3540;border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
+#options .chip form{display:inline}#options .chip button{background:none;border:0;color:#9aa0a6;cursor:pointer;padding:2px 5px;font-size:13px;min-width:24px;min-height:24px}#options .chip button:hover{color:#fff}
+#options input,#options select{background:#0f1418;border:1px solid #2a3540;color:#fff;border-radius:6px;padding:6px 8px;font:inherit}#options .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#options .opt{border:1px solid #2a3540;border-radius:8px;padding:10px;margin:0 0 10px}#options .opt h4{margin:0;display:flex;gap:8px;align-items:center;font-size:15px}#options .muted{color:#9aa0a6;font-size:13px}#options .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
+      {% call ui.panel_head('sliders-horizontal', 'Options · sizes, colors, cuts') %}<span class="muted">{{ OPTS.options|length }} option{{ '' if OPTS.options|length == 1 else 's' }}</span>{% endcall %}
+      <p class="muted" style="margin:0 0 10px">Customers pick one value of every option in the store. Set price changes per value in the Store listing below.</p>
+      {% for o in OPTS.options %}
+      <div class="opt">
+        <h4>{{ o.name }} <small class="muted">({{ o.code }})</small>
+          <span style="margin-left:auto" class="row">
+            {% if not loop.first %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/move-option"><input type="hidden" name="option" value="{{ o.code }}"><input type="hidden" name="dir" value="up"><button class="btn btn-sm" type="submit" aria-label="Move {{ o.name }} up">↑</button></form>{% endif %}
+            {% if not loop.last %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/move-option"><input type="hidden" name="option" value="{{ o.code }}"><input type="hidden" name="dir" value="down"><button class="btn btn-sm" type="submit" aria-label="Move {{ o.name }} down">↓</button></form>{% endif %}
+            {% if not o.used %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/delete-option" onsubmit="return confirm('Remove the {{ o.name }} option and all its values?')"><input type="hidden" name="option" value="{{ o.code }}"><button class="btn btn-sm" type="submit">Remove option</button></form>{% endif %}
+          </span></h4>
+        <div class="ov">
+          {% for v in o.vals %}<span class="chip">{{ v.label }}
+            {% if not loop.first %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/move-value"><input type="hidden" name="option" value="{{ o.code }}"><input type="hidden" name="value" value="{{ v.code }}"><input type="hidden" name="dir" value="up"><button type="submit" aria-label="Move {{ v.label }} earlier">‹</button></form>{% endif %}
+            {% if not loop.last %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/move-value"><input type="hidden" name="option" value="{{ o.code }}"><input type="hidden" name="value" value="{{ v.code }}"><input type="hidden" name="dir" value="down"><button type="submit" aria-label="Move {{ v.label }} later">›</button></form>{% endif %}
+            {% if not v.used %}<form method="post" action="/forge/actions/products/{{ p.sku }}/options/delete-value"><input type="hidden" name="option" value="{{ o.code }}"><input type="hidden" name="value" value="{{ v.code }}"><button type="submit" aria-label="Remove {{ v.label }}">×</button></form>{% endif %}
+          </span>{% else %}<span class="muted">No values yet.</span>{% endfor %}
+        </div>
+        <form class="row" method="post" action="/forge/actions/products/{{ p.sku }}/options/add-values"><input type="hidden" name="option" value="{{ o.code }}">
+          <label class="sr-only" for="av-{{ o.code }}">Add values to {{ o.name }}</label><input id="av-{{ o.code }}" name="labels" placeholder="Add values, comma separated (e.g. Black, Navy, Red)" style="flex:1;min-width:220px">
+          <button class="btn btn-sm" type="submit">{{ icon('plus') }} Add</button></form>
+      </div>
+      {% endfor %}
+      <div class="row" style="gap:16px;align-items:flex-start">
+        <form class="row" method="post" action="/forge/actions/products/{{ p.sku }}/options/preset">
+          <label class="muted" for="preset-{{ p.sku }}">Add sizes</label>
+          <select id="preset-{{ p.sku }}" name="preset">{% for k, l in OPTS.presets %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+          <button class="btn btn-sm" type="submit">{{ icon('ruler') }} Add sizes</button></form>
+        <form class="row" method="post" action="/forge/actions/products/{{ p.sku }}/options/add-option">
+          <label class="sr-only" for="newopt-{{ p.sku }}">New option name</label><input id="newopt-{{ p.sku }}" name="name" placeholder="New option (e.g. Color, Cut, Collar)" required>
+          <button class="btn btn-sm btn-primary" type="submit">{{ icon('plus') }} Add option</button></form>
+      </div>
+    </section>
+    {% endif %}
     {% if STORE %}
     <section class="panel" id="store-listing"><style>#store-listing label{display:grid;gap:4px;font-size:13px;color:#c9d1d9}#store-listing label.ck{display:flex;gap:10px;align-items:flex-start}#store-listing input:not([type=checkbox]),#store-listing select,#store-listing textarea{background:#0f1418;border:1px solid #2a3540;color:#fff;border-radius:6px;padding:7px 8px;font:inherit;width:100%;box-sizing:border-box}</style>
       {% call ui.panel_head('globe', 'Store listing · hoodooak.com') %}{% if STORE.in_store %}<a class="link sm" href="{{ STORE.url }}" target="_blank" rel="noopener">View in store {{ icon('external-link','sm') }}</a>{% endif %}{% endcall %}

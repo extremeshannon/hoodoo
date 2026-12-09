@@ -53,8 +53,8 @@ def product_groups(product, listing) -> list[dict[str, Any]]:
             continue
         adj = prices.get(opt.code) or {}
         groups.append({
-            "id": opt.code, "label": opt.name, "required": True,
-            "choices": [{"id": v.code, "label": v.label, "priceAdjust": _money(adj.get(v.code))} for v in vals],
+            "id": opt.code.lower(), "label": opt.name, "required": True,
+            "choices": [{"id": v.code.lower(), "label": v.label, "priceAdjust": _money(adj.get(v.code))} for v in vals],
         })
     return groups
 
@@ -121,7 +121,7 @@ def price_store_line(db: Session, code: str, configuration: dict[str, Any]):
     unit = Decimal(listing.price)
     parts = [product.name]
     for g in product_groups(product, listing):
-        pick = sel.get(g["id"])
+        pick = (sel.get(g["id"]) or sel.get(g["id"].upper()) or "").lower()
         choice = next((c for c in g["choices"] if c["id"] == pick), None)
         if choice is None:
             raise StorePricingError(f"Choose {g['label'].lower()} for {product.name}")

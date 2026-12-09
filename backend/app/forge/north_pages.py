@@ -116,6 +116,10 @@ def forge_product_route(
 
     mp = product_by_code(db, product_id)
     ctx["STORE"] = listing_form(db, mp) if mp is not None else None
+    if mp is not None:
+        from app.storefront_options import editor as options_editor
+
+        ctx["OPTS"] = options_editor(db, mp)
     return render_page(request, "workspace", active="products", ctx=ctx, user=user)
 
 

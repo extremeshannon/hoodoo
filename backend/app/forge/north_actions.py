@@ -8,6 +8,7 @@ No action invents data: every value comes from the form or from the record being
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Annotated, Callable
 from urllib.parse import urlsplit
@@ -848,3 +849,51 @@ async def save_storefront_mode(request: Request, db: Session = Depends(get_db), 
     msg = ("Maintenance mode is on. The public sees the opening-soon page; signed-in staff see the store."
            if on else "Maintenance mode is off. hoodooak.com is open to the public.")
     return _back(request, "/forge/settings", msg)
+
+
+# ---------------------------------------------------------------- product options (sizes, colors, cuts)
+
+
+@router.post("/products/{code}/options/{op}")
+async def product_options(code: str, op: str, request: Request, db: Session = Depends(get_db), user: User = Depends(actor("mfg.products"))):
+    from app import storefront_options as so
+    from app.forge.north_live import product_by_code
+
+    product = product_by_code(db, code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    f = {k: str(v) for k, v in (await request.form()).items()}
+    url = f"/forge/products/{product.code}#options"
+    try:
+        if op == "add-option":
+            row = so.add_option(db, product, f.get("name", ""), user.id)
+            msg = f"Added option {row.name}"
+        elif op == "add-values":
+            labels = [x.strip() for x in re.split(r"[,\n]", f.get("labels", "")) if x.strip()]
+            if not labels:
+                raise so.OptionError("Enter one or more values, separated by commas")
+            n = so.add_values(db, product, f.get("option", ""), [(x, x) for x in labels], user.id)
+            msg = f"Added {n} value{'s' if n != 1 else ''}" if n else "Those values are already there"
+        elif op == "preset":
+            msg = so.apply_preset(db, product, f.get("preset", ""), user.id)
+        elif op == "move-value":
+            so.move_value(db, product, f.get("option", ""), f.get("value", ""), f.get("dir", ""), user.id)
+            msg = "Order updated"
+        elif op == "move-option":
+            so.move_option(db, product, f.get("option", ""), f.get("dir", ""), user.id)
+            msg = "Order updated"
+        elif op == "rename-value":
+            so.rename_value(db, product, f.get("option", ""), f.get("value", ""), f.get("label", ""), user.id)
+            msg = "Label updated"
+        elif op == "delete-value":
+            so.delete_value(db, product, f.get("option", ""), f.get("value", ""), user.id)
+            msg = "Value removed"
+        elif op == "delete-option":
+            so.delete_option(db, product, f.get("option", ""), user.id)
+            msg = "Option removed"
+        else:
+            raise HTTPException(status_code=404, detail="Unknown action")
+    except so.OptionError as e:
+        db.rollback()
+        return _back(request, url, str(e), "err")
+    return _back(request, url, msg)
