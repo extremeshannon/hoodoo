@@ -27,7 +27,7 @@ Brand
 - Fonts if possible: Syne (display), DM Sans (body)
 - Contact: 7362 W Parks Hwy PMB 213, Wasilla, AK 99623
 - Phone: 907.202.5634
-- Email: shannnon@hoodooak.com  (three n’s — use exactly this)
+- Email: shannon@hoodooak.com  (three n’s — use exactly this)
 
 Golden rules
 1. Web is source of truth. Before coding a screen, fetch/read the matching web page or JSON.
@@ -109,7 +109,7 @@ Response: application/zip (print/cut pack)
   "customer": { "email": "", "name": "" }
 }
 
-Email build: mailto:shannnon@hoodooak.com with subject “Hoodoo build — {productName} {fit}” and the same fields as text (web does this if pack download isn’t wanted).
+Email build: mailto:shannon@hoodooak.com with subject “Hoodoo build — {productName} {fit}” and the same fields as text (web does this if pack download isn’t wanted).
 
 Part palettes (materials.parts + product.partPalette)
 - taslan: stock chart only (Red, Charcoal, Navy, White, Royal, OD-Khaki, Crimson, Khaki, Chocolate, Silver, Raven, Canary, Blooming Pink, Tangerine, Apple Green, Cobalt, Turquoise, Purple, … as in materials.json)

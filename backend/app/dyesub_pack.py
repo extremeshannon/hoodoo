@@ -349,7 +349,7 @@ def build_dyesub_zip(
             "shop": "Hoodoo Alaska",
             "address": "7362 W Parks Hwy PMB 213, Wasilla, AK 99623",
             "phone": "907.202.5634",
-            "email": "shannnon@hoodooak.com",
+            "email": "shannon@hoodooak.com",
             "createdUtc": now.isoformat(),
             "garment": {
                 "id": garment.get("id"),

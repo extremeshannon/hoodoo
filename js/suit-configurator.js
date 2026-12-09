@@ -2436,7 +2436,7 @@ function emailBuild() {
     "Sizing: " + JSON.stringify(j.sizing, null, 2),
   ].join("\n");
   window.location.href =
-    "mailto:shannnon@hoodooak.com?subject=" +
+    "mailto:shannon@hoodooak.com?subject=" +
     encodeURIComponent("Hoodoo build — " + (j.productName || j.pattern) + " " + j.fit) +
     "&body=" +
     encodeURIComponent(body);

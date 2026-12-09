@@ -202,7 +202,7 @@ def build_pack_zip(job: dict[str, Any]) -> bytes:
             "shop": "Hoodoo Alaska",
             "address": "7362 W Parks Hwy PMB 213, Wasilla, AK 99623",
             "phone": "907.202.5634",
-            "email": "shannnon@hoodooak.com",
+            "email": "shannon@hoodooak.com",
             "createdUtc": datetime.now(timezone.utc).isoformat(),
             "pattern": pattern,
             "product": job.get("product") or "",

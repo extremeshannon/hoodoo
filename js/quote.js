@@ -55,7 +55,7 @@
       (est.lines || []).map(function (l) { return l.label + " — " + money(l.amount); }).join("\n"),
     ].join("\n");
     emailEl.href =
-      "mailto:shannnon@hoodooak.com?subject=" +
+      "mailto:shannon@hoodooak.com?subject=" +
       encodeURIComponent("Hoodoo estimate — " + (est.garment && est.garment.name)) +
       "&body=" +
       encodeURIComponent(body);
