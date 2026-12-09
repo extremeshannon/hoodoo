@@ -1,192 +1,226 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Hoodoo Alaska — full-service branding and apparel in Wasilla. Cut & sew, embroidery, laser patches, dye sublimation, and screen printing." />
-  <meta name="theme-color" content="#0a0b0d" />
-  <title>Hoodoo Alaska | Branding & Apparel | Wasilla, AK</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20260917g" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hoodoo AK | Alaska Built Custom Apparel &amp; Manufacturing</title>
+  <meta name="description" content="Custom apparel, technical textiles and hands-on manufacturing, designed and built in Alaska. Dye sublimation, screen printing, embroidery and cut-and-sew.">
+  <link rel="preload" href="fonts/barlow-condensed-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="img/logo.png">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/store.css">
+  <link rel="stylesheet" href="css/mobile.css">
+  <script>window.HAK_LIVE = true;</script>
+  <script src="js/api.js"></script>
+  <script src="js/hak-live.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="chevr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="design" viewBox="0 0 24 24"><path d="M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13"/><path d="m8 6 2-2"/><path d="m18 16 2-2"/><path d="m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17"/><path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="m9.5 8 1.8 1.8L15 6.4"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></symbol>
+  <symbol id="peaks" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/></symbol>
+  <symbol id="alaska" viewBox="0 0 24 24"><path d="M3 4.5 7 3l3 1.5 3-.5 1 4 3 1 1.5 3 2.5 1.5-1 2-3-1.5-2 1-1 2.5-2 .5-1.5-2-3 1-2.5 2.5L3 20l1.5-3-1-2L5 13l-2-2 1-2.5Z"/></symbol>
+  <symbol id="drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><rect x="6" y="7" width="12" height="6"/><path d="M8 16v4M16 16v4M5 20h14"/></symbol>
+  <symbol id="spool" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M8 3v18M16 3v18"/><path d="M8 7h8M8 11h8M8 15h8"/></symbol>
+  <symbol id="scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></symbol>
+  <symbol id="shirt" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="badge" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="fb" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
+  <symbol id="ig" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37zM17.5 6.5h.01"/></symbol>
+  <symbol id="yt" viewBox="0 0 24 24"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></symbol></svg>
 
-  <header class="site-header" id="top">
-    <div class="header-inner">
-      <a class="brand" href="#top" aria-label="Hoodoo Alaska home">
-        <img src="/assets/logo.png" alt="Hoodoo Alaska" width="741" height="628" class="brand-logo" />
-      </a>
-      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-        <span class="nav-toggle-bar"></span>
-        <span class="nav-toggle-bar"></span>
-        <span class="nav-toggle-bar"></span>
-      </button>
-      <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul class="nav-list">
-          <li><a href="#services">Services</a></li>
-          <li class="js-staff-shop"><a href="/configurator.html">Configurator</a></li>
-          <li class="js-staff-shop"><a href="/suit.html">Jumpsuits</a></li>
-          <li><a href="/dyesub.html">Dye-sub</a></li>
-          <li><a href="/screenprint.html">Screen print</a></li>
-          <li><a href="/embroidery.html">Embroidery</a></li>
-          <li class="js-staff-shop"><a href="/pricing.html">Pricing</a></li>
-          <li class="js-staff-shop"><a href="/cart.html">Cart <span class="cart-nav-count" id="cart-nav-count" aria-live="polite"></span></a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#contact">Contact</a></li>
-          <li class="js-staff-shop"><a class="nav-cta" href="/quote.html">Quote</a></li>
-        </ul>
-      </nav>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Hoodoo AK home"><img src="img/logo.png" alt=""><b>HOODOO <span>AK</span></b></a>
+    <nav class="nav" aria-label="Main">
+      <a class="on" aria-current="page" href="index.html">Home</a>
+      <a href="shop.html">Shop <svg class="i caret"><use href="#chev"/></svg></a>
+      <a href="design-studio.html">Custom Design <svg class="i caret"><use href="#chev"/></svg></a>
+      <a href="manufacturing.html">Manufacturing <svg class="i caret"><use href="#chev"/></svg></a>
+      <a href="request-quote.html">Quotes &amp; Projects</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="tools">
+      <a class="iconbtn search" href="search.html" aria-label="Search the shop"><svg class="i"><use href="#search"/></svg></a>
+      <a class="iconbtn" href="portal.html" aria-label="Account"><svg class="i"><use href="#user"/></svg></a>
+      <a class="iconbtn" href="checkout-cart.html" aria-label="Cart"><svg class="i"><use href="#cart"/></svg><span class="count">0</span></a>
+      <a class="btn btn-solid btn-sm" href="request-quote.html">Request a Quote</a>
+      <a class="iconbtn menu-btn" href="#" aria-label="Menu"><svg class="i"><use href="#menu"/></svg></a>
     </div>
-  </header>
+  </div>
+</header>
 
-  <main id="main">
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero-bg" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="hero-eyebrow">Wasilla, Alaska</p>
-        <h1 id="hero-heading" class="hero-title">Built in-house. Built to last.</h1>
-        <p class="hero-lede">
-          Hoodoo is your full-service branding partner—from pattern and cut &amp; sew to embroidery,
-          laser-cut patches, dye sublimation, and screen printing—all under one roof.
-        </p>
-        <p class="hero-wip">Online ordering and the configurator are in progress. For custom work, call or email the shop.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary js-staff-shop" href="/suit.html">Build a jumpsuit</a>
-          <a class="btn btn-ghost js-staff-shop" href="/configurator.html">Configure apparel &amp; gauntlets</a>
-          <a class="btn btn-ghost js-staff-shop" href="/quote.html">Instant quote</a>
-          <a class="btn btn-primary" href="tel:+19072025634">907.202.5634</a>
-          <a class="btn btn-ghost" href="mailto:shannon@hoodooak.com">Email the shop</a>
-        </div>
-      </div>
-      <div class="hero-clip" aria-hidden="true"></div>
-    </section>
-
-    <section class="section services" id="services" aria-labelledby="services-heading">
-      <div class="section-inner">
-        <header class="section-header">
-          <h2 id="services-heading" class="section-title">What we do</h2>
-          <p class="section-sub">Production-grade apparel and branded goods, start to finish.</p>
-        </header>
-        <ul class="service-grid">
-          <li class="service-card">
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 38V14l16-8 16 8v24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 22v16M30 22v16M24 18v20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </div>
-            <h3 class="service-name">Cut &amp; sew</h3>
-            <p class="service-desc">Full cut &amp; sew shop for custom garments, prototypes, and small-to-mid runs with precise construction.</p>
-          </li>
-          <li class="service-card">
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="22" r="10" stroke="currentColor" stroke-width="2.5"/><path d="M14 40c2-6 6-9 10-9s8 3 10 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </div>
-            <h3 class="service-name">Embroidery</h3>
-            <p class="service-desc">Crisp thread work on hats, jackets, bags, and team gear—tuned for durability and detail.</p>
-          </li>
-          <li class="service-card">
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 38V18l14-10 14 10v20" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="26" r="5" stroke="currentColor" stroke-width="2.5"/><path d="M24 31v7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </div>
-            <h3 class="service-name">Laser-cut patches</h3>
-            <p class="service-desc">Clean edges and intricate shapes for morale patches, labels, and layered brand marks.</p>
-          </li>
-          <li class="service-card">
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="12" width="32" height="24" rx="2" stroke="currentColor" stroke-width="2.5"/><path d="M8 20h32M16 12v-4M32 12v-4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </div>
-            <h3 class="service-name">Dye sublimation</h3>
-            <p class="service-desc">All-over color and photographic prints that bond with polyester for vibrant, long-lasting graphics.</p>
-          </li>
-          <li class="service-card service-card-wide">
-            <div class="service-icon" aria-hidden="true">
-              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 36V20l12-8 12 8v16" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 28h12M18 34h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </div>
-            <h3 class="service-name">Screen printing</h3>
-            <p class="service-desc">Bold plastisol and water-based inks for tees, hoodies, and promo—dialed in for hand feel and wash fastness.</p>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section shop-spotlight" id="shop" aria-labelledby="shop-heading">
-      <div class="section-inner shop-spotlight-inner">
-        <div class="shop-spotlight-copy">
-          <p class="shop-spotlight-eyebrow">Work in progress</p>
-          <h2 id="shop-heading" class="section-title">Custom gear, built in Wasilla</h2>
-          <p class="shop-spotlight-text">
-            We cut and sew skydiving jumpsuits, Ultimate Paw Covers, and branded apparel in-house—plus embroidery,
-            laser-cut patches, dye sublimation, and screen printing. The online shop and 3D configurator are not
-            open to the public yet. Reach out and we’ll spec the job with you.
-          </p>
-        </div>
-        <div class="shop-spotlight-cta">
-          <a class="btn btn-primary" href="mailto:shannon@hoodooak.com">Email for a quote</a>
-          <a class="btn btn-ghost" href="tel:+19072025634">Call 907.202.5634</a>
-          <a class="btn btn-ghost js-staff-shop" href="/configurator.html">Open configurator</a>
-          <a class="btn btn-ghost js-staff-shop" href="/suit.html">Jumpsuit builder</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section about" id="about" aria-labelledby="about-heading">
-      <div class="about-angled" aria-hidden="true"></div>
-      <div class="section-inner about-inner">
-        <div class="about-copy">
-          <h2 id="about-heading" class="section-title">Alaska roots. Shop-floor craft.</h2>
-          <p>
-            Hoodoo brings brand ideas into physical form. Whether you need a run of team jerseys,
-            retail-ready apparel, or layered identity pieces, we combine in-house equipment with
-            hands-on quality control—right here in Wasilla.
-          </p>
-          <p>
-            Tell us about your timeline, quantities, and fabrics. We’ll help you choose the right
-            process and deliver work you’re proud to put your name on.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section contact" id="contact" aria-labelledby="contact-heading">
-      <div class="section-inner contact-inner">
-        <header class="section-header contact-header">
-          <h2 id="contact-heading" class="section-title">Let’s make something</h2>
-          <p class="section-sub">Reach out for quotes, specs, or a shop visit.</p>
-        </header>
-        <div class="contact-grid">
-          <a class="contact-card" href="mailto:shannon@hoodooak.com">
-            <span class="contact-label">Email</span>
-            <span class="contact-value">shannon@hoodooak.com</span>
-          </a>
-          <a class="contact-card" href="tel:+19072025634">
-            <span class="contact-label">Phone</span>
-            <span class="contact-value">907.202.5634</span>
-          </a>
-          <div class="contact-card contact-card-static">
-            <span class="contact-label">Mail</span>
-            <span class="contact-value">7362 W Parks Hwy PMB 213<br>Wasilla, AK 99623</span>
-          </div>
-          <a class="contact-card" href="https://www.hoodooak.com" rel="noopener noreferrer">
-            <span class="contact-label">Web</span>
-            <span class="contact-value">www.hoodooak.com</span>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <p class="footer-brand">© <span id="year"></span> Hoodoo Alaska</p>
-      <p class="footer-meta">7362 W Parks Hwy PMB 213 · Wasilla, AK 99623 · 907.202.5634 · shannon@hoodooak.com</p>
+<main>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-sky" aria-hidden="true">
+      <div class="sun"></div>
+      <svg viewBox="0 0 1600 500" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="r1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5d80"/><stop offset="1" stop-color="#0d1a28"/></linearGradient>
+          <linearGradient id="r2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3550"/><stop offset="1" stop-color="#08111b"/></linearGradient>
+          <linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1b29"/><stop offset="1" stop-color="#05080d"/></linearGradient>
+        </defs>
+        <path fill="url(#r1)" opacity=".55" d="M0 300 L120 210 L210 260 L330 140 L420 220 L520 120 L640 230 L760 150 L880 240 L1000 110 L1110 200 L1230 130 L1350 220 L1460 160 L1600 240 V500 H0Z"/>
+        <path fill="#dfe9f3" opacity=".18" d="M330 140 L360 175 L345 172 L330 190 L315 172 L300 178Z M520 120 L556 160 L538 156 L520 176 L503 158 L486 164Z M1000 110 L1040 152 L1020 148 L1000 170 L982 150 L962 156Z M1230 130 L1262 166 L1246 162 L1230 180 L1214 164 L1198 168Z"/>
+        <path fill="url(#r2)" opacity=".85" d="M0 380 L160 290 L260 340 L400 250 L520 330 L660 270 L800 350 L940 280 L1080 360 L1220 290 L1380 360 L1500 310 L1600 350 V500 H0Z"/>
+        <path fill="url(#r3)" d="M0 440 L200 390 L380 430 L560 380 L760 440 L980 400 L1200 450 L1400 410 L1600 440 V500 H0Z"/>
+      </svg>
     </div>
-  </footer>
+    <div class="hero-photo" aria-hidden="true"></div>
+    <div class="wrap">
+      <img class="hero-rider" src="img/hero-rider.jpg" alt="Rider in a Hoodoo AK sublimated hoodie">
+      <div class="hero-copy">
+        <svg class="peak-mark" viewBox="0 0 200 40" aria-hidden="true"><path fill="currentColor" d="M0 40 L55 22 L72 28 L100 2 L128 28 L145 22 L200 40 L150 34 L128 36 L100 14 L72 36 L50 34Z"/></svg>
+        <h1><span class="h-steel">Alaska Built.</span><br><span class="h-blue">Performance Driven.</span></h1>
+        <div class="rule"></div>
+        <p class="hero-sub">Custom Apparel. Precision Manufacturing. Built for Your Adventure.</p>
+        <p>Designed in Alaska for people who demand more from their gear. Hoodoo AK brings custom apparel, technical textiles, advanced design and hands-on manufacturing together under one roof.</p>
+        <p>From personalized jerseys and team apparel to specialized skydiving equipment and cold-weather gear, we turn your ideas into products built with purpose.</p>
+        <div class="hero-cta">
+          <a class="btn btn-solid" href="design-studio.html"><svg class="i"><use href="#design"/></svg> Design Your Gear <svg class="i"><use href="#chevr"/></svg></a>
+          <a class="btn btn-ghost" href="#featured"><svg class="i"><use href="#cart"/></svg> Explore Products <svg class="i"><use href="#chevr"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <script src="/js/api.js"></script>
-  <script src="/main.js?v=20260917f"></script>
-  <script src="/js/auth-nav.js?v=20260917f"></script>
-  <script src="/js/site-guide.js?v=20260918sg2"></script>
+  <!-- TRUST STRIP -->
+  <section class="strip">
+    <div class="wrap">
+      <ul>
+        <li><svg class="i"><use href="#alaska"/></svg><div><b>Alaska Built</b><span>Designed, manufactured and shipped from Alaska</span></div></li>
+        <li><svg class="i"><use href="#gear"/></svg><div><b>Custom Solutions</b><span>Apparel, gear and technical textiles</span></div></li>
+        <li><svg class="i"><use href="#layers"/></svg><div><b>Multiple Methods</b><span>Dye-sub • Screen print • Embroidery • Cut &amp; sew</span></div></li>
+        <li><svg class="i"><use href="#award"/></svg><div><b>Premium Quality</b><span>Durable materials built for real use</span></div></li>
+        <li><svg class="i"><use href="#peaks"/></svg><div><b>Built for Adventure</b><span>From the mountains to the air and beyond</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- CAPABILITIES -->
+  <section class="block" id="capabilities">
+    <div class="wrap">
+      <div class="sec-head"><h2>Our Manufacturing Capabilities</h2><span class="bar"></span><small>Full-service apparel &amp; textile manufacturing — in Alaska</small></div>
+      <div class="caps">
+        <a class="cap" href="/dyesub.html"><div class="ph" style="background-image:url(img/cap-dyesub.jpg);background-position:center 70%"></div><span class="real">Our shop</span>
+          <div class="body"><h3><svg class="i"><use href="#drop"/></svg>Dye Sublimation</h3><p>Vibrant, full-color, all-over performance prints.</p></div></a>
+        <a class="cap" href="/screenprint.html"><div class="ph" style="background-image:url(img/cap-screen.jpg)"></div>
+          <div class="body"><h3><svg class="i"><use href="#screen"/></svg>Screen Printing</h3><p>Durable, high-quality prints for teams, brands and events.</p></div></a>
+        <a class="cap" href="/embroidery.html"><div class="ph" style="background-image:url(img/cap-embroidery.jpg)"></div>
+          <div class="body"><h3><svg class="i"><use href="#spool"/></svg>Embroidery</h3><p>Professional embroidery with a clean, lasting finish.</p></div></a>
+        <a class="cap" href="#contact"><div class="ph" style="background-image:url(img/cap-cutsew.jpg);background-position:center 30%"></div><span class="real">Our shop</span>
+          <div class="body"><h3><svg class="i"><use href="#scissors"/></svg>Cut and Sew</h3><p>Custom sewn products built to your specifications.</p></div></a>
+        <a class="cap" href="design-studio.html"><div class="ph" style="background-image:url(img/cap-jersey.jpg)"></div>
+          <div class="body"><h3><svg class="i"><use href="#shirt"/></svg>Custom Jerseys</h3><p>Fully custom jerseys for teams, clubs and events.</p></div></a>
+        <a class="cap" href="#featured"><div class="ph" style="background-image:url(img/cap-technical.jpg)"></div>
+          <div class="body"><h3><svg class="i"><use href="#layers"/></svg>Technical Apparel</h3><p>Performance gear built for Alaska conditions.</p></div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED -->
+  <section class="block" id="featured" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head"><h2>Featured Products</h2><span class="bar"></span><small>Custom gear for work, play and extreme conditions</small></div>
+      <div class="prods">
+        <a class="prod" href="paw-covers.html"><div class="ph" style="background-image:url(img/prod-paw.jpg)"></div>
+          <div class="body"><h3>Ultimate Paw Covers®</h3><p>Insulated handlebar gauntlets built for Alaska conditions.</p><span class="go"><svg class="i"><use href="#arrow"/></svg></span></div></a>
+        <a class="prod" href="custom-jerseys.html"><div class="ph" style="background-image:url(img/prod-jersey.jpg)"></div>
+          <div class="body"><h3>Custom Jerseys</h3><p>Design your own look with full customization and premium materials.</p><span class="go"><svg class="i"><use href="#arrow"/></svg></span></div></a>
+        <a class="prod" href="skydiving.html"><div class="ph" style="background-image:url(img/prod-skydive.jpg)"></div>
+          <div class="body"><h3>Skydiving Suits</h3><p>Custom-fit suits built for performance, durability and freedom in the air.</p><span class="go"><svg class="i"><use href="#arrow"/></svg></span></div></a>
+        <a class="prod" href="category.html"><div class="ph" style="background-image:url(img/prod-cold.jpg)"></div>
+          <div class="body"><h3>Cold-Weather Gear</h3><p>Rugged, insulated apparel for Alaska's toughest conditions.</p><span class="go"><svg class="i"><use href="#arrow"/></svg></span></div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDIO + WHY -->
+  <section class="duo" id="why">
+    <div class="studio">
+      <img src="img/studio-monitor.jpg" alt="3D design studio showing a custom hoodie">
+      <div>
+        <h2>Design Your Gear</h2>
+        <h4>3D Design Studio</h4>
+        <p>Customize colors, graphics, logos and options in real time with our interactive 3D configurator.</p>
+        <a class="btn btn-solid" href="design-studio.html">Launch 3D Design Studio <svg class="i"><use href="#chevr"/></svg></a>
+      </div>
+    </div>
+    <div class="why">
+      <h2>Why Hoodoo?</h2>
+      <ul>
+        <li><svg class="i"><use href="#peaks"/></svg><b>Alaska Craftsmanship</b><span>Designed, built and manufactured in Alaska.</span></li>
+        <li><svg class="i"><use href="#badge"/></svg><b>Proven Quality</b><span>Premium materials, precision construction and lasting durability.</span></li>
+        <li><svg class="i"><use href="#sliders"/></svg><b>Full Customization</b><span>Your design, your colors, your gear. Built your way.</span></li>
+        <li><svg class="i"><use href="#gear"/></svg><b>Hands-On Manufacturing</b><span>From design to finished product, we do it all under one roof.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="block process">
+    <div class="wrap">
+      <h2>Our Process</h2>
+      <div class="step"><svg class="i"><use href="#monitor"/></svg><b>Design</b><span>Bring your idea to life.</span></div>
+      <div class="step"><svg class="i"><use href="#layers"/></svg><b>Customize</b><span>Choose materials, colors and options.</span></div>
+      <div class="step"><svg class="i"><use href="#gear"/></svg><b>Manufacture</b><span>Precision production in our Alaska shop.</span></div>
+      <div class="step"><svg class="i"><use href="#box"/></svg><b>Deliver</b><span>High-quality custom gear, ready for your next adventure.</span></div>
+    </div>
+  </section>
+
+  <!-- QUOTE -->
+  <section class="quote" id="contact">
+    <svg class="range" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#14263a" d="M0 200 L140 110 L230 150 L340 70 L430 140 L520 90 L600 200Z M1000 200 L1100 120 L1180 160 L1290 60 L1390 130 L1480 90 L1600 150 V200Z"/>
+    </svg>
+    <div class="wrap">
+      <a class="btn btn-solid" href="request-quote.html"><svg class="i"><use href="#file"/></svg> Request a Quote <svg class="i"><use href="#chevr"/></svg></a>
+      <div class="msg">
+        <h3>Have a custom project or team order?</h3>
+        <p>Let's talk. We'll help you design, price and build the right solution.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="brandbox"><img src="img/logo.png" alt="Hoodoo AK"><div><b>Alaska Built</b><small>Custom apparel &amp; textile manufacturing</small></div></div>
+      <div><h5>Shop</h5><ul><li><a href="shop.html">All Products</a></li><li><a href="category.html">Apparel</a></li><li><a href="custom-jerseys.html">Custom Jerseys</a></li><li><a href="skydiving.html">Skydiving Suits</a></li><li><a href="paw-covers.html">Paw Covers</a></li></ul></div>
+      <div><h5>Services</h5><ul><li><a href="mfg-dye-sublimation.html">Dye Sublimation</a></li><li><a href="mfg-screen-printing.html">Screen Printing</a></li><li><a href="mfg-embroidery.html">Embroidery</a></li><li><a href="mfg-cut-and-sew.html">Cut and Sew</a></li><li><a href="mfg-pricing.html">Pricing</a></li></ul></div>
+      <div><h5>Company</h5><ul><li><a href="about.html">About Hoodoo AK</a></li><li><a href="our-story.html">Our Story</a></li><li><a href="equipment.html">Equipment</a></li><li><a href="showcase.html">Showcase</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
+      <div><h5>Support</h5><ul><li><a href="request-quote.html">Request a Quote</a></li><li><a href="portal.html">My Account</a></li><li><a href="measure-apparel.html">Sizing Guides</a></li><li><a href="faq.html">FAQ</a></li><li><a href="shipping-returns.html">Shipping &amp; Returns</a></li><li><a href="product-care.html">Product Care</a></li></ul></div>
+      <div><h5>Stay Connected</h5>
+        <div class="social"><a href="#" aria-label="Facebook"><svg class="i"><use href="#fb"/></svg></a><a href="#" aria-label="Instagram"><svg class="i"><use href="#ig"/></svg></a><a href="#" aria-label="YouTube"><svg class="i"><use href="#yt"/></svg></a><a href="mailto:shannon@hoodooak.com" aria-label="Email"><svg class="i"><use href="#mail"/></svg></a></div>
+        <p class="contact-line">Wasilla, Alaska<br><a href="tel:+19072025634">907.202.5634</a><br><a href="mailto:shannon@hoodooak.com">shannon@hoodooak.com</a></p>
+      </div>
+    </div>
+    <div class="legal"><span>© 2026 Hoodoo Alaska. All rights reserved.</span><span>Designed and built in Alaska.</span></div>
+  </div>
+</footer>
+
+<script src="js/catalog.js"></script>
+<script src="js/store.js"></script>
 </body>
 </html>

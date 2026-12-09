@@ -1,0 +1,68 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dir pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Customer Management', 'Web Inquiries') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('mail') }}</div>
+  <div class="page-tt"><h1>Web Inquiries</h1><p>Contact messages, quote requests and project submissions from hoodooak.com. Reply by email or phone, then set the status.</p></div>
+</div>
+<div class="sds">
+  {% for s in INQ_STATUSES %}<div class="hstat t3-{{ {'new':'blue','reviewing':'yellow','replied':'green','closed':'white'}[s] }}">{{ icon({'new':'mail','reviewing':'eye','replied':'send','closed':'archive'}[s]) }}<span><b>{{ INQ_COUNTS[s] }}</b>{{ s|title }}</span></div>{% endfor %}
+</div>
+<div class="sd-f">
+  <label class="input">{{ icon('search') }}<input id="iq-q" placeholder="Search name, email, reference or message..."></label>
+  <label class="select"><select id="iq-s"><option value="">Status: All</option>{% for s in INQ_STATUSES %}<option value="{{ s }}">{{ s|title }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select id="iq-k"><option value="">Type: All</option><option value="contact">Contact</option><option value="quote">Quote request</option><option value="project">Project</option></select>{{ icon('chevron-down') }}</label>
+</div>
+<section class="panel" style="padding:2px 8px 8px">
+  {% if not INQUIRIES %}<p style="padding:18px">No inquiries yet. Messages and quote requests sent from hoodooak.com show up here.</p>{% endif %}
+  <div id="iq-list">
+  {% for i in INQUIRIES %}
+  <details class="iq" data-id="{{ i.id }}" data-s="{{ i.status }}" data-k="{{ i.kind }}" data-q="{{ i.reference }} {{ i.name }} {{ i.email }} {{ i.organization or '' }} {{ i.topic or '' }} {{ (i.message or '')[:400] }}" style="border-bottom:1px solid var(--line,#26323d);padding:10px 6px">
+    <summary style="cursor:pointer;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <b style="min-width:110px">{{ i.reference }}</b>
+      <span style="min-width:90px">{{ {'contact':'Contact','quote':'Quote request','project':'Project'}[i.kind] }}</span>
+      <span style="flex:1;min-width:180px"><b>{{ i.name }}</b>{% if i.organization %} · {{ i.organization }}{% endif %}<br><small>{{ i.topic or '' }}</small></span>
+      <span class="iq-st">{{ i.status|title }}</span>
+      <small>{{ i.created_at[:16].replace('T',' ') }} UTC</small>
+    </summary>
+    <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:12px 4px">
+      <div>
+        {% if i.message %}<p style="white-space:pre-wrap">{{ i.message }}</p>{% endif %}
+        {% if i.details %}<details><summary>Details</summary><pre style="white-space:pre-wrap;font-size:12px;max-height:420px;overflow:auto">{{ i.details|tojson(indent=2) }}</pre></details>{% endif %}
+        {% if i.attachments %}<p><b>Files</b></p><ul>{% for a in i.attachments %}<li><a href="/api/store/inquiries/{{ i.id }}/files/{{ a.token }}">{{ a.name }}</a> <small>({{ (a.size / 1024)|round(1) }} KB)</small></li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div>
+        <p><a href="mailto:{{ i.email }}?subject={{ ('Hoodoo AK ' ~ i.reference)|urlencode }}">{{ i.email }}</a>{% if i.phone %}<br><a href="tel:{{ i.phone }}">{{ i.phone }}</a>{% endif %}</p>
+        <label>Status <select class="iq-set">{% for s in INQ_STATUSES %}<option value="{{ s }}" {{ 'selected' if s == i.status }}>{{ s|title }}</option>{% endfor %}</select></label>
+        <label style="display:block;margin-top:8px">Staff note<textarea class="iq-note" rows="3" style="width:100%">{{ i.staff_note or '' }}</textarea></label>
+        <button class="btn btn-sm iq-save" type="button" data-save style="margin-top:6px">Save</button> <span class="iq-msg" role="status"></span>
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const $ = (i) => document.getElementById(i);
+  const apply = () => {
+    const q = $("iq-q").value.toLowerCase(), s = $("iq-s").value, k = $("iq-k").value;
+    document.querySelectorAll("#iq-list .iq").forEach((r) => { r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s) || (k && r.dataset.k !== k); });
+  };
+  ["iq-q", "iq-s", "iq-k"].forEach((id) => $(id).addEventListener("input", apply));
+  document.querySelectorAll("#iq-list .iq").forEach((row) => {
+    row.querySelector(".iq-save").addEventListener("click", async () => {
+      const msg = row.querySelector(".iq-msg"); msg.textContent = "Saving…";
+      const r = await fetch("/api/store/inquiries/" + row.dataset.id, { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: row.querySelector(".iq-set").value, staff_note: row.querySelector(".iq-note").value }) });
+      if (r.ok) { const d = await r.json(); row.dataset.s = d.status; row.querySelector(".iq-st").textContent = d.status[0].toUpperCase() + d.status.slice(1); msg.textContent = "Saved"; }
+      else { msg.textContent = "Couldn’t save (" + r.status + ")"; }
+    });
+  });
+})();
+</script>
+{% endblock %}

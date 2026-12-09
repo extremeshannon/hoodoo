@@ -1,0 +1,42 @@
+/* Hoodoo AK — Company & Support (Package 008 mockup). */
+.clist { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.clist li { display: flex; gap: 10px; align-items: flex-start; }
+.clist .i { color: var(--cyan2); flex: none; }
+.clist a { color: #fff; text-decoration: underline; }
+.eqgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.eqcat .eqlist { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.feature { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.fimg { position: relative; }
+.fimg img { width: 100%; border-radius: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
+.contactgrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.faqgrid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.faqgrid > * { min-width: 0; }
+.fcats { display: grid; gap: 6px; }
+.fcats .chip { text-align: left; border-radius: 6px; }
+.faqgrid .searchbar .box .i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.faqgrid .searchbar input { padding-left: 46px; height: 50px; font-size: 16px; }
+.faq { display: grid; gap: 8px; }
+.faq details { background: var(--panel); border: 1px solid var(--line2); border-radius: 8px; }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 16px; font: 600 16px var(--body); cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary .i { width: 18px; height: 18px; flex: none; transition: transform .15s; }
+.faq details[open] summary { color: var(--cyan2); }
+.faq details[open] summary .i { transform: rotate(180deg); }
+.faq details p { margin: 0; padding: 0 16px 14px; color: #cdd7e2; }
+.caredoc { margin-top: 16px; }
+.chead { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.chead img { width: 120px; height: 90px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line2); }
+.care4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.care4 > div { padding: 12px; background: #0b1622; border: 1px solid var(--line); border-radius: 8px; }
+.care4 h3 { margin: 0 0 6px; color: var(--cyan2); font: 800 italic 17px var(--head); text-transform: uppercase; }
+.care4 p { margin: 0; color: #cdd7e2; font-size: 14.5px; }
+@media (max-width: 1100px) { .faqgrid { grid-template-columns: 200px minmax(0, 1fr); } .faqgrid > aside { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) {
+  .eqgrid, .feature, .contactgrid { grid-template-columns: minmax(0, 1fr); }
+  .faqgrid { grid-template-columns: minmax(0, 1fr); }
+  .faqgrid > aside { grid-template-columns: minmax(0, 1fr); }
+  .fcats { display: flex; flex-wrap: wrap; }
+  .care4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) { .care4 { grid-template-columns: minmax(0, 1fr); } .chead { flex-direction: column; align-items: flex-start; } }
+.chead > div { min-width: 0; } .chead h2 { overflow-wrap: anywhere; } @media (max-width:520px){ .chead h2.sl { font-size: 22px !important; } }

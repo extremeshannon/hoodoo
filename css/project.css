@@ -1,0 +1,39 @@
+/* Hoodoo AK — Quotes & Projects (Package 005 mockup). */
+.builder { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; }
+.catnav { display: grid; gap: 6px; align-content: start; }
+.catnav button { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line2); border-radius: 6px; background: #0b1622; color: #dfe7ef; font: 700 15px var(--body); text-align: left; cursor: pointer; }
+.catnav button[aria-selected="true"] { background: linear-gradient(180deg, var(--cyan2), var(--cyan)); color: #021220; border-color: transparent; }
+.catnav .i { width: 20px; height: 20px; }
+.pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.pick { position: relative; cursor: pointer; }
+.pick input { position: absolute; opacity: 0; inset: 0; }
+.pick > span { display: block; padding: 6px; border: 2px solid var(--line2); border-radius: 8px; background: #0b1622; text-align: center; }
+.pick img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.pick b { display: block; margin-top: 6px; font: 700 14px/1.2 var(--body); }
+.pick small { color: var(--muted); font-size: 12.5px; }
+.pick input:checked + span { border-color: var(--cyan2); box-shadow: 0 0 0 2px rgba(67, 195, 255, .25); }
+.pick input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.files { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.files > li:not(.state) { display: grid; grid-template-columns: 56px minmax(0, 1fr) 180px auto; gap: 12px; align-items: center; padding: 10px; background: #0b1622; border: 1px solid var(--line); border-radius: 8px; }
+.files li.bad { border-color: #8a3b33; }
+.files .th { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 6px; background: #1a2533; overflow: hidden; }
+.files .th img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.files .fn b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px var(--body); }
+.files .fn small { color: var(--muted); font-size: 13px; }
+.files li.bad .fn small { color: #f19a8f; }
+.files .fplace { height: 38px; font-size: 14px; }
+.files .fa { display: flex; gap: 6px; flex-wrap: wrap; }
+.files .fa .btn { height: 34px; padding: 0 12px; font-size: 13.5px; }
+.prog { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: #1d3448; overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--cyan2); transition: width .15s; }
+.refbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 18px; border-radius: 8px; background: linear-gradient(90deg, #0b6fb3, #12314a); }
+.refbar span { font: 800 italic 18px var(--head); text-transform: uppercase; }
+.refbar b { font: 900 34px/1 var(--head); letter-spacing: .02em; }
+.refbar small { color: #cfe6f6; }
+.roster tr.rowerr td { padding-top: 0; border-bottom-color: #8a3b33; }
+@media (max-width: 760px) {
+  .builder { grid-template-columns: 1fr; }
+  .catnav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+  .files > li:not(.state) { grid-template-columns: 48px minmax(0, 1fr); }
+  .files .fplace, .files .fa { grid-column: 1 / -1; }
+}

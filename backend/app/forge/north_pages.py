@@ -382,6 +382,18 @@ def forge_customers_directory(request: Request, db: Session = Depends(get_db), u
     return render_page(request, "customers", active="customers", ctx=ctx, user=user)
 
 
+@router.get("/forge/customers/web-inquiries")
+def forge_web_inquiries(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    from app.routers.storefront import STATUSES, inquiry_dict
+    from app.storefront_models import StoreInquiry
+
+    rows = db.scalars(select(StoreInquiry).order_by(StoreInquiry.created_at.desc()).limit(300)).all()
+    items = [inquiry_dict(r) for r in rows]
+    counts = {s: sum(1 for i in items if i["status"] == s) for s in STATUSES}
+    ctx = {"INQUIRIES": items, "INQ_COUNTS": counts, "INQ_STATUSES": list(STATUSES), "sub": "inquiries"}
+    return render_page(request, "web_inquiries", active="customers", ctx=ctx, user=user)
+
+
 @router.get("/forge/customers/{customer_id}")
 def forge_customer_workspace(
     request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)

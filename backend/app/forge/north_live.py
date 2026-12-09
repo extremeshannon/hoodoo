@@ -368,6 +368,7 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
         ],
         "customers": [
             ("directory", "Customer Directory", "/forge/customers"),
+            ("inquiries", "Web Inquiries", "/forge/customers/web-inquiries"),
             ("workspace", "Customer Workspace", f"/forge/customers/{cust}" if cust else "/forge/customers"),
             ("branding", "Branding & Artwork", f"/forge/customers/{cust}/branding" if cust else "/forge/customers"),
             ("comms", "Communications", f"/forge/customers/{cust}/communications" if cust else "/forge/customers"),

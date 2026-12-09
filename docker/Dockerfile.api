@@ -17,6 +17,12 @@ COPY index.html configurator.html cart.html login.html register.html forgot-pass
 COPY js /app/js
 COPY 3d /app/3d
 COPY assets /app/assets
+# Storefront pages and assets
+COPY *.html /app/
+COPY css /app/css
+COPY fonts /app/fonts
+COPY img /app/img
+COPY models /app/models
 
 EXPOSE 8000
 

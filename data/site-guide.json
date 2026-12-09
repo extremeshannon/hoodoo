@@ -21,7 +21,7 @@
     "accent": "#36b4e5"
   },
   "contact": {
-    "email": "shannnon@hoodooak.com",
+    "email": "shannon@hoodooak.com",
     "phone": "907.202.5634",
     "phoneHref": "tel:+19072025634",
     "mail": "7362 W Parks Hwy PMB 213, Wasilla, AK 99623",
@@ -46,7 +46,7 @@
     "For public visitors, do not send them to staff-only URLs as if those pages will load. Direct them to call or email for custom work.",
     "If the visitor is staff, you may link to staff tools.",
     "Prefer short answers with a next step (a page, email, or phone).",
-    "The public email on the site is spelled shannnon@hoodooak.com — use that spelling."
+    "The public email on the site is spelled shannon@hoodooak.com — use that spelling."
   ],
   "pages": [
     {
@@ -75,7 +75,7 @@
       "title": "Contact",
       "path": "/#contact",
       "audience": "public",
-      "summary": "Email shannnon@hoodooak.com, call 907.202.5634, or mail 7362 W Parks Hwy PMB 213, Wasilla, AK 99623.",
+      "summary": "Email shannon@hoodooak.com, call 907.202.5634, or mail 7362 W Parks Hwy PMB 213, Wasilla, AK 99623.",
       "keywords": ["contact", "email", "phone", "call", "address", "location", "wasilla", "hours"]
     },
     {
@@ -189,7 +189,7 @@
       "title": "How to start a job",
       "audience": "public",
       "keywords": ["quote", "order", "custom", "start", "buy", "shop", "online"],
-      "body": "Online ordering and the 3D configurator are in progress and not open to the public yet. For custom work, email shannnon@hoodooak.com or call 907.202.5634 with timeline, quantities, and fabrics. The shop will spec the job with you.",
+      "body": "Online ordering and the 3D configurator are in progress and not open to the public yet. For custom work, email shannon@hoodooak.com or call 907.202.5634 with timeline, quantities, and fabrics. The shop will spec the job with you.",
       "links": [{ "id": "contact" }]
     },
     {
@@ -197,7 +197,7 @@
       "title": "Skydiving jumpsuits",
       "audience": "public",
       "keywords": ["jumpsuit", "suit", "skydiving", "skydive", "freefly", "camera jacket", "pants"],
-      "body": "Hoodoo cuts and sews skydiving jumpsuits in-house in Wasilla, including freefly jackets, pants, camera jackets, and full suits. The online jumpsuit builder is a staff tool for now. To order a suit, call 907.202.5634 or email shannnon@hoodooak.com.",
+      "body": "Hoodoo cuts and sews skydiving jumpsuits in-house in Wasilla, including freefly jackets, pants, camera jackets, and full suits. The online jumpsuit builder is a staff tool for now. To order a suit, call 907.202.5634 or email shannon@hoodooak.com.",
       "links": [{ "id": "contact" }, { "id": "jumpsuit-builder" }]
     },
     {
@@ -245,7 +245,7 @@
       "title": "Location",
       "audience": "public",
       "keywords": ["where", "location", "located", "address", "wasilla", "alaska", "visit", "mail", "pmb", "parks"],
-      "body": "Hoodoo is in Wasilla, Alaska. Mail: 7362 W Parks Hwy PMB 213, Wasilla, AK 99623. Call 907.202.5634 or email shannnon@hoodooak.com to talk about a shop visit.",
+      "body": "Hoodoo is in Wasilla, Alaska. Mail: 7362 W Parks Hwy PMB 213, Wasilla, AK 99623. Call 907.202.5634 or email shannon@hoodooak.com to talk about a shop visit.",
       "links": [{ "id": "contact" }]
     },
     {
@@ -253,7 +253,7 @@
       "title": "Hours",
       "audience": "public",
       "keywords": ["hours", "open", "when", "schedule"],
-      "body": "Shop hours are not listed on the site. Call 907.202.5634 or email shannnon@hoodooak.com to reach someone.",
+      "body": "Shop hours are not listed on the site. Call 907.202.5634 or email shannon@hoodooak.com to reach someone.",
       "links": [{ "id": "contact" }]
     },
     {

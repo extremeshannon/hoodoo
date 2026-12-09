@@ -52,6 +52,7 @@ _SUBNAV_PUR: list[tuple[str, str, str]] = [
 
 _SUBNAV_CUST: list[tuple[str, str, str]] = [
     ("directory", "Customer Directory", "/forge/customers"),
+    ("inquiries", "Web Inquiries", "/forge/customers/web-inquiries"),
     ("workspace", "Customer Workspace", "/forge/customers/C-0017"),
     ("branding", "Branding & Artwork", "/forge/customers/C-0017/branding"),
     ("comms", "Communications", "/forge/customers/C-0017/communications"),

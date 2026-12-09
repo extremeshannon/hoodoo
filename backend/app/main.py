@@ -57,6 +57,7 @@ from app.routers import (
     store_configurator,
     shipping,
     shop_quote,
+    storefront as storefront_router,
 )
 from app.forge.command import router as forge_command_router
 from app.forge.north_api_stubs import router as forge_north_api_stubs_router
@@ -252,6 +253,7 @@ app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)
 app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
+app.include_router(storefront_router.router)
 
 
 @app.get("/api/health", response_model=None)

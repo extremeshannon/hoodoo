@@ -81,6 +81,64 @@ services:
       - ./cart.js:/app/cart.js
       - ./styles.css:/app/styles.css
       - ./main.js:/app/main.js
+      # Storefront (www.hoodooak.com, tools/storefront/README.md)
+      - ./css:/app/css
+      - ./fonts:/app/fonts
+      - ./img:/app/img
+      - ./models:/app/models
+      - ./about.html:/app/about.html
+      - ./category.html:/app/category.html
+      - ./checkout-cart.html:/app/checkout-cart.html
+      - ./checkout-confirmation.html:/app/checkout-confirmation.html
+      - ./checkout-info.html:/app/checkout-info.html
+      - ./checkout-payment.html:/app/checkout-payment.html
+      - ./checkout-shipping.html:/app/checkout-shipping.html
+      - ./contact.html:/app/contact.html
+      - ./custom-jerseys.html:/app/custom-jerseys.html
+      - ./design-studio.html:/app/design-studio.html
+      - ./equipment.html:/app/equipment.html
+      - ./faq.html:/app/faq.html
+      - ./forgot-password.html:/app/forgot-password.html
+      - ./manufacturing.html:/app/manufacturing.html
+      - ./measure-apparel.html:/app/measure-apparel.html
+      - ./measure-suit.html:/app/measure-suit.html
+      - ./mfg-cut-and-sew.html:/app/mfg-cut-and-sew.html
+      - ./mfg-dye-sublimation.html:/app/mfg-dye-sublimation.html
+      - ./mfg-embroidery.html:/app/mfg-embroidery.html
+      - ./mfg-pricing.html:/app/mfg-pricing.html
+      - ./mfg-process.html:/app/mfg-process.html
+      - ./mfg-screen-printing.html:/app/mfg-screen-printing.html
+      - ./mfg-team-corporate.html:/app/mfg-team-corporate.html
+      - ./mfg-technical-textiles.html:/app/mfg-technical-textiles.html
+      - ./our-story.html:/app/our-story.html
+      - ./paw-covers.html:/app/paw-covers.html
+      - ./performance-apparel.html:/app/performance-apparel.html
+      - ./portal-approvals.html:/app/portal-approvals.html
+      - ./portal-designs.html:/app/portal-designs.html
+      - ./portal-login.html:/app/portal-login.html
+      - ./portal-order.html:/app/portal-order.html
+      - ./portal-orders.html:/app/portal-orders.html
+      - ./portal-quotes.html:/app/portal-quotes.html
+      - ./portal-revisions.html:/app/portal-revisions.html
+      - ./portal-settings.html:/app/portal-settings.html
+      - ./portal.html:/app/portal.html
+      - ./product-care.html:/app/product-care.html
+      - ./product.html:/app/product.html
+      - ./project-artwork.html:/app/project-artwork.html
+      - ./project-builder.html:/app/project-builder.html
+      - ./project-confirmation.html:/app/project-confirmation.html
+      - ./project-review.html:/app/project-review.html
+      - ./project-team.html:/app/project-team.html
+      - ./request-quote.html:/app/request-quote.html
+      - ./reset-password.html:/app/reset-password.html
+      - ./search.html:/app/search.html
+      - ./shipping-returns.html:/app/shipping-returns.html
+      - ./shop.html:/app/shop.html
+      - ./showcase.html:/app/showcase.html
+      - ./skydiving-suit.html:/app/skydiving-suit.html
+      - ./skydiving.html:/app/skydiving.html
+      - ./studio-select.html:/app/studio-select.html
+      - ./studio.html:/app/studio.html
       - /home/ubuntu/hoodoo-mfg-store:/var/lib/hoodoo/mfg
       - /home/ubuntu/hoodoo-secrets:/home/ubuntu/hoodoo-secrets:ro
     depends_on:
