@@ -149,7 +149,7 @@
           {% for o in STORE.options %}<fieldset style="border:1px solid #2a3540;border-radius:6px;padding:8px;margin:0 0 8px"><legend>{{ o.name }} <small>({{ o.code }})</small></legend>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">{% for v in o.vals %}<label>{{ v.label }} <input name="opt__{{ o.code }}__{{ v.code }}" inputmode="decimal" value="{{ v.adj }}" placeholder="+0.00"></label>{% endfor %}</div></fieldset>{% endfor %}
         </details>
-        {% else %}<p style="color:#9aa0a6;margin:0">No options on this product. Add options (sizes, colors) in the product editor to offer choices in the store.</p>{% endif %}
+        {% else %}<p style="color:#9aa0a6;margin:0">No options on this product. Sold as one item. To offer sizes or colors, add them in the <a href="#options">Options</a> panel above.</p>{% endif %}
         <label>Add-ons <small style="color:#9aa0a6">one per line: code | label | price</small><textarea name="addons" rows="3" placeholder="num-name | Name and number on back | 12.00">{{ STORE.addons_text }}</textarea></label>
         {% if STORE.images == 0 %}<p style="color:#e6b450;margin:0">No product photos are linked. The store shows a stand-in image until a photograph is linked to this product.</p>{% endif %}
         <div><button class="btn btn-primary" type="submit">{{ icon('check') }} Save store listing</button></div>
