@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.mfg import registry, sizing
-from app.mfg.models import MfgProductSizing, MfgSizingAsset
+from app.mfg.models import MfgProduct, MfgProductSizing, MfgSizingAsset
 
 HANDOFF_SHA256_ALLOWED = frozenset(
     {
@@ -381,6 +381,8 @@ def _chart_metadata(db: Session, chart_asset_key: str, fallback_sizes: list[str]
 
 
 def seed_batch01_product(db: Session, product: dict[str, Any], actor_id) -> dict[str, Any]:
+    from app.mfg.batch02 import link_handoff_dropbox
+
     key = product["key"]
     permanent_id, product_id, intake_id = resolve_or_allocate(db, product, actor_id)
     hold = size_chart_on_hold(product)
@@ -388,6 +390,9 @@ def seed_batch01_product(db: Session, product: dict[str, Any], actor_id) -> dict
     if not chart_key:
         raise ValueError(f"No chart asset for {key}")
     internal_keys, preview_images = register_product_files(db, product, permanent_id)
+    product_row = db.get(MfgProduct, product_id)
+    if product_row is not None:
+        link_handoff_dropbox(db, product_row, product, actor_id)
     db.flush()
     body_id, body_rev = parse_body_standard(product.get("body_standard"))
     sizes = parse_sizes_field(product.get("sizes") or "")
