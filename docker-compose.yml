@@ -126,6 +126,8 @@ services:
       - ./showcase.html:/app/showcase.html
       - ./skydiving-suit.html:/app/skydiving-suit.html
       - ./skydiving.html:/app/skydiving.html
+      - ./snowmachine.html:/app/snowmachine.html
+      - ./gear.html:/app/gear.html
       - ./studio-select.html:/app/studio-select.html
       - ./studio.html:/app/studio.html
       - /home/ubuntu/hoodoo-mfg-store:/var/lib/hoodoo/mfg

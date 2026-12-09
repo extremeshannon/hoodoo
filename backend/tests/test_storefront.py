@@ -347,3 +347,13 @@ def test_forge_options_editor_feeds_store_and_orders(client):
     assert act("delete-option", option="COLOR").status_code == 303
     p = next(p for p in _script_json(client.get("/js/catalog.js").text, "HAK")["products"] if p["id"] == code)
     assert [g["id"] for g in p["groups"]] == ["size"]
+
+
+def test_section_listing_pages_exist(client):
+    from app.storefront import SECTIONS
+
+    for _, (_, _, page, _) in SECTIONS.items():
+        r = client.get("/" + page)
+        assert r.status_code == 200, page
+    assert 'data-list="upc"' in client.get("/snowmachine.html").text
+    assert 'data-list="other"' in client.get("/gear.html").text

@@ -21,9 +21,9 @@ from app.shipping import load_shipping_config
 SECTIONS = {
     # section -> (listing scope used by the pages, display name, listing page, fallback image)
     "apparel": ("apparel", "Custom Apparel", "category.html", "p-tee.jpg"),
-    "snowmachine": ("upc", "Snowmachine", "paw-covers.html", "p-upc.jpg"),
+    "snowmachine": ("upc", "Snowmachine", "snowmachine.html", "p-upc.jpg"),
     "skydiving": ("jumpsuits", "Skydiving", "skydiving.html", "p-suit.jpg"),
-    "other": ("other", "Gear", "shop.html", "p-tee.jpg"),
+    "other": ("other", "Gear", "gear.html", "p-tee.jpg"),
 }
 PAGE_SLOTS = {"studio-jersey": "Jersey design studio", "paw-covers": "Paw Covers page", "skydiving-suit": "Skydiving suit page"}
 SLOT_HREF = {"paw-covers": "paw-covers.html", "skydiving-suit": "skydiving-suit.html"}

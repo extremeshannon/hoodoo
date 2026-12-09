@@ -85,7 +85,7 @@
   (function () {
     if (document.querySelector(".mbar")) return;
     var f = location.pathname.split("/").pop() || "index.html";
-    var sec = /^(shop|category|product|paw-covers|skydiving|custom-jerseys|checkout)/.test(f) ? "shop" :
+    var sec = /^(shop|category|product|paw-covers|skydiving|snowmachine|gear|custom-jerseys|checkout)/.test(f) ? "shop" :
       /^(design-studio|studio|measure)/.test(f) ? "design" : /^portal/.test(f) ? "account" : f === "index.html" ? "home" : "";
     var items = [["home", "index.html", "home", "Home"], ["shop", "shop.html", "cart", "Shop"], ["design", "design-studio.html", "design", "Design"], ["account", "portal.html", "user", "Account"]];
     var nav = document.createElement("nav"); nav.className = "mbar"; nav.setAttribute("aria-label", "Quick navigation");
