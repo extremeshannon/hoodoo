@@ -67,7 +67,7 @@ for c in ("sublimation_printer", "sewing", "serger", "coverstitch"):
 equip = chero("equipment.html", "img/mfg/f6200.jpg", "Manufacturing", 'Equipment &amp; <span class="h-blue" style="font:inherit">capabilities</span>',
               f"The machines on our floor: <span data-eqtotal>{len(EQ)}</span> pieces of equipment from the shop register.", real=True) + f"""
 <section class="block"><div class="wrap"><div class="eqgrid">{eqhtml}</div>
-{verify("Only equipment in the shop register is listed. The concept’s CO₂ laser, Bambu 3D printer and CNC cutting aren’t in the register, so they’re left out. No embroidery machine or screen press is listed yet either.")}</div></section>
+{verify("Only equipment in the shop register is listed. No embroidery machine or screen press is in the register yet.")}</div></section>
 <section class="block" style="padding-top:0"><div class="wrap grid2">
   {card("Materials we use", "layers", ticks(["500D Cordura", "Ripstop nylon", "High-loft insulation / batting", "Taslan", "Nylon webbing and binding", "Polyester for sublimation"]))}
   {card("Capabilities", "gear", ticks(['<a class="lnk" href="mfg-dye-sublimation.html">Dye sublimation</a>', '<a class="lnk" href="mfg-cut-and-sew.html">Cut and sew</a>', '<a class="lnk" href="mfg-technical-textiles.html">Technical textiles</a>', '<a class="lnk" href="design-studio.html">3D design with CLO3D patterns</a>']))}
