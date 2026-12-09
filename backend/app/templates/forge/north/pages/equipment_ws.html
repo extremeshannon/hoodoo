@@ -1,0 +1,44 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-eq{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/equipment">Equipment</a>{{ icon('chevron-right','xs') }}<span>{{ m.name }}</span></div>
+<div class="ws-head">
+  <div class="ws-ic">{{ icon('embroidery') }}</div>
+  <div><h1>{{ m.name }} <span class="eqs eq-online lg">Online</span></h1><div class="ws-meta"><span>ID: {{ m.id }}</span><i>|</i><span>{{ m.make }}</span><i>|</i><span>Location: {{ m.location }}</span></div></div>
+  <div class="ws-actions"><button class="btn">{{ icon('pencil') }} Edit Equipment</button><button class="btn">Actions {{ icon('chevron-down','sm') }}</button></div>
+</div>
+<nav class="tabs" data-pick style="margin:10px 0">{% for ic, l in [('layout-grid','Overview'),('briefcase','Jobs'),('wrench','Maintenance'),('history','History'),('file-text','Documents'),('settings','Settings')] %}<a href="{{ '/equipment/' ~ m.id ~ '/history' if l == 'History' else '#' }}" class="tab {{ 'active' if loop.first }}">{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
+<div class="ew-grid">
+  <img class="ew-img" src="/forge/north/static/img/eq-emb.jpg" alt="{{ m.name }}">
+  <div class="ws-col" style="gap:12px">
+    <div class="ew-kpi">
+      <section class="panel"><small>Status</small><b class="g" id="ew-st">Running</b></section>
+      <section class="panel"><small>Utilization</small><b>{{ m.util }}%</b><div class="ready"><span style="width:{{ m.util }}%"></span></div></section>
+    </div>
+    <section class="panel ew-job">
+      <dl class="kv kv-plain"><dt>Current Job</dt><dd><a class="olink" href="/forge/production/work-orders/WO-10458">{{ m.job }}</a> &nbsp;{{ m.job_desc }}</dd><dt>Run Time</dt><dd id="ew-run">{{ m.run }}</dd><dt>Next Job</dt><dd>{{ m.next_job }}</dd></dl>
+      <div class="refs-b"><button class="btn" id="ew-pause">{{ icon('pause') }} Pause Machine</button><button class="btn btn-primary" data-toast="Maintenance ticket created">{{ icon('wrench') }} Log Maintenance</button></div>
+    </section>
+  </div>
+  <section class="panel">
+    {{ ui.panel_head('info', 'Equipment Details') }}
+    <dl class="kv ew-kv"><dt>Equipment ID</dt><dd>{{ m.id }}</dd><dt>Make / Model</dt><dd>{{ m.make }}</dd><dt>Location</dt><dd>{{ m.location }}</dd><dt>Serial Number</dt><dd>{{ m.serial }}</dd>
+      <dt>Install Date</dt><dd>{{ m.install }}</dd><dt>Warranty</dt><dd>{{ m.warranty }}</dd><dt>Last Service</dt><dd>{{ m.last }}</dd><dt>Next Service</dt><dd class="or-t">{{ m.next }}</dd><dt>Total Run Time</dt><dd>{{ m.runtime }}</dd></dl>
+  </section>
+</div>
+<section class="panel" style="margin-top:12px">
+  {% call ui.panel_head('history', 'Recent Maintenance') %}<a class="link sm" style="margin-left:auto" href="/forge/equipment/{{ m.id }}/history">View Full History {{ icon('arrow-right','sm') }}</a>{% endcall %}
+  <table class="tbl tbl-mh"><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Performed By</th><th>Runtime</th><th>Result</th></tr></thead>
+    {% for d, t, desc, by, rt in D.EQ_HISTORY[:3] %}<tr><td>{{ d }}</td><td><span class="mtag {{ 'rep' if t == 'Repair' else 'prev' }}">{{ t }}</span></td><td>{{ desc }}</td><td>{{ by }}</td><td>{{ rt }}</td><td>{{ ui.chip('Completed','xs') }}</td></tr>{% endfor %}</table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("ew-pause").onclick = (e) => {
+  const st = document.getElementById("ew-st"), paused = st.textContent === "Running";
+  st.textContent = paused ? "Paused" : "Running"; st.className = paused ? "or-t" : "g";
+  e.currentTarget.lastChild.textContent = paused ? " Resume Machine" : " Pause Machine"; hfToast(`Embroidery #2 ${paused ? "paused" : "resumed"}`);
+};
+</script>
+{% endblock %}

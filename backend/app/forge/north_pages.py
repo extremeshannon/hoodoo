@@ -16,6 +16,8 @@ from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
 from app.forge import north_adapters_p004 as p004
 from app.forge import north_adapters_p005 as p005
+from app.forge import north_adapters_p007 as p007
+from app.forge import north_adapters_p008 as p008
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -349,6 +351,128 @@ def forge_customer_portal_view(request: Request, customer_id: str, user: User = 
 def forge_product_approval(request: Request, user: User = Depends(reader)):
     ctx = p005.product_approval_page()
     return render_page(request, "product_approval", active="approvals", ctx=ctx, user=user)
+
+
+@router.get("/forge/equipment/maintenance")
+def forge_preventive_maintenance(request: Request, user: User = Depends(reader)):
+    ctx = p007.preventive_maintenance_page()
+    return render_page(request, "maintenance", active="equipment", ctx=ctx, user=user)
+
+
+@router.get("/forge/equipment/{eid}/history")
+def forge_equipment_history(request: Request, eid: str, user: User = Depends(reader)):
+    ctx = p007.equipment_history_page(eid)
+    return render_page(request, "equipment_history", active="equipment", ctx=ctx, user=user)
+
+
+@router.get("/forge/equipment/{eid}")
+def forge_equipment_workspace(request: Request, eid: str, user: User = Depends(reader)):
+    ctx = p007.equipment_workspace_page(eid)
+    return render_page(request, "equipment_ws", active="equipment", ctx=ctx, user=user)
+
+
+@router.get("/forge/equipment")
+def forge_equipment_dashboard(
+    request: Request,
+    user: User = Depends(reader),
+    library: str | None = None,
+):
+    if library is not None:
+        return legacy_template(
+            request,
+            filename="library.html",
+            active="equipment",
+            title="Library",
+            page_css=["/forge/shell.css"],
+            page_js=_LEGACY_JS + ["/forge/library.js"],
+        )
+    ctx = p007.equipment_dashboard_page()
+    return render_page(request, "equipment", active="equipment", ctx=ctx, user=user)
+
+
+@router.get("/forge/quality/inspections/{wo}")
+def forge_quality_inspection(request: Request, wo: str, user: User = Depends(reader)):
+    ctx = p007.inspection_page(wo)
+    return render_page(request, "inspection", active="quality", ctx=ctx, user=user)
+
+
+@router.get("/forge/quality/defects")
+def forge_quality_defects(request: Request, user: User = Depends(reader)):
+    ctx = p007.defects_page()
+    return render_page(request, "defects", active="quality", ctx=ctx, user=user)
+
+
+@router.get("/forge/quality")
+def forge_quality_dashboard(
+    request: Request,
+    user: User = Depends(reader),
+    library: str | None = None,
+):
+    if library is not None:
+        return legacy_template(
+            request,
+            filename="library.html",
+            active="quality",
+            title="Library",
+            page_css=["/forge/shell.css"],
+            page_js=_LEGACY_JS + ["/forge/library.js"],
+        )
+    ctx = p007.qc_dashboard_page()
+    return render_page(request, "qc", active="quality", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents/explorer")
+def forge_documents_explorer(request: Request, user: User = Depends(reader)):
+    ctx = p008.doc_explorer_page()
+    return render_page(request, "doc_explorer", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents/preview")
+def forge_documents_preview(request: Request, user: User = Depends(reader)):
+    ctx = p008.doc_preview_page()
+    return render_page(request, "doc_preview", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents/templates")
+def forge_documents_templates(request: Request, user: User = Depends(reader)):
+    ctx = p008.doc_templates_page()
+    return render_page(request, "doc_templates", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents/sops")
+def forge_documents_sops(request: Request, user: User = Depends(reader)):
+    ctx = p008.doc_sops_page()
+    return render_page(request, "doc_sops", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents/design-library")
+def forge_documents_design(request: Request, user: User = Depends(reader)):
+    ctx = p008.doc_design_page()
+    return render_page(request, "doc_design", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/documents")
+def forge_documents_dashboard(
+    request: Request,
+    user: User = Depends(reader),
+    library: str | None = None,
+):
+    if library is not None:
+        return legacy_template(
+            request,
+            filename="library.html",
+            active="documents",
+            title="Library",
+            page_css=["/forge/shell.css"],
+            page_js=_LEGACY_JS + ["/forge/library.js"],
+        )
+    ctx = p008.doc_dashboard_page()
+    return render_page(request, "doc_dashboard", active="documents", ctx=ctx, user=user)
+
+
+@router.get("/forge/design")
+def forge_design_redirect():
+    return RedirectResponse("/forge/documents/design-library")
 
 
 @router.get("/forge/purchasing/{section}")

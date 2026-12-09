@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.mfg.models import MfgProduct
 from app.mfg.work_order_models import MfgWorkOrder
 
-PROD_TABS = [('board', 'Production Board', 'clipboard-list', '/forge/production'), ('work-orders', 'Work Orders', 'file-text', '/forge/production/work-orders/WO-10458'), ('scheduling', 'Scheduling', 'calendar-days', '/forge/production/scheduling'), ('shop-floor', 'Shop Floor', 'network', '/forge/production/shop-floor'), ('qc', 'Quality (QC)', 'shield-check', '/forge/qc'), ('finished-goods', 'Finished Goods', 'box', '/forge/production/finished-goods'), ('history', 'Production History', 'history', '/forge/production/history')]
+PROD_TABS = [('board', 'Production Board', 'clipboard-list', '/forge/production'), ('work-orders', 'Work Orders', 'file-text', '/forge/production/work-orders/WO-10458'), ('scheduling', 'Scheduling', 'calendar-days', '/forge/production/scheduling'), ('shop-floor', 'Shop Floor', 'network', '/forge/production/shop-floor'), ('qc', 'Quality (QC)', 'shield-check', '/forge/quality'), ('finished-goods', 'Finished Goods', 'box', '/forge/production/finished-goods'), ('history', 'Production History', 'history', '/forge/production/history')]
 
 PROD_STATS = [('file-text', '32', 'Work Orders', 'orange'), ('cog', '12', 'In Production', 'blue'), ('shield-check', '6', 'In QC', 'green'), ('box', '8', 'Ready to Ship', 'white'), ('triangle-alert', '4', 'On Hold', 'red')]
 

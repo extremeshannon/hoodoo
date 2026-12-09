@@ -12,6 +12,7 @@ from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
 from app.forge import north_adapters_p004 as p004
 from app.forge import north_adapters_p005 as p005
+from app.forge import north_adapters_p007 as p007
 
 router = APIRouter(tags=["forge-north-api-stubs"])
 
@@ -111,3 +112,18 @@ def api_customer(cid: str):
 async def api_customer_communication(cid: str, request: Request):
     body = await request.json()
     return {"ok": True, "customer": cid, **body}
+
+
+@router.get("/api/equipment")
+def api_equipment():
+    return p007.api_equipment_list()
+
+
+@router.get("/api/quality/defects")
+def api_quality_defects():
+    return p007.api_defects_list()
+
+
+@router.post("/api/documents/{name}/{decision}")
+def api_document_decision(name: str, decision: str):
+    return {"doc": name, "decision": decision, "ok": True}

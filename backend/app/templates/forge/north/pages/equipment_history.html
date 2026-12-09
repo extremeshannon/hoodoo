@@ -1,0 +1,23 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-eq{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('history') }}</div>
+  <div class="page-tt"><h1>Maintenance History — {{ m.name }}</h1><p>Every service, repair and inspection for this machine</p></div>
+  <div class="page-actions"><button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button></div>
+</div>
+<div class="mh-grid">
+  <section class="panel mh-card">
+    <img src="/forge/north/static/img/eq-emb2.jpg" alt="">
+    <div class="mh-t"><b>{{ m.name.replace('Machine ', '') }}</b><span class="eqs eq-online">Online</span></div>
+    <small>{{ m.id }}</small>
+    <dl class="kv ew-kv"><dt>Make / Model</dt><dd>{{ m.make }}</dd><dt>Serial Number</dt><dd>{{ m.serial }}</dd><dt>Install Date</dt><dd>{{ m.install }}</dd><dt>Total Run Time</dt><dd>{{ m.runtime }}</dd></dl>
+  </section>
+  <section class="panel">
+    <nav class="seg-tabs" data-pick style="margin-bottom:10px">{% for l in ['Maintenance History','Service Details','Parts','Attachments'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
+    <table class="tbl tbl-mh"><thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Performed By</th><th>Runtime</th><th>Result</th></tr></thead>
+      {% for d, t, desc, by, rt in D.EQ_HISTORY %}<tr><td>{{ d }}</td><td><span class="mtag {{ 'rep' if t == 'Repair' else 'prev' }}">{{ t }}</span></td><td>{{ desc }}</td><td>{{ by }}</td><td>{{ rt }}</td><td>{{ ui.chip('Completed','xs') }}</td></tr>{% endfor %}</table>
+  </section>
+</div>
+{% endblock %}

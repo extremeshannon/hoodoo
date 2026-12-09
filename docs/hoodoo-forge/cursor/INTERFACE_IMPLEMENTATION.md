@@ -18,8 +18,8 @@ Implemented means the control exists. Functionally tested means a disposable-dat
 | 004 Inventory and purchasing | Visual references in North build | **North port in progress** (`cursor/forge-ui-north-p001`): inventory, item, PO, rolls, movements on `/forge/inventory/*` and `/forge/purchasing` | Demo SKUs/POs/rolls; not wired to `MfgInventoryItem` ledger yet | `tools/forge_north_shoot_p001.py --p004` | **Not deployed** (owner hold) |
 | 005 Customers | Visual references in North build | **North port in progress** (`cursor/forge-ui-north-p001`): directory, workspace, portal view, branding, communications, product approval review | Demo **C-0017** / ASC; `MfgCustomer` directory merge TODO | `tools/forge_north_shoot_p001.py --p005` | **Not deployed** (owner hold) |
 | 006 Design applications | Approval unverified. Instructions say wait for dispatch. Mockups are missing | Not implemented | — | — | Not deployed |
-| 007 Equipment and quality | Approval order unverified | Not implemented | — | — | Not deployed |
-| 008 Documents and files | Approval order unverified | Not implemented | — | — | Not deployed |
+| 007 Equipment and quality | Visual references in North build | **North port** (`cursor/forge-ui-north-p001`): equipment (4 screens), QC dashboard, inspection, defects | Demo **EQ-EMB-002**, **WO-8841** | `tools/forge_north_shoot_p001.py --p007` | **Not deployed** (owner hold) |
+| 008 Documents and files | Visual references in North build | **North port**: dashboard, explorer, preview, templates, SOPs, design library | Demo Dropbox tree; `/forge/vault` legacy retained | `tools/forge_north_shoot_p001.py --p008` | **Not deployed** (owner hold) |
 | 009 Monitor and command | Approval order unverified. One reference is named approval unverified. Forge Command stays suspended | Not implemented | — | — | Not deployed |
 | 010 Financials | Approval order unverified. Shipping, packaging, returns, and cost analysis mockups are missing | Not implemented | — | — | Not deployed |
 | 011 Reports | Approval order unverified. Several report mockups are missing | Not implemented | — | — | Not deployed |

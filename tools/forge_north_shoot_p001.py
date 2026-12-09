@@ -17,6 +17,26 @@ REF = ROOT / "tools" / "ui-mockup-north-ref" / "reference"
 OUT = ROOT / "docs" / "hoodoo-forge" / "ui-mockup-north" / "screenshots"
 BASE = os.environ.get("FORGE_SHOOT_BASE", "http://127.0.0.1:8004")
 
+P007 = {
+    "Equipment_and_quality_composite_board": "/forge/equipment",
+    "007_Equipment_dashboard": "/forge/equipment",
+    "007_Equipment_workspace": "/forge/equipment/EQ-EMB-002",
+    "007_Preventive_maintenance": "/forge/equipment/maintenance",
+    "007_Maintenance_history": "/forge/equipment/EQ-EMB-002/history",
+    "007_QC_dashboard": "/forge/quality",
+    "007_Inspection": "/forge/quality/inspections/WO-8841",
+    "007_Defects": "/forge/quality/defects",
+}
+
+P008 = {
+    "008_Document_dashboard": "/forge/documents",
+    "008_Dropbox_explorer": "/forge/documents/explorer",
+    "008_Preview_and_revisions": "/forge/documents/preview",
+    "008_Templates": "/forge/documents/templates",
+    "008_SOP": "/forge/documents/sops",
+    "008_Design_library": "/forge/documents/design-library",
+}
+
 P005 = {
     "Staff_directory": "/forge/customers",
     "Customer_workspace": "/forge/customers/C-0017",
@@ -112,7 +132,13 @@ def _composite(ref_path: Path, live_path: Path, out_path: Path) -> None:
 async def main() -> int:
     base = os.environ.get("FORGE_SHOOT_BASE", BASE)
     OUT.mkdir(parents=True, exist_ok=True)
-    if sys.argv[:1] == ["--p005"]:
+    if sys.argv[:1] == ["--p008"]:
+        keys = sys.argv[2:] or list(P008)
+        page_map = P008
+    elif sys.argv[:1] == ["--p007"]:
+        keys = sys.argv[2:] or list(P007)
+        page_map = P007
+    elif sys.argv[:1] == ["--p005"]:
         keys = sys.argv[2:] or list(P005)
         page_map = P005
     elif sys.argv[:1] == ["--p004"]:

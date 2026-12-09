@@ -395,7 +395,6 @@ def forge_home_style():
 
 
 @page_router.get("/forge/vault")
-@page_router.get("/forge/equipment")
 @page_router.get("/forge/config")
 @page_router.get("/forge/fit")
 @page_router.get("/forge/flow")

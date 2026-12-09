@@ -114,6 +114,41 @@ Customer pages pass `badges=True` and demo `NAV_BADGES` (Orders 12, Approvals 5)
 
 Screenshots: `python3 tools/forge_north_shoot_p001.py --p005`
 
+## Phase 6 — Package 007 (Equipment & Quality)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Equipment dashboard | `/forge/equipment` | `equipment.html` |
+| Equipment workspace | `/forge/equipment/EQ-EMB-002` | `equipment_ws.html` |
+| Preventive maintenance | `/forge/equipment/maintenance` | `maintenance.html` |
+| Maintenance history | `/forge/equipment/EQ-EMB-002/history` | `equipment_history.html` |
+| QC dashboard | `/forge/quality` | `qc.html` |
+| Inspection | `/forge/quality/inspections/WO-8841` | `inspection.html` |
+| Defects & rework | `/forge/quality/defects` | `defects.html` |
+
+**Legacy library UI:** `/forge/equipment?library`, `/forge/quality?library`, `/forge/documents?library` (former `/forge/vault`-style shell).
+
+Adapters: `north_adapters_p007.py`. API stubs: `/api/equipment`, `/api/quality/defects`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p007`
+
+## Phase 7 — Package 008 (Documents & Files)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Document dashboard | `/forge/documents` | `doc_dashboard.html` |
+| Dropbox explorer | `/forge/documents/explorer` | `doc_explorer.html` |
+| Preview & revisions | `/forge/documents/preview` | `doc_preview.html` |
+| Templates | `/forge/documents/templates` | `doc_templates.html` |
+| SOPs | `/forge/documents/sops` | `doc_sops.html` |
+| Design library | `/forge/documents/design-library` | `doc_design.html` |
+
+`/forge/design` redirects to design library. Legacy vault remains at `/forge/vault`.
+
+Adapters: `north_adapters_p008.py`. API stub: `POST /api/documents/{name}/{decision}`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p008`
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.

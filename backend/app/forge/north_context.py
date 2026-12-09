@@ -22,10 +22,10 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("inventory", "Inventory", "archive", "/forge/inventory"),
     ("purchasing", "Purchasing", "shopping-cart", "/forge/purchasing"),
     ("production", "Production", "factory", "/forge/production"),
-    ("quality", "Quality", "shield-check", "/forge/qc"),
+    ("quality", "Quality", "shield-check", "/forge/quality"),
     ("customers", "Customers", "users", "/forge/customers"),
     ("equipment", "Equipment", "cog", "/forge/equipment"),
-    ("documents", "Documents", "file-text", "/forge/vault"),
+    ("documents", "Documents", "file-text", "/forge/documents"),
     ("reports", "Reports", "chart-no-axes-column-increasing", "/forge/reports"),
     ("monitor", "Monitor", "activity", "/forge/monitor"),
     ("command", "Command", "code", "/forge/command"),
@@ -56,6 +56,28 @@ _SUBNAV_CUST: list[tuple[str, str, str]] = [
     ("portal", "Customer Portal", "/forge/customers/C-0017/portal"),
 ]
 
+_SUBNAV_EQ: list[tuple[str, str, str]] = [
+    ("dashboard", "Equipment Dashboard", "/forge/equipment"),
+    ("machine", "Equipment Workspace", "/forge/equipment/EQ-EMB-002"),
+    ("pm", "Preventive Maintenance", "/forge/equipment/maintenance"),
+    ("history", "Maintenance History", "/forge/equipment/EQ-EMB-002/history"),
+]
+
+_SUBNAV_QLT: list[tuple[str, str, str]] = [
+    ("dashboard", "QC Dashboard", "/forge/quality"),
+    ("inspection", "Inspections", "/forge/quality/inspections/WO-8841"),
+    ("defects", "Defects & Rework", "/forge/quality/defects"),
+]
+
+_SUBNAV_DOC: list[tuple[str, str, str]] = [
+    ("dashboard", "Document Dashboard", "/forge/documents"),
+    ("explorer", "File Explorer (Dropbox)", "/forge/documents/explorer"),
+    ("templates", "Templates", "/forge/documents/templates"),
+    ("sops", "SOPs (Procedures)", "/forge/documents/sops"),
+    ("design", "Design Library", "/forge/documents/design-library"),
+    ("revisions", "Preview & Revisions", "/forge/documents/preview"),
+]
+
 _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "production": [
         ("board", "Production Board", "/forge/production"),
@@ -68,6 +90,9 @@ _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "inventory": _SUBNAV_INV,
     "purchasing": _SUBNAV_PUR,
     "customers": _SUBNAV_CUST,
+    "equipment": _SUBNAV_EQ,
+    "quality": _SUBNAV_QLT,
+    "documents": _SUBNAV_DOC,
 }
 
 _NAV_BADGES: dict[str, int] = {"orders": 12, "approvals": 5}

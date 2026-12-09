@@ -1,0 +1,57 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-docs{% endblock %}
+{% block search_ph %}Search Hoodoo Forge...{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('file-text') }}</div>
+  <div class="page-tt"><h1>Standard Operating Procedures (SOPs)</h1><p>Controlled procedures for safe, consistent, and quality manufacturing operations.</p></div>
+  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New SOP</button><button class="btn">{{ icon('upload') }} Import</button><button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button></div>
+</div>
+<div class="sops-st">{% for ic, v, l, tone in SOP_STATS %}<div class="hstat lb t3-{{ tone }}">{{ icon(ic) }}<span>{{ l }}<b>{{ v }}</b></span></div>{% endfor %}</div>
+<div class="sop-f">
+  <label class="input">{{ icon('search') }}<input id="sop-q" placeholder="Search SOPs (title, keyword, or ID)..."></label>
+  <div><label>Category</label><label class="select"><select><option>All Categories</option></select>{{ icon('chevron-down') }}</label></div>
+  <div><label>Department</label><label class="select"><select id="sop-d"><option value="">All Departments</option>{% for d in ['Production','Print / Dye-Sub','Safety','Materials','Quality','Maintenance'] %}<option>{{ d }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label></div>
+  <div><label>Status</label><label class="select"><select id="sop-s"><option value="">All Statuses</option><option>Approved</option><option>In Review</option><option>Needs Update</option></select>{{ icon('chevron-down') }}</label></div>
+  <button class="btn btn-clear" id="sop-clear">{{ icon('x') }} Clear</button>
+</div>
+<div class="sop-grid">
+  <section class="panel">
+    <h3 class="pt" style="font-size:18px">Categories (12)</h3>
+    <ul class="scat" data-pick>{% for n, c in SOP_CATS %}<li class="{{ 'on' if loop.first }}" data-pick-item>{{ icon('folder') }}{{ n }}<b>{{ c }}</b></li>{% endfor %}</ul>
+  </section>
+  <section class="panel" style="padding:2px 6px 6px">
+    <table class="tbl tbl-sop tbl-sel"><thead><tr><th>SOP ID {{ icon('arrow-up-down','xs') }}</th><th>Procedure Title {{ icon('arrow-up-down','xs') }}</th><th>Rev</th><th>Status {{ icon('arrow-up-down','xs') }}</th><th>Department {{ icon('arrow-up-down','xs') }}</th><th>Effective Date {{ icon('arrow-up-down','xs') }}</th><th>Next Review {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
+      <tbody id="sop-body">{% for sid, t, r, st, dep, eff, nx in SOPS %}<tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-d="{{ dep }}" data-s="{{ st }}" data-q="{{ sid }} {{ t }}">
+        <td><span class="fname">{{ icon('file-text','sm') }}<b class="or-t">{{ sid }}</b></span></td><td>{{ t }}</td><td>{{ r }}</td><td><span class="sst {{ SOP_ST[st] }}">{{ st }}</span></td><td>{{ dep }}</td><td>{{ eff }}</td><td>{{ nx }}</td>
+        <td><div class="ia">{{ icon('eye','sm') }}{{ icon('pencil','sm') }}{{ icon('square-check','sm') }}{{ icon('ellipsis','sm') }}</div></td></tr>{% endfor %}</tbody></table>
+    <div class="tbl-foot"><span>Showing 1 – 15 of 48 procedures</span><div style="margin-left:auto;display:flex;gap:16px;align-items:center"><span class="rpp">Rows per page: <label class="select"><select><option>15</option></select>{{ icon('chevron-down') }}</label></span>
+      <div class="pager" data-pick style="margin:0"><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,5) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div></div></div>
+  </section>
+  <aside class="panel sopd">
+    <div class="sopd-h">{{ icon('file-text','or') }}<b id="sd-id">SOP-1001</b><span class="sst ss-green" id="sd-st">Approved</span></div>
+    <h3 id="sd-t">Laser Cutter Setup &amp; Operation</h3>
+    <p class="sopd-m">Rev: <span id="sd-r">2.3</span> &nbsp;&nbsp; Dept: <span id="sd-d">Production</span> &nbsp;&nbsp; Effective: <span id="sd-e">11/15/2026</span><br>Next Review: <span id="sd-n">11/15/2027</span></p>
+    <nav class="dtabs4" data-pick><button class="on" data-pick-item>Preview</button><button data-pick-item>Details</button><button data-pick-item>Revisions</button><button data-pick-item>Approvals</button></nav>
+    <img class="sopd-img" src="/forge/north/static/img/sop-prev.jpg" alt="SOP preview">
+    <div class="sopd-pg"><button class="icon-btn sm" aria-label="Previous page">{{ icon('chevron-left') }}</button>Page 1 of 6<button class="icon-btn sm" aria-label="Next page">{{ icon('chevron-right') }}</button><span style="margin-left:auto"></span>{{ icon('zoom-out','sm') }}{{ icon('zoom-in','sm') }}{{ icon('maximize-2','sm') }}</div>
+    <div class="sopd-b"><button class="btn btn-primary btn-sm">{{ icon('file-text') }} View Full PDF</button><button class="btn btn-sm">{{ icon('pencil') }} Edit SOP</button><button class="btn btn-sm" data-toast="Approval requested">{{ icon('check') }} Request Approval</button></div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const S = {{ SOPS | tojson }}, M = {{ SOP_ST | tojson }}, $ = (i) => document.getElementById(i), body = $("sop-body");
+  body.addEventListener("click", (e) => { const tr = e.target.closest("tr"); if (!tr) return;
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr)); const s = S[tr.dataset.i];
+    $("sd-id").textContent = s[0]; $("sd-t").textContent = s[1]; $("sd-r").textContent = s[2]; $("sd-st").textContent = s[3]; $("sd-st").className = "sst " + M[s[3]];
+    $("sd-d").textContent = s[4]; $("sd-e").textContent = s[5]; $("sd-n").textContent = s[6]; });
+  const apply = () => { const q = $("sop-q").value.toLowerCase(), d = $("sop-d").value, s = $("sop-s").value;
+    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (d && r.dataset.d !== d) || (s && r.dataset.s !== s)); };
+  ["sop-q", "sop-d", "sop-s"].forEach((i) => $(i).addEventListener("input", apply));
+  $("sop-clear").onclick = () => { ["sop-q", "sop-d", "sop-s"].forEach((i) => ($(i).value = "")); apply(); };
+})();
+</script>
+{% endblock %}

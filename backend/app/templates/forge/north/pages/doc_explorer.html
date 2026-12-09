@@ -1,0 +1,72 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-docs{% endblock %}
+{% block search_ph %}Search files and folders...{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('folder') }}</div>
+  <div class="page-tt"><h1>Documents &amp; File Management</h1><p>Dropbox File Explorer</p></div>
+  <nav class="doc-nav">{% for k, l, ic, h in [('explorer','File Explorer','folder','/documents/explorer'),('dashboard','Document Dashboard','layout-grid','/documents'),('templates','Templates','layers','/documents/templates'),('sops','SOPs','book-open','/documents/sops'),('design','Design Library','image','/documents/design-library')] %}<a href="{{ h }}" class="{{ 'on' if k == 'explorer' }}">{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
+</div>
+<div class="dx-bar">
+  <div class="dx-crumb"><svg class="dbx-ic" viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M6 1 0 5l6 4 6-4zm12 0-6 4 6 4 6-4zM0 13l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 18.3l6 3.7 6-3.7-6-4z"/></svg>Dropbox {{ icon('chevron-right','xs') }} Apps {{ icon('chevron-right','xs') }} Hoodoo Forge</div>
+  <label class="input">{{ icon('search') }}<input id="dx-q" placeholder="Search files and folders..."></label>
+  <button class="btn btn-clear sq" aria-label="Filter">{{ icon('list-filter') }}</button>
+  <div class="viewtog sm" data-pick><button data-pick-item aria-label="Grid">{{ icon('layout-grid') }}</button><button class="on" data-pick-item aria-label="List">{{ icon('list') }}</button></div>
+  <div class="split" style="margin-left:auto"><button class="btn btn-primary">{{ icon('upload') }} Upload</button><button class="btn btn-primary" aria-label="Upload options">{{ icon('chevron-down') }}</button></div>
+  <button class="btn">{{ icon('folder') }} New Folder</button>
+</div>
+<div class="dx-grid">
+  <div class="ws-col" style="gap:10px">
+    <section class="panel">
+      <h3 class="dx-h">{{ icon('database','sm') }} Hoodoo Forge</h3>
+      <ul class="tree dxtree" data-pick id="dx-tree">{% for f in DX_TREE %}<li class="{{ 'on' if loop.first }}" data-pick-item data-f="{{ f }}">{{ icon('chevron-down' if loop.first else 'chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}</ul>
+      <h3 class="dx-h" style="margin-top:10px;border-top:1px solid #2A2E33;padding-top:10px">{{ icon('chevron-down','sm') }}{{ icon('users','sm') }} Customer Folders</h3>
+      <ul class="tree dxtree">{% for f in ['ASC','HHIO','Malfunction DZ'] %}<li>{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}</ul>
+    </section>
+    <section class="panel dbs">
+      <div class="dbs-h"><svg class="dbx-ic" viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M6 1 0 5l6 4 6-4zm12 0-6 4 6 4 6-4zM0 13l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 18.3l6 3.7 6-3.7-6-4z"/></svg><b>Dropbox</b><span class="conn">{{ icon('circle-check') }} Connected</span></div>
+      <div style="font-size:15px">/Apps/Hoodoo Forge</div>
+      <div class="dbx-bar" style="height:8px;margin:8px 0 4px"><span style="width:20%;background:var(--orange)"></span></div><small>412.6 GB of 2.0 TB (20%)</small>
+    </section>
+  </div>
+  <section class="panel" style="padding:4px 8px">
+    <div class="dx-ph"><svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg><b id="dx-cur">01 Branding</b><span>12 items</span></div>
+    <table class="tbl tbl-dx tbl-sel"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#dx-body" aria-label="Select all"></th><th>Name {{ icon('arrow-up','xs') }}</th><th>Type</th><th>Size</th><th>Modified</th><th>By</th><th></th></tr></thead>
+      <tbody id="dx-body">{% for k, n, t, sz, m in DX_FILES %}<tr class="{{ 'sel' if n == 'HF_Logo_Primary.ai' }}" data-n="{{ n }}" data-t="{{ t }}" data-sz="{{ sz }}" data-m="{{ m }}" data-k="{{ k }}"><td class="cb"><input type="checkbox" aria-label="Select {{ n }}"></td><td><span class="fname">{{ ui.ftype(k) }}{{ n }}</span></td><td>{{ t }}</td><td>{{ sz }}</td><td>{{ m }}</td><td>SJ</td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <aside class="ws-col" style="gap:10px">
+    <section class="panel dxd">
+      <div class="dxd-img"><img src="/forge/north/static/img/dx-hero.jpg" alt=""><button class="icon-btn sm" aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
+      <div class="dxd-t"><span id="dxd-ic">{{ ui.ftype('ai') }}</span><b id="dxd-n">HF_Logo_Primary.ai</b><span id="dxd-sz">12.6 MB</span></div>
+      <div class="dxd-b"><button class="btn btn-primary btn-sm">{{ icon('external-link') }} Open</button><button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm" data-toast="Share link copied">{{ icon('link-2') }} Share</button><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button></div>
+    </section>
+    <section class="panel">
+      <h3 class="acc">{{ icon('file-text','sm') }} File Details {{ icon('chevron-up','sm') }}</h3>
+      <dl class="kv kv-plain dxk"><dt>Type</dt><dd id="dxd-type">Adobe Illustrator</dd><dt>Location</dt><dd>/01 Branding</dd><dt>Size</dt><dd id="dxd-size">12.6 MB (13,234,176 bytes)</dd><dt>Created</dt><dd>Nov 28, 2026 09:58 by SJ</dd><dt>Modified</dt><dd id="dxd-mod">Nov 28, 2026 09:58 by SJ</dd><dt>Version</dt><dd>v3</dd>
+        <dt>Tags</dt><dd><span class="tagsr" style="margin:0">{% for t in ['logo','brand','primary'] %}<span>{{ t }} ×</span>{% endfor %}<button aria-label="Add tag">{{ icon('plus','xs') }}</button></span></dd></dl>
+    </section>
+    <a class="panel acc2" href="/forge/documents/preview">{{ icon('clock-3','sm') }} Revision History (3) {{ icon('chevron-down','sm') }}</a>
+    <div class="panel acc2">{{ icon('link-2','sm') }} Related Files {{ icon('chevron-down','sm') }}</div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const $ = (i) => document.getElementById(i), body = $("dx-body");
+  const TYPES = { PDF: "PDF Document", AI: "Adobe Illustrator", PSD: "Adobe Photoshop", PNG: "PNG Image", Folder: "Folder" };
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("input")) return;
+    const tr = e.target.closest("tr"); if (!tr) return;
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr));
+    const d = tr.dataset; $("dxd-n").textContent = d.n; $("dxd-sz").textContent = d.sz; $("dxd-type").textContent = TYPES[d.t] || d.t;
+    $("dxd-size").textContent = d.sz; $("dxd-mod").textContent = d.m + " by SJ"; $("dxd-ic").innerHTML = tr.querySelector(".fname").firstElementChild.outerHTML;
+  });
+  body.addEventListener("dblclick", (e) => { const tr = e.target.closest("tr"); if (tr && tr.dataset.k === "folder") { $("dx-cur").textContent = "01 Branding / " + tr.dataset.n; hfToast("Opened " + tr.dataset.n); } });
+  $("dx-tree").addEventListener("pick", (e) => ($("dx-cur").textContent = e.detail.dataset.f));
+  $("dx-q").addEventListener("input", (e) => { const q = e.target.value.toLowerCase(); body.querySelectorAll("tr").forEach((r) => (r.hidden = !r.dataset.n.toLowerCase().includes(q))); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-docs{% endblock %}
+{% block search_ph %}Search documents, files, or keywords...{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/documents">Documents &amp; Files</a>{{ icon('chevron-right','xs') }}<span class="or-t">Document Management Dashboard</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('folder') }}</div>
+  <div class="page-tt"><h1>Document Management Dashboard</h1><p>Centralized control for product files, production documents, templates, SOPs and approvals</p></div>
+  <div class="page-actions">
+    <button class="btn btn-primary">{{ icon('upload') }} Upload Files</button><button class="btn">{{ icon('file-text') }} New Document</button>
+    <button class="btn" data-toast="Dropbox synced">{{ icon('refresh-cw') }} Sync Dropbox</button><button class="btn">{{ icon('layers') }} Manage Categories</button>
+  </div>
+</div>
+<div class="dstats">{% for ic, v, l, tone, d in DOC_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span>{{ l }}<b>{{ v }}{% if d %} <em>{{ icon('arrow-up','xs') }}{{ d }}</em>{% endif %}</b></span></div>{% endfor %}</div>
+
+<div class="dd-grid">
+  <div class="ws-col" style="gap:10px">
+    <section class="panel">
+      {% call ui.panel_head('layers', 'Document Categories') %}<a class="link sm u" style="margin-left:auto" href="/forge/documents/explorer">View All</a>{% endcall %}
+      <div class="dcats">{% for n, c in DOC_CATS %}<a href="/forge/documents/explorer">{{ icon('folder') }}<span><b>{{ n }}</b>{{ c }}</span>{{ icon('chevron-right','sm') }}</a>{% endfor %}</div>
+    </section>
+    <section class="panel">
+      {% call ui.panel_head('file-text', 'Recent Files') %}<div class="seg" data-pick id="rf-seg" style="margin-left:24px">{% for k in ['All Files','Products','Production','SOPs','Artwork'] %}<button class="seg-b {{ 'on' if loop.first }}" data-pick-item>{{ k }}</button>{% endfor %}</div><a class="link sm u" style="margin-left:auto" href="/forge/documents/explorer">View All</a>{% endcall %}
+      <table class="tbl tbl-df2"><thead><tr><th>File Name</th><th>Category</th><th>Product / Project</th><th>Version</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+        {% for k, n, cat, prj, v, st, up in DOC_RECENT %}<tr><td><a class="fname" href="/forge/documents/preview">{{ ui.ftype(k) }}{{ n }}</a></td><td class="mute">{{ cat }}</td><td>{{ prj }}</td><td>{{ v }}</td><td><span class="dst {{ 'ok' if st == 'Approved' else 'rv' }}">{{ st }}</span></td><td>{{ up }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</table>
+    </section>
+    <section class="panel">
+      {% call ui.panel_head('circle-check', 'Pending Approvals (12)') %}<a class="link sm u" style="margin-left:auto" href="#">View All</a>{% endcall %}
+      <table class="tbl tbl-df2" id="pend"><thead><tr><th class="cb"><input type="checkbox" aria-label="Select all"></th><th>Document</th><th>Type</th><th>Product / Project</th><th>Submitted By</th><th>Age</th><th></th></tr></thead>
+        {% for k, n, t, prj, by, age in DOC_PENDING %}<tr data-n="{{ n }}"><td class="cb"><input type="checkbox" aria-label="Select {{ n }}"></td><td><span class="fname">{{ ui.ftype(k) }}{{ n }}</span></td><td>{{ t }}</td><td>{{ prj }}</td><td>{{ by }}</td><td>{{ age }}</td>
+          <td class="ar"><button class="btn btn-sm btn-green" data-d="approve">{{ icon('check') }} Approve</button><button class="btn btn-sm btn-red" data-d="reject">{{ icon('x') }} Reject</button></td></tr>{% endfor %}</table>
+    </section>
+  </div>
+  <div class="ws-col" style="gap:10px">
+    <section class="panel">
+      {% call ui.panel_head('database', 'Storage Usage') %}<a class="link sm u" style="margin-left:auto" href="#">Manage</a>{% endcall %}
+      <div class="stu-h"><b>Hoodoo Forge (Dropbox)</b><span>1.92 TB / 4.00 TB</span></div>
+      <div class="stu-bar"><i style="width:48%">48%</i></div>
+      <ul class="stu">{% for c, n, v in DOC_STORAGE %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b></li>{% endfor %}</ul>
+    </section>
+    <section class="panel">
+      {% call ui.panel_head('activity', 'Activity Feed') %}<a class="link sm u" style="margin-left:auto" href="#">View All</a>{% endcall %}
+      <ul class="afeed" id="afeed">{% for ic, c, a, f, by, t in DOC_FEED %}<li><span class="af-i af-{{ c }}">{{ icon(ic) }}</span><div><b>{{ a }} &nbsp;{{ f }}</b><small>{{ by }} &nbsp;•&nbsp; {{ t }}</small></div></li>{% endfor %}</ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("pend").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-d]"); if (!b) return;
+  const tr = b.closest("tr"), d = b.dataset.d;
+  try { await fetch(`/api/documents/${encodeURIComponent(tr.dataset.n)}/${d}`, { method: "POST" }); } catch {}
+  b.parentElement.innerHTML = `<span class="dst ${d === "approve" ? "ok" : "rj"}">${d === "approve" ? "Approved" : "Rejected"}</span>`;
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="af-i af-${d === "approve" ? "g" : "o"}"><svg class="i"><use href="/forge/north/static/icons/sprite.svg#${d === "approve" ? "check" : "x"}"/></svg></span><div><b>${d === "approve" ? "Approved" : "Rejected"}: &nbsp;${tr.dataset.n}</b><small>by Shannon J. &nbsp;•&nbsp; just now</small></div>`;
+  document.getElementById("afeed").prepend(li); hfToast(`${tr.dataset.n}: ${d === "approve" ? "approved" : "rejected"}`);
+});
+</script>
+{% endblock %}
