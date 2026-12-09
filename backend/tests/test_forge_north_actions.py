@@ -228,3 +228,18 @@ def test_agent_and_job_pages_show_records(admin: TestClient):
     assert f"Shop PC {sfx}" in page and "Online" in page
     page = admin.get("/forge/monitor/jobs", headers=_FORGE_HOST).text
     assert f"job-{sfx}" in page and f"Build the thing {sfx}" in page
+
+
+def test_retired_inventory_items_leave_the_lists(admin: TestClient):
+    from app.mfg.business_models import MfgInventoryItem
+
+    db = SessionLocal()
+    try:
+        unit_id = db.scalar(select(MfgInventoryItem.stock_unit_id).limit(1)) or 1
+        code = f"RET-{uuid4().hex[:6].upper()}"
+        db.add(MfgInventoryItem(code=code, name="Retired thing", item_class="material", stock_unit_id=unit_id, active=False))
+        db.commit()
+    finally:
+        db.close()
+    assert code not in admin.get("/forge/inventory", headers=_FORGE_HOST).text
+    assert admin.get(f"/forge/inventory/items/{code}", headers=_FORGE_HOST).status_code == 200

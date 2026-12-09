@@ -43,6 +43,7 @@ def _moves(db: Session) -> list[tuple]:
     for led, item in db.execute(
         select(MfgInventoryLedger, MfgInventoryItem)
         .join(MfgInventoryItem, MfgInventoryItem.id == MfgInventoryLedger.item_id)
+        .where(MfgInventoryItem.active.is_(True))
         .order_by(MfgInventoryLedger.posted_at.desc())
         .limit(200)
     ).all():
@@ -82,6 +83,7 @@ def _rolls(db: Session) -> list[tuple]:
     for lot, item in db.execute(
         select(MfgInventoryLot, MfgInventoryItem)
         .join(MfgInventoryItem, MfgInventoryItem.id == MfgInventoryLot.item_id)
+        .where(MfgInventoryItem.active.is_(True))
         .order_by(MfgInventoryLot.lot_number)
         .limit(300)
     ).all():
@@ -107,7 +109,10 @@ def _rolls(db: Session) -> list[tuple]:
 def _inventory_rows(db: Session) -> list[dict[str, Any]]:
     rows = []
     stock = _on_hand(db)
-    for item in db.scalars(select(MfgInventoryItem).order_by(MfgInventoryItem.code).limit(500)).all():
+    # Deactivated items are retired; they stay reachable by their own page but leave the lists.
+    for item in db.scalars(
+        select(MfgInventoryItem).where(MfgInventoryItem.active.is_(True)).order_by(MfgInventoryItem.code).limit(500)
+    ).all():
         cat = item.item_class.replace("_", " ").title()
         rows.append(
             {
@@ -164,7 +169,7 @@ def _purchase_orders(db: Session) -> list[tuple]:
 
 
 def _base(db: Session) -> dict[str, Any]:
-    total = int(db.scalar(select(func.count()).select_from(MfgInventoryItem)) or 0)
+    total = int(db.scalar(select(func.count()).select_from(MfgInventoryItem).where(MfgInventoryItem.active.is_(True))) or 0)
     inventory = _inventory_rows(db)
     pos = _purchase_orders(db)
     open_pos = sum(1 for p in pos if p[5].lower() not in ("closed", "cancelled", "received"))

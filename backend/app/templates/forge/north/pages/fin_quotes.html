@@ -46,11 +46,12 @@
   </div>
   </div>
   <aside class="ws-col" style="gap:8px">
+    {% if QUOTES %}{% set nq = QUOTES[0] %}
     <section class="panel">
-      {% call ui.panel_head('file-text', QUOTE_SELECTED.no) %}{{ ui.qs('Sent') }}<a class="link sm" style="margin-left:auto" href="/forge/financials/quotes/{{ QUOTE_SELECTED.no }}">Open {{ icon('external-link','xs') }}</a>{% endcall %}
-      <div class="qside"><img src="{{ media_src('') }}" alt="Custom jersey preview"><div>{{ ui.kv([('Customer', QUOTE_SELECTED.cust),('Project','—'),('Valid Until','—'),('Sales Rep','—')]) }}</div></div>
-      {% if QUOTE_SUMMARY %}<div class="fsum">{% for l, v in QUOTE_SUMMARY %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Total</span><b>{{ QUOTE_TOTAL }}</b></div></div>{% else %}<p class="muted">Select a quote to see totals.</p>{% endif %}
+      {% call ui.panel_head('file-text', 'Latest: ' ~ nq[0]) %}<a class="link sm" style="margin-left:auto" href="/forge/financials/quotes/{{ nq[0] }}">Open {{ icon('external-link','xs') }}</a>{% endcall %}
+      {{ ui.kv([('Customer', nq[1]),('Status', nq[4]),('Items', nq[2]),('Amount', nq[3]),('Valid Until', nq[5]),('Created', nq[6])]) }}
     </section>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}
