@@ -475,20 +475,6 @@ def forge_products_style():
     return _static("products.css", "text/css")
 
 
-@page_router.get("/forge/orders")
-def forge_orders_page(request: Request, _: User = Depends(reader)):
-    from app.forge.north_legacy import legacy_template
-
-    return legacy_template(
-        request,
-        filename="orders.html",
-        active="orders",
-        title="Orders",
-        page_css=["/forge/shell.css"],
-        page_js=["/js/api.js", "/forge/shell.js", "/forge/orders.js"],
-    )
-
-
 @page_router.get("/forge/orders.js")
 def forge_orders_script():
     return _static("orders.js", "text/javascript")

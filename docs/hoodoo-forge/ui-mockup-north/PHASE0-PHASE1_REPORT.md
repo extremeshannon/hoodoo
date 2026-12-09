@@ -50,6 +50,22 @@ Reference JPGs: sync with `tools/sync_mockup_north_from_dropbox.py` → `tools/u
 
 Captured locally against `hoodoo_api` on `:8004` after `docker cp` + restart (image rebuild not run; production still on old shell).
 
+## Phase 2 — Package 002 (Orders & Approvals)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Orders list | `/forge/orders` | `north/pages/orders.html` |
+| Create order | `/forge/orders/new` | `order_new.html` |
+| Order workspace | `/forge/orders/HF-10458` (demo + stored `number`) | `order_workspace.html` |
+| Approvals | `/forge/approvals` | `approvals.html` |
+| Customer portal | `/portal/AP-10458` | `north/portal.html` (public static via `/portal/static/`) |
+
+**Legacy sales tools** (draft quote, stored workspace, staff approvals lists): `/forge/orders?tab=orders` (default legacy tab includes draft quote), `?tab=workspace`, `?tab=approvals`, `?tab=customer`.
+
+Adapters: `north_adapters_p002.py`. API stubs: `/api/orders`, `/api/orders/{no}`, `/api/approvals`, POST `/api/approvals/{id}/{decision}`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p002` (portal login not required for last route).
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.

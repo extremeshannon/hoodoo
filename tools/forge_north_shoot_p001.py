@@ -17,6 +17,14 @@ REF = ROOT / "tools" / "ui-mockup-north-ref" / "reference"
 OUT = ROOT / "docs" / "hoodoo-forge" / "ui-mockup-north" / "screenshots"
 BASE = os.environ.get("FORGE_SHOOT_BASE", "http://127.0.0.1:8004")
 
+P002 = {
+    "Orders_List": "/forge/orders",
+    "Create_Order": "/forge/orders/new",
+    "Order_Workspace": "/forge/orders/HF-10458",
+    "Approvals_Dashboard": "/forge/approvals",
+    "Customer_Approval_Portal": "/portal/AP-10458",
+}
+
 P001 = {
     "01_Dashboard": "/forge",
     "02_Product_List": "/forge/products",
@@ -78,7 +86,12 @@ def _composite(ref_path: Path, live_path: Path, out_path: Path) -> None:
 async def main() -> int:
     base = os.environ.get("FORGE_SHOOT_BASE", BASE)
     OUT.mkdir(parents=True, exist_ok=True)
-    keys = sys.argv[1:] or list(P001)
+    if sys.argv[:1] == ["--p002"]:
+        keys = sys.argv[2:] or list(P002)
+        page_map = P002
+    else:
+        keys = sys.argv[1:] or list(P001)
+        page_map = P001
     errs: list[str] = []
     async with async_playwright() as p:
         browser = await p.chromium.launch()
@@ -87,7 +100,7 @@ async def main() -> int:
         page.on("pageerror", lambda e: errs.append(str(e)))
         await _login(page, base)
         for key in keys:
-            path = P001[key]
+            path = page_map[key]
             await page.goto(base + path, wait_until="networkidle", timeout=120_000)
             await page.wait_for_timeout(800)
             live = OUT / f"live_{key}.png"

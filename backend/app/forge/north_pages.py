@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.forge import north_adapters_p001 as p001
+from app.forge import north_adapters_p002 as p002
 from app.forge.north_legacy import legacy_template
-from app.forge.north_ui import render_page
+from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
 from app.mfg.models import MfgProduct
 from app.models import User
@@ -135,3 +136,70 @@ def forge_materials(
 ):
     ctx = p001.materials_page(db, product_id)
     return render_page(request, "materials", active="materials", ctx=ctx, user=user)
+
+
+def _legacy_orders(request: Request):
+    return legacy_template(
+        request,
+        filename="orders.html",
+        active="orders",
+        title="Orders",
+        page_css=["/forge/shell.css"],
+        page_js=_LEGACY_JS + ["/forge/orders.js"],
+    )
+
+
+@router.get("/forge/orders")
+def forge_orders_list(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+    tab: str | None = None,
+):
+    if tab is not None:
+        return _legacy_orders(request)
+    ctx = p002.orders_list_page(db)
+    return render_page(request, "orders", active="orders", ctx=ctx, user=user)
+
+
+@router.get("/forge/orders/new")
+def forge_order_new(request: Request, user: User = Depends(reader)):
+    ctx = p002.order_new_page()
+    return render_page(request, "order_new", active="orders", ctx=ctx, user=user)
+
+
+@router.get("/forge/orders/{order_no}")
+def forge_order_workspace(
+    request: Request,
+    order_no: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+    tab: str | None = None,
+):
+    if tab is not None:
+        return _legacy_orders(request)
+    ctx = p002.order_workspace_page(db, order_no)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return render_page(request, "order_workspace", active="orders", ctx=ctx, user=user)
+
+
+@router.get("/forge/approvals")
+def forge_approvals(request: Request, user: User = Depends(reader)):
+    ctx = p002.approvals_page()
+    return render_page(request, "approvals", active="approvals", ctx=ctx, user=user)
+
+
+@router.get("/portal/static/{asset_path:path}")
+def portal_static(asset_path: str):
+    target = (STATIC_ROOT / asset_path).resolve()
+    root = STATIC_ROOT.resolve()
+    if not str(target).startswith(str(root)) or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target)
+
+
+@router.get("/portal/{approval_id}")
+def customer_approval_portal(request: Request, approval_id: str):
+    ctx = p002.portal_page(approval_id)
+    return render_portal(request, ctx=ctx)

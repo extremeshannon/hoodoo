@@ -30,6 +30,12 @@ def icon(name: str, cls: str = "") -> Markup:
     )
 
 
+def portal_icon(name: str, cls: str = "") -> Markup:
+    return Markup(
+        f'<svg class="i {cls}" aria-hidden="true"><use href="/portal/static/icons/sprite.svg#{name}"/></svg>'
+    )
+
+
 def _setup_env() -> None:
     _env.filters["zip"] = lambda a, *b: list(zip(a, *b))  # noqa: B023
     _env.globals["icon"] = icon
@@ -92,4 +98,12 @@ def render_legacy_shell(
         body_html=body_html,
         icon=icon,
     )
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def render_portal(request: Request, *, ctx: dict[str, Any]) -> HTMLResponse:
+    tpl = _env.get_template("north/portal.html")
+    _env.globals["icon"] = portal_icon
+    body = tpl.render(request=request, icon=portal_icon, **ctx)
+    _env.globals["icon"] = icon
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})

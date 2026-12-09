@@ -15,7 +15,7 @@ from app.models import User
 _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("dashboard", "Dashboard", "house", "/forge"),
     ("orders", "Orders", "shopping-cart", "/forge/orders"),
-    ("approvals", "Approvals", "circle-check-big", "/forge/orders?tab=approvals"),
+    ("approvals", "Approvals", "circle-check-big", "/forge/approvals"),
     ("products", "Products", "box", "/forge/products"),
     ("design", "Design", "pencil-ruler", "/forge/vault"),
     ("materials", "Materials", "layers", "/forge/materials"),
