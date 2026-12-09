@@ -93,3 +93,33 @@
     if (a) a.setAttribute("aria-label", s ? "My account (" + (s.name || s.email) + ")" : "Sign in");
   });
 })();
+
+/* Body measurements page: save to the customer's account, and load what's on file. */
+(function () {
+  if (!window.HAK_LIVE) return;
+  document.addEventListener("DOMContentLoaded", function () {
+    var save = document.getElementById("s-save"); if (!save || !window.HAKLive) return;
+    var LV = window.HAKLive, ok = document.getElementById("s-ok"), err = document.getElementById("s-err");
+    var next = new URLSearchParams(location.search).get("next");
+    if (!LV.session()) {
+      ok.innerHTML = '<a class="lnk" href="portal-login.html?next=' + encodeURIComponent("measure-suit.html" + location.search) + '">Sign in</a> to save measurements to your account. Custom suit orders use the measurements on your account.';
+    } else {
+      LV.req("GET", "/api/store/account").then(function (a) {
+        var m = a.measurements || {}; if (!m.values) return;
+        Object.keys(m.values).forEach(function (k) { var i = document.getElementById("s-" + k); if (i) i.value = m.values[k]; });
+        var u = document.querySelector('[data-su="' + (m.unit || "in") + '"]'); if (u) u.click();
+        if (m.fit) document.getElementById("s-fit").value = m.fit;
+        ok.textContent = "Loaded the measurements on your account (updated " + new Date(a.measurements_updated_at).toLocaleDateString() + ").";
+      }, function () { });
+    }
+    save.addEventListener("click", function () {
+      if (err.textContent || !LV.session()) return; // the page's own checks failed, or not signed in
+      var vals = {}, unit = (document.querySelector('[data-su][aria-pressed="true"]') || {}).getAttribute ? document.querySelector('[data-su][aria-pressed="true"]').getAttribute("data-su") : "in";
+      document.querySelectorAll("[data-sm]").forEach(function (i) { if (i.value.trim()) vals[i.getAttribute("data-sm")] = +i.value; });
+      ok.textContent = "Saving to your account…";
+      LV.req("PUT", "/api/store/account/measurements", { unit: unit, fit: document.getElementById("s-fit").value, values: vals }).then(function () {
+        ok.textContent = "Saved to your account."; if (next && /^[a-z0-9-]+\.html$/.test(next)) location.href = next;
+      }, function (x) { err.textContent = x.message; ok.textContent = ""; });
+    });
+  });
+})();

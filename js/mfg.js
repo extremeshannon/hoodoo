@@ -83,7 +83,7 @@
     mono("Dye sublimation", P.dyeSub.perPiece);
     P.screenPrint.colorBands.forEach(function (b) { mono("Screen print " + b.label, P.screenPrint.perPiece[b.id]); });
     P.embroidery.stitchBands.forEach(function (b) { mono("Embroidery " + b.label, P.embroidery.perPiece[b.id]); });
-    if (issues.length) { warn.hidden = false; warn.querySelector("span").innerHTML = "<b>Price data check (owner review):</b> " + issues.map(esc).join(" "); }
+    if (issues.length && !window.HAK_LIVE) { warn.hidden = false; warn.querySelector("span").innerHTML = "<b>Price data check (owner review):</b> " + issues.map(esc).join(" "); }
   }
 
   /* ---------- estimator widget ---------- */
@@ -205,7 +205,7 @@
           return LV.inquiry({ kind: "quote", name: o.name, email: o.email, phone: o.phone || null, organization: o.org || o.company || null, topic: SERVICES[service], message: o.notes || null, details: det, attachments: u ? [u.token] : [] }, qf.dataset.key);
         }).then(function (r) {
           btn.disabled = false; btn.innerHTML = lab; store.set("hak-quote-draft-" + service, {}); qf.dataset.key = "";
-          $("#qok").innerHTML = "Thanks, " + esc(o.name.split(" ")[0]) + " — your " + SERVICES[service].toLowerCase() + " request is in. Reference <b>" + esc(r.reference) + "</b>. We’ll reply with pricing and a timeline.<br><small style=\"color:#9fb0c3\">No confirmation email is sent yet.</small>";
+          $("#qok").innerHTML = "Thanks, " + esc(o.name.split(" ")[0]) + " — your " + SERVICES[service].toLowerCase() + " request is in. Reference <b>" + esc(r.reference) + "</b>. We’ll reply with pricing and a timeline." + ((window.HAK || {}).mail ? "" : "<br><small style=\"color:#9fb0c3\">No confirmation email is sent yet.</small>");
         }, function (er) { btn.disabled = false; btn.innerHTML = lab; $("#qerr").textContent = er.message; });
         return;
       }

@@ -1,0 +1,231 @@
+"""Storefront customer accounts: open signup with email verification, profile, measurements, password change.
+
+Anyone can create an account. When email is configured, an account must confirm its email before it can
+place an order; staff-created accounts (Forge "Customer can sign in") count as confirmed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import get_current_user
+from app.mailer import base_url, button, esc, mail_enabled, send_mail
+from app.models import User
+from app.schemas import Token
+from app.security import create_access_token, hash_password, verify_password
+from app.storefront_models import CustomerProfile
+
+router = APIRouter(prefix="/api/store/account", tags=["storefront-account"])
+
+SUIT_MEASUREMENTS = ("neck", "chest", "waist", "hips", "torso", "sleeve", "bicep", "thigh", "inseam", "outseam")
+VERIFY_HOURS = 72
+
+
+def _sha(raw: str) -> str:
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def profile_for(db: Session, user_id, *, create: bool = True) -> CustomerProfile | None:
+    row = db.get(CustomerProfile, user_id)
+    if row is None and create:
+        row = CustomerProfile(user_id=user_id, address={}, measurements={})
+        db.add(row)
+        db.flush()
+    return row
+
+
+def measurements_complete(db: Session, user_id) -> bool:
+    row = db.get(CustomerProfile, user_id)
+    vals = ((row.measurements or {}).get("values") or {}) if row else {}
+    return row is not None and all(vals.get(k) for k in SUIT_MEASUREMENTS) and bool((row.measurements or {}).get("fit"))
+
+
+def email_confirmed(db: Session, user: User) -> bool:
+    """Signup accounts confirm by email. Accounts with no profile row were made by staff."""
+    row = db.get(CustomerProfile, user.id)
+    if row is None or row.verify_token_sha256 is None:
+        return True
+    return row.email_verified_at is not None
+
+
+def send_verification(row: CustomerProfile, user: User, background: BackgroundTasks) -> bool:
+    if not mail_enabled():
+        return False
+    raw = secrets.token_urlsafe(32)
+    row.verify_token_sha256 = _sha(raw)
+    row.verify_sent_at = datetime.now(UTC)
+    link = f"{base_url()}/portal-verify.html?token={raw}"
+    text = f"Welcome to Hoodoo AK.\n\nConfirm your email to start ordering:\n{link}\n\nThe link works for {VERIFY_HOURS} hours."
+    body = (f"<p>Hi {esc(user.full_name or '')}, thanks for creating a Hoodoo AK account.</p><p>Confirm your email to start ordering.</p>"
+            + button(link, "Confirm my email") + f'<p style="color:#9fb0c3">The link works for {VERIFY_HOURS} hours.</p>')
+    background.add_task(send_mail, user.email, "Confirm your Hoodoo AK account", text, body)
+    return True
+
+
+# ---------------------------------------------------------------- schemas
+
+
+class RegisterIn(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=160)
+    email: EmailStr
+    password: str = Field(..., min_length=12, max_length=128)
+    phone: str | None = Field(None, max_length=40)
+    marketing: bool = False
+    website: str | None = Field(None, max_length=200)  # honeypot
+
+
+class AddressIn(BaseModel):
+    line1: str = Field("", max_length=120)
+    line2: str = Field("", max_length=120)
+    city: str = Field("", max_length=80)
+    region: str = Field("", max_length=40)
+    postal: str = Field("", max_length=20)
+    country: str = Field("US", max_length=2)
+
+
+class ProfileIn(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=160)
+    phone: str | None = Field(None, max_length=40)
+    company: str | None = Field(None, max_length=160)
+    address: AddressIn = Field(default_factory=AddressIn)
+    marketing: bool = False
+
+
+class MeasurementsIn(BaseModel):
+    unit: str = Field("in", pattern="^(in|cm)$")
+    fit: str = Field(..., min_length=1, max_length=40)
+    values: dict[str, float]
+    notes: str | None = Field(None, max_length=1000)
+
+
+class PasswordIn(BaseModel):
+    current: str = Field(..., min_length=1, max_length=128)
+    new: str = Field(..., min_length=12, max_length=128)
+
+
+class VerifyIn(BaseModel):
+    token: str = Field(..., min_length=10, max_length=200)
+
+
+def account_out(db: Session, user: User) -> dict[str, Any]:
+    row = profile_for(db, user.id)
+    db.commit()
+    m = row.measurements or {}
+    return {
+        "email": user.email, "full_name": user.full_name or "", "phone": row.phone or "", "company": row.company or "",
+        "address": row.address or {}, "marketing": row.marketing_opt_in,
+        "email_confirmed": email_confirmed(db, user), "mail_enabled": mail_enabled(),
+        "measurements": m, "measurements_complete": measurements_complete(db, user.id),
+        "measurements_updated_at": row.measurements_updated_at.isoformat() if row.measurements_updated_at else None,
+        "suit_fields": list(SUIT_MEASUREMENTS),
+    }
+
+
+# ---------------------------------------------------------------- routes
+
+
+@router.post("/register", response_model=Token, status_code=201)
+def register(body: RegisterIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)) -> Token:
+    from app.routers.storefront import _limit
+
+    if body.website:
+        raise HTTPException(status_code=400, detail="Could not create the account.")
+    _limit(request, "register", 5)
+    email = str(body.email).lower().strip()
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="An account already uses that email. Sign in, or use Forgot password.")
+    user = User(email=email, hashed_password=hash_password(body.password), full_name=body.full_name.strip(), role="customer")
+    db.add(user)
+    db.flush()
+    row = CustomerProfile(user_id=user.id, phone=(body.phone or "").strip() or None, marketing_opt_in=body.marketing, address={}, measurements={})
+    db.add(row)
+    if not send_verification(row, user, background):
+        row.email_verified_at = None  # no mail server yet: nothing to confirm with, so ordering is not blocked
+    db.commit()
+    request.session["uid"] = str(user.id)
+    request.session["role"] = user.role
+    request.session["cv"] = user.credential_version
+    return Token(access_token=create_access_token(user.id, {"role": user.role, "cv": user.credential_version}))
+
+
+@router.post("/verify")
+def verify(body: VerifyIn, db: Session = Depends(get_db)) -> dict[str, Any]:
+    row = db.scalar(select(CustomerProfile).where(CustomerProfile.verify_token_sha256 == _sha(body.token.strip())))
+    if row is None:
+        raise HTTPException(status_code=400, detail="That confirmation link isn’t valid. Sign in and send a new one.")
+    if row.email_verified_at is None:
+        if row.verify_sent_at and row.verify_sent_at < datetime.now(UTC) - timedelta(hours=VERIFY_HOURS):
+            raise HTTPException(status_code=400, detail="That confirmation link has expired. Sign in and send a new one.")
+        row.email_verified_at = datetime.now(UTC)
+        db.commit()
+    return {"ok": True}
+
+
+@router.post("/verify/resend")
+def resend(request: Request, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    from app.routers.storefront import _limit
+
+    _limit(request, "verify-resend", 3)
+    row = profile_for(db, user.id)
+    if row.email_verified_at is not None or row.verify_token_sha256 is None:
+        db.commit()
+        return {"sent": False, "confirmed": True}
+    sent = send_verification(row, user, background)
+    db.commit()
+    return {"sent": sent, "confirmed": False}
+
+
+@router.get("")
+def get_account(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    return account_out(db, user)
+
+
+@router.put("")
+def put_account(body: ProfileIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    row = profile_for(db, user.id)
+    user.full_name = body.full_name.strip()
+    row.phone = (body.phone or "").strip() or None
+    row.company = (body.company or "").strip() or None
+    row.address = body.address.model_dump()
+    row.marketing_opt_in = body.marketing
+    db.commit()
+    return account_out(db, user)
+
+
+@router.put("/measurements")
+def put_measurements(body: MeasurementsIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    vals = {k: round(float(v), 1) for k, v in body.values.items() if k in SUIT_MEASUREMENTS and v}
+    lo, hi = (8, 80) if body.unit == "in" else (20, 205)
+    bad = [k for k, v in vals.items() if not lo <= v <= hi]
+    if bad:
+        raise HTTPException(status_code=400, detail="Check these measurements: " + ", ".join(bad))
+    row = profile_for(db, user.id)
+    row.measurements = {"kind": "suit", "unit": body.unit, "fit": body.fit, "values": vals, "notes": (body.notes or "").strip()}
+    row.measurements_updated_at = datetime.now(UTC)
+    db.commit()
+    return account_out(db, user)
+
+
+@router.post("/password", response_model=Token)
+def change_password(body: PasswordIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> Token:
+    from app.routers.storefront import _limit
+
+    _limit(request, "password-change", 8)
+    if not verify_password(body.current, user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your current password is incorrect.")
+    user.hashed_password = hash_password(body.new)
+    user.credential_version += 1  # signs out every other device
+    db.commit()
+    request.session["uid"] = str(user.id)
+    request.session["role"] = user.role
+    request.session["cv"] = user.credential_version
+    return Token(access_token=create_access_token(user.id, {"role": user.role, "cv": user.credential_version}))

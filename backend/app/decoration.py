@@ -32,7 +32,7 @@ def _pricing_path() -> Path:
     return _repo_root() / "data" / "decoration-pricing.json"
 
 
-def load_pricing() -> dict[str, Any]:
+def load_file_pricing() -> dict[str, Any]:
     global _pricing_mtime, _pricing_cache
     path = _pricing_path()
     mtime = path.stat().st_mtime
@@ -40,6 +40,35 @@ def load_pricing() -> dict[str, Any]:
         _pricing_cache = json.loads(path.read_text(encoding="utf-8"))
         _pricing_mtime = mtime
     return _pricing_cache
+
+
+_db_cache: tuple[float, dict[str, Any] | None] = (0.0, None)
+
+
+def load_pricing() -> dict[str, Any]:
+    """Staff-edited pricing from Forge (store_settings) when saved, otherwise data/decoration-pricing.json."""
+    global _db_cache
+    import time
+
+    now = time.monotonic()
+    if now - _db_cache[0] > 5:
+        value = None
+        try:
+            from app.database import SessionLocal
+            from app.storefront_models import StoreSetting
+
+            with SessionLocal() as db:
+                row = db.get(StoreSetting, "decoration_pricing")
+                value = row.value if row else None
+        except Exception:  # noqa: BLE001 - pricing must still load if the table is missing during a migration
+            value = None
+        _db_cache = (now, value)
+    return _db_cache[1] or load_file_pricing()
+
+
+def clear_pricing_cache() -> None:
+    global _db_cache
+    _db_cache = (0.0, None)
 
 
 def qty_tier(qty: int, tiers: list[int]) -> int:

@@ -18,7 +18,7 @@
   function toast(m) { $(".toast") && $(".toast").remove(); var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.innerHTML = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
 
   /* ---------- auth gate ---------- */
-  if (page !== "login" && !session) { location.replace("portal-login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search)); return; }
+  if (page !== "login" && page !== "verify" && page !== "reset" && !session) { location.replace("portal-login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search)); return; }
 
   /* ---------- data ---------- */
   var liveOrders = null;
@@ -60,6 +60,8 @@
   /* ---------- 007-01 login ---------- */
   function renderLogin() {
     var next = new URLSearchParams(location.search).get("next") || "portal.html";
+    if (!/^\/?[A-Za-z0-9]/.test(next) || /^\/\//.test(next)) next = "portal.html";
+    if (session && LIVE && next !== "portal.html") { location.replace(next); return; }
     if (session) { $("#pt-main").innerHTML = '<div class="state"><svg class="i"><use href="#user"/></svg><h3>You’re signed in</h3><p>' + esc(session.email) + '</p><a class="btn btn-solid btn-sm" href="portal.html">Go to your portal</a> <button class="btn btn-ghost btn-sm" type="button" id="so">Sign out</button></div>'; $("#so").onclick = function () { if (LIVE) { LV.signOut().then(function () { location.reload(); }); return; } localStorage.removeItem("hak-session"); location.reload(); }; return; }
     $("#pt-main").innerHTML = '<div class="auth"><section class="box"><div class="bh"><svg class="i"><use href="#user"/></svg>Sign in</div><div class="bb"><form novalidate id="si">' +
       '<div class="frow"><label for="si-e">Email</label><input class="field" id="si-e" type="email" autocomplete="email"></div>' +
@@ -91,11 +93,24 @@
     };
     $("#forgot").onclick = function () { $("#si").hidden = true; $("#rs").hidden = false; $("#rs-e").focus(); };
     $("#rs-back").onclick = function () { $("#si").hidden = false; $("#rs").hidden = true; };
-    if (LIVE) $("#rs").onsubmit = function (e) { e.preventDefault(); $("#rs-ok").innerHTML = "Password resets are handled by the shop for now. Call <a class=\"lnk\" href=\"tel:+19072025634\">907.202.5634</a> or email <a class=\"lnk\" href=\"mailto:shannon@hoodooak.com\">shannon@hoodooak.com</a>."; };
+    if (LIVE) $("#rs").onsubmit = function (e) {
+      e.preventDefault(); var em = $("#rs-e").value.trim(), ok = $("#rs-ok");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { ok.textContent = ""; $("#rs-e").focus(); return; }
+      if (!(window.HAK || {}).mail) { ok.innerHTML = "Password resets are handled by the shop for now. Call <a class=\"lnk\" href=\"tel:+19072025634\">907.202.5634</a> or email <a class=\"lnk\" href=\"mailto:shannon@hoodooak.com\">shannon@hoodooak.com</a>."; return; }
+      LV.req("POST", "/api/auth/forgot-password", { email: em }).then(function (r) { ok.textContent = r.message; }, function (x) { ok.textContent = x.message; });
+    };
     else $("#rs").onsubmit = function (e) { e.preventDefault(); $("#rs-ok").textContent = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#rs-e").value.trim()) ? "If an account exists for that email, a reset link is on its way." : ""; if (!$("#rs-ok").textContent) $("#rs-e").focus(); };
     if (LIVE) {
-      var rg = $("#rg"); rg.innerHTML = '<p>Customer accounts are set up by Hoodoo AK. Place a quote request or send us a message and we’ll create your account and send you a sign-in.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-solid btn-sm" href="request-quote.html">Request a quote</a><a class="btn btn-ghost btn-sm" href="contact.html?topic=order">Contact us</a></div>';
-      rg.onsubmit = function (e) { e.preventDefault(); };
+      $("#rg").onsubmit = function (e) {
+        e.preventDefault(); var n = $("#rg-n").value.trim(), em = $("#rg-e").value.trim(), p = $("#rg-p").value, c = $("#rg-c").value, err = $("#rg-err");
+        var msg = !n ? "Enter your name." : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? "Enter a valid email." : p.length < 12 ? "Use at least 12 characters for your password." : p !== c ? "Passwords don’t match." : !$("#rg-t").checked ? "Please agree to the terms." : "";
+        err.textContent = msg; if (msg) return;
+        var b = this.querySelector("[type=submit]"); b.disabled = true;
+        LV.req("POST", "/api/store/account/register", { full_name: n, email: em, password: p, marketing: $("#rg-m").checked }).then(function (t) {
+          window.HoodooApi.setToken(t.access_token, true); return LV.refreshMe();
+        }).then(function () { location.href = next === "portal.html" ? "portal.html?welcome=1" : next; }, function (x) { b.disabled = false; err.textContent = x.message; });
+      };
+      var hint = $("#rg .hint"); if (hint) hint.textContent = (window.HAK || {}).mail ? "We’ll email you a link to confirm your address before your first order." : "You can order as soon as your account is created.";
       return;
     }
     $("#rg").onsubmit = function (e) {
@@ -310,23 +325,94 @@
   }
 
   var R = { login: renderLogin, dash: renderDash, orders: renderOrders, order: renderOrder, designs: renderDesigns, approvals: renderApprovals, revisions: renderRevisions, quotes: renderQuotes, settings: renderSettings };
+  var acct = null;
+  function addrLine(a) { a = a || {}; return [a.line1, a.line2, a.city && (a.city + ", " + (a.region || "") + " " + (a.postal || "")), a.country].filter(Boolean).join(", "); }
+  function liveBanners() {
+    if (!acct) return "";
+    var out = "";
+    if (!acct.email_confirmed) out += '<div class="note-band" role="status"><svg class="i"><use href="#mail"/></svg><span>Confirm your email to place orders. Check your inbox for the link from Hoodoo AK. <button class="linkbtn" type="button" id="resend">Send a new link</button> <span id="resend-ok"></span></span></div>';
+    if (/welcome=1/.test(location.search)) out += '<div class="note-band" role="status"><svg class="i"><use href="#badge"/></svg><span>Welcome to Hoodoo AK. Add your phone and address in <a class="lnk" href="portal-settings.html">Account settings</a> to speed up checkout.</span></div>';
+    return out;
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.id === "resend") { LV.req("POST", "/api/store/account/verify/resend").then(function (r) { $("#resend-ok").textContent = r.confirmed ? "Your email is already confirmed." : r.sent ? "Sent. Check your inbox." : "Email isn’t set up yet — call 907.202.5634."; }, function (x) { $("#resend-ok").textContent = x.message; }); }
+  });
   if (LIVE) {
-    var origSettings = R.settings;
+    var origDash = R.dash;
+    R.dash = function () { origDash(); $("#pt-main").insertAdjacentHTML("afterbegin", liveBanners()); };
     R.settings = function () {
-      var me = session || {};
-      $("#pt-main").innerHTML = '<div class="two"><section class="box"><div class="bh"><svg class="i"><use href="#user"/></svg>Profile</div><div class="bb"><table class="spec"><tbody><tr><th scope="row">Name</th><td>' + esc(me.name || "—") + '</td></tr><tr><th scope="row">Email</th><td>' + esc(me.email || "") + '</td></tr></tbody></table><p class="hint">To change your name, email, phone or address, contact us and we’ll update your account.</p></div></section>' +
-        '<section class="box"><div class="bh"><svg class="i"><use href="#lockic"/></svg>Password &amp; security</div><div class="bb"><p>Password changes are handled by the shop for now. Call <a class="lnk" href="tel:+19072025634">907.202.5634</a> or email <a class="lnk" href="mailto:shannon@hoodooak.com">shannon@hoodooak.com</a>.</p><div class="ckbar"><button class="btn btn-ghost btn-sm" type="button" id="so2">Sign out</button></div></div></section></div>';
+      var a = acct || {}, ad = a.address || {}, m = a.measurements || {};
+      var X = window.HAK_CHECKOUT || { regions: {} };
+      var regOpts = function (country, sel) { return '<option value="">Choose…</option>' + (X.regions[country] || []).map(function (r) { return '<option value="' + r.id + '"' + (r.id === sel ? " selected" : "") + ">" + esc(r.label) + "</option>"; }).join(""); };
+      var fld = function (id, lbl, val, attrs) { return '<div class="frow"><label for="' + id + '">' + lbl + '</label><input class="field" id="' + id + '" value="' + esc(val || "") + '" ' + (attrs || "") + "></div>"; };
+      $("#pt-main").innerHTML = liveBanners() + '<div class="two"><section class="box"><div class="bh"><svg class="i"><use href="#user"/></svg>Profile &amp; address</div><div class="bb"><form novalidate id="pf">' +
+        fld("pf-n", "Full name", a.full_name, 'autocomplete="name"') + '<div class="frow"><label for="pf-e">Email</label><input class="field" id="pf-e" value="' + esc(a.email) + '" disabled><p class="hint" style="margin:0">' + (a.email_confirmed ? "Confirmed." : "Not confirmed yet.") + " To change your email, contact us.</p></div>" +
+        '<div class="two">' + fld("pf-p", "Phone", a.phone, 'type="tel" autocomplete="tel"') + fld("pf-c", "Company / team", a.company, 'autocomplete="organization"') + "</div>" +
+        fld("pf-l1", "Street address", ad.line1, 'autocomplete="address-line1"') + fld("pf-l2", "Apt, suite (optional)", ad.line2, 'autocomplete="address-line2"') +
+        '<div class="two">' + fld("pf-city", "City", ad.city, 'autocomplete="address-level2"') + '<div class="frow"><label for="pf-reg">State / province</label><select class="field" id="pf-reg">' + regOpts(ad.country || "US", ad.region) + "</select></div></div>" +
+        '<div class="two">' + fld("pf-zip", "ZIP / postal code", ad.postal, 'autocomplete="postal-code"') + '<div class="frow"><label for="pf-ctry">Country</label><select class="field" id="pf-ctry"><option value="US"' + ((ad.country || "US") === "US" ? " selected" : "") + '>United States</option><option value="CA"' + (ad.country === "CA" ? " selected" : "") + ">Canada</option></select></div></div>" +
+        '<label class="consent"><input type="checkbox" id="pf-m"' + (a.marketing ? " checked" : "") + "> Email me product news and offers</label>" +
+        '<p class="formerr" id="pf-err" role="alert"></p><button class="btn btn-solid btn-sm" type="submit">Save profile</button><p class="okmsg" id="pf-ok" role="status"></p></form></div></section>' +
+        '<div style="display:grid;gap:14px;align-content:start"><section class="box"><div class="bh"><svg class="i"><use href="#ruler"/></svg>Body measurements</div><div class="bb">' +
+        (a.measurements_complete ? "<p>On file (" + esc(m.unit || "in") + ", fit: " + esc(m.fit || "") + "), updated " + fmt(a.measurements_updated_at) + '.</p><table class="spec"><tbody>' + (a.suit_fields || []).map(function (k) { return '<tr><th scope="row">' + esc(k[0].toUpperCase() + k.slice(1)) + "</th><td>" + esc((m.values || {})[k]) + " " + esc(m.unit || "in") + "</td></tr>"; }).join("") + "</tbody></table>" : "<p>No measurements on file. Custom suits need them before you can order.</p>") +
+        '<a class="btn btn-ghost btn-sm" href="measure-suit.html">' + (a.measurements_complete ? "Update measurements" : "Add measurements") + "</a></div></section>" +
+        '<section class="box"><div class="bh"><svg class="i"><use href="#lockic"/></svg>Password</div><div class="bb"><form novalidate id="pw">' +
+        '<div class="frow"><label for="pw-c">Current password</label><input class="field" id="pw-c" type="password" autocomplete="current-password"></div>' +
+        '<div class="frow"><label for="pw-n">New password <small>12+ characters</small></label><input class="field" id="pw-n" type="password" autocomplete="new-password"></div>' +
+        '<div class="frow"><label for="pw-r">Repeat new password</label><input class="field" id="pw-r" type="password" autocomplete="new-password"></div>' +
+        '<p class="formerr" id="pw-err" role="alert"></p><button class="btn btn-solid btn-sm" type="submit">Change password</button><p class="okmsg" id="pw-ok" role="status"></p><p class="hint">Changing your password signs you out on other devices.</p></form>' +
+        '<div class="ckbar"><button class="btn btn-ghost btn-sm" type="button" id="so2">Sign out</button></div></div></section></div></div>';
+      $("#pf-ctry").onchange = function () { $("#pf-reg").innerHTML = regOpts(this.value, ""); };
+      $("#pf").onsubmit = function (e) {
+        e.preventDefault(); $("#pf-ok").textContent = ""; var err = $("#pf-err");
+        if (!$("#pf-n").value.trim()) { err.textContent = "Enter your name."; $("#pf-n").focus(); return; }
+        err.textContent = "";
+        LV.req("PUT", "/api/store/account", { full_name: $("#pf-n").value.trim(), phone: $("#pf-p").value.trim() || null, company: $("#pf-c").value.trim() || null, marketing: $("#pf-m").checked,
+          address: { line1: $("#pf-l1").value.trim(), line2: $("#pf-l2").value.trim(), city: $("#pf-city").value.trim(), region: $("#pf-reg").value, postal: $("#pf-zip").value.trim(), country: $("#pf-ctry").value } })
+          .then(function (r) { acct = r; LV.refreshMe().catch(function () { }); $("#pf-ok").textContent = "Saved."; }, function (x) { err.textContent = x.message; });
+      };
+      $("#pw").onsubmit = function (e) {
+        e.preventDefault(); var err = $("#pw-err"); $("#pw-ok").textContent = "";
+        if ($("#pw-n").value.length < 12) { err.textContent = "Use at least 12 characters."; return; }
+        if ($("#pw-n").value !== $("#pw-r").value) { err.textContent = "New passwords don’t match."; return; }
+        err.textContent = "";
+        LV.req("POST", "/api/store/account/password", { current: $("#pw-c").value, new: $("#pw-n").value }).then(function (t) {
+          window.HoodooApi.setToken(t.access_token, true); $("#pw").reset(); $("#pw-ok").textContent = "Password changed. Other devices are signed out.";
+        }, function (x) { err.textContent = x.message; });
+      };
       $("#so2").onclick = function () { LV.signOut().then(function () { location.href = "portal-login.html"; }); };
     };
-    void origSettings;
+    R.verify = function () {
+      var tok = new URLSearchParams(location.search).get("token") || "";
+      $("#pt-main").innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>Confirming your email…</p></div>';
+      LV.req("POST", "/api/store/account/verify", { token: tok }).then(function () {
+        $("#pt-main").innerHTML = '<div class="state"><svg class="i"><use href="#badge"/></svg><h3>Email confirmed</h3><p>You can place orders now.</p><a class="btn btn-solid btn-sm" href="' + (session ? "shop.html" : "portal-login.html") + '">' + (session ? "Go to the shop" : "Sign in") + "</a></div>";
+      }, function (x) { $("#pt-main").innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>We couldn’t confirm that link</h3><p>' + esc(x.message) + '</p><a class="btn btn-ghost btn-sm" href="portal.html">My account</a></div>'; });
+    };
+    R.reset = function () {
+      var tok = new URLSearchParams(location.search).get("token") || "";
+      $("#pt-main").innerHTML = '<div class="auth" style="grid-template-columns:minmax(0,520px)"><section class="box"><div class="bh"><svg class="i"><use href="#lockic"/></svg>Choose a new password</div><div class="bb"><form novalidate id="rp">' +
+        '<div class="frow"><label for="rp-n">New password <small>12+ characters</small></label><input class="field" id="rp-n" type="password" autocomplete="new-password"></div>' +
+        '<div class="frow"><label for="rp-r">Repeat new password</label><input class="field" id="rp-r" type="password" autocomplete="new-password"></div>' +
+        '<p class="formerr" id="rp-err" role="alert"></p><button class="btn btn-solid" type="submit" style="width:100%;justify-content:center">Save new password</button></form><div id="rp-ok" hidden></div></div></section></div>';
+      $("#rp").onsubmit = function (e) {
+        e.preventDefault(); var err = $("#rp-err"), p = $("#rp-n").value;
+        if (!tok) { err.textContent = "This page needs the link from your reset email."; return; }
+        if (p.length < 12) { err.textContent = "Use at least 12 characters."; return; }
+        if (p !== $("#rp-r").value) { err.textContent = "Passwords don’t match."; return; }
+        LV.req("POST", "/api/auth/reset-password", { token: tok, password: p }).then(function () {
+          $("#rp").hidden = true; var ok = $("#rp-ok"); ok.hidden = false; ok.innerHTML = '<div class="state"><svg class="i"><use href="#badge"/></svg><h3>Password updated</h3><a class="btn btn-solid btn-sm" href="portal-login.html">Sign in</a></div>';
+        }, function (x) { err.textContent = x.message; });
+      };
+    };
   }
   function render() { R[page](); }
-  if (LIVE && page !== "login") {
+  if (LIVE && page !== "login" && page !== "verify" && page !== "reset") {
     $("#pt-main").innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>Loading your account…</p></div>';
     LV.refreshMe().then(function (me) {
       session = { email: me.email, name: me.full_name || "", role: me.role };
-      return LV.orders();
-    }).then(function (list) { liveOrders = list; render(); }, function (e) {
+      return Promise.all([LV.orders(), LV.req("GET", "/api/store/account")]);
+    }).then(function (res) { liveOrders = res[0]; acct = res[1]; render(); }, function (e) {
       if (e.status === 401) { location.replace("portal-login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search)); return; }
       $("#pt-main").innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>We couldn’t load your account</h3><p>' + esc(e.message) + '</p><a class="btn btn-ghost btn-sm" href="">Try again</a></div>';
     });

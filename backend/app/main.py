@@ -60,6 +60,7 @@ from app.routers import (
     storefront as storefront_router,
 )
 from app.forge.command import router as forge_command_router
+from app.storefront_accounts import router as storefront_accounts_router
 from app.forge.north_api_stubs import router as forge_north_api_stubs_router
 from app.forge.north_actions import router as forge_north_actions_router
 from app.forge.north_pages import router as forge_north_page_router
@@ -254,6 +255,7 @@ app.include_router(forge_page_router)
 app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
 app.include_router(storefront_router.router)
+app.include_router(storefront_accounts_router)
 
 
 @app.get("/api/health", response_model=None)
@@ -281,17 +283,18 @@ def _attach_static():
             raise HTTPException(status_code=404, detail="Not found")
         return FileResponse(path, headers={"Cache-Control": "no-cache"})
 
+    # Sign-in for customers and staff uses the storefront account page (portal-login.html).
     @app.get("/login")
     def serve_login():
-        return _html("login.html")
+        return _html("portal-login.html")
 
     @app.get("/register")
     def serve_register():
-        return _html("register.html")
+        return _html("portal-login.html")
 
     @app.get("/forgot-password")
     def serve_forgot_password():
-        return _html("forgot-password.html")
+        return _html("portal-login.html")
 
     @app.get("/reset-password")
     def serve_reset_password():
@@ -299,11 +302,11 @@ def _attach_static():
 
     @app.get("/quote")
     def serve_quote():
-        return _html("quote.html")
+        return RedirectResponse("/request-quote.html", status_code=301)
 
     @app.get("/pricing")
     def serve_pricing():
-        return _html("pricing.html")
+        return RedirectResponse("/mfg-pricing.html", status_code=301)
 
     @app.get("/suit")
     def serve_suit():

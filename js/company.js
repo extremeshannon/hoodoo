@@ -37,7 +37,7 @@
   var f = $("#inq"), sending = false;
   function done(ref, email) {
     $("#inq-err").textContent = ""; f.hidden = true; $("#inq-done").hidden = false;
-    $("#inq-done").innerHTML = '<svg class="i" style="width:44px;height:44px;color:#8fe3a6"><use href="#badge"/></svg><h3>Message received</h3><p>Reference <b>' + esc(ref) + "</b>. We’ll reply to " + esc(email) + '.</p><p class="hint">No confirmation email is sent yet. Keep this reference if you call us.</p><button class="btn btn-ghost btn-sm" type="button" id="inq-again">Send another message</button>';
+    $("#inq-done").innerHTML = '<svg class="i" style="width:44px;height:44px;color:#8fe3a6"><use href="#badge"/></svg><h3>Message received</h3><p>Reference <b>' + esc(ref) + "</b>. We’ll reply to " + esc(email) + '.</p><p class="hint">' + ((window.HAK || {}).mail ? "We’ve emailed you a copy. " : "No confirmation email is sent yet. ") + 'Keep this reference if you call us.</p><button class="btn btn-ghost btn-sm" type="button" id="inq-again">Send another message</button>';
     $("#inq-again").onclick = function () { f.reset(); f.dataset.key = ""; f.hidden = false; $("#inq-done").hidden = true; f.elements.first.focus(); };
     $("#inq-done").focus();
   }

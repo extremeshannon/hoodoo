@@ -282,6 +282,14 @@
   function initBuy(root) {
     var id = root.getAttribute("data-product") || new URLSearchParams(location.search).get("id") || "jersey-pro-sub";
     var p = byId[id];
+    if (!p && id.indexOf("slot:") === 0) p = D.products.filter(function (x) { return x.slot === id.slice(5); })[0];
+    if (!p && window.HAK_LIVE) {
+      root.innerHTML = '<div class="state"><svg class="i"><use href="#cart"/></svg><h3>Not in the store yet</h3><p>This product isn’t available to order online right now. Ask us about it and we’ll quote it for you.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn btn-solid btn-sm" href="request-quote.html">Request a quote</a><a class="btn btn-ghost btn-sm" href="shop.html">Back to the shop</a></div></div>';
+      return;
+    }
+    if (p && p.measurements) {
+      root.insertAdjacentHTML("beforebegin", '<div class="note-band" role="note" style="margin-bottom:12px"><svg class="i"><use href="#ruler"/></svg><span><b>Made to your measurements.</b> This product needs your body measurements before you can check out. <a class="lnk" href="measure-suit.html">Add or check your measurements</a>.</span></div>');
+    }
     if (!p) {
       root.innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>Product not found</h3><p>This item isn\'t in the catalog.</p><a class="btn btn-ghost btn-sm" href="shop.html">Back to the shop</a></div>';
       return;

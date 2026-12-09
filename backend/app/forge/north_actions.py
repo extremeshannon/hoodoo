@@ -796,3 +796,40 @@ def save_report(
 
 def customers_for_forms(db: Session) -> list[tuple[str, str]]:
     return [(str(r.id), r.name) for r in db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()]
+
+
+# ---------------------------------------------------------------- store listing (hoodooak.com)
+
+
+@router.post("/products/{code}/store")
+async def save_store_listing(code: str, request: Request, db: Session = Depends(get_db), user: User = Depends(actor("mfg.products"))):
+    from app.forge.north_live import product_by_code
+    from app.storefront import StorePricingError, save_listing
+
+    product = product_by_code(db, code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    form = dict(await request.form())
+    url = f"/forge/products/{product.code}"
+    try:
+        msg = save_listing(db, product, form, user.id)
+    except StorePricingError as e:
+        db.rollback()
+        return _back(request, url, str(e), "err")
+    return _back(request, url, msg)
+
+
+@router.post("/pricing")
+async def save_pricing(request: Request, db: Session = Depends(get_db), user: User = Depends(actor("mfg.products"))):
+    from app.storefront_pricing import PricingError, apply_form
+
+    form = dict(await request.form())
+    try:
+        warn = apply_form(db, form, user.id)
+    except PricingError as e:
+        db.rollback()
+        return _back(request, "/forge/pricing", str(e), "err")
+    msg = "Pricing saved. The store shows the new prices now."
+    if warn:
+        msg += f" {len(warn)} price check{'s' if len(warn) != 1 else ''} to review below."
+    return _back(request, "/forge/pricing", msg)

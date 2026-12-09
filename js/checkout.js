@@ -138,8 +138,20 @@
     return '<div class="frow' + (half ? "" : "") + '"><label for="' + id + '">' + lbl + (req ? ' <span aria-hidden="true" class="req">*</span>' : ' <small>(optional)</small>') + '</label><input class="field" id="' + id + '" value="' + esc(val) + '" ' + (attrs || "") + (req ? ' aria-required="true"' : "") + ' aria-describedby="' + id + '-e"><p class="err" id="' + id + '-e"></p></div>';
   }
   function regionOptions() { var list = X.regions[S.addr.country] || []; return '<option value="">Choose…</option>' + list.map(function (r) { return '<option value="' + r.id + '"' + (r.id === S.addr.region ? " selected" : "") + ">" + esc(r.label) + "</option>"; }).join(""); }
+  var prefilled = false;
   function renderInfo() {
     if (needCart()) return;
+    if (LIVE && !prefilled && LV.session() && !S.contact.email) {
+      prefilled = true;
+      LV.req("GET", "/api/store/account").then(function (acc) {
+        var parts = (acc.full_name || "").split(" ");
+        S.contact.email = acc.email; S.contact.first = S.contact.first || parts[0] || ""; S.contact.last = S.contact.last || parts.slice(1).join(" ");
+        S.contact.phone = S.contact.phone || acc.phone || "";
+        var ad = acc.address || {};
+        if (ad.line1) S.addr = { company: acc.company || "", line1: ad.line1, line2: ad.line2 || "", city: ad.city || "", region: ad.region || "", postal: ad.postal || "", country: ad.country || "US" };
+        save(); renderInfo();
+      }, function () { });
+    }
     var c = S.contact, a = S.addr;
     $("#ck-main").innerHTML = '<form novalidate id="info"><section class="box"><div class="bh"><svg class="i"><use href="#user"/></svg>Contact</div><div class="bb">' +
       '<div class="seg" role="group" aria-label="Checkout as" style="margin-bottom:14px"><button type="button" aria-pressed="true">Check out as guest</button><a class="segl" href="portal-login.html?next=checkout-info.html">Sign in</a></div>' +
@@ -248,6 +260,17 @@
       $("#pay-err").innerHTML = 'Orders are placed from your Hoodoo AK account. No account yet? <a class="lnk" href="contact.html?topic=order">Contact us</a> and we’ll set one up.';
       summary(); return;
     }
+    if (LIVE) {
+      var needM = C.get().filter(function (l) { var pr = byId[l.product]; return pr && pr.measurements; });
+      if (needM.length) {
+        var plc = $("#place"); plc.setAttribute("aria-disabled", "true"); plc.disabled = true;
+        $("#pay-err").textContent = "Checking your measurements…";
+        LV.req("GET", "/api/store/account").then(function (a) {
+          if (a.measurements_complete) { plc.disabled = false; plc.removeAttribute("aria-disabled"); $("#pay-err").textContent = ""; return; }
+          $("#pay-err").innerHTML = esc(needM.map(function (l) { return l.name; }).join(", ")) + ' is made to your measurements. <a class="lnk" href="measure-suit.html?next=checkout-payment.html">Add your body measurements</a> to place this order.';
+        }, function (x) { $("#pay-err").textContent = x.message; });
+      }
+    }
     var busy = false;
     $("#place").onclick = function () {
       if (busy) return;
@@ -310,7 +333,7 @@
     var d = new Date(o.created);
     $("#ck-main").innerHTML = '<section class="box"><div class="bb conf"><svg class="i big"><use href="#badge"/></svg><div><h2>Order received</h2><p>Thanks, ' + esc(o.contact.first) + '. Your order is in. We’ll review it and confirm the total and production date.</p></div></div>' +
       '<div class="bb"><div class="facts"><div><small>Order number</small><b>' + esc(o.number) + '</b></div><div><small>Order date</small><b>' + d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + '</b></div><div><small>Status</small><b>Submitted · payment pending</b></div><div><small>' + (o.method === "pickup" ? "Pickup" : "Delivery") + "</small><b>" + (o.method === "pickup" ? "Wasilla — we’ll call to schedule" : "Date confirmed after production") + "</b></div></div>" +
-      '<div class="paynote" style="margin-top:12px"><svg class="i"><use href="#mail"/></svg><div><b>No email has been sent.</b><p>Order emails aren’t connected yet. Print or save this page for your records; we’ll contact you at ' + esc(o.contact.email) + ".</p></div></div>" +
+      '<div class="paynote" style="margin-top:12px"><svg class="i"><use href="#mail"/></svg><div><b>' + ((D.mail && LIVE) ? "Confirmation email on its way." : "No email has been sent.") + "</b><p>" + ((D.mail && LIVE) ? "We’ve emailed a copy of this order to " + esc(o.contact.email) + "." : "Order emails aren’t connected yet. Print or save this page for your records; we’ll contact you at " + esc(o.contact.email) + ".") + "</p></div></div>" +
       '<h3 class="sl" style="font-size:22px;margin:18px 0 10px">What’s next</h3><ol class="track"><li class="on"><svg class="i"><use href="#badge"/></svg>Order received</li><li><svg class="i"><use href="#file"/></svg>Total &amp; payment confirmed</li><li><svg class="i"><use href="#gear"/></svg>In production</li><li><svg class="i"><use href="#award"/></svg>Quality check</li><li><svg class="i"><use href="#' + (o.method === "pickup" ? "pin" : "truck") + '"/></svg>' + (o.method === "pickup" ? "Ready for pickup" : "Shipped") + "</li></ol>" +
       '<div class="ckbar" style="margin-top:16px"><a class="btn btn-solid" href="shop.html"><svg class="i"><use href="#cart"/></svg> Continue shopping</a><a class="btn btn-ghost" href="portal-orders.html"><svg class="i"><use href="#user"/></svg> Track in my account</a><button class="btn btn-ghost" type="button" onclick="window.print()"><svg class="i"><use href="#download"/></svg> Print receipt</button></div></div></section>';
     $("#ck-summary").innerHTML = '<div class="bh"><svg class="i"><use href="#cart"/></svg>Order summary</div><div class="bb"><ul class="mini">' + o.lines.map(function (l) { return '<li><img src="' + esc(l.img) + '" alt=""><span><b>' + esc(l.name) + "</b><small>" + esc(l.label) + (l.design ? "<br>Design " + esc(l.design.id) + " R" + l.design.rev : "") + "</small><small>Qty " + l.qty + "</small></span><em>" + money(l.unit * l.qty) + "</em></li>"; }).join("") + '</ul><table class="spec price-tbl"><tbody><tr><td>Subtotal</td><td>' + money(o.sub) + "</td></tr><tr><td>" + esc(o.method === "pickup" ? "Pickup" : "Shipping · " + o.ship.label) + "</td><td>" + (o.method === "pickup" ? "Free" : o.ship.quoted ? "Quoted" : money(o.ship.amount)) + '</td></tr><tr><td>Sales tax (0%)</td><td>$0.00</td></tr></tbody></table><div class="ordertotal"><span>Total</span><b>' + money(o.total) + "</b></div></div>";

@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str | None = None
     smtp_use_tls: bool = True
+    # Implicit TLS (port 465, e.g. Bluehost). When true, smtp_use_tls (STARTTLS) is ignored.
+    smtp_use_ssl: bool = False
+    # Where shop alerts go (new web orders, quote requests, contact messages).
+    store_notify_email: str = "shannon@hoodooak.com"
+    # Storefront links in customer emails. Defaults to public_base_url.
+    store_base_url: str | None = None
 
     # Portable site-guide chat (OpenAI-compatible; optional — retrieval works without a key).
     openai_api_key: str | None = None

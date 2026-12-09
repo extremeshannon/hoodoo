@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select, text
@@ -194,6 +194,7 @@ def _new_reference(db: Session) -> str:
 def create_inquiry(
     body: InquiryIn,
     request: Request,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
     user: User | None = Depends(get_current_user_optional),
     idempotency_key: uuid.UUID | None = Header(default=None),
@@ -227,6 +228,9 @@ def create_inquiry(
     db.add(row)
     db.commit()
     db.refresh(row)
+    from app.store_emails import queue_inquiry
+
+    queue_inquiry(background, inquiry_dict(row))
     return InquiryOut(reference=row.reference, kind=row.kind, status=row.status, created_at=row.created_at)
 
 
@@ -329,7 +333,7 @@ class WebOrderPatch(BaseModel):
 
 
 @router.patch("/api/store/orders/{order_id}")
-def patch_web_order(order_id: uuid.UUID, body: WebOrderPatch, db: Session = Depends(get_db), _: User = Depends(require_store_staff)) -> dict[str, Any]:
+def patch_web_order(order_id: uuid.UUID, body: WebOrderPatch, background: BackgroundTasks, db: Session = Depends(get_db), _: User = Depends(require_store_staff)) -> dict[str, Any]:
     from sqlalchemy.orm import selectinload
 
     from app.models import Order
@@ -339,7 +343,39 @@ def patch_web_order(order_id: uuid.UUID, body: WebOrderPatch, db: Session = Depe
     o = db.scalar(select(Order).where(Order.id == order_id).options(selectinload(Order.user), selectinload(Order.lines)))
     if o is None:
         raise HTTPException(status_code=404, detail="Not found")
+    changed = o.status != body.status
     o.status = body.status
     db.commit()
     db.refresh(o)
+    if changed and o.user:
+        from app.store_emails import queue_order_status
+
+        queue_order_status(background, o.id, o.status, o.user.email)
     return web_order_dict(o)
+
+
+# ---------------------------------------------------------------- product images (public, in-store products only)
+
+
+@router.get("/api/store/media/{version_id}", include_in_schema=False)
+def store_media(version_id: uuid.UUID, db: Session = Depends(get_db)):
+    from app.mfg.models import MfgFileVersion, MfgProductFile
+    from app.routers.mfg import file_version_response
+    from app.storefront_models import StoreListing
+
+    version = db.get(MfgFileVersion, version_id)
+    if version is None or not (version.original_filename or "").lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".gif")):
+        raise HTTPException(status_code=404, detail="Not found")
+    listed = db.scalar(
+        select(StoreListing.product_id)
+        .join(MfgProductFile, MfgProductFile.product_id == StoreListing.product_id)
+        .where(MfgProductFile.file_id == version.file_id, StoreListing.in_store.is_(True))
+        .limit(1)
+    )
+    if listed is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    resp = file_version_response(db, version_id)
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    if "content-disposition" in resp.headers:
+        del resp.headers["content-disposition"]
+    return resp

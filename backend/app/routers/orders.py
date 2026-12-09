@@ -5,7 +5,7 @@ import json
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import BackgroundTasks, APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -53,6 +53,7 @@ def get_order(
 @router.post("", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
 def create_order(
     body: OrderCreateIn,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     idempotency_key: UUID | None = Header(default=None),
@@ -61,6 +62,10 @@ def create_order(
     Persist a configured quote / order for history and reorders.
     (Later: checkout can call this after payment; for now it is the submission record.)
     """
+    from app.storefront_accounts import email_confirmed
+
+    if not email_confirmed(db, user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Confirm your email address before placing an order. Check your inbox, or send a new link from your account.")
     submission_hash = None
     if idempotency_key is not None:
         payload = json.dumps(body.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
@@ -81,23 +86,37 @@ def create_order(
 
     subtotal = Decimal("0")
     pending: list[tuple] = []
+    from app.storefront import StorePricingError, price_store_line
+    from app.storefront_accounts import measurements_complete
+
     for line in body.lines:
-        product = load_product_for_pricing(db, line.product_slug)
-        if not product:
+        # Storefront products come from Forge (store listings). The legacy catalog stays for old saved orders.
+        try:
+            listing, mfg_product, unit, label = price_store_line(db, line.product_slug, line.configuration)
+        except StorePricingError as store_err:
+            product = load_product_for_pricing(db, line.product_slug)
+            if not product:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(store_err)) from store_err
+            try:
+                unit, label, _ = compute_line(db, product, line.configuration)
+            except PricingError as e:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+            line_total = unit * line.quantity
+            subtotal += line_total
+            cfg = freeze_forge_configuration(db, line.configuration)
+            pending.append((product.id, product.slug, product.name, line.quantity, cfg, unit, line_total, label))
+            continue
+        if listing.requires_measurements and not measurements_complete(db, user.id):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Unknown product: {line.product_slug}",
+                detail=f"{mfg_product.name} is made to your measurements. Add your body measurements in your account before ordering.",
             )
-        try:
-            unit, label, _ = compute_line(db, product, line.configuration)
-        except PricingError as e:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
         line_total = unit * line.quantity
         subtotal += line_total
-        cfg = freeze_forge_configuration(db, line.configuration)
-        pending.append((product, line.quantity, cfg, unit, line_total, label))
+        cfg = dict(line.configuration or {})
+        pending.append((None, mfg_product.code, mfg_product.name, line.quantity, cfg, unit, line_total, label))
 
-    item_count = sum(p[1] for p in pending)
+    item_count = sum(p[3] for p in pending)
     dest = None
     method = "pickup"
     if body.fulfillment:
@@ -130,13 +149,13 @@ def create_order(
     db.add(order)
     db.flush()
 
-    for product, qty, cfg, unit, lt, label in pending:
+    for product_id, slug, name, qty, cfg, unit, lt, label in pending:
         db.add(
             OrderLine(
                 order_id=order.id,
-                product_id=product.id,
-                product_slug_snapshot=product.slug,
-                product_name_snapshot=product.name,
+                product_id=product_id,
+                product_slug_snapshot=slug,
+                product_name_snapshot=name,
                 quantity=qty,
                 configuration=cfg,
                 unit_price=unit,
@@ -147,4 +166,12 @@ def create_order(
     db.commit()
     o = db.scalar(select(Order).where(Order.id == order.id).options(selectinload(Order.lines)))
     assert o is not None
-    return order_to_out(o)
+    out = order_to_out(o)
+    from app.store_emails import order_number, queue_order_placed
+
+    queue_order_placed(background, {
+        "id": str(o.id), "number": order_number(o.id), "subtotal": out.subtotal, "shipping": out.shipping, "total": out.total,
+        "delivery": out.fulfillment_label or "Delivery", "note": o.customer_note,
+        "lines": [{"qty": l.quantity, "name": l.product_name, "label": l.label, "total": l.line_total} for l in out.lines],
+    }, user.email, user.full_name or "")
+    return out

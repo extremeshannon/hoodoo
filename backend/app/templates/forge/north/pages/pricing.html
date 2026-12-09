@@ -1,0 +1,33 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dir pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Pricing', 'Decoration pricing') }}{% endblock %}
+{% block content %}
+<style>.pricing-f label{display:grid;gap:4px;font-size:13px;color:#c9d1d9}.pricing-f input,.pricing-f textarea{background:#0f1418;border:1px solid #2a3540;color:#fff;border-radius:6px;padding:7px 8px;font:inherit}.pricing-f .panel{margin-bottom:14px}</style>
+<div class="page-head">
+  <div class="page-ic">{{ icon('tag') }}</div>
+  <div class="page-tt"><h1>Decoration Pricing</h1><p>Embroidery, screen printing and dye sublimation guide prices. Changes show on hoodooak.com right away (Manufacturing → Pricing and the quote estimators), read-only for customers.</p></div>
+  <div class="page-actions"><a class="btn" href="/mfg-pricing.html" target="_blank" rel="noopener">{{ icon('external-link') }} View in store</a></div>
+</div>
+{% if WARNINGS %}<section class="panel" style="border-color:#e6b450"><h3 style="margin:0 0 6px">{{ icon('triangle-alert') }} Price checks</h3><ul style="margin:0;padding-left:18px">{% for w in WARNINGS %}<li>{{ w }}</li>{% endfor %}</ul></section>{% endif %}
+<form class="pricing-f" method="post" action="/forge/actions/pricing" style="display:block">
+{% for s in PRICING %}
+<section class="panel">
+  <h2 style="margin:0 0 10px">{{ s.title }}</h2>
+  {% for t in s.tables %}
+  <h3 style="margin:12px 0 6px;font-size:15px">{{ t.title }}</h3>
+  <div style="overflow-x:auto"><table class="tbl" style="min-width:640px">
+    <thead><tr><th></th>{% for q in TIERS %}<th style="text-align:right">{{ TIER_LABELS[q] }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for rid, rlabel in t.rows %}<tr><th scope="row" style="text-align:left">{{ rlabel }}</th>
+      {% for q in TIERS %}<td><input name="p:{{ t.path }}.{{ rid }}.{{ q }}" value="{{ '%.2f'|format(t.data[rid][q]) }}" inputmode="decimal" aria-label="{{ rlabel }} {{ TIER_LABELS[q] }}" style="width:84px;text-align:right"></td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% endfor %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px">
+    {% for path, label, val in s.scalars %}<label>{{ label }} <input name="p:{{ path }}" value="{{ val }}" inputmode="decimal"></label>{% endfor %}
+  </div>
+</section>
+{% endfor %}
+<section class="panel"><label>Disclaimer shown with prices <textarea name="disclaimer" rows="2">{{ DISCLAIMER }}</textarea></label></section>
+<div style="margin:12px 0 30px"><button class="btn btn-primary" type="submit">{{ icon('check') }} Save pricing</button> {% if not SAVED %}<small style="color:#9aa0a6">Showing the starting prices from the repo until you save here.</small>{% endif %}</div>
+</form>
+{% endblock %}

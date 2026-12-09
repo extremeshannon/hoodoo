@@ -139,8 +139,9 @@ def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
         )
         db.commit()
 
-        base = settings.public_base_url.rstrip("/")
-        link = f"{base}/reset-password?token={raw}"
+        from app.mailer import base_url
+
+        link = f"{base_url()}/reset-password?token={raw}"
         if send_password_reset_email(user.email, link, settings):
             logger.info("Password reset email sent to %s", user.email)
         else:

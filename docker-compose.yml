@@ -56,15 +56,7 @@ services:
       - ./3d:/app/3d
       - ./assets:/app/assets
       - ./index.html:/app/index.html
-      - ./login.html:/app/login.html
-      - ./register.html:/app/register.html
-      - ./account.html:/app/account.html
-      - ./order.html:/app/order.html
-      - ./viewer.html:/app/viewer.html
       - ./admin.html:/app/admin.html
-      - ./quote.html:/app/quote.html
-      - ./quote.css:/app/quote.css
-      - ./pricing.html:/app/pricing.html
       - ./suit.html:/app/suit.html
       - ./suit.css:/app/suit.css
       - ./dyesub.html:/app/dyesub.html
@@ -77,11 +69,9 @@ services:
       - ./configurator.css:/app/configurator.css
       - ./configurator.js:/app/configurator.js
       - ./shop-configure.html:/app/shop-configure.html
-      - ./cart.html:/app/cart.html
-      - ./cart.js:/app/cart.js
       - ./styles.css:/app/styles.css
-      - ./main.js:/app/main.js
       # Storefront (www.hoodooak.com, tools/storefront/README.md)
+      - ./portal-verify.html:/app/portal-verify.html
       - ./css:/app/css
       - ./fonts:/app/fonts
       - ./img:/app/img
@@ -98,7 +88,6 @@ services:
       - ./design-studio.html:/app/design-studio.html
       - ./equipment.html:/app/equipment.html
       - ./faq.html:/app/faq.html
-      - ./forgot-password.html:/app/forgot-password.html
       - ./manufacturing.html:/app/manufacturing.html
       - ./measure-apparel.html:/app/measure-apparel.html
       - ./measure-suit.html:/app/measure-suit.html

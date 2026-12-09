@@ -111,6 +111,11 @@ def forge_product_route(
     ctx = p001.product_detail(db, product_id)
     if ctx is None:
         raise HTTPException(status_code=404, detail="Product not found")
+    from app.forge.north_live import product_by_code
+    from app.storefront import listing_form
+
+    mp = product_by_code(db, product_id)
+    ctx["STORE"] = listing_form(db, mp) if mp is not None else None
     return render_page(request, "workspace", active="products", ctx=ctx, user=user)
 
 
@@ -201,6 +206,13 @@ def forge_orders_list(
         return _legacy_orders(request)
     ctx = p002.orders_list_page(db)
     return render_page(request, "orders", active="orders", ctx=ctx, user=user)
+
+
+@router.get("/forge/pricing")
+def forge_pricing(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    from app.storefront_pricing import editor
+
+    return render_page(request, "pricing", active="pricing", ctx=editor(db), user=user)
 
 
 @router.get("/forge/orders/web")

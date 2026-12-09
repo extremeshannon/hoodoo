@@ -563,7 +563,7 @@
           "id": "upc-custom",
           "name": "Ultimate Paw Covers",
           "sku": "UPC-CFG",
-          "summary": "Snowmachine gauntlets — configure Taslan colors at /suit.html. One unisex CLO model (UPC.glb).",
+          "summary": "Snowmachine gauntlets — 500D Cordura outer, configure colors at /suit.html. One unisex CLO model (UPC.glb).",
           "pricingModel": "options",
           "basePrice": 94,
           "optionGroups": [

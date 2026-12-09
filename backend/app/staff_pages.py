@@ -23,12 +23,7 @@ CUSTOMER_AUTH_PREFIXES = (
 
 STAFF_PREFIXES = (
     "/configurator",
-    "/cart",
     "/suit",
-    "/quote",
-    "/pricing",
-    "/viewer",
-    "/register",
     "/admin.html",
     "/data/",
     "/js/suit-configurator",
@@ -36,9 +31,6 @@ STAFF_PREFIXES = (
     "/js/config-preview",
     "/js/admin-configurator",
     "/js/admin.js",
-    "/js/quote.js",
-    "/js/pricing.js",
-    "/js/viewer-3d",
 )
 
 
