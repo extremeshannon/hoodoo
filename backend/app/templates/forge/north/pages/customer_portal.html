@@ -1,0 +1,69 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-cport pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Customer Management', 'Customer Workspace') }}{% endblock %}
+{% block topbar_tools %}
+<div class="live">{{ icon('circle-dot') }} SYSTEM LIVE</div>
+<label class="select shift"><span>Shift:</span><select><option>Day (6:00 AM – 2:30 PM)</option></select>{{ icon('chevron-down') }}</label>
+<div class="hclock"><span data-clock-date>Thu, Dec 10, 2026</span><b data-clock-time>10:24 AM &nbsp;AKST</b></div>
+<button class="icon-btn" aria-label="Search">{{ icon('search') }}</button>
+<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
+<span class="avatar sm">SJ</span>
+{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/customers">Customers</a> / <a href="/forge/customers/C-0017">ASC</a> / <span style="font-weight:600">Customer Workspace</span></div>
+<section class="panel cph">
+  <img src="/forge/north/static/img/asc-logo-big.jpg" alt="ASC logo">
+  <div class="cph-id">
+    <div class="cph-t"><h1>{{ p.name }}</h1><span class="actv">{{ icon('circle-check') }} Active</span></div>
+    <div class="cph-s">Commercial Account &nbsp;&nbsp;|&nbsp;&nbsp; <b>{{ p.acct }}</b></div>
+    <div class="tags">{% for t in p.tags %}<span>{{ t }}</span>{% endfor %}</div>
+  </div>
+  <ul class="cph-c">{% for ic, t in p.contact %}<li>{{ icon(ic) }}{{ t }}</li>{% endfor %}</ul>
+  <dl class="kv kv-plain cph-a"><dt>Account Type:</dt><dd class="or-t">Commercial</dd><dt>Credit Terms:</dt><dd>Net 30</dd><dt>Credit Limit:</dt><dd>$25,000.00</dd>
+    <dt>Open Balance:</dt><dd class="or-t">$4,732.50</dd><dt>Account Status:</dt><dd class="g">{{ icon('check-fill') }} Good Standing</dd></dl>
+  <button class="btn btn-sm cph-more" aria-label="More">{{ icon('ellipsis') }}</button>
+</section>
+<nav class="tabs ctabs2" data-pick>
+  {% for ic, l in [('layout-grid','Overview'),('shopping-cart','Orders (12)'),('folder','Projects (5)'),('circle-check','Approvals (3)'),('image','Artwork (28)'),('message-square-text','Communications (41)'),('file-text','Files (112)')] %}
+  <a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}
+</nav>
+<div class="cp-r1">
+  <div class="ws-col" style="gap:10px">
+    <section class="panel"><h2 class="pt">Customer Summary</h2>
+      <ul class="csum">{% for ic, k, v in p.summary %}<li>{{ icon(ic) }}<span>{{ k }}</span><b>{{ v }}</b></li>{% endfor %}</ul></section>
+    <section class="panel">
+      <div class="ph"><span class="ph-t"><h2 style="font-size:20px">Contacts (3)</h2></span><button class="btn btn-sm" style="margin-left:auto">{{ icon('plus') }} Add Contact</button></div>
+      <ul class="cts" data-pick>{% for n, r, pr in p.contacts %}<li class="{{ 'on' if pr }}" data-pick-item>{{ icon('user-round') }}<div><b>{{ n }}{% if pr %}<span class="prim">Primary</span>{% endif %}</b><small>{{ r }}</small></div><button class="btn btn-sm" aria-label="Email">{{ icon('mail') }}</button><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button></li>{% endfor %}</ul>
+    </section>
+  </div>
+  <div class="ws-col" style="gap:10px">
+    <section class="panel obal">
+      <div><h2>Open Balance</h2><b class="big">$4,732.50</b></div>
+      <div class="obal-c"><div class="obal-k"><span>Credit Limit<b>$25,000.00</b></span><span>Available Credit<b>$20,267.50</b></span></div>
+        <div class="obal-bar"><i><i style="width:19%"></i></i>19% Used</div></div>
+      <div class="obal-b"><button class="btn btn-sm">{{ icon('file-text') }} View Invoices</button><button class="btn btn-sm" data-toast="Payment link sent">{{ icon('credit-card') }} Make Payment</button></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span class="ph-t"><h2 style="font-size:20px">Active Projects (5)</h2></span><a class="link sm u" style="margin-left:auto;color:#fff" href="#">View All</a></div>
+      <table class="tbl tbl-ap"><thead><tr><th>Project #</th><th>Project Name</th><th>Product(s)</th><th>Status</th><th>Due Date</th><th>Progress</th></tr></thead>
+        {% for n, nm, pr, st, due, pct in p.projects %}{% set s = D.PST2[st] %}<tr><td>{{ n }}</td><td>{{ nm }}</td><td>{{ pr }}</td><td><span class="ps2 {{ s[0] }}">{{ icon(s[1]) }}{{ st }}</span></td><td>{{ due }}</td><td><span class="pbar or"><i><i style="width:{{ pct }}%"></i></i>{{ pct }}%</span></td></tr>{% endfor %}</table>
+    </section>
+  </div>
+  <section class="panel">
+    <h2 class="pt">Quick Actions</h2>
+    <div class="cqa">{% for ic, l, pr in p.actions %}<button class="btn {{ 'btn-primary' if pr }}" data-toast="{{ l }}">{{ icon(ic) }} {{ l }}</button>{% endfor %}</div>
+  </section>
+</div>
+<div class="cp-r2">
+  <section class="panel">
+    <div class="ph"><span class="ph-t"><h2 style="font-size:20px">Recent Activity</h2></span><a class="link sm u" style="margin-left:auto;color:#fff" href="#">View All</a></div>
+    <ul class="ract">{% for ic, t, d, tm in p.activity %}<li>{{ icon(ic) }}<span>{{ t }}</span><em>{{ d }}</em><em>{{ tm }}</em></li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    <div class="ph"><span class="ph-t"><h2 style="font-size:20px">Recent Orders</h2></span><a class="link sm u" style="margin-left:auto;color:#fff" href="/orders">View All</a></div>
+    <table class="tbl tbl-ro"><thead><tr><th>Order #</th><th>Description</th><th>Value</th><th>Status</th><th>Ship Date</th></tr></thead>
+      {% for n, d, v, st, sh in p.orders %}{% set s = D.PST2[st] %}<tr><td><b>{{ n }}</b></td><td>{{ d }}</td><td>{{ v }}</td><td><span class="ps2 pill2 {{ s[0] }}">{{ icon(s[1]) }}{{ st }}</span></td><td>{{ sh }}</td></tr>{% endfor %}</table>
+  </section>
+</div>
+{% endblock %}

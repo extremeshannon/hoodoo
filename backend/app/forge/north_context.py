@@ -48,6 +48,14 @@ _SUBNAV_PUR: list[tuple[str, str, str]] = [
     ("spend", "Spend Analysis", "/forge/purchasing/spend"),
 ]
 
+_SUBNAV_CUST: list[tuple[str, str, str]] = [
+    ("directory", "Customer Directory", "/forge/customers"),
+    ("workspace", "Customer Workspace", "/forge/customers/C-0017"),
+    ("branding", "Branding & Artwork", "/forge/customers/C-0017/branding"),
+    ("comms", "Communications", "/forge/customers/C-0017/communications"),
+    ("portal", "Customer Portal", "/forge/customers/C-0017/portal"),
+]
+
 _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "production": [
         ("board", "Production Board", "/forge/production"),
@@ -59,9 +67,10 @@ _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     ],
     "inventory": _SUBNAV_INV,
     "purchasing": _SUBNAV_PUR,
+    "customers": _SUBNAV_CUST,
 }
 
-_NAV_BADGES: dict[str, int] = {}
+_NAV_BADGES: dict[str, int] = {"orders": 12, "approvals": 5}
 
 
 def _user_block(request: Request, user: User | None = None) -> dict[str, str]:

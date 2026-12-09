@@ -15,6 +15,7 @@ from app.forge import north_adapters_p001 as p001
 from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
 from app.forge import north_adapters_p004 as p004
+from app.forge import north_adapters_p005 as p005
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -312,6 +313,42 @@ def forge_inventory_placeholder(request: Request, section: str, user: User = Dep
 def forge_purchase_orders(request: Request, user: User = Depends(reader)):
     ctx = p004.purchase_orders_page()
     return render_page(request, "purchase_orders", active="purchasing", ctx=ctx, user=user)
+
+
+@router.get("/forge/customers")
+def forge_customers_directory(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p005.customers_directory_page(db)
+    return render_page(request, "customers", active="customers", ctx=ctx, user=user)
+
+
+@router.get("/forge/customers/{customer_id}")
+def forge_customer_workspace(request: Request, customer_id: str, user: User = Depends(reader)):
+    ctx = p005.customer_workspace_page(customer_id)
+    return render_page(request, "customer_workspace", active="customers", ctx=ctx, user=user)
+
+
+@router.get("/forge/customers/{customer_id}/branding")
+def forge_customer_branding(request: Request, customer_id: str, user: User = Depends(reader)):
+    ctx = p005.customer_branding_page(customer_id)
+    return render_page(request, "branding", active="customers", ctx=ctx, user=user)
+
+
+@router.get("/forge/customers/{customer_id}/communications")
+def forge_customer_communications(request: Request, customer_id: str, user: User = Depends(reader)):
+    ctx = p005.customer_communications_page(customer_id)
+    return render_page(request, "communications", active="customers", ctx=ctx, user=user)
+
+
+@router.get("/forge/customers/{customer_id}/portal")
+def forge_customer_portal_view(request: Request, customer_id: str, user: User = Depends(reader)):
+    ctx = p005.customer_portal_view_page(customer_id)
+    return render_page(request, "customer_portal", active="customers", ctx=ctx, user=user)
+
+
+@router.get("/forge/approvals/review")
+def forge_product_approval(request: Request, user: User = Depends(reader)):
+    ctx = p005.product_approval_page()
+    return render_page(request, "product_approval", active="approvals", ctx=ctx, user=user)
 
 
 @router.get("/forge/purchasing/{section}")

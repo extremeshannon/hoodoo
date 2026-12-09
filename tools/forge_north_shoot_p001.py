@@ -17,6 +17,15 @@ REF = ROOT / "tools" / "ui-mockup-north-ref" / "reference"
 OUT = ROOT / "docs" / "hoodoo-forge" / "ui-mockup-north" / "screenshots"
 BASE = os.environ.get("FORGE_SHOOT_BASE", "http://127.0.0.1:8004")
 
+P005 = {
+    "Staff_directory": "/forge/customers",
+    "Customer_workspace": "/forge/customers/C-0017",
+    "Customer_portal": "/forge/customers/C-0017/portal",
+    "Product_approval": "/forge/approvals/review",
+    "Branding_library": "/forge/customers/C-0017/branding",
+    "Communications": "/forge/customers/C-0017/communications",
+}
+
 P004 = {
     "Inventory_dashboard": "/forge/inventory",
     "Inventory_item": "/forge/inventory/items/UPC-001",
@@ -103,7 +112,10 @@ def _composite(ref_path: Path, live_path: Path, out_path: Path) -> None:
 async def main() -> int:
     base = os.environ.get("FORGE_SHOOT_BASE", BASE)
     OUT.mkdir(parents=True, exist_ok=True)
-    if sys.argv[:1] == ["--p004"]:
+    if sys.argv[:1] == ["--p005"]:
+        keys = sys.argv[2:] or list(P005)
+        page_map = P005
+    elif sys.argv[:1] == ["--p004"]:
         keys = sys.argv[2:] or list(P004)
         page_map = P004
     elif sys.argv[:1] == ["--p003"]:

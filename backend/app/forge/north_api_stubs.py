@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import random
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.forge import north_adapters_p002 as p002
 from app.forge import north_adapters_p003 as p003
 from app.forge import north_adapters_p004 as p004
+from app.forge import north_adapters_p005 as p005
 
 router = APIRouter(tags=["forge-north-api-stubs"])
 
@@ -94,3 +95,19 @@ def api_rolls():
 @router.get("/api/stock-movements")
 def api_stock_movements():
     return p004.api_stock_movements()
+
+
+@router.get("/api/customers")
+def api_customers():
+    return p005.api_customers_list()
+
+
+@router.get("/api/customers/{cid}")
+def api_customer(cid: str):
+    return p005.api_customer_detail(cid)
+
+
+@router.post("/api/customers/{cid}/communications")
+async def api_customer_communication(cid: str, request: Request):
+    body = await request.json()
+    return {"ok": True, "customer": cid, **body}

@@ -99,6 +99,21 @@ Adapters: `north_adapters_p004.py` (reference demo data; live `MfgInventoryItem`
 
 Screenshots: `python3 tools/forge_north_shoot_p001.py --p004`
 
+## Phase 5 — Package 005 (Customers)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Staff directory | `/forge/customers` | `customers.html` |
+| Customer workspace | `/forge/customers/C-0017` | `customer_workspace.html` |
+| Portal view (staff) | `/forge/customers/C-0017/portal` | `customer_portal.html` |
+| Product approval | `/forge/approvals/review` | `product_approval.html` |
+| Branding library | `/forge/customers/C-0017/branding` | `branding.html` |
+| Communications | `/forge/customers/C-0017/communications` | `communications.html` |
+
+Customer pages pass `badges=True` and demo `NAV_BADGES` (Orders 12, Approvals 5). Adapters: `north_adapters_p005.py`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p005`
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.
