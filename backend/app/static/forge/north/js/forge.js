@@ -112,4 +112,30 @@
     const q = inp.value.trim().toLowerCase();
     $$("tr", $(inp.dataset.rowSearch)).forEach((tr) => (tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none"));
   }));
+  // Sortable columns: any header showing the up/down arrow sorts its table by that column.
+  $$("th").forEach((th) => {
+    if (!th.querySelector('use[href$="#arrow-up-down"]')) return;
+    th.style.cursor = "pointer";
+    th.addEventListener("click", (e) => {
+      if (e.target.closest("input")) return;
+      const table = th.closest("table"), body = table.tBodies[0];
+      if (!body) return;
+      const idx = [...th.parentElement.children].indexOf(th);
+      const dir = th.dataset.sort === "asc" ? "desc" : "asc";
+      $$("th", table).forEach((h) => delete h.dataset.sort);
+      th.dataset.sort = dir;
+      const key = (tr) => {
+        const t = (tr.children[idx]?.innerText || "").trim();
+        const n = parseFloat(t.replace(/[$,%\s]/g, ""));
+        return t !== "" && t !== "—" && !isNaN(n) && /^[-$\d.,%\s]+$/.test(t) ? n : t.toLowerCase();
+      };
+      const rows = [...body.rows].filter((r) => r.children.length > idx);
+      rows.sort((a, b) => {
+        const x = key(a), y = key(b);
+        const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+        return dir === "asc" ? c : -c;
+      });
+      rows.forEach((r) => body.appendChild(r));
+    });
+  });
 })();

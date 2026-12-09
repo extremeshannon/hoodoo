@@ -2357,3 +2357,15 @@ details.ndrawer>summary{list-style:none;cursor:pointer;display:inline-flex}
 details.ndrawer>summary::-webkit-details-marker{display:none}
 details.ndrawer[open]>summary{margin-bottom:10px}
 .nhint{color:#9aa0a6;font-size:13px;margin:6px 0 0}
+
+/* ---- products list: real catalogue text is longer than the mockup's ---- */
+.filters-top{flex-wrap:wrap;row-gap:10px}
+.filters-top .chip{white-space:nowrap;height:auto;min-height:42px;padding:8px 16px}
+.prodlist>*{min-width:0}
+.prodlist section.panel{overflow-x:auto}
+.tbl-prod .prod{min-width:0}
+.tbl-prod .prod span{min-width:0}
+.tbl-prod .prod b,.tbl-prod .prod small{display:block;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl-prod .catb{white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-flex}
+.tbl-prod td:last-child,.tbl-prod th:last-child{width:auto;padding:0 6px}
+.tbl-prod .btn-open{padding:0 10px}

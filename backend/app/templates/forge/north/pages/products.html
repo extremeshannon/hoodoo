@@ -48,21 +48,20 @@
     </div>
     <section class="panel" style="padding:4px 8px 10px">
       <table class="tbl tbl-prod tbl-sel">
-        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th>Last Updated {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th></th></tr></thead>
         <tbody id="prod-body">
         {% if D.PRODUCTS_EMPTY %}
-        <tr class="empty-row"><td colspan="9"><p>No products in the library yet.</p></td></tr>
+        <tr class="empty-row"><td colspan="8"><p>No products in the library yet.</p></td></tr>
         {% else %}
         {% for p in D.PRODUCTS %}
           <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-status="{{ p.status }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
             <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ p.name }}"></td>
-            <td><div class="prod"><img src="{{ media_src(p.img) }}" alt=""><span><b>{{ p.name }}</b><small>{{ p.sub }}</small></span></div></td>
+            <td><div class="prod"><img src="{{ media_src(p.img) }}" alt=""><span><b title="{{ p.name }}">{{ p.name }}</b><small title="{{ p.sub }}">{{ p.sub }}</small></span></div></td>
             <td>{{ p.sku }}</td>
-            <td><span class="catb">{{ icon(D.CAT_ICON.get(p.cat, 'box')) }}{{ p.cat }}</span></td>
+            <td><span class="catb" title="{{ p.cat }}">{{ icon(D.CAT_ICON.get(p.cat, 'box')) }}{{ p.cat }}</span></td>
             <td class="num">{{ p.variants }}</td>
             <td class="inv">{{ p.inv }}</td>
             <td style="text-align:center">{{ ui.pill(p.status) }}</td>
-            <td>{{ p.updated }}</td>
             <td><a class="btn btn-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }}Open</a></td>
                       </tr>
         {% endfor %}
