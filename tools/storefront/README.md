@@ -25,3 +25,9 @@ storefront mockup (tech packs 001–010). The owner approved the move to the liv
 
 `make_live.py` drops the mockup notes, adds the live scripts, moves the 3D jersey to `/models` (the `/3d` path needs
 a customer sign-in) and renames `quote-request.html` to `request-quote.html` (`/quote*` is staff-only).
+
+## Pages added after the mockup (2026-12-09)
+
+`snowmachine.html` and `gear.html` (section listing pages), plus the Snowmachine/Gear footer links and the
+Snowmachine shop tile, were made directly in the live site, not in the mockup source. If you regenerate with
+`make_live.py`, keep these pages and re-apply those links.
