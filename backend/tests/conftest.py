@@ -56,6 +56,17 @@ def client():
         yield test_client
 
 
+@pytest.fixture(scope="session", autouse=True)
+def storefront_open(client):
+    """Production starts with the storefront in maintenance; tests exercise the open store unless they switch it."""
+    from app import storefront_mode
+    from app.database import SessionLocal
+
+    with SessionLocal() as db:
+        storefront_mode.save(db, False, "", None)
+    yield
+
+
 @pytest.fixture(autouse=True)
 def isolate_client_session(client):
     """Each test starts signed out. Login cookies must not leak into the next test."""

@@ -272,3 +272,32 @@ def test_forge_store_listing_form(client):
     assert ok.status_code == 303
     p = next(p for p in _script_json(client.get("/js/catalog.js").text, "HAK")["products"] if p["id"] == code)
     assert p["base"] == 55 and p["cat"] == "jumpsuits" and p["measurements"] is True and p["addons"][0]["price"] == 20
+
+
+def test_maintenance_mode_hides_store_from_public_not_staff(client):
+    from app import storefront_mode
+    from app.database import SessionLocal
+    from tests.test_forge_north_live import _FORGE_HOST, _sign_in, _staff_user
+
+    with SessionLocal() as db:
+        storefront_mode.save(db, True, "Back soon.", None)
+    try:
+        home = client.get("/")
+        assert home.status_code == 503 and "Back soon." in home.text and home.headers["x-robots-tag"] == "noindex"
+        assert client.get("/shop.html").status_code == 503
+        assert client.get("/portal-login.html").status_code == 200
+        assert client.get("/css/site.css").status_code == 200
+        assert client.post("/api/store/inquiries", json=_contact()).status_code == 503
+        assert client.post("/api/store/account/register", json={"full_name": "X", "email": "m@example.com", "password": "long-enough-pass"}).status_code == 503
+        assert client.get("/forge/settings", headers=_FORGE_HOST, follow_redirects=False).status_code in (302, 303, 401)
+        _sign_in(client, _staff_user("mfg_admin"))
+        assert client.get("/shop.html").status_code == 200  # staff review the store
+        page = client.get("/forge/settings", headers=_FORGE_HOST)
+        assert page.status_code == 200 and "Maintenance mode" in page.text
+        off = client.post("/forge/actions/settings/storefront", data={"message": "Opening soon"}, headers=_FORGE_HOST, follow_redirects=False)
+        assert off.status_code == 303
+        client.cookies.clear()
+        assert client.get("/shop.html").status_code == 200
+    finally:
+        with SessionLocal() as db:
+            storefront_mode.save(db, False, "", None)

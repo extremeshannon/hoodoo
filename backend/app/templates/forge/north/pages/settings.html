@@ -1,0 +1,27 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dir pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Settings', 'Hoodoo Forge') }}{% endblock %}
+{% block content %}
+<style>.set-f label{display:grid;gap:4px;font-size:13px;color:#c9d1d9}.set-f textarea{background:#0f1418;border:1px solid #2a3540;color:#fff;border-radius:6px;padding:8px;font:inherit;width:100%;box-sizing:border-box}
+.set-f .ck{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:#fff;font-weight:600}.set-f .ck input{width:20px;height:20px;margin-top:2px}
+.st-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}.st-on{background:#3a2a0a;color:#ffc24a}.st-off{background:#0f2e1c;color:#5ee08d}</style>
+<div class="page-head">
+  <div class="page-ic">{{ icon('settings') }}</div>
+  <div class="page-tt"><h1>Settings</h1><p>Hoodoo Forge controls the Hoodoo AK storefront (www.hoodooak.com).</p></div>
+</div>
+<section class="panel" id="storefront">
+  {% call ui.panel_head('globe', 'Storefront · www.hoodooak.com') %}<span class="st-pill {{ 'st-on' if STORE_MODE.maintenance else 'st-off' }}">{{ 'Maintenance mode' if STORE_MODE.maintenance else 'Open to the public' }}</span>{% endcall %}
+  <form class="set-f" method="post" action="/forge/actions/settings/storefront" style="display:grid;gap:12px;max-width:760px">
+    <label class="ck"><input type="checkbox" name="maintenance" {{ 'checked' if STORE_MODE.maintenance }}> Maintenance mode — the store is not open to the public</label>
+    <p style="color:#9aa0a6;margin:0">While this is on, visitors see an opening-soon page, and sign-ups, orders, uploads and contact or quote requests are refused. Staff can review the full store: sign in at <a class="link" href="https://www.hoodooak.com/login" target="_blank" rel="noopener">www.hoodooak.com/login</a> with your Forge account. Forge is never affected.</p>
+    <label>Message on the opening-soon page <textarea name="message" rows="3" maxlength="600" placeholder="{{ DEFAULT_MESSAGE }}">{{ STORE_MODE.message }}</textarea></label>
+    <div><button class="btn btn-primary" type="submit">{{ icon('check') }} Save storefront setting</button></div>
+  </form>
+</section>
+<section class="panel">
+  {% call ui.panel_head('mail', 'Store email') %}<span class="st-pill {{ 'st-off' if MAIL_ON else 'st-on' }}">{{ 'Connected' if MAIL_ON else 'Not set up' }}</span>{% endcall %}
+  {% if MAIL_ON %}<p style="margin:0">Customer emails are sending. Shop alerts go to <b>{{ NOTIFY or 'nobody (set STORE_NOTIFY_EMAIL)' }}</b>.</p>
+  {% else %}<p style="margin:0">No store email is sent yet. Add the SMTP settings to the server secrets file, then recreate the API container.</p>{% endif %}
+</section>
+{% endblock %}

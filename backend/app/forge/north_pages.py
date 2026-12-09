@@ -797,14 +797,13 @@ def forge_reports_analytics(request: Request, db: Session = Depends(get_db), use
 
 
 @router.get("/forge/settings")
-def forge_settings(request: Request, user: User = Depends(reader)):
-    ctx = {
-        "title": "Forge Settings",
-        "section": "Manufacturing preferences and integrations",
-        "EMPTY_MESSAGE": "Staff settings are managed under Configuration until a dedicated layout ships.",
-        "pkg": "",
-    }
-    return render_page(request, "placeholder", active="settings", ctx=ctx, user=user)
+def forge_settings(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    from app import storefront_mode
+    from app.mailer import mail_enabled, notify_address
+
+    ctx = {"STORE_MODE": storefront_mode.current(db), "DEFAULT_MESSAGE": storefront_mode.DEFAULT_MESSAGE,
+           "MAIL_ON": mail_enabled(), "NOTIFY": notify_address()}
+    return render_page(request, "settings", active="settings", ctx=ctx, user=user)
 
 
 @router.get("/forge/purchasing/{section}")

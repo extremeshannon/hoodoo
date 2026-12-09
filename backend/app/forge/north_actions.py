@@ -833,3 +833,18 @@ async def save_pricing(request: Request, db: Session = Depends(get_db), user: Us
     if warn:
         msg += f" {len(warn)} price check{'s' if len(warn) != 1 else ''} to review below."
     return _back(request, "/forge/pricing", msg)
+
+
+# ---------------------------------------------------------------- settings
+
+
+@router.post("/settings/storefront")
+async def save_storefront_mode(request: Request, db: Session = Depends(get_db), user: User = Depends(actor("mfg.products"))):
+    from app import storefront_mode
+
+    form = await request.form()
+    on = form.get("maintenance") in ("on", "true", "1")
+    storefront_mode.save(db, on, str(form.get("message") or ""), user.id)
+    msg = ("Maintenance mode is on. The public sees the opening-soon page; signed-in staff see the store."
+           if on else "Maintenance mode is off. hoodooak.com is open to the public.")
+    return _back(request, "/forge/settings", msg)

@@ -8,7 +8,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -183,6 +183,44 @@ async def staff_only_shop_pages(request, call_next):
     if customer_path and role is None:
         return _deny_shop_page(path, request.url.query, "Sign in required")
     return await call_next(request)
+
+
+@app.middleware("http")
+async def storefront_maintenance(request, call_next):
+    """Forge > Settings > Storefront. Public visitors see the opening-soon page; signed-in staff see the store."""
+    from app import storefront_mode as mode
+
+    path = request.url.path
+    host = request.headers.get("host")
+    if forge_host(host):
+        return await call_next(request)
+    store_page = request.method in ("GET", "HEAD") and mode.is_store_page(path, resolve_repo_root(get_settings()))
+    blocked = mode.is_blocked_post(request.method, path)
+    if not (store_page or blocked):
+        return await call_next(request)
+    state = await run_in_threadpool(mode.cached)
+    if not state.get("maintenance"):
+        return await call_next(request)
+    session = request.scope.get("session") or {}
+    role = await run_in_threadpool(_session_role, session) if session.get("uid") else None
+    if role in ("staff", "admin"):
+        return await call_next(request)
+    if blocked:
+        from app.deps import user_from_bearer_or_session
+
+        auth = request.headers.get("authorization", "")
+        token = auth[7:] if auth.lower().startswith("bearer ") else None
+        if token:
+            def _bearer_role():
+                with SessionLocal() as db:
+                    u = user_from_bearer_or_session(db, token, {})
+                    return u.role if u else None
+
+            if await run_in_threadpool(_bearer_role) in ("staff", "admin"):
+                return await call_next(request)
+        return JSONResponse({"detail": "The Hoodoo AK store isn't open yet. Call 907.202.5634 or email shannon@hoodooak.com."}, status_code=503)
+    return HTMLResponse(mode.page_html(state.get("message", mode.DEFAULT_MESSAGE)), status_code=503,
+                        headers={"Retry-After": "86400", "X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
 
 
 @app.middleware("http")
