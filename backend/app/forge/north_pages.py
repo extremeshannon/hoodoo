@@ -36,7 +36,7 @@ def north_static(asset_path: str):
 @router.get("/forge")
 def forge_dashboard(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p001.dashboard_page(db, user)
-    return render_page(request, "dashboard", active="dashboard", ctx=ctx)
+    return render_page(request, "dashboard", active="dashboard", ctx=ctx, user=user)
 
 
 @router.get("/forge/products")
@@ -57,7 +57,7 @@ def forge_products_list(
             page_js=_LEGACY_JS + ["/forge/sizing-chart.js", "/forge/products.js"],
         )
     ctx = p001.products_page(db)
-    return render_page(request, "products", active="products", ctx=ctx)
+    return render_page(request, "products", active="products", ctx=ctx, user=user)
 
 
 def _legacy_products(request: Request):
@@ -88,7 +88,7 @@ def forge_product_route(
     ctx = p001.product_detail(db, product_id)
     if ctx is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return render_page(request, "workspace", active="products", ctx=ctx)
+    return render_page(request, "workspace", active="products", ctx=ctx, user=user)
 
 
 def _looks_uuid(value: str) -> bool:
@@ -106,7 +106,7 @@ def forge_variants(request: Request, product_id: str, db: Session = Depends(get_
     ctx = p001.variants_page(db, product_id)
     if ctx is None:
         raise HTTPException(status_code=404)
-    return render_page(request, "variants", active="products", ctx=ctx)
+    return render_page(request, "variants", active="products", ctx=ctx, user=user)
 
 
 @router.get("/forge/products/{product_id}/files")
@@ -116,13 +116,13 @@ def forge_files(request: Request, product_id: str, db: Session = Depends(get_db)
     ctx = p001.files_page(db, product_id)
     if ctx is None:
         raise HTTPException(status_code=404)
-    return render_page(request, "files", active="products", ctx=ctx)
+    return render_page(request, "files", active="products", ctx=ctx, user=user)
 
 
 @router.get("/forge/products/{product_id}/configurator")
 def forge_configurator(request: Request, product_id: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p001.configurator_page(db, product_id)
-    return render_page(request, "configurator", active="products", ctx=ctx)
+    return render_page(request, "configurator", active="products", ctx=ctx, user=user)
 
 
 @router.get("/forge/materials")
@@ -134,4 +134,4 @@ def forge_materials(
     product_id: str | None = None,
 ):
     ctx = p001.materials_page(db, product_id)
-    return render_page(request, "materials", active="materials", ctx=ctx)
+    return render_page(request, "materials", active="materials", ctx=ctx, user=user)

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Screenshot Package 001 North pages on the live Forge app (1672×941)."""
+"""Screenshot Package 001 North pages on the live Forge app (1672×941) with ref compare."""
 
 from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
 import sys
 from pathlib import Path
 
+from PIL import Image
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,53 @@ P001 = {
 }
 
 
+def _staff_login() -> tuple[str, str]:
+    email = os.environ.get("FORGE_SHOOT_EMAIL", "")
+    password = os.environ.get("FORGE_SHOOT_PASSWORD", "")
+    if email and password:
+        return email, password
+    for var in ("BOOTSTRAP_STAFF_EMAIL", "BOOTSTRAP_STAFF_USERNAME"):
+        try:
+            email = subprocess.check_output(
+                ["docker", "exec", "hoodoo_api", "printenv", var], text=True
+            ).strip()
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            email = ""
+        if email:
+            break
+    try:
+        password = subprocess.check_output(
+            ["docker", "exec", "hoodoo_api", "printenv", "BOOTSTRAP_STAFF_PASSWORD"], text=True
+        ).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        password = ""
+    if not email or not password:
+        raise SystemExit("Set FORGE_SHOOT_EMAIL/FORGE_SHOOT_PASSWORD or run with hoodoo_api bootstrap env.")
+    return email, password
+
+
+async def _login(page, base: str) -> None:
+    login_id, password = _staff_login()
+    await page.goto(f"{base}/login?next=/forge", wait_until="networkidle", timeout=120_000)
+    await page.fill("#login-id", login_id, timeout=15_000)
+    await page.fill("#login-password", password)
+    await page.click('button[type="submit"], input[type="submit"]')
+    await page.wait_for_timeout(1500)
+
+
+def _composite(ref_path: Path, live_path: Path, out_path: Path) -> None:
+    if not ref_path.is_file():
+        return
+    ref = Image.open(ref_path).convert("RGB").resize((1672, 941))
+    live = Image.open(live_path).convert("RGB").resize((1672, 941))
+    canvas = Image.new("RGB", (1672, 941 * 2 + 10), (196, 48, 48))
+    canvas.paste(ref, (0, 0))
+    canvas.paste(live, (0, 951))
+    thumb = canvas.resize((1254, int((941 * 2 + 10) * 0.75)), Image.Resampling.LANCZOS)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    thumb.save(out_path)
+
+
 async def main() -> int:
     base = os.environ.get("FORGE_SHOOT_BASE", BASE)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -36,17 +85,17 @@ async def main() -> int:
         page = await browser.new_page(viewport={"width": 1672, "height": 941})
         page.on("console", lambda m: m.type == "error" and errs.append(m.text))
         page.on("pageerror", lambda e: errs.append(str(e)))
+        await _login(page, base)
         for key in keys:
             path = P001[key]
             await page.goto(base + path, wait_until="networkidle", timeout=120_000)
             await page.wait_for_timeout(800)
             live = OUT / f"live_{key}.png"
             await page.screenshot(path=str(live), full_page=False)
-            ref = REF / f"{key.replace('_and_', '_and_')}.jpg"
-            if not ref.is_file():
-                alt = REF / f"{key.split('_', 1)[-1]}.jpg"
-                ref = alt if alt.is_file() else ref
-            print(key, "->", live, "ref", ref.name if ref.is_file() else "MISSING")
+            ref = REF / f"{key}.jpg"
+            cmp_path = OUT / f"cmp_{key}.png"
+            _composite(ref, live, cmp_path)
+            print(key, "->", live.name, "compare", cmp_path.name if cmp_path.is_file() else "no-ref")
         await browser.close()
     if errs:
         print("console errors:", *errs[:15], sep="\n")

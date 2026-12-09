@@ -44,9 +44,11 @@ Adapters: `backend/app/forge/north_adapters_p001.py` (no import of reference `da
 
 ## Screenshot verification
 
-Script: `tools/forge_north_shoot_p001.py` (Playwright, 1672×941).  
-Reference JPGs: `tools/ui-mockup-north-ref/reference/`.  
-**Note:** staff routes require session auth; run shoot against a logged-in browser session or extend script with staff cookie before pixel compare.
+Script: `tools/forge_north_shoot_p001.py` (Playwright login + 1672×941; composites need Pillow).  
+Outputs: `docs/hoodoo-forge/ui-mockup-north/screenshots/live_*.png` and `cmp_*.png` (reference top, live bottom).  
+Reference JPGs: sync with `tools/sync_mockup_north_from_dropbox.py` → `tools/ui-mockup-north-ref/reference/`.
+
+Captured locally against `hoodoo_api` on `:8004` after `docker cp` + restart (image rebuild not run; production still on old shell).
 
 ## Known gaps vs pixel-perfect
 

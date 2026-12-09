@@ -7,6 +7,8 @@ from typing import Any
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
+
+from app.models import User
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
@@ -55,8 +57,9 @@ def render_page(
     *,
     active: str,
     ctx: dict[str, Any],
+    user: User | None = None,
 ) -> HTMLResponse:
-    bundle = north_context.template_context(request, active=active, page_ctx=ctx)
+    bundle = north_context.template_context(request, active=active, page_ctx=ctx, user=user)
     d = NorthD(bundle)
     _env.globals["D"] = d
     for k, v in bundle.items():
@@ -75,8 +78,9 @@ def render_legacy_shell(
     page_css: list[str] | None = None,
     page_js: list[str] | None = None,
     body_html: str,
+    user: User | None = None,
 ) -> HTMLResponse:
-    bundle = north_context.template_context(request, active=active, page_ctx={})
+    bundle = north_context.template_context(request, active=active, page_ctx={}, user=user)
     d = NorthD(bundle)
     _env.globals["D"] = d
     tpl = _env.get_template("north/legacy_shell.html")

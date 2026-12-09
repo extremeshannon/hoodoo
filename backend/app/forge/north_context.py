@@ -6,8 +6,10 @@ from typing import Any
 
 from fastapi import Request
 
+from app.database import SessionLocal
 from app.deps import session_user
 from app.forge import north_adapters_p001 as p001
+from app.models import User
 
 # Reference NAV shape: (key, label, icon, href) — hrefs are Forge-prefixed.
 _NAV_LIVE: list[tuple[str, str, str, str]] = [
@@ -43,8 +45,10 @@ _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
 _NAV_BADGES: dict[str, int] = {}
 
 
-def _user_block(request: Request) -> dict[str, str]:
-    user = session_user(request.session) if request.session else None
+def _user_block(request: Request, user: User | None = None) -> dict[str, str]:
+    if user is None and "session" in request.scope:
+        with SessionLocal() as db:
+            user = session_user(db, request.session)
     if user is None:
         return {"name": "Staff", "role": "Signed out", "initials": "—"}
     name = (user.full_name or user.email or "Staff").strip()
@@ -54,7 +58,13 @@ def _user_block(request: Request) -> dict[str, str]:
     return {"name": name, "role": role, "initials": initials}
 
 
-def template_context(request: Request, *, active: str, page_ctx: dict[str, Any]) -> dict[str, Any]:
+def template_context(
+    request: Request,
+    *,
+    active: str,
+    page_ctx: dict[str, Any],
+    user: User | None = None,
+) -> dict[str, Any]:
     """Build `D` namespace plus uppercase globals for templates."""
     base = p001.reference_constants()
     base.update(
@@ -62,7 +72,7 @@ def template_context(request: Request, *, active: str, page_ctx: dict[str, Any])
             "NAV": _NAV_LIVE,
             "SUBNAV": _SUBNAV,
             "NAV_BADGES": _NAV_BADGES,
-            "USER": _user_block(request),
+            "USER": _user_block(request, user),
             "NOTIFICATIONS": p001.notifications(),
         }
     )
