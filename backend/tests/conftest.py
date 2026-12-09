@@ -8,9 +8,32 @@ from pathlib import Path
 
 _storage = Path(tempfile.mkdtemp(prefix="hoodoo-mfg-pytest-"))
 
-os.environ["DATABASE_URL"] = os.environ.get(
-    "HOODOO_TEST_DATABASE_URL", "postgresql+psycopg://hoodoo:hoodoo@127.0.0.1:5437/hoodoo"
-)
+_DEFAULT_TEST_DB = "postgresql+psycopg://hoodoo:hoodoo@127.0.0.1:5437/hoodoo"
+_test_db = os.environ.get("HOODOO_TEST_DATABASE_URL", _DEFAULT_TEST_DB)
+_app_db = os.environ.get("DATABASE_URL", "")
+
+
+def _same_db(a: str, b: str) -> bool:
+    from urllib.parse import urlsplit
+
+    ua, ub = urlsplit(a.replace("+psycopg", "")), urlsplit(b.replace("+psycopg", ""))
+    return (ua.hostname, ua.port or 5432, ua.path) == (ub.hostname, ub.port or 5432, ub.path)
+
+
+# The tests create staff logins with a known password, customers, invoices and payments. They must
+# never run against a real database. Refuse the app's own database outright, and any database other
+# than the local disposable default unless it is explicitly declared disposable.
+if _app_db and _same_db(_test_db, _app_db):
+    raise SystemExit(
+        "Refusing to run tests: HOODOO_TEST_DATABASE_URL is this environment's DATABASE_URL. "
+        "Point it at a throwaway Postgres."
+    )
+if _test_db != _DEFAULT_TEST_DB and os.environ.get("HOODOO_TEST_DB_DISPOSABLE") != "1":
+    raise SystemExit(
+        "Refusing to run tests against a non-default database. If it is a throwaway database, "
+        "set HOODOO_TEST_DB_DISPOSABLE=1."
+    )
+os.environ["DATABASE_URL"] = _test_db
 os.environ["MFG_STORAGE_ROOT"] = str(_storage)
 os.environ["MFG_OWNER_EMAIL"] = ""
 os.environ["BOOTSTRAP_STAFF_EMAIL"] = ""

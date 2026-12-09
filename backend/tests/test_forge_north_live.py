@@ -13,10 +13,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.forge.north_live import DELETED_MOCK_IMG_PREFIXES, MOCK_MARKERS, PLACEHOLDER_IMG
+from app.forge.north_live import DELETED_MOCK_IMG_PREFIXES, MOCK_MARKERS, MOCK_SOURCE_MARKERS, PLACEHOLDER_IMG
 from app.mfg.models import MfgProduct, MfgProductCategory, MfgProductVariant, MfgRole, MfgUserRole
 from app.models import User
-from app.security import create_access_token, hash_password
+from app.security import hash_password
 
 FORGE_ROUTES = [
     "/forge",
@@ -359,7 +359,7 @@ def test_forge_north_sources_have_no_mock_data():
     for path in _north_sources():
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(NORTH_SRC)
-        for marker in MOCK_MARKERS:
+        for marker in MOCK_SOURCE_MARKERS:
             if marker in text:
                 problems.append(f"{rel}: mock marker {marker!r}")
         for call in REMOVED_API_CALLS:

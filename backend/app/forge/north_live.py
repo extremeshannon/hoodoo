@@ -24,6 +24,7 @@ PLACEHOLDER_IMG = "/forge/north/static/img/placeholder.svg"
 STATIC_PREFIX = "/forge/north/static"
 MISSING = "—"
 
+# Mockup-only identifiers. They can never come from real data, so they are checked on rendered pages.
 MOCK_MARKERS = (
     "HF-10458",
     "WO-10458",
@@ -35,6 +36,16 @@ MOCK_MARKERS = (
     "EQ-EMB-002",
     "AP-10458",
     "FORGE-WS01",
+    "WO-250",
+    "Q-104",
+    "Q-1048",
+    "PAY-0",
+)
+
+# Mockup text that can also be real data (real customers, products, materials, places, ordinary
+# numbers). These are only checked in template and JS source, never on rendered pages, because a
+# real record named "Ultimate Paw Covers" is correct, not a leak.
+MOCK_SOURCE_MARKERS = MOCK_MARKERS + (
     "$128,740",
     "$186,420",
     "$182,460",
@@ -49,11 +60,7 @@ MOCK_MARKERS = (
     "1,842",
     "98.7%",
     "$124,980",
-    "WO-250",
-    "PAY-0",
-    "Q-104",
     "TODO",
-    # Added in the Claude pass-3 audit of forge.hoodooak.com (values seen live on 2026-12-08)
     "CORDURA® 1000D",
     "Cordura® 500D",
     "Ultimate Jersey",
@@ -70,8 +77,6 @@ MOCK_MARKERS = (
     "$51.24",
     "$248,730",
     "$46,320",
-    "Q-1048",
-    "PAY-0",
 )
 
 DELETED_MOCK_IMG_PREFIXES = (

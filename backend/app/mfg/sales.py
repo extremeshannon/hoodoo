@@ -57,8 +57,9 @@ def _money(value) -> Decimal:
 
 
 def _number(db: Session, model, prefix: str) -> str:
-    count = int(db.scalar(select(func.count()).select_from(model)) or 0)
-    return f"{prefix}-{count + 1:06d}"
+    from app.mfg.numbering import next_number
+
+    return next_number(db, model.number, prefix)
 
 
 def _settings(db: Session) -> MfgSalesSettings:

@@ -97,7 +97,7 @@ def rpt_library_page(db: Session) -> dict[str, Any]:
 
 def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: str = "") -> dict[str, Any]:
     """Sales report over issued invoices, using the reports service. Runs only when dates are given."""
-    from datetime import date, timedelta
+    from datetime import timedelta
     from uuid import UUID
 
     from sqlalchemy import select
@@ -105,7 +105,10 @@ def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: s
     from app.mfg.reports import ReportError, _window, sales_report
     from app.mfg.sales_models import MfgInvoice
 
-    today = date.today()
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    today = datetime.now(ZoneInfo("America/Anchorage")).date()  # report dates are Alaska days
     form = {"start": start or (today - timedelta(days=30)).isoformat(), "end": end or today.isoformat(), "customer_id": customer_id}
     result = None
     error = None

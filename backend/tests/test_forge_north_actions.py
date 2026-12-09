@@ -132,8 +132,11 @@ def test_sales_flow_customer_to_payment(admin: TestClient, world):
     assert sono in admin.get("/forge/orders", headers=_FORGE_HOST).text
     assert name in admin.get("/forge/customers", headers=_FORGE_HOST).text
 
-    # Sales report and saved report
-    today = date.today().isoformat()
+    # Sales report and saved report. Report days are Alaska days; the server clock may be UTC.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    today = datetime.now(ZoneInfo("America/Anchorage")).date().isoformat()
     page = admin.get(f"/forge/reports/builder?start={today}&end={today}&customer_id={cust.id}", headers=_FORGE_HOST)
     assert page.status_code == 200 and ino in page.text and "$105.00" in page.text
     _post(admin, "/forge/actions/reports/saved", {"name": f"Report {sfx}", "start": today, "end": today, "customer_id": str(cust.id)}, f"Report {sfx}")

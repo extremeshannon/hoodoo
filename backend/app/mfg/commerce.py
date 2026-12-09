@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
@@ -46,8 +46,9 @@ def _store(db: Session) -> MfgStoreSettings:
 
 
 def _number(db: Session, model, prefix: str) -> str:
-    count = int(db.scalar(select(func.count()).select_from(model)) or 0)
-    return f"{prefix}-{count + 1:06d}"
+    from app.mfg.numbering import next_number
+
+    return next_number(db, model.number, prefix)
 
 
 def create_listing(db: Session, payload: dict) -> MfgListing:

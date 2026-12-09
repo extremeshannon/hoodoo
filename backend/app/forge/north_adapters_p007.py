@@ -55,11 +55,12 @@ def equipment_dashboard_page(db: Session) -> dict[str, Any]:
 
 def preventive_maintenance_page(db: Session) -> dict[str, Any]:
     """Maintenance schedules. Next due = last logged service on that machine + the interval."""
-    from datetime import date, timedelta
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
 
     from app.mfg.equipment_models import MfgMaintenanceEvent, MfgMaintenanceSchedule
 
-    today = date.today()
+    today = datetime.now(ZoneInfo("America/Anchorage")).date()
     rows = []
     for sch, eq in db.execute(
         select(MfgMaintenanceSchedule, MfgEquipment)

@@ -631,8 +631,9 @@ def post_opening_csv(db: Session, text: str, user_id, *, confirm: bool) -> dict:
 
 
 def _next_po_number(db: Session) -> str:
-    count = int(db.scalar(select(func.count()).select_from(MfgPurchaseOrder)) or 0)
-    return f"PO-{count + 1:06d}"
+    from app.mfg.numbering import next_number
+
+    return next_number(db, MfgPurchaseOrder.number, "PO")
 
 
 def create_purchase_order(db: Session, payload: dict, user_id) -> MfgPurchaseOrder:

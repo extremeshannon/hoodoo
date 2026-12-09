@@ -51,8 +51,9 @@ def _qty(value) -> Decimal:
 
 
 def _number(db: Session) -> str:
-    count = int(db.scalar(select(func.count()).select_from(MfgWorkOrder)) or 0)
-    return f"WO-{count + 1:06d}"
+    from app.mfg.numbering import next_number
+
+    return next_number(db, MfgWorkOrder.number, "WO")
 
 
 def create_center(db: Session, payload: dict) -> MfgWorkCenter:
