@@ -53,5 +53,5 @@ Original `_PENDING-ID BATCH01/02-*` folders, merged `INTAKE-APP-0002` … `0044`
 ## Git / deploy
 
 - **Branch:** `cursor/forge-lifecycle-stages`
-- **Commit:** _(filled after push)_
+- **Commit:** `5e771161ba9abb479647ea875839cf25a1799f8f`
 - **Deploy:** `tools/forge-deploy/deploy.sh cursor/forge-lifecycle-stages` — forge.hoodooak.com verified post-deploy.
