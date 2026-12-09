@@ -1,0 +1,70 @@
+"""North UI template context: navigation, user, and static reference constants."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import Request
+
+from app.deps import session_user
+from app.forge import north_adapters_p001 as p001
+
+# Reference NAV shape: (key, label, icon, href) — hrefs are Forge-prefixed.
+_NAV_LIVE: list[tuple[str, str, str, str]] = [
+    ("dashboard", "Dashboard", "house", "/forge"),
+    ("orders", "Orders", "shopping-cart", "/forge/orders"),
+    ("approvals", "Approvals", "circle-check-big", "/forge/orders?tab=approvals"),
+    ("products", "Products", "box", "/forge/products"),
+    ("design", "Design", "pencil-ruler", "/forge/vault"),
+    ("materials", "Materials", "layers", "/forge/materials"),
+    ("inventory", "Inventory", "archive", "/forge/inventory"),
+    ("purchasing", "Purchasing", "shopping-cart", "/forge/purchasing"),
+    ("production", "Production", "factory", "/forge/production"),
+    ("quality", "Quality", "shield-check", "/forge/qc"),
+    ("customers", "Customers", "users", "/forge/customers"),
+    ("equipment", "Equipment", "cog", "/forge/equipment"),
+    ("documents", "Documents", "file-text", "/forge/vault"),
+    ("reports", "Reports", "chart-no-axes-column-increasing", "/forge/reports"),
+    ("monitor", "Monitor", "activity", "/forge/monitor"),
+    ("command", "Command", "code", "/forge/command"),
+    ("settings", "Settings", "settings", "/forge/config"),
+]
+
+_SUBNAV: dict[str, list[tuple[str, str, str]]] = {
+    "production": [
+        ("board", "Board", "/forge/production"),
+        ("work-orders", "Work Orders", "/forge/production"),
+        ("scheduling", "Scheduling", "/forge/production"),
+        ("shop-floor", "Shop Floor", "/forge/production"),
+        ("finished-goods", "Finished Goods", "/forge/production"),
+    ],
+}
+
+_NAV_BADGES: dict[str, int] = {}
+
+
+def _user_block(request: Request) -> dict[str, str]:
+    user = session_user(request.session) if request.session else None
+    if user is None:
+        return {"name": "Staff", "role": "Signed out", "initials": "—"}
+    name = (user.full_name or user.email or "Staff").strip()
+    parts = name.split()
+    initials = "".join(p[0].upper() for p in parts[:2]) or "S"
+    role = "Admin" if user.role == "admin" else "Staff"
+    return {"name": name, "role": role, "initials": initials}
+
+
+def template_context(request: Request, *, active: str, page_ctx: dict[str, Any]) -> dict[str, Any]:
+    """Build `D` namespace plus uppercase globals for templates."""
+    base = p001.reference_constants()
+    base.update(
+        {
+            "NAV": _NAV_LIVE,
+            "SUBNAV": _SUBNAV,
+            "NAV_BADGES": _NAV_BADGES,
+            "USER": _user_block(request),
+            "NOTIFICATIONS": p001.notifications(),
+        }
+    )
+    base.update(page_ctx)
+    return base

@@ -1,0 +1,143 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('factory') }}</div>
+  <div class="page-tt">
+    <h1>Manufacturing Dashboard</h1>
+    <p>Hoodoo Forge – Production, Materials, Equipment and Application Status</p>
+  </div>
+  <div class="page-status">
+    {{ icon('calendar') }}<span id="clock-date">Fri, Dec 5, 2026</span><span id="clock-time">7:48 PM AKST</span>
+    <span class="sys"><i class="dot ok"></i>System Online</span>
+    <span class="upd">{{ icon('history','sm') }}Last Update: <span id="last-upd">7:48 PM</span></span>
+    <button class="icon-btn" data-action="refresh" aria-label="Refresh">{{ icon('refresh-cw') }}</button>
+  </div>
+</div>
+
+<section class="kpis">
+  {% for k in D.KPIS %}
+  <a class="kpi kpi-{{ k.tone }}" href="{{ k.href }}">
+    <span class="kpi-i">{{ icon(k.icon) }}</span>
+    <span class="kpi-b">
+      <span class="kpi-l">{{ k.label }}</span>
+      <span class="kpi-row"><b class="kpi-v">{{ k.value }}</b>
+        <span class="kpi-d d-{{ k.dir }}">
+          {%- if k.dir == 'up' %}<svg viewBox="0 0 10 8" class="tri"><path d="M5 0 10 8H0z"/></svg>
+          {%- elif k.dir == 'down' %}<svg viewBox="0 0 10 8" class="tri"><path d="M0 0h10L5 8z"/></svg>
+          {%- elif k.dir == 'warn' %}{{ icon('triangle-alert','sm') }}
+          {%- else %}{{ icon('circle-check','sm fillc') }}{% endif %} {{ k.delta }}</span></span>
+    </span>
+    {{ icon('chevron-right','kpi-go') }}
+  </a>
+  {% endfor %}
+</section>
+
+<div class="dash-row1">
+  <section class="panel queue">
+    <div class="ph">
+      <span class="ph-t">{{ icon('list','ph-i') }}<h2>Production Queue <small>(Next 10)</small></h2></span>
+      <div class="seg" data-filter-target="#queue-body" role="tablist">
+        {% for key, label, n in D.QUEUE_FILTERS %}
+        <button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ key }}">{{ label }} ({{ n }})</button>
+        {% endfor %}
+      </div>
+      <a class="link" href="/forge/production">View All {{ icon('arrow-right','sm') }}</a>
+    </div>
+    <table class="tbl tbl-queue">
+      <thead><tr><th class="cb"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Product {{ icon('arrow-up-down','xs') }}</th><th>Variant / Details</th><th>Qty {{ icon('arrow-up-down','xs') }}</th><th>Stage {{ icon('arrow-up-down','xs') }}</th><th>Due {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
+      <tbody id="queue-body">
+      {% for q in D.QUEUE %}{% set st = D.STAGES[q.stage] %}
+        <tr data-stage="{{ q.stage }}">
+          <td class="cb"><input type="checkbox" aria-label="Select {{ q.no }}"></td>
+          <td><a class="ord" href="/forge/orders">{{ q.no }}</a></td>
+          <td><div class="prod"><img src="/forge/north/static/img/{{ q.img }}.jpg" alt=""><span><b>{{ q.product }}</b><small>{{ q.sub }}</small></span></div></td>
+          <td>{{ q.variant }}</td>
+          <td class="num">{{ q.qty }}</td>
+          <td><span class="stage {{ st[0] }}">{{ icon(st[1]) }}{{ q.stage }}</span></td>
+          <td>{{ q.due }}</td>
+          <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel attention">
+    <div class="ph"><span class="ph-t">{{ icon('triangle-alert','ph-i warn') }}<h2>Needs Your Attention ({{ 7 }})</h2></span><a class="link" href="#">View All {{ icon('arrow-right','sm') }}</a></div>
+    <ul class="att">
+      {% for a in D.ATTENTION %}
+      <li>
+        <span class="att-i tone-{{ a.tone }}">{{ icon(a.icon) }}</span>
+        <span class="att-t"><b>{{ a.title }}</b><small>{{ a.sub }}</small></span>
+        <span class="tag {{ a.tagc }}">{{ a.tag }}</span>{{ icon('chevron-right','sm') }}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<div class="dash-row2">
+  <section class="panel qa">
+    <div class="ph"><span class="ph-t">{{ icon('zap','ph-i') }}<h2>Quick Actions</h2></span></div>
+    <div class="qa-grid">
+      {% for ic, label, primary in D.QUICK_ACTIONS %}
+      <button class="qa-b {{ 'on' if primary }}" data-toast="{{ label|replace('+ ','') }} – opens in a later package">{{ icon(ic) }}<span>{{ label }}</span></button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel apps">
+    <div class="ph"><span class="ph-t">{{ icon('layers','ph-i') }}<h2>Application Status</h2></span><a class="link sm" href="/forge/monitor">All Systems {{ icon('arrow-right','sm') }}</a></div>
+    <table class="tbl tbl-apps">
+      {% for b, cls, name, st, host in D.APPS %}
+      <tr><td>{{ ui.app_badge(cls) }}</td><td><b>{{ name }}</b></td><td><span class="onl"><i class="dot ok"></i>{{ st }}</span></td><td>{{ host }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel stations">
+    <div class="ph"><span class="ph-t">{{ icon('monitor','ph-i') }}<h2>Workstations &amp; Equipment</h2></span><a class="link sm" href="/forge/equipment">View All {{ icon('arrow-right','sm') }}</a></div>
+    <table class="tbl tbl-st">
+      <thead><tr><th>Station / Equipment</th><th>Status</th><th>Job / Activity</th></tr></thead>
+      {% for ic, name, st, job in D.STATIONS %}
+      <tr><td><span class="st-n">{{ icon(ic) }}{{ name }}</span></td><td><span class="pill p-green sq">{{ st }}</span></td><td>{{ job }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="panel monitor">
+    <div class="ph"><span class="ph-t">{{ icon('activity','ph-i') }}<h2>Monitor <small>(Live)</small></h2></span><a class="link sm" href="/forge/monitor">View Details {{ icon('arrow-right','sm') }}</a></div>
+    <div class="gauges">
+      {% for key, label, val in [('cpu','CPU',24),('ram','RAM',62),('disk','Disk',41)] %}
+      <div class="gauge" data-gauge="{{ key }}" style="--v:{{ val }}">
+        <svg viewBox="0 0 64 64"><circle class="g-bg" cx="32" cy="32" r="27"/><circle class="g-fg" cx="32" cy="32" r="27" pathLength="100"/></svg>
+        <b>{{ val }}%</b><span>{{ label }}</span>
+      </div>
+      {% endfor %}
+      <div class="net"><b>Net</b><span>{{ icon('arrow-up','xs') }}<em id="net-up">52</em> Mb/s</span><span>{{ icon('arrow-down','xs') }}<em id="net-down">11</em> Mb/s</span><b>Net</b></div>
+    </div>
+    <svg class="spark" id="spark" viewBox="0 0 300 60" preserveAspectRatio="none"><path class="sp-fill"/><path class="sp-line"/></svg>
+  </section>
+</div>
+
+<section class="command">
+  <div class="cmd-t">{{ icon('target','cmd-i') }}<span><b>Command Center</b><small>Production Controls &amp; System Operations</small></span></div>
+  <div class="cmd-b">
+    {% for ic, label, primary in D.COMMANDS %}
+    <button class="btn btn-cmd {{ 'blue' if primary }}" data-toast="{{ label }} sent">{{ icon(ic) }}{{ label }}</button>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="focus">
+  <img src="/forge/north/static/img/focus.jpg" alt="">
+  <div class="focus-t"><b>Today's Focus</b><span>Complete 6 Work Orders <i>|</i> Restock Webbing <i>|</i> Run Dye-Sub Prints</span></div>
+  <div class="focus-p">
+    <div class="focus-l"><b>Production Completion</b> (This Week)</div>
+    <div class="bar"><span style="width:42%"></span></div>
+    <b class="focus-v">42%</b>
+  </div>
+</section>
+{% endblock %}

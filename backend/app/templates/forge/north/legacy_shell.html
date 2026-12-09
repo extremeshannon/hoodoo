@@ -1,0 +1,16 @@
+{% extends "north/base.html" %}
+{% block head_extra %}
+{% for href in page_css %}
+<link rel="stylesheet" href="{{ href }}" />
+{% endfor %}
+{% endblock %}
+{% block content %}
+<div class="north-legacy-wrap">
+  {{ body_html|safe }}
+</div>
+{% endblock %}
+{% block scripts %}
+{% for src in page_js %}
+<script src="{{ src }}"></script>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,91 @@
+"""North mockup Jinja shell (Package 001+). Templates live under templates/forge/north/."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
+
+from app.forge import north_context
+
+FORGE_ROOT = Path(__file__).resolve().parents[1] / "templates" / "forge"
+STATIC_PREFIX = "/forge/north/static"
+NORTH = FORGE_ROOT / "north"
+
+_env = Environment(
+    loader=FileSystemLoader(str(FORGE_ROOT)),
+    autoescape=select_autoescape(["html", "xml"]),
+)
+
+
+def icon(name: str, cls: str = "") -> Markup:
+    return Markup(
+        f'<svg class="i {cls}" aria-hidden="true"><use href="{STATIC_PREFIX}/icons/sprite.svg#{name}"/></svg>'
+    )
+
+
+def _setup_env() -> None:
+    _env.filters["zip"] = lambda a, *b: list(zip(a, *b))  # noqa: B023
+    _env.globals["icon"] = icon
+
+
+_setup_env()
+
+
+class NorthD:
+    """Template namespace `D` (reference data shapes)."""
+
+    def __init__(self, mapping: dict[str, Any]):
+        self._mapping = mapping
+
+    def __getattr__(self, name: str) -> Any:
+        try:
+            return self._mapping[name]
+        except KeyError as exc:
+            raise AttributeError(name) from exc
+
+
+def render_page(
+    request: Request,
+    tpl: str,
+    *,
+    active: str,
+    ctx: dict[str, Any],
+) -> HTMLResponse:
+    bundle = north_context.template_context(request, active=active, page_ctx=ctx)
+    d = NorthD(bundle)
+    _env.globals["D"] = d
+    for k, v in bundle.items():
+        if k.isupper():
+            _env.globals[k] = v
+    template = _env.get_template(f"north/pages/{tpl}.html")
+    body = template.render(active=active, request=request, icon=icon, **ctx)
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def render_legacy_shell(
+    request: Request,
+    *,
+    active: str,
+    title: str,
+    page_css: list[str] | None = None,
+    page_js: list[str] | None = None,
+    body_html: str,
+) -> HTMLResponse:
+    bundle = north_context.template_context(request, active=active, page_ctx={})
+    d = NorthD(bundle)
+    _env.globals["D"] = d
+    tpl = _env.get_template("north/legacy_shell.html")
+    body = tpl.render(
+        active=active,
+        title=title,
+        page_css=page_css or [],
+        page_js=page_js or [],
+        body_html=body_html,
+        icon=icon,
+    )
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})

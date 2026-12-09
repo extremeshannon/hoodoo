@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Hoodoo Forge</title>
+  <link rel="icon" href="/forge/north/static/favicon.ico">
+  <link rel="stylesheet" href="/forge/north/static/css/forge.css">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<header class="topbar">
+  <button class="icon-btn menu-btn" data-action="toggle-sidebar" aria-label="Toggle navigation">{{ icon('menu') }}</button>
+  <a class="brand" href="/forge" aria-label="Hoodoo Forge home">
+    <svg class="brand-mark" viewBox="0 0 120 60" aria-hidden="true"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg>
+    <span class="brand-text">
+      <span class="brand-name">HOODOO <b>FORGE</b><sup>™</sup></span>
+      <span class="brand-tag">{% block tagline %}DESIGN &nbsp;|&nbsp; BUILD &nbsp;|&nbsp; MANUFACTURE{% endblock %}</span>
+    </span>
+  </a>
+  {% block topbar_ctx %}<div class="topbar-mtn" aria-hidden="true"></div>{% endblock %}
+  {% block topbar_tools %}
+  <label class="search">
+    {{ icon('search') }}
+    <input id="global-search" type="search" placeholder="{% block search_ph %}Search orders, products, materials, files...{% endblock %}" autocomplete="off">
+    <kbd>Ctrl + K</kbd>
+  </label>
+  <div class="topbar-right">
+    <div class="dropdown">
+      <button class="icon-btn bell" data-action="toggle-dropdown" aria-label="Notifications (3)">{{ icon('bell') }}<span class="badge">{{ D.NOTIFICATIONS|length }}</span></button>
+      <div class="dropdown-menu notif">
+        <div class="dropdown-h">Notifications</div>
+        {% for n in D.NOTIFICATIONS %}
+        <a href="#" class="notif-row"><span class="tone-{{ n.tone }}">{{ icon(n.icon) }}</span><span>{{ n.text }}</span><small>{{ n.time }}</small></a>
+        {% endfor %}
+      </div>
+    </div>
+    <button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button>
+    <div class="dropdown">
+      <button class="user" data-action="toggle-dropdown">
+        <span class="avatar">{{ D.USER.initials }}</span>
+        <span class="user-txt"><b>{{ D.USER.name }}</b><small>{{ D.USER.role }}</small></span>
+        {{ icon('chevron-down', 'sm') }}
+      </button>
+      <div class="dropdown-menu">
+        <a href="/forge/settings">{{ icon('user') }} Profile</a>
+        <a href="/forge/settings">{{ icon('settings') }} Settings</a>
+        <a href="#">{{ icon('log-out') }} Sign out</a>
+      </div>
+    </div>
+  </div>
+  {% endblock %}
+</header>
+  <div class="shell">
+    {% include "north/partials/sidebar.html" %}
+    <main class="main" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/forge/north/static/js/forge.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

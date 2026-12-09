@@ -384,11 +384,6 @@ def forge_requirements(db: Annotated[Session, Depends(get_db)], _: Annotated[Use
     return service.requirements_summary(db)
 
 
-@page_router.get("/forge")
-def forge_home_page():
-    return _static("home.html", "text/html")
-
-
 @page_router.get("/forge/home.js")
 def forge_home_script():
     return _static("home.js", "text/javascript")
@@ -400,7 +395,6 @@ def forge_home_style():
 
 
 @page_router.get("/forge/vault")
-@page_router.get("/forge/materials")
 @page_router.get("/forge/equipment")
 @page_router.get("/forge/config")
 @page_router.get("/forge/fit")
@@ -413,8 +407,17 @@ def forge_home_style():
 @page_router.get("/forge/patterns")
 @page_router.get("/forge/suppliers")
 @page_router.get("/forge/requirements")
-def forge_library_page():
-    return _static("library.html", "text/html")
+def forge_library_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="library.html",
+        active="documents",
+        title="Library",
+        page_css=["/forge/shell.css"],
+        page_js=["/js/api.js", "/forge/shell.js", "/forge/library.js"],
+    )
 
 
 @page_router.get("/forge/library.js")
@@ -430,16 +433,6 @@ def forge_shell_style():
 @page_router.get("/forge/shell.js")
 def forge_shell_script():
     return _static("shell.js", "text/javascript")
-
-
-@page_router.get("/forge/products")
-def forge_products_page():
-    return _static("products.html", "text/html")
-
-
-@page_router.get("/forge/products/{product_id}")
-def forge_product_page(product_id: str):
-    return _static("products.html", "text/html")
 
 
 @page_router.get("/forge/preview/{permanent_id}")
@@ -483,8 +476,17 @@ def forge_products_style():
 
 
 @page_router.get("/forge/orders")
-def forge_orders_page():
-    return _static("orders.html", "text/html")
+def forge_orders_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="orders.html",
+        active="orders",
+        title="Orders",
+        page_css=["/forge/shell.css"],
+        page_js=["/js/api.js", "/forge/shell.js", "/forge/orders.js"],
+    )
 
 
 @page_router.get("/forge/orders.js")
@@ -493,8 +495,17 @@ def forge_orders_script():
 
 
 @page_router.get("/forge/production")
-def forge_production_page():
-    return _static("production.html", "text/html")
+def forge_production_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="production.html",
+        active="production",
+        title="Production",
+        page_css=["/forge/shell.css"],
+        page_js=["/js/api.js", "/forge/shell.js", "/forge/production.js"],
+    )
 
 
 @page_router.get("/forge/production.js")
@@ -510,8 +521,23 @@ def forge_production_script():
 @page_router.get("/forge/command/computers/{name}")
 @page_router.get("/forge/command/approvals")
 @page_router.get("/forge/command/activity")
-def forge_command_control_page():
-    return _command_center_html()
+def forge_command_control_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="command-center.html",
+        active="command",
+        title="Command",
+        page_css=["/forge/shell.css", "/forge/command-center.css", "/forge/infrastructure.css"],
+        page_js=[
+            "/js/api.js",
+            "/forge/shell.js",
+            "/forge/infrastructure.js",
+            "/forge/command-center-status.js",
+            "/forge/command-center.js",
+        ],
+    )
 
 
 @page_router.get("/forge/infrastructure.js")
@@ -550,8 +576,17 @@ def forge_command_control_style():
 
 
 @page_router.get("/forge/agents")
-def agent_credential_page():
-    return _static("agents.html", "text/html")
+def agent_credential_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="agents.html",
+        active="settings",
+        title="Agents",
+        page_css=["/forge/agents/app.css"],
+        page_js=["/js/api.js", "/forge/shell.js", "/forge/agents/app.js"],
+    )
 
 
 @page_router.get("/forge/agents/app.js")
@@ -566,8 +601,17 @@ def agent_credential_style():
 
 @page_router.get("/forge/monitor")
 @page_router.get("/manufacturing/monitor")
-def monitor_page():
-    return _static("monitor.html", "text/html")
+def monitor_page(request: Request, _: User = Depends(reader)):
+    from app.forge.north_legacy import legacy_template
+
+    return legacy_template(
+        request,
+        filename="monitor.html",
+        active="monitor",
+        title="Monitor",
+        page_css=["/forge/monitor/app.css"],
+        page_js=["/js/api.js", "/forge/monitor/app.js"],
+    )
 
 
 @page_router.get("/forge/monitor/app.js")

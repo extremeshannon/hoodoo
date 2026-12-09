@@ -1,0 +1,56 @@
+# North UI port — Phase 0 + Phase 1 (WIP report)
+
+Branch: `cursor/forge-ui-north-p001` (off `cursor/forge-lifecycle-stages`).  
+**Not deployed** to forge.hoodooak.com per owner instruction.
+
+## Phase 0 — shared shell
+
+| Item | Location |
+|------|----------|
+| North `base.html`, `legacy_shell.html`, partials | `backend/app/templates/forge/north/` |
+| Package 001 page templates (ported) | `backend/app/templates/forge/north/pages/` |
+| Static (css, js, sprite, fonts, img) | `backend/app/static/forge/north/` |
+| Jinja render + `icon()` | `backend/app/forge/north_ui.py` |
+| Nav / user context | `backend/app/forge/north_context.py` |
+| Legacy body wrapper | `backend/app/forge/north_legacy.py` |
+| Routes + static mount | `backend/app/forge/north_pages.py`, `main.py` |
+
+**Legacy Forge pages on North shell** (body fragment + existing JS/CSS): orders, production, library/vault/*, monitor, agents, command center.  
+**Lifecycle / apparel / sizing** unchanged at `/forge/products?view=development` (and `?view=`, `?tab=`, UUID product ids).
+
+## Phase 1 — Package 001 routes (live)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| 01 Dashboard | `/forge` | `north/pages/dashboard.html` |
+| 02 Product List | `/forge/products` | `north/pages/products.html` |
+| 03 Workspace | `/forge/products/UPC-100` (demo SKU + real `code` when present) | `workspace.html` |
+| 04 Variants | `/forge/products/UPC-100/variants` | `variants.html` |
+| 05 Materials | `/forge/materials` | `materials.html` |
+| 06 Files | `/forge/products/UPC-100/files` | `files.html` |
+| 07 Configurator | `/forge/products/JER-200/configurator` | `configurator.html` |
+
+Adapters: `backend/app/forge/north_adapters_p001.py` (no import of reference `data.py`).
+
+## TODO data fields (mockup vs models)
+
+- Open orders / in production / materials / ready-to-ship KPI values (partial: shop + sales order counts only).
+- Production queue rows (placeholder list; map from work orders later).
+- Product thumbnails, variant counts, inventory quantities on list (TODO).
+- Connector app online states (shown as not operational).
+- Notifications (stub).
+- Materials library rows from Mfg materials (partial demo rows on materials page).
+- File tree from Dropbox / `MfgRemoteFile` (demo folders for UPC-100 only).
+
+## Screenshot verification
+
+Script: `tools/forge_north_shoot_p001.py` (Playwright, 1672×941).  
+Reference JPGs: `tools/ui-mockup-north-ref/reference/`.  
+**Note:** staff routes require session auth; run shoot against a logged-in browser session or extend script with staff cookie before pixel compare.
+
+## Known gaps vs pixel-perfect
+
+- Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.
+- Dashboard queue and KPI deltas are not yet wired to production data shapes.
+- Legacy wrap pages may need shell.css trimmed where it conflicts with North layout (monitor/command keep extra CSS).
+- `href` rewrites assume Forge prefix; portal and external routes not ported.

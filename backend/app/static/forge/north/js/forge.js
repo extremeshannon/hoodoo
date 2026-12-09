@@ -1,0 +1,115 @@
+/* Hoodoo Forge — shared UI behaviour (no framework, no build step).
+   Every behaviour is wired with data-* attributes so templates stay declarative. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // ---------- toast
+  const toastEl = $("#toast");
+  let toastT;
+  window.hfToast = (msg) => {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-toast]");
+    if (t) hfToast(t.dataset.toast);
+  });
+
+  // ---------- sidebar + dropdowns
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-action]");
+    if (a?.dataset.action === "toggle-sidebar") {
+      document.body.classList.toggle(innerWidth < 900 ? "sidebar-open" : "sidebar-collapsed");
+    }
+    if (a?.dataset.action === "toggle-dropdown") {
+      const d = a.closest(".dropdown");
+      const was = d.classList.contains("open");
+      $$(".dropdown.open").forEach((x) => x.classList.remove("open"));
+      if (!was) d.classList.add("open");
+      e.stopPropagation();
+      return;
+    }
+    if (a?.dataset.action === "refresh") { tickClock(); hfToast("Dashboard refreshed"); }
+    if (!e.target.closest(".dropdown-menu")) $$(".dropdown.open").forEach((x) => x.classList.remove("open"));
+  });
+
+  // ---------- Ctrl+K focuses global search
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#global-search")?.focus(); }
+    if (e.key === "Escape") $$(".dropdown.open").forEach((x) => x.classList.remove("open"));
+  });
+
+  // ---------- segmented filter: <div class="seg" data-filter-target="#tbody"> <button data-filter="Cutting">
+  $$(".seg[data-filter-target]").forEach((seg) => {
+    const body = $(seg.dataset.filterTarget);
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest(".seg-b"); if (!b) return;
+      $$(".seg-b", seg).forEach((x) => x.classList.toggle("on", x === b));
+      const f = b.dataset.filter;
+      $$("tr", body).forEach((tr) => (tr.hidden = f !== "all" && tr.dataset.stage !== f));
+    });
+  });
+
+  // ---------- generic "pick one" groups: <div data-pick> children with [data-pick-item]
+  $$("[data-pick]").forEach((g) => {
+    g.addEventListener("click", (e) => {
+      const it = e.target.closest("[data-pick-item]"); if (!it || it.closest("[data-pick]") !== g) return;
+      $$("[data-pick-item]", g).forEach((x) => x.classList.toggle(g.dataset.pick || "on", x === it));
+      // optional: swap an image  data-swap-target="#hero" + data-src on item
+      if (g.dataset.swapTarget && it.dataset.src) $(g.dataset.swapTarget).src = it.dataset.src;
+      g.dispatchEvent(new CustomEvent("pick", { detail: it }));
+    });
+  });
+
+  // ---------- checkbox select-all + row highlight
+  $$("[data-select-all]").forEach((cb) => {
+    const body = $(cb.dataset.selectAll);
+    cb.addEventListener("change", () => $$("input[type=checkbox]", body).forEach((x) => { x.checked = cb.checked; x.closest("tr").classList.toggle("sel", cb.checked); }));
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.matches("tbody input[type=checkbox]")) e.target.closest("tr").classList.toggle("sel", e.target.checked);
+  });
+
+  // ---------- live clock (AKST) + monitor polling (dashboard only)
+  function tickClock() {
+    const d = new Date();
+    const opt = { timeZone: "America/Anchorage" };
+    const date = d.toLocaleDateString("en-US", { ...opt, weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    const time = d.toLocaleTimeString("en-US", { ...opt, hour: "numeric", minute: "2-digit" });
+    if ($("#clock-date")) { $("#clock-date").textContent = date; $("#clock-time").textContent = time + " AKST"; $("#last-upd").textContent = time; }
+  }
+  if ($("#clock-date")) { tickClock(); setInterval(tickClock, 30000); }
+  const liveClock = () => {
+    const d = new Date(), o = { timeZone: "America/Anchorage" };
+    $$("[data-clock-date]").forEach((e) => (e.textContent = d.toLocaleDateString("en-US", { ...o, weekday: "short", month: "short", day: "numeric", year: "numeric" })));
+    $$("[data-clock-time]").forEach((e) => (e.innerHTML = d.toLocaleTimeString("en-US", { ...o, hour: "numeric", minute: "2-digit" }) + " &nbsp;AKST"));
+  };
+  if ($("[data-clock-time]")) { liveClock(); setInterval(liveClock, 30000); }
+
+  const spark = $("#spark");
+  if (spark) {
+    const pts = Array.from({ length: 60 }, (_, i) => 30 + Math.sin(i / 3) * 8 + Math.random() * 10);
+    const draw = () => {
+      const step = 300 / (pts.length - 1);
+      const line = pts.map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(60 - v).toFixed(1)}`).join(" ");
+      $(".sp-line", spark).setAttribute("d", line);
+      $(".sp-fill", spark).setAttribute("d", line + " L300,60 L0,60 Z");
+    };
+    draw();
+    setInterval(async () => {
+      try {
+        const m = await (await fetch("/api/monitor")).json();
+        for (const k of ["cpu", "ram", "disk"]) {
+          const g = $(`[data-gauge=${k}]`); if (!g) continue;
+          g.style.setProperty("--v", m[k]); $("b", g).textContent = m[k] + "%";
+        }
+        $("#net-up").textContent = m.up; $("#net-down").textContent = m.down;
+        pts.shift(); pts.push(Math.min(55, 12 + m.up * 0.6)); draw();
+      } catch { /* offline mockup: keep last values */ }
+    }, 2000);
+  }
+})();

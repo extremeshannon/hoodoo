@@ -1,0 +1,106 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-config{% endblock %}
+{% block content %}
+{% set C = D.CONFIG %}
+<div class="crumbs"><a href="/forge/products">Products</a>{{ icon('chevron-right','xs') }}<a href="/forge/products/JER-200">Ultimate Jersey</a>{{ icon('chevron-right','xs') }}<span style="font-weight:700">3D Configurator</span></div>
+<div class="cfg-head">
+  {{ icon('factory','big') }}
+  <div><h1>Ultimate Jersey</h1><p>Custom Performance Jersey</p></div>
+  <div class="btns">
+    <button class="btn" data-toast="Draft saved">{{ icon('save') }} Save Draft</button>
+    <button class="btn" data-toast="Render queued in CLO3D">{{ icon('camera') }} Render</button>
+    <button class="btn" data-toast="Share link copied">{{ icon('share-2') }} Share</button>
+    <button class="btn btn-primary">{{ icon('shopping-cart') }} Create Order</button>
+  </div>
+</div>
+<nav class="cfg-tabs">
+  {% for t in D.CONFIG_TABS %}<a href="#" class="{{ 'active' if loop.first }}">{{ t }}</a>{% endfor %}
+</nav>
+
+<div class="cfg-grid">
+  <section class="panel cfg">
+    <div class="cfg-h"><h2>Configuration</h2><a href="#" id="cfg-reset">{{ icon('rotate-ccw','sm') }} Reset</a></div>
+    <div class="crow">{{ icon('shirt') }}<div><h3>Style</h3><label class="sub">Cut / Fit</label>
+      <label class="select"><select data-cfg="fit">{% for o in C.selects.fit %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label></div></div>
+    <div class="crow">{{ icon('ruler-dimension-line') }}<div><h3>Size</h3>
+      <div class="size-r"><label class="select"><select data-cfg="size">{% for o in C.selects.size %}<option {{ 'selected' if o == 'XL' }}>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label><a href="/forge/products/UPC-100/variants">Size Chart {{ icon('external-link','sm') }}</a></div></div></div>
+    <div class="crow">{{ icon('palette') }}<div><h3>Colorway</h3>
+      <div class="cw-row" data-pick id="cw-pick">{% for c in C.colors %}<button style="background:{{ c }}" class="{{ 'on' if loop.first }}" data-pick-item data-hue="{{ loop.index0 }}" aria-label="Color {{ c }}"></button>{% endfor %}<button class="add" aria-label="Add color">{{ icon('plus') }}</button></div></div></div>
+    <div class="crow">{{ icon('layers') }}<div><h3>Materials</h3>
+      <label class="sub">Primary Fabric</label>
+      <div class="mrow"><label class="select"><select>{% for o in C.selects.primary %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label><span class="stk">In Stock</span></div>
+      <label class="sub" style="margin-top:8px">Accent Fabric</label>
+      <div class="mrow"><label class="select"><select>{% for o in C.selects.accent %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label><span class="stk">In Stock</span></div></div></div>
+    {% for key, label, ic in [('collar','Collar','shirt'),('sleeve','Sleeve','shirt'),('cuffs','Cuffs','cloud'),('seams','Seams','spool')] %}
+    <div class="crow inl">{{ icon(ic) }}<h3>{{ label }}</h3><label class="select"><select>{% for o in C.selects[key] %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label></div>
+    {% endfor %}
+  </section>
+
+  <section class="panel stage3d">
+    <div class="vtools" data-pick>
+      <button data-pick-item class="" aria-label="Rotate">{{ icon('rotate-cw') }}</button>
+      <button data-pick-item aria-label="Pan">{{ icon('move') }}</button>
+      <button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
+      <button aria-label="Zoom out">{{ icon('zoom-out') }}</button>
+      <button aria-label="Fit">{{ icon('fullscreen') }}</button>
+      <button aria-label="Reset view">{{ icon('cube-3d') }}</button>
+    </div>
+    <div class="jersey"><img id="jersey" src="/forge/north/static/img/jersey.jpg" alt="Ultimate Jersey 3D preview"></div>
+    <div class="views" data-pick>{% for v in ['Front','Back','Left','Right'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ v }}</button>{% endfor %}</div>
+    <div class="jthumbs" data-pick data-swap-target="#jersey">
+      <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
+      {% for t in C.thumbs %}<img src="/forge/north/static/img/{{ t }}.jpg" data-src="/forge/north/static/img/{{ 'jersey' if loop.first else t }}.jpg" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
+      <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
+    </div>
+  </section>
+
+  <div class="ws-col" style="gap:12px">
+    <section class="panel" style="padding:0 0 10px">
+      <div class="dtabs" data-pick><button class="on" data-pick-item>Design</button><button data-pick-item>Artwork</button></div>
+      <div style="padding:0 12px">
+        <div class="layers-h">{{ icon('layers') }}<h3>Design Layers</h3><a href="#">{{ icon('plus','sm') }} Add Layer</a></div>
+        <ul class="layers">
+          {% for kind, name in C.layers %}
+          <li>
+            <button class="eye" data-eye aria-label="Toggle {{ name }}">{{ icon('eye') }}</button>
+            <span class="lthumb {{ kind }}">{% if kind == 'logo' %}<svg viewBox="0 0 120 60"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg>{% elif kind == 'wm' %}<span>HOODOO<br><b>FORGE</b></span>{% endif %}</span>
+            <span>{{ name }}</span>{{ icon('settings') }}{{ icon('grip-vertical') }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    <section class="panel minv" style="margin:0">
+      {{ ui.panel_head('package', 'Material & Inventory') }}
+      <table class="tbl tbl-minv">
+        <thead><tr><th>Material / Color</th><th>On Hand</th><th>Reserved</th><th>Available</th></tr></thead>
+        {% for c, n, oh, r, a in C.inventory %}<tr><td>{{ ui.swatch(c) }}{{ n }}</td><td>{{ oh }}</td><td>{{ r }}</td><td>{{ a }}</td></tr>{% endfor %}
+      </table>
+      <div class="stockok">{{ icon('circle-check') }}<span id="stock-msg">All selected materials are in stock for XL (1 unit)</span></div>
+    </section>
+    <section class="panel estp" style="margin:0">
+      {{ ui.panel_head('timer', 'Estimated Production') }}
+      <div class="estp-r"><span>Cut Time:<b>6 min</b></span><span>Sew Time:<b>18 min</b></span><span>Total:<b>~24 min</b></span></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  // Colorway swatches tint the preview (stand-in until the CLO3D render feed is wired).
+  const hues = [0, 0, 0, 0, -38, 190];
+  const sat = [1, 0, 0, 0, 1.1, 1];
+  const img = document.getElementById("jersey");
+  document.getElementById("cw-pick").addEventListener("pick", (e) => {
+    const i = +e.detail.dataset.hue;
+    img.style.filter = `hue-rotate(${hues[i]}deg) saturate(${sat[i]})`;
+  });
+  document.querySelectorAll("[data-eye]").forEach((b) => b.addEventListener("click", () => b.closest("li").classList.toggle("off")));
+  document.querySelector("[data-cfg=size]").addEventListener("change", (e) =>
+    document.getElementById("stock-msg").textContent = `All selected materials are in stock for ${e.target.value} (1 unit)`);
+  document.getElementById("cfg-reset").addEventListener("click", (e) => { e.preventDefault(); location.reload(); });
+})();
+</script>
+{% endblock %}

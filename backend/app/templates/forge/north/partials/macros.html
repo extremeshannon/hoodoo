@@ -1,0 +1,227 @@
+{# Shared UI atoms. Import with: {% import "north/partials/macros.html" as ui %} #}
+
+{% macro pill(status, cls='') -%}
+  {%- set tone = {'Active':'p-green','In Stock':'p-green','Online':'p-green','Ready':'p-green','Low Stock':'p-yellow','Printing':'p-green','Archived':'p-muted','Draft':'p-muted'}.get(status, 'p-muted') -%}
+  <span class="pill {{ tone }} {{ cls }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro app_badge(kind, size='') -%}
+  {%- if kind == 'clo' -%}<span class="appb b-clo {{ size }}"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="30 4"/></svg></span>
+  {%- elif kind == 'ai' -%}<span class="appb b-ai {{ size }}">Ai</span>
+  {%- elif kind == 'ps' -%}<span class="appb b-ps {{ size }}">Ps</span>
+  {%- elif kind == 'id' -%}<span class="appb b-id {{ size }}">Id</span>
+  {%- elif kind == 'ws' -%}<span class="appb b-ws {{ size }}"><svg viewBox="0 0 24 24" class="i"><path d="M3 18 9 7l4 6 3-4 5 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span>
+  {%- elif kind == 'lb' -%}<span class="appb b-lb {{ size }}"><svg viewBox="0 0 24 24" class="i"><path d="M7 20c-2-3-1-7 3-9-1 3 1 4 3 4 0-3 2-5 5-6-1 2 0 4 1 6 1 3-1 5-3 5" fill="currentColor"/><circle cx="12" cy="9" r="3" fill="currentColor"/></svg></span>
+  {%- elif kind == 'pdf' -%}<span class="appb b-pdf {{ size }}"><svg viewBox="0 0 24 24" class="i"><path d="M12 3c-1 3 0 7 3 10s6 4 7 3c-2-2-8-2-13 1-3 2-5 4-4 5 2 1 5-5 6-10 1-3 1-8 1-9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+  {%- elif kind == 'mfg' -%}<span class="appb b-mfg {{ size }}">{{ icon('cog') }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro kv(rows, cls='') -%}
+  <dl class="kv {{ cls }}">
+  {%- for k, v in rows %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor -%}
+  </dl>
+{%- endmacro %}
+
+{# usage: {% call ui.panel_head('layers','Title') %}<a class="link">…</a>{% endcall %}  or plain {{ ui.panel_head('layers','Title') }} #}
+{% macro panel_head(ic, title) -%}
+  <div class="ph"><span class="ph-t">{{ icon(ic, 'ph-i') }}<h2>{{ title }}</h2></span>{% if caller is defined %}{{ caller() }}{% endif %}</div>
+{%- endmacro %}
+
+{% macro swatch(v, cls='') -%}
+  {%- if v in ('camo','multicam','arctic','bo') -%}<span class="sw sw-{{ v }} {{ cls }}"></span>
+  {%- elif v == 'bk' -%}<span class="sw {{ cls }}" style="--c:#0E0F10"></span>
+  {%- else -%}<span class="sw {{ cls }}" style="--c:{{ v }}"></span>{%- endif -%}
+{%- endmacro %}
+
+{% macro product_head(p, tabs, tab, thumb, crumbs, show_rev=False) -%}
+<div class="crumbs">
+  <a href="/forge/products">Products</a>{{ icon('chevron-right','xs') }}
+  {%- for c in crumbs %}{% if loop.last %}<span>{{ c }}</span>{% else %}<a href="/forge/products/{{ p.sku }}">{{ c }}</a>{{ icon('chevron-right','xs') }}{% endif %}{% endfor %}
+</div>
+<section class="phero">
+  <img class="phero-img" src="/forge/north/static/img/{{ thumb }}.jpg" alt="{{ p.name }}">
+  <div class="phero-txt">
+    <h1>{{ p.name }} {{ pill(p.status, 'pill-lg') }}{% if show_rev %}<span class="rev">{{ p.rev }}</span>{% endif %}</h1>
+    <div class="phero-sub">{{ p.sub }}</div>
+    <div class="phero-meta">{{ caller() }}</div>
+  </div>
+  <div class="phero-actions">
+    <a class="btn" href="/forge/products/{{ p.sku }}">{{ icon('arrow-left') }} Back to Product</a>
+    <button class="btn" data-toast="Duplicated {{ p.sku }} as draft">{{ icon('copy') }} Duplicate</button>
+    <button class="btn">{{ icon('history') }} Revision History</button>
+    <button class="btn btn-primary">{{ icon('pencil') }} Edit Product</button>
+  </div>
+</section>
+<nav class="tabs" aria-label="Product sections">
+  {% for key, label, ic, suffix in tabs %}
+  <a href="/forge/products/{{ p.sku }}{{ suffix }}" class="tab {{ 'active' if key == tab }}">{{ icon(ic) }}{{ label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{# ---------------- Package 002 atoms ---------------- #}
+{% macro cust(name, show_name=True) -%}
+  {%- set k = D.CUSTOMERS.get(name, 'person') -%}
+  <span class="cust">
+  {%- if k == 'asc' -%}<span class="cl cl-asc">ASC</span>
+  {%- elif k == 'hhio' -%}<span class="cl cl-hhio">HHIO</span>
+  {%- elif k == 'aas' -%}<svg class="cl cl-aas" viewBox="0 0 120 60"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg>
+  {%- else -%}<span class="cl cl-person">{{ icon('user-round') }}</span>{%- endif -%}
+  {%- if show_name %}<span>{{ name }}</span>{% endif -%}
+  </span>
+{%- endmacro %}
+
+{% macro ostatus(s) -%}
+  {%- set st = D.OSTATUS[s] -%}<span class="ost {{ st[0] }}">{{ icon(st[1]) }}{{ s }}</span>
+{%- endmacro %}
+
+{% macro tracker(steps) -%}
+  <ol class="trk">
+  {%- for label, sub, state in steps %}
+    <li class="trk-{{ state or 'todo' }}"><span class="trk-dot">{% if state == 'done' %}{{ icon('check') }}{% elif state == 'cur' %}{{ icon('cog') }}{% endif %}</span><b>{{ label }}</b><small>{{ sub }}</small></li>
+  {%- endfor %}
+  </ol>
+{%- endmacro %}
+
+{# ---------------- Package 003 atoms ---------------- #}
+{% macro prod_tabs(tab, cls='') -%}
+<nav class="tabs ptabs3 {{ cls }}">
+  {% for key, label, ic, href in D.PROD_TABS %}<a href="{{ href }}" class="tab {{ 'active' if key == tab }}">{{ icon(ic) }}{{ label }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{# inline stat: icon left, big value + label right #}
+{% macro hstats(rows, cls='') -%}
+<div class="hstats {{ cls }}">
+  {% for ic, v, l, tone in rows %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro chip(text, kind) -%}
+  {%- set m = {'Completed':('c-green','circle-check'),'Complete':('c-green','check'),'In Progress':('c-blue','play'),'Pending':('c-gray','circle'),
+               'Available':('c-green','check'),'Passed':('c-green','check'),'Conditional':('c-yellow','circle-check'),
+               'Ready to Ship':('c-green','truck'),'Scheduled':('c-blue','calendar-days'),'On Hold':('c-yellow','circle-pause')} -%}
+  {%- set v = m.get(text, ('c-blue','circle-dot')) -%}
+  <span class="chip3 {{ v[0] }} {{ kind }}">{{ icon(v[1]) }}{{ text }}</span>
+{%- endmacro %}
+
+{# ---------------- Package 004 atoms ---------------- #}
+{# Context title shown in the top bar after the logo (use inside {% block topbar_ctx %}) #}
+{% macro ctx(title, sub) -%}<div class="hctx"><b>{{ title }}</b><span>{{ sub|safe }}</span></div>{%- endmacro %}
+
+{# Shop-floor style top bar tools: LIVE badge, shift picker, AKST clock (use inside {% block topbar_tools %}) #}
+{% macro live_tools(label='SHOP FLOOR LIVE') -%}
+<div class="live">{{ icon('circle-dot') }} {{ label }}</div>
+<label class="select shift"><span>Shift:</span><select><option>Day (6:00 AM – 2:30 PM)</option><option>Swing (2:30 PM – 11:00 PM)</option></select>{{ icon('chevron-down') }}</label>
+<div class="hclock"><span data-clock-date>Thu, Dec 10, 2026</span><b data-clock-time>10:24 AM &nbsp;AKST</b></div>
+{%- endmacro %}
+
+{% macro sw2(c, cls='') -%}
+  {%- if c == 'camo' -%}<i class="sw2 sw-camo {{ cls }}"></i>{%- else -%}<i class="sw2 {{ cls }}" style="background:{{ c }}"></i>{%- endif -%}
+{%- endmacro %}
+
+{# ---------------- Package 005 atoms ---------------- #}
+{# Customer-management top bar: SYSTEM LIVE, bell, help, compact user pill, AKST clock #}
+{% macro cm_tools() -%}
+<div class="live">{{ icon('circle-dot') }} SYSTEM LIVE</div>
+<span class="vsep"></span>
+<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
+<button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button>
+<button class="upill">{{ icon('user-round') }} Shannon J. {{ icon('chevron-down','sm') }}</button>
+<div class="hclock"><span data-clock-date>Thu, Dec 10, 2026</span><b data-clock-time>10:24 AM &nbsp;AKST</b></div>
+{%- endmacro %}
+
+{% macro pj(status) -%}{% set s = D.PROJ_ST[status] %}<span class="pj {{ s[0] }}">{{ icon(s[1]) }}{{ status }}</span>{%- endmacro %}
+{% macro bs(status, map) -%}{% set s = map[status] %}<span class="bs {{ s[0] }}">{{ icon(s[1]) }}{{ status }}</span>{%- endmacro %}
+
+{# ---------------- Package 008 atoms ---------------- #}
+{# File-type tile: pdf ai psd png dxf xls zip folder ... #}
+{% macro ftype(k) -%}
+  {%- if k == 'folder' -%}<svg class="i fold" aria-hidden="true"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>
+  {%- else -%}<span class="ftx ftx-{{ k }}">{{ {'ai':'Ai','psd':'Ps','xls':'XLS','dxf':'DXF','png':'PNG','pdf':'PDF','jpg':'JPG','zip':'ZIP'}.get(k, k|upper) }}</span>{%- endif -%}
+{%- endmacro %}
+
+{# ---------------- Package 009 atoms ---------------- #}
+{# Ring gauge: value 0-100, label, color class g|y|o|b|p #}
+{% macro ring(v, label='', c='g', size='') -%}
+<div class="ring r-{{ c }} {{ size }}" style="--v:{{ v }}"><svg viewBox="0 0 64 64"><circle class="rb" cx="32" cy="32" r="27"/><circle class="rf" cx="32" cy="32" r="27" pathLength="100"/></svg><b>{{ v }}%</b>{% if label %}<span>{{ label }}</span>{% endif %}</div>
+{%- endmacro %}
+
+{# Thin horizontal meter #}
+{% macro meter(v, c='') -%}<i class="mtr {{ c or ('y' if v >= 60 else 'g') }}"><i style="width:{{ v }}%"></i></i>{%- endmacro %}
+
+{# Coloured status dot + text #}
+{% macro dot(text, c='g') -%}<span class="sdt s-{{ c }}"><i></i>{{ text }}</span>{%- endmacro %}
+
+{# Application logo tile (placeholder marks for third-party apps) #}
+{% macro applogo(k, size='') -%}
+  {%- set m = {'clo':('CLO','al-clo'),'ai':('Ai','al-ai'),'ps':('Ps','al-ps'),'id':('Id','al-id'),'lb':('LB','al-lb'),'ws':('W','al-ws'),'wasatch':('W','al-ws'),
+               'adobe':('A','al-adobe'),'dropbox':('◆','al-dbx'),'forge':('▲','al-forge'),'cart':('🛒','al-cart'),'db':('DB','al-db'),'api':('{ }','al-api'),
+               'epson':('E','al-epson'),'bambu':('B','al-bambu'),'gear':('⚙','al-gear'),'bot':('🤖','al-bot')} -%}
+  {%- set v = m.get(k, (k|upper, 'al-gear')) -%}<span class="alg {{ v[1] }} {{ size }}">{{ v[0] }}</span>
+{%- endmacro %}
+
+{# Inline SVG line chart: series = {name: (color, [values])}, ymax #}
+{% macro linechart(series, ymax, h=150, labels=[]) -%}
+<svg class="lchart" viewBox="0 0 400 {{ h }}" preserveAspectRatio="none">
+  {% for i in range(5) %}<line x1="0" x2="400" y1="{{ (h - 4) * i / 4 + 2 }}" y2="{{ (h - 4) * i / 4 + 2 }}" class="lc-g"/>{% endfor %}
+  {% for name, (col, vals) in series.items() %}{% set n = vals|length %}
+  <polyline fill="none" stroke="{{ col }}" stroke-width="2" vector-effect="non-scaling-stroke" points="{% for v in vals %}{{ 400 * loop.index0 / (n - 1) }},{{ h - 2 - (h - 4) * v / ymax }} {% endfor %}"/>
+  {% for v in vals %}<circle cx="{{ 400 * loop.index0 / (n - 1) }}" cy="{{ h - 2 - (h - 4) * v / ymax }}" r="3" fill="{{ col }}" vector-effect="non-scaling-stroke"/>{% endfor %}
+  {% endfor %}
+</svg>
+{%- endmacro %}
+
+{# ---------------- Package 010 atoms ---------------- #}
+{# Multi-segment donut: segs = [(color, pct), ...] #}
+{% macro pie(segs, big, small='', size=150, w=16) -%}
+<div class="pie" style="width:{{ size }}px;height:{{ size }}px"><svg viewBox="0 0 64 64">{% set ns = namespace(o=0) %}
+  {% for c, p in segs %}<circle cx="32" cy="32" r="26" fill="none" stroke="{{ c }}" stroke-width="{{ w * 64 / size }}" pathLength="100" stroke-dasharray="{{ [p - 0.4, 0.15]|max }} {{ 100 - [p - 0.4, 0.15]|max }}" stroke-dashoffset="{{ -ns.o }}"/>{% set ns.o = ns.o + p %}{% endfor %}
+</svg><div class="pie-c"><b>{{ big }}</b>{% if small %}<span>{{ small }}</span>{% endif %}</div></div>
+{%- endmacro %}
+
+{# Quote / invoice status pill #}
+{% macro qs(s) -%}<span class="fqs {{ D.QST.get(s, 'fqs-x') }}">{{ s }}</span>{%- endmacro %}
+
+{# Grouped bar chart: rows = [(label, v1, v2)], colors (c1, c2), optional line values #}
+{% macro bars(rows, ymax, c1='#FF7A00', c2='#D9DDE2', h=170, line=None, ticks=[]) -%}
+{% set n = rows|length %}{% set bw = 400 / n %}
+<div class="bars"><div class="bars-y">{% for t in ticks|reverse %}<span>{{ t }}</span>{% endfor %}</div>
+<div class="bars-p"><svg viewBox="0 0 400 {{ h }}" preserveAspectRatio="none" style="height:{{ h }}px">
+  {% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / (ticks|length - 1) }}" y2="{{ h * i / (ticks|length - 1) }}" class="lc-g"/>{% endfor %}
+  {% for l, a, b in rows %}{% set x = bw * loop.index0 %}
+  <rect x="{{ x + bw * 0.16 }}" width="{{ bw * 0.32 }}" y="{{ h - h * a / ymax }}" height="{{ h * a / ymax }}" fill="{{ c1 }}"/>
+  <rect x="{{ x + bw * 0.52 }}" width="{{ bw * 0.32 }}" y="{{ h - h * b / ymax }}" height="{{ h * b / ymax }}" fill="{{ c2 }}"/>{% endfor %}
+  {% if line %}<polyline fill="none" stroke="#22C55E" stroke-width="2.5" vector-effect="non-scaling-stroke" points="{% for v in line %}{{ bw * loop.index0 + bw / 2 }},{{ h - h * v / ymax }} {% endfor %}"/>{% endif %}
+</svg>{% if line %}<div class="bars-dots">{% for v in line %}<i style="left:{{ (loop.index0 + 0.5) * 100 / n }}%;top:{{ 100 - 100 * v / ymax }}%"></i>{% endfor %}</div>{% endif %}
+<div class="bars-x">{% for l, a, b in rows %}<span>{{ l }}</span>{% endfor %}</div></div></div>
+{%- endmacro %}
+
+{# ---------------- Package 011 atoms ---------------- #}
+{# Sparkline with soft area fill #}
+{% macro spark(vals, c='#FF7A00', w=80, h=26) -%}
+{%- set mx = vals|max -%}{%- set mn = vals|min -%}{%- set n = vals|length -%}
+<svg class="rspark" viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="none" style="width:{{ w }}px;height:{{ h }}px">
+{%- set pts -%}{% for v in vals %}{{ (w * loop.index0 / (n - 1))|round(1) }},{{ (h - 2 - (h - 4) * (v - mn) / ((mx - mn) or 1))|round(1) }} {% endfor %}{%- endset -%}
+<polygon points="0,{{ h }} {{ pts }}{{ w }},{{ h }}" fill="{{ c }}" opacity=".22"/><polyline points="{{ pts }}" fill="none" stroke="{{ c }}" stroke-width="1.6"/></svg>
+{%- endmacro %}
+
+{# Area/line chart with optional bars underneath. vals: list; ymax; ticks (bottom→top labels); xl: x labels #}
+{% macro area(vals, ymax, ticks, xl, h=150, bars=None, bmax=None, dots=True, fill=True, rticks=None) -%}
+{%- set n = vals|length -%}
+<div class="bars area"><div class="bars-y">{% for t in ticks|reverse %}<span>{{ t }}</span>{% endfor %}</div>
+<div class="bars-p"><svg viewBox="0 0 400 {{ h }}" preserveAspectRatio="none" style="height:{{ h }}px">
+  {% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / (ticks|length - 1) }}" y2="{{ h * i / (ticks|length - 1) }}" class="lc-g"/>{% endfor %}
+  {% if bars %}{% set bw = 400 / (bars|length) %}{% for v in bars %}<rect x="{{ bw * loop.index0 + bw * 0.22 }}" width="{{ bw * 0.56 }}" y="{{ h - h * v / bmax }}" height="{{ h * v / bmax }}" fill="{{ '#FF7A00' if not fill else '#6B7078' }}" opacity="{{ 1 if not fill else 0.75 }}"/>{% endfor %}{% endif %}
+  {%- set pts -%}{% for v in vals %}{{ (400 * loop.index0 / (n - 1))|round(1) }},{{ (h - h * v / ymax)|round(1) }} {% endfor %}{%- endset -%}
+  {% if fill %}<defs><linearGradient id="ag{{ n }}{{ h }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A00" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A00" stop-opacity=".08"/></linearGradient></defs>
+  <polygon points="0,{{ h }} {{ pts }}400,{{ h }}" fill="url(#ag{{ n }}{{ h }})"/>{% endif %}
+  <polyline points="{{ pts }}" fill="none" stroke="{{ '#FF8A1F' if fill else '#fff' }}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>
+</svg>{% if dots %}<div class="bars-dots">{% for v in vals %}<i class="{{ 'w' if not fill }}" style="left:{{ loop.index0 * 100 / (n - 1) }}%;top:{{ 100 - 100 * v / ymax }}%"></i>{% endfor %}</div>{% endif %}
+<div class="bars-x sb">{% for l in xl %}<span>{{ l }}</span>{% endfor %}</div></div>
+{% if rticks %}<div class="bars-y r">{% for t in rticks|reverse %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}</div>
+{%- endmacro %}
+
+{# Report page tab strip (links) #}
+{% macro rtabs(items, cur) -%}<nav class="rtabs">{% for l, h in items %}<a href="{{ h }}" class="{{ 'on' if l == cur }}">{{ l }}</a>{% endfor %}</nav>{%- endmacro %}

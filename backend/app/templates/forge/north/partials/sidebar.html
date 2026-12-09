@@ -1,0 +1,26 @@
+<nav class="sidebar" aria-label="Primary">
+  {% if active == 'dashboard' %}
+  <div class="side-section">{{ icon('factory') }}<span>Manufacturing</span></div>
+  {% endif %}
+  <ul class="nav">
+    {% for key, label, ic, href in D.NAV %}
+    <li>
+      <a href="{{ href }}" class="{{ 'active' if key == active }}" {% if key == active %}aria-current="page"{% endif %}>
+        {{ icon(ic) }}<span>{{ label }}</span>
+        {% if badges is defined and key in D.NAV_BADGES %}<em class="nbadge">{{ D.NAV_BADGES[key] }}</em>{% endif %}
+        {% if key == 'design' and active == 'dashboard' %}{{ icon('chevron-right', 'sm caret') }}{% endif %}
+      </a>
+      {% if key == active and sub is defined and key in D.SUBNAV %}
+      <ul class="subnav">
+        {% for sk, sl, sh in D.SUBNAV[key] %}<li><a href="{{ sh }}" class="{{ 'on' if sk == sub }}"><i></i>{{ sl }}</a></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="side-foot">
+    <svg class="side-mark" viewBox="0 0 120 60" aria-hidden="true"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg>
+    <div class="ver">Forge v1.2.0</div>
+    {% if active == 'dashboard' %}<div class="online"><i class="dot ok"></i>System Online</div>{% endif %}
+  </div>
+</nav>

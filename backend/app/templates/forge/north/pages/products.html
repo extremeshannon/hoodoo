@@ -1,0 +1,126 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-products{% endblock %}
+{% block tagline %}DESIGN &nbsp;|&nbsp; BUILD &nbsp;|&nbsp; PRINT &nbsp;|&nbsp; CUT &nbsp;|&nbsp; SEW &nbsp;|&nbsp; MANUFACTURE{% endblock %}
+{% block search_ph %}Search products, SKUs, materials, files...{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('box') }}</div>
+  <div class="page-tt">
+    <h1>Products</h1>
+    <p>Product library, variants, files, BOMs and production configuration</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary">{{ icon('plus') }} New Product</button>
+    <button class="btn">{{ icon('import') }} Import</button>
+    <button class="btn">{{ icon('upload') }} Export</button>
+    <button class="btn">{{ icon('layers') }} Templates</button>
+  </div>
+</div>
+
+<section class="stats">
+  {% for ic, label, val, sub, tone in D.PRODUCT_STATS %}
+  <div class="stat {{ tone }} {{ 'cat' if sub }}">{{ icon(ic) }}<span><small>{{ label }}</small><b>{{ val }}</b>{% if sub %}<em>{{ sub }}</em>{% endif %}</span></div>
+  {% endfor %}
+</section>
+
+<div class="prodlist">
+  <div>
+    <div class="filters-top" data-pick id="cat-chips">
+      <button class="chip on" data-pick-item data-cat="all">{{ icon('box') }} All Products (17)</button>
+      <button class="chip" data-pick-item data-cat="Snow">{{ icon('snowflake') }} Snow Products (6)</button>
+      <button class="chip" data-pick-item data-cat="Apparel">{{ icon('shirt') }} Apparel (7)</button>
+      <button class="chip" data-pick-item data-cat="Skydiving">{{ icon('orbit') }} Skydiving (4)</button>
+      <div class="viewtog" data-pick><button data-pick-item aria-label="Grid view">{{ icon('layout-grid') }}</button><button class="on" data-pick-item aria-label="List view">{{ icon('list') }}</button></div>
+    </div>
+    <div class="filters">
+      <label class="input">{{ icon('search') }}<input id="prod-search" placeholder="Search products..."></label>
+      <label class="select"><select><option>Status: All</option><option>Active</option><option>Low Stock</option><option>Archived</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Category: All</option><option>Snow</option><option>Apparel</option><option>Skydiving</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select><option>Material: All</option><option>CORDURA®</option><option>Fleece</option></select>{{ icon('chevron-down') }}</label>
+      <button class="btn btn-clear" id="clear-filters">{{ icon('x') }} Clear Filters</button>
+    </div>
+    <section class="panel" style="padding:4px 8px 10px">
+      <table class="tbl tbl-prod tbl-sel">
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th>Last Updated {{ icon('arrow-up-down','xs') }}</th><th></th><th></th></tr></thead>
+        <tbody id="prod-body">
+        {% for p in D.PRODUCTS %}
+          <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
+            <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ p.name }}"></td>
+            <td><div class="prod"><img src="/forge/north/static/img/{{ p.img }}.jpg" alt=""><span><b>{{ p.name }}</b><small>{{ p.sub }}</small></span></div></td>
+            <td>{{ p.sku }}</td>
+            <td><span class="catb">{{ icon(D.CAT_ICON[p.cat]) }}{{ p.cat }}</span></td>
+            <td class="num">{{ p.variants }}</td>
+            <td class="inv">{{ p.inv }}</td>
+            <td style="text-align:center">{{ ui.pill(p.status) }}</td>
+            <td>{{ p.updated }}</td>
+            <td><a class="btn btn-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }}Open</a></td>
+            <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="tbl-foot">
+        <span>Showing 1 – 8 of 17 products</span>
+        <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button><button class="on" data-pick-item>1</button><button data-pick-item>2</button><button data-pick-item>3</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
+        <div class="rpp">Rows per page: <label class="select"><select><option>8</option><option>16</option><option>32</option></select>{{ icon('chevron-down') }}</label></div>
+      </div>
+    </section>
+  </div>
+
+  {% set p = D.PRODUCTS[0] %}
+  <aside class="panel pdet" id="pdet">
+    <div class="pdet-h">
+      {{ icon('box') }}
+      <div><h2><span id="pd-name">{{ p.name }}</span> <span id="pd-status">{{ ui.pill(p.status) }}</span></h2><p><span id="pd-sku">{{ p.sku }}</span> &nbsp;|&nbsp; <span id="pd-sub">{{ p.sub }}</span></p></div>
+      <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
+    </div>
+    <img class="pdet-hero" id="pd-hero" src="/forge/north/static/img/{{ p.hero }}.jpg" alt="">
+    <div class="gal" data-pick data-swap-target="#pd-hero" id="pd-gal">
+      {% for g in p.gallery %}<img src="/forge/north/static/img/{{ g }}.jpg" data-src="/forge/north/static/img/{{ 'paw-hero' if loop.first else g }}.jpg" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
+    </div>
+    <div class="qd">
+      <h3>{{ icon('info','sm') }} Quick Details</h3>
+      <dl class="kv" id="pd-kv">
+        {% for k, v in p.details.items() %}<dt>{{ k }}</dt><dd {% if k == 'Inventory (Total)' %}style="color:#5BD13A;font-weight:700"{% endif %}>{{ v }}</dd>{% endfor %}
+      </dl>
+    </div>
+    <div class="pdet-actions">
+      <a class="btn btn-primary" id="pd-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }} Open Product</a>
+      <button class="btn">{{ icon('pencil') }} Edit</button>
+      <button class="btn">{{ icon('copy') }} Duplicate</button>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const products = {{ D.PRODUCTS | tojson }};
+  const body = document.getElementById("prod-body");
+  const $ = (id) => document.getElementById(id);
+  // Clicking a row (not the checkbox / Open button) updates the right-hand detail panel.
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("input,a,button")) return;
+    const tr = e.target.closest("tr"); const p = products.find((x) => x.sku === tr.dataset.sku);
+    body.querySelectorAll("tr").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; });
+    $("pd-name").textContent = p.name; $("pd-sku").textContent = p.sku; $("pd-sub").textContent = p.sub;
+    $("pd-status").innerHTML = tr.children[6].innerHTML;
+    $("pd-hero").src = `/forge/north/static/img/${p.hero || p.img}.jpg`;
+    $("pd-open").href = `/products/${p.sku}`;
+    $("pd-gal").style.visibility = p.gallery ? "visible" : "hidden";
+    const det = p.details || { Category: p.cat, Variants: p.variants, "Inventory (Total)": p.inv + " units", "Last Updated": p.updated };
+    $("pd-kv").innerHTML = Object.entries(det).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  });
+  // Category chips + text search filter the table client-side.
+  let cat = "all";
+  const apply = () => {
+    const q = $("prod-search").value.toLowerCase();
+    body.querySelectorAll("tr").forEach((r) => r.hidden = (cat !== "all" && r.dataset.cat !== cat) || !r.dataset.name.toLowerCase().includes(q));
+  };
+  $("cat-chips").addEventListener("pick", (e) => { if (e.detail.dataset.cat) { cat = e.detail.dataset.cat; apply(); } });
+  $("prod-search").addEventListener("input", apply);
+  $("clear-filters").addEventListener("click", () => { $("prod-search").value = ""; cat = "all"; document.querySelector("[data-cat=all]").click(); apply(); });
+})();
+</script>
+{% endblock %}

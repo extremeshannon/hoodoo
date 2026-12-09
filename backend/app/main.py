@@ -59,6 +59,7 @@ from app.routers import (
     shop_quote,
 )
 from app.forge.command import router as forge_command_router
+from app.forge.north_pages import router as forge_north_page_router
 from app.forge.router import page_router as forge_page_router
 from app.forge.router import router as forge_router
 from app.forge.errors import ForgeReject, forge_error_response
@@ -243,6 +244,7 @@ app.include_router(mfg_dropbox.router, prefix="/api")
 app.include_router(mfg.page_router)
 app.include_router(forge_router, prefix="/api")
 app.include_router(forge_command_router, prefix="/api")
+app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)
 app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
