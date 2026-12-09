@@ -42,7 +42,7 @@
   <section class="panel">
     <table class="tbl tbl-f tbl-rb"><thead><tr><th>Product ⇅</th><th class="ar">Units ⇅</th><th class="ac">On-Time % ⇅</th><th class="ar">Avg. Lead Time ⇅</th><th class="ar">Prod. Cost ⇅</th><th class="ar">Est. Revenue ⇅</th></tr></thead>
       {% for n, s, u, ot, lt, pc, er in RB_ROWS %}<tr><td><b>{{ n }}</b></td><td class="ar">{{ u }}</td><td class="ac"><span class="otp {{ 'y' if ot < 90 }}">{{ ot }}%</span></td><td class="ar">{{ lt }}</td><td class="ar">{{ pc }}</td><td class="ar">{{ er }}</td></tr>{% endfor %}
-      <tr class="rtot"><td>TOTAL</td><td class="ar">427</td><td class="ac"><span class="otp">92.8%</span></td><td class="ar">18.4 hrs</td><td class="ar">$48,726</td><td class="ar">$116,340</td></tr></table></section>
+      {% if RPT_TABLE %}<tr class="rtot"><td colspan="6" class="mute">Totals from saved report runs only.</td></tr>{% endif %}</table></section>
 </div>
 <section class="panel rb-foot">
   <label>Report Name <input class="fin" value="Production Report – Last 30 Days" id="rb-name"></label>

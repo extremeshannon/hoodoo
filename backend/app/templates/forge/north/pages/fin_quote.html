@@ -9,7 +9,7 @@
 <div class="page-head">
   <img class="qd-hero" src="{{ media_src('') }}" alt="Jersey artwork">
   <div class="page-tt"><h1>Quote {{ q.no }} {{ ui.qs('Sent') }}</h1><p>{{ q.title }}</p>
-    <div class="qd-th">{% for i in range(1,5) %}<img src="/forge/north/static/img/qd-t{{ i }}.jpg" alt="View {{ i }}">{% endfor %}</div></div>
+    </div>
   <div class="page-actions">
     <button class="btn">{{ icon('pencil') }} Edit</button><button class="btn">{{ icon('copy') }} Duplicate</button>
     <button class="btn">{{ icon('download') }} PDF</button>
@@ -36,13 +36,13 @@
   </div>
   <aside class="ws-col" style="gap:8px">
     <section class="panel">{% call ui.panel_head('dollar-sign', 'Quote Summary') %}{% endcall %}
-      <div class="fsum">{% for l, v in [('Subtotal','$1,332.00'),('Discount (5%)','–$66.60'),('Shipping (est.)','$48.00'),('Tax (AK 3%)','$37.96')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Grand Total</span><b>$1,351.36</b></div></div>
-      <div class="qmarg"><span>Est. Cost <b>$1,332.00</b></span><span>Est. Margin <b class="g">38.4%</b></span></div></section>
+      {% if q.summary %}<div class="fsum">{% for l, v in q.summary %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Grand Total</span><b>{{ q.total }}</b></div></div>
+      <div class="qmarg"><span>Est. Cost <b>{{ q.total }}</b></span><span>Est. Margin <b>{{ q.margin }}</b></span></div>{% else %}<p class="muted">Line totals not calculated.</p>{% endif %}</section>
     <section class="panel">{% call ui.panel_head('git-branch', 'Status') %}{% endcall %}
       <div class="qtrack">{% for s, st in [('Draft','done'),('Sent','cur'),('Approved',''),('Order','')] %}<div class="{{ st }}"><i>{{ icon('check','xs') if st == 'done' else loop.index }}</i><span>{{ s }}</span></div>{% endfor %}</div></section>
     <section class="panel">{% call ui.panel_head('circle-dot', 'Cost Breakdown') %}{% endcall %}
-      <div class="pie-row">{{ ui.pie(q.cost|map(attribute='0')|zip(q.cost|map(attribute='4'))|list, '$1,332', 'Total Cost', 128) }}
-        <ul class="plg">{% for c, n, v, p, x in q.cost %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b><span>{{ p }}</span></li>{% endfor %}</ul></div></section>
+      {% if q.cost %}<div class="pie-row">{{ ui.pie(q.cost|map(attribute='0')|zip(q.cost|map(attribute='4'))|list, q.total, 'Total Cost', 128) }}
+        <ul class="plg">{% for c, n, v, p, x in q.cost %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b><span>{{ p }}</span></li>{% endfor %}</ul></div>{% else %}<p class="muted">No cost breakdown.</p>{% endif %}</section>
     <section class="panel">{% call ui.panel_head('activity', 'Activity') %}{% endcall %}
       <ul class="qact">{% for ic, m in q.act %}<li>{{ icon(ic,'sm') }}<span>{{ m }}</span></li>{% endfor %}</ul></section>
   </aside>

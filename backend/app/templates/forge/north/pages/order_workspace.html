@@ -62,7 +62,7 @@
       {% call ui.panel_head('box', 'Order Products') %}<div class="ph-r" style="display:flex;gap:8px"><button class="btn btn-sm">{{ icon('plus') }} Add Product</button><button class="btn btn-sm">{{ icon('pencil') }} Edit</button></div>{% endcall %}
       <table class="tbl tbl-op">
         <thead><tr><th>#</th><th colspan="2">Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Status</th><th></th></tr></thead>
-        <tr><td>1</td><td><img src="{{ media_src('') }}" alt=""></td><td><b>{{ o.code }}</b></td><td class="wrap">Custom Performance Jersey (Team)</td><td>{{ o.qty }}</td><td>$94.00</td><td>{{ o.value }}</td><td><span class="ost os-green sm">{{ icon('cog') }}In Production</span></td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>
+        <tr><td>1</td><td><img src="{{ media_src('') }}" alt=""></td><td><b>{{ o.code }}</b></td><td class="wrap">{{ o.product }}</td><td>{{ o.qty }}</td><td>—</td><td>{{ o.value }}</td><td><span class="ost os-green sm">{{ icon('cog') }} {{ o.status }}</span></td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>
       </table>
     </section>
     <section class="panel ow-design">

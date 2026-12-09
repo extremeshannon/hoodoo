@@ -38,6 +38,7 @@ def _base(db: Session) -> dict[str, Any]:
         "CUSTOMERS": {},
         "FIN_EMPTY": sum(counts.values()) == 0,
         "FIN_COUNTS": counts,
+        **live.fin_dashboard_extras(),
     }
 
 
@@ -72,6 +73,8 @@ def fin_quotes_page(db: Session) -> dict[str, Any]:
         "QUOTES": quotes,
         "QUOTES_EMPTY": not quotes,
         "QUOTE_SELECTED": selected,
+        "QUOTE_SUMMARY": [],
+        "QUOTE_TOTAL": live.MISSING,
         **_base(db),
     }
 
@@ -131,7 +134,12 @@ def fin_quote_page(db: Session, qid: str) -> dict[str, Any] | None:
     row = db.scalar(select(MfgQuote).where(MfgQuote.number == qid))
     if row is None:
         return None
-    return {"title": f"Quote {qid}", "sub": "quotes", "q": {"no": row.number, "lines": []}, **_base(db)}
+    return {
+        "title": f"Quote {qid}",
+        "sub": "quotes",
+        **live.quote_detail_shell(row.number),
+        **_base(db),
+    }
 
 
 async def api_record_payment(iid: str, body: dict) -> dict[str, Any]:
@@ -143,4 +151,9 @@ def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
     row = db.scalar(select(MfgInvoice).where(MfgInvoice.number == iid))
     if row is None:
         return None
-    return {"title": f"Invoice {iid}", "sub": "invoices", "v": {"no": row.number, "lines": []}, **_base(db)}
+    return {
+        "title": f"Invoice {iid}",
+        "sub": "invoices",
+        **live.invoice_detail_shell(row.number, live.fmt_money(row.total)),
+        **_base(db),
+    }

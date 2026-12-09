@@ -418,6 +418,94 @@ def fin_invoices_shell() -> dict[str, Any]:
     }
 
 
+def fin_dashboard_extras() -> dict[str, Any]:
+    return {
+        "FIN_BAR_MAX": 1,
+        "FIN_COST_LABEL": MISSING,
+        "FIN_INV_STATUS": [],
+        "FIN_FULFILL": [],
+        "FIN_PROD_TOTAL": None,
+    }
+
+
+def report_tabs() -> list[tuple[str, str]]:
+    return [
+        ("Analytics Dashboard", "/forge/reports"),
+        ("Report Library", "/forge/reports/library"),
+        ("Report Builder", "/forge/reports/builder"),
+        ("Financial Reports", "/forge/reports/financial"),
+        ("Inventory & Purchasing", "/forge/reports/inventory"),
+        ("Production Performance", "/forge/reports/production"),
+    ]
+
+
+def reports_shell() -> dict[str, Any]:
+    return {
+        "RA_TABS": report_tabs(),
+        "RA_KPI": [],
+        "RA_REV": [0, 0],
+        "RA_DAYS": ["—", "—"],
+        "RA_ORD": [0, 0],
+        "RA_PROD": [],
+        "RA_ORDERS": [],
+        "RA_TOP": [],
+        "RA_ACT": [],
+        "RI_KPI": [],
+        "RI_TREND": [],
+        "RI_PO": [],
+        "RI_ST": {},
+        "RF_TABS": report_tabs(),
+        "RF_KPI": [],
+        "RF_TREND": [],
+        "RF_CAT": [],
+        "RF_COST": [],
+        "RF_MONTHS": [],
+        "RF_TOTAL_ROW": [],
+        "RP_DAILY": [],
+        "RP_MACH": [],
+        "RP_COSTS": [],
+        "RP_TREND": [],
+        "RP_INSIGHTS": [],
+        "RP_ACTIONS": [],
+        "RPT_CHART_MAX": 1,
+        "QUOTE_SUMMARY": [],
+        "QUOTE_TOTAL": MISSING,
+        "QUOTE_MARGIN": MISSING,
+    }
+
+
+def quote_detail_shell(number: str) -> dict[str, Any]:
+    return {
+        "QD": {
+            "no": number,
+            "title": MISSING,
+            "cust": [],
+            "det": [],
+            "lines": [],
+            "notes": [],
+            "revs": [],
+            "cost": [],
+            "summary": [],
+            "total": MISSING,
+            "margin": MISSING,
+        }
+    }
+
+
+def invoice_detail_shell(number: str, total: str = MISSING) -> dict[str, Any]:
+    return {
+        "v": {
+            "no": number,
+            "customer": MISSING,
+            "lines": [],
+            "summary": [],
+            "total": total,
+            "paid": MISSING,
+            "balance": total,
+        }
+    }
+
+
 def sales_order_counts(db: Session) -> dict[str, int]:
     total = int(db.scalar(select(func.count()).select_from(MfgSalesOrder)) or 0)
     by_status: dict[str, int] = {}

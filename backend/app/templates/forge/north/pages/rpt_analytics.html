@@ -30,7 +30,7 @@
   </section>
   <section class="panel">
     {% call ui.panel_head('chart-no-axes-column-increasing', 'Order Status') %}<small class="mute" style="font-size:14px">(Last 30 Days)</small>{% endcall %}
-    <div class="pie-row">{{ ui.pie(RA_ORDERS|map(attribute='0')|zip(RA_ORDERS|map(attribute='3'))|list, '178', 'Total Orders', 150, 26) }}
+    <div class="pie-row">{{ ui.pie(RA_ORDERS|map(attribute='0')|zip(RA_ORDERS|map(attribute='3'))|list, '—', 'Total Orders', 150, 26) }}
       <ul class="plg">{% for c, n, v, p in RA_ORDERS %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }} ({{ p }}%)</b></li>{% endfor %}</ul></div>
   </section>
 </div>

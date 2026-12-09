@@ -32,6 +32,7 @@ def _base(db: Session) -> dict[str, Any]:
         "RF_SERIES": [],
         "FIN_EMPTY": True,
         "RPT_NOTE": "No data for this period" if wo["total"] == 0 and sum(counts.values()) == 0 else "",
+        **live.reports_shell(),
     }
 
 

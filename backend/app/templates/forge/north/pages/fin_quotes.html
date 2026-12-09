@@ -42,7 +42,7 @@
     <section class="panel">
       {% call ui.panel_head('file-text', QUOTE_SELECTED.no) %}{{ ui.qs('Sent') }}<a class="link sm" style="margin-left:auto" href="/forge/financials/quotes/{{ QUOTE_SELECTED.no }}">Open {{ icon('external-link','xs') }}</a>{% endcall %}
       <div class="qside"><img src="{{ media_src('') }}" alt="Custom jersey preview"><div>{{ ui.kv([('Customer', QUOTE_SELECTED.cust),('Project','—'),('Valid Until','—'),('Sales Rep','—')]) }}</div></div>
-      <div class="fsum">{% for l, v in [('Subtotal','$900.00'),('Discount (5%)','–$45.00'),('Shipping','$65.00'),('Tax','$25.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Total</span><b>$945.00</b></div></div>
+      {% if QUOTE_SUMMARY %}<div class="fsum">{% for l, v in QUOTE_SUMMARY %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Total</span><b>{{ QUOTE_TOTAL }}</b></div></div>{% else %}<p class="muted">Select a quote to see totals.</p>{% endif %}
     </section>
   </aside>
 </div>

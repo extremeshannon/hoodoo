@@ -33,8 +33,8 @@
     <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item / Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Ext. Total</th></tr></thead>
       {% for img, sku, n, d, d2, qty, up, disc, ext in v.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt=""><span><b>{{ sku }}</b><small>{{ n }}</small></span></span></td><td><span class="li-d">{{ d }}<small>{{ d2 }}</small></span></td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>{{ disc }}</td><td class="b">{{ ext }}</td></tr>{% endfor %}</table></section>
   <section class="panel ivsum">{% call ui.panel_head('calculator', 'Invoice Summary') %}{% endcall %}
-    <div class="fsum">{% for l, val in [('Subtotal:','$2,650.00'),('Discount (10%):','– $265.00'),('Tax (AK 3.0%):','$85.50')] %}<div class="{{ 'b' if loop.index < 4 }}"><span>{{ l }}</span><b class="{{ 'g' if '–' in val }}">{{ val }}</b></div>{% endfor %}
-      <div class="ta"><span>Total Amount:</span><b>$2,846.50</b></div><div><span>Payments:</span><b id="iv-paid">$0.00</b></div><div class="bd"><span>Balance Due:</span><b id="iv-bal2">$2,846.50</b></div></div></section>
+    {% if v.summary %}<div class="fsum">{% for l, val in v.summary %}<div><span>{{ l }}</span><b>{{ val }}</b></div>{% endfor %}{% endif %}
+      <div class="ta"><span>Total Amount:</span><b>{{ v.total }}</b></div><div><span>Payments:</span><b id="iv-paid">{{ v.paid }}</b></div><div class="bd"><span>Balance Due:</span><b id="iv-bal2">{{ v.balance }}</b></div></div></section>
   <section class="panel">{% call ui.panel_head('file-text', 'Notes') %}<button class="btn btn-sm" style="margin-left:auto">Edit Notes</button>{% endcall %}<ul class="nlist">{% for n in v.notes %}<li>{{ n }}</li>{% endfor %}</ul></section>
   <section class="panel">{% call ui.panel_head('tag', 'Internal / Accounting') %}<button class="btn btn-sm" style="margin-left:auto">Edit</button>{% endcall %}<dl class="ivkv sm">{% for l, val in v.acct %}<dt>{{ l }}</dt><dd>{{ val }}</dd>{% endfor %}</dl></section>
 </div>

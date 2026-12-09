@@ -26,16 +26,16 @@
         <div class="bars-x">{% for l, r, c, m in RF_TREND %}<span>{{ l }}</span>{% endfor %}</div></div>
       <div class="bars-y r">{% for t in ['50%','40%','30%','20%','10%','0%'] %}<span>{{ t }}</span>{% endfor %}</div></div></section>
   <section class="panel"><h2 class="rb-h2">Revenue by Product Category</h2>
-    <div class="pie-row">{{ ui.pie(RF_CAT|map(attribute='0')|zip(RF_CAT|map(attribute='2'))|list, '$482,760', 'Revenue', 150, 30) }}
+    <div class="pie-row">{{ ui.pie(RF_CAT|map(attribute='0')|zip(RF_CAT|map(attribute='2'))|list, '—', 'Revenue', 150, 30) }}
       <ul class="plg">{% for c, n, p, v in RF_CAT %}<li><i style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul></div></section>
   <section class="panel"><h2 class="rb-h2">Cost Breakdown</h2>
-    <div class="pie-row">{{ ui.pie(RF_COST|map(attribute='0')|zip(RF_COST|map(attribute='2'))|list, '$301,940', 'Total Cost', 140, 28) }}
+    <div class="pie-row">{{ ui.pie(RF_COST|map(attribute='0')|zip(RF_COST|map(attribute='2'))|list, '—', 'Total Cost', 140, 28) }}
       <ul class="plg">{% for c, n, p in RF_COST %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ p }}%</b></li>{% endfor %}</ul></div></section>
 </div>
 <section class="panel">
   {% call ui.panel_head('table', 'Financial Summary by Month') %}<div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-sm">{{ icon('download','sm') }} Export {{ icon('chevron-down','xs') }}</button><button class="btn btn-sm">{{ icon('printer','sm') }} Print</button><button class="btn btn-sm">{{ icon('settings','sm') }} Columns {{ icon('chevron-down','xs') }}</button></div>{% endcall %}
   <table class="tbl tbl-f tbl-rmo"><thead><tr>{% for h in ['Month','Revenue','Invoiced','Payments','Total Cost','Gross Profit','Margin %','Net Profit'] %}<th class="{{ 'ar' if not loop.first }}">{{ h }} ⇅</th>{% endfor %}</tr></thead>
     {% for row in RF_MONTHS %}<tr>{% for c in row %}<td class="{{ 'ar' if not loop.first }} {{ 'g' if loop.index == 7 }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}
-    <tr class="rtot"><td>Total (Last 90 Days)</td>{% for c in ['$482,760.00','$496,320.00','$451,280.00','$301,940.00','$180,820.00','37.4%','$132,820.00'] %}<td class="ar">{{ c }}</td>{% endfor %}</tr></table>
+    {% if RF_TOTAL_ROW %}<tr class="rtot"><td>Total</td>{% for c in RF_TOTAL_ROW %}<td class="ar">{{ c }}</td>{% endfor %}</tr>{% endif %}</table>
 </section>
 {% endblock %}
