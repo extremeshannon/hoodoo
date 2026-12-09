@@ -149,6 +149,55 @@ Adapters: `north_adapters_p008.py`. API stub: `POST /api/documents/{name}/{decis
 
 Screenshots: `python3 tools/forge_north_shoot_p001.py --p008`
 
+## Phase 8 — Package 009 (Monitor & Command)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Monitor dashboard | `/forge/monitor` | `mon_dashboard.html` |
+| Workstation | `/forge/monitor/workstations/FORGE-WS01` | `mon_workstation.html` |
+| Application status | `/forge/monitor/applications` | `mon_apps.html` |
+| AI agents | `/forge/monitor/agents` | `mon_agents.html` |
+| Command center (North) | `/forge/command` | `mon_command.html` |
+| Automation jobs | `/forge/monitor/jobs` | `mon_jobs.html` |
+| Activity logs | `/forge/monitor/logs` | `mon_logs.html` |
+| System health | `/forge/monitor/health` | `mon_health.html` |
+
+Legacy operational monitor: `/forge/monitor?legacy`. Legacy Forge Command Center: `/forge/command?legacy` (subpaths `/forge/command/agents`, etc. unchanged).
+
+Adapters: `north_adapters_p009.py`. API: `/api/monitor`, `/api/agents`, `POST /api/jobs/{name}/{action}`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p009`
+
+## Phase 9 — Package 010 (Financials)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Financial dashboard | `/forge/financials` | `fin_dashboard.html` |
+| Quotes list | `/forge/financials/quotes` | `fin_quotes.html` |
+| Quote detail | `/forge/financials/quotes/Q-1047` | `fin_quote.html` |
+| Invoicing | `/forge/financials/invoices` | `fin_invoices.html` |
+| Invoice detail | `/forge/financials/invoices/INV-001876` | `fin_invoice.html` |
+| Payments & credits | `/forge/financials/payments` | `fin_payments.html` |
+
+Adapters: `north_adapters_p010.py`. API: `POST /api/invoices/{id}/payments`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p010`
+
+## Phase 10 — Package 011 (Reports)
+
+| Mockup | Live route | Template |
+|--------|------------|----------|
+| Analytics dashboard | `/forge/reports` | `rpt_analytics.html` |
+| Report library | `/forge/reports/library` | `rpt_library.html` |
+| Report builder | `/forge/reports/builder` | `rpt_builder.html` |
+| Financial reports | `/forge/reports/financial` | `rpt_financial.html` |
+| Inventory reports | `/forge/reports/inventory` | `rpt_inventory.html` |
+| Production performance | `/forge/reports/production` | `rpt_production.html` |
+
+Adapters: `north_adapters_p011.py`. API: `POST /api/reports/run`.
+
+Screenshots: `python3 tools/forge_north_shoot_p001.py --p011`
+
 ## Known gaps vs pixel-perfect
 
 - Product list uses stored manufacturing rows, not mockup’s 17 demo SKUs / photos.

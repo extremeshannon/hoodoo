@@ -13,6 +13,9 @@ from app.forge import north_adapters_p003 as p003
 from app.forge import north_adapters_p004 as p004
 from app.forge import north_adapters_p005 as p005
 from app.forge import north_adapters_p007 as p007
+from app.forge import north_adapters_p009 as p009
+from app.forge import north_adapters_p010 as p010
+from app.forge import north_adapters_p011 as p011
 
 router = APIRouter(tags=["forge-north-api-stubs"])
 
@@ -127,3 +130,30 @@ def api_quality_defects():
 @router.post("/api/documents/{name}/{decision}")
 def api_document_decision(name: str, decision: str):
     return {"doc": name, "decision": decision, "ok": True}
+
+
+@router.get("/api/monitor")
+def api_monitor_feed():
+    return p009.api_monitor_feed()
+
+
+@router.get("/api/agents")
+def api_agents():
+    return p009.api_agents_list()
+
+
+@router.post("/api/jobs/{name}/{action}")
+def api_job_action(name: str, action: str):
+    return p009.api_job_action(name, action)
+
+
+@router.post("/api/invoices/{iid}/payments")
+async def api_invoice_payment(iid: str, request: Request):
+    body = await request.json()
+    return await p010.api_record_payment(iid, body)
+
+
+@router.post("/api/reports/run")
+async def api_reports_run(request: Request):
+    body = await request.json()
+    return p011.api_run_report(body)

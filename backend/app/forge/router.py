@@ -484,7 +484,6 @@ def forge_production_script():
     return _static("production.js", "text/javascript")
 
 
-@page_router.get("/forge/command")
 @page_router.get("/forge/command/agents")
 @page_router.get("/forge/command/tasks/{key}")
 @page_router.get("/forge/command/tasks")
@@ -570,7 +569,6 @@ def agent_credential_style():
     return _static("agents.css", "text/css")
 
 
-@page_router.get("/forge/monitor")
 @page_router.get("/manufacturing/monitor")
 def monitor_page(request: Request, _: User = Depends(reader)):
     from app.forge.north_legacy import legacy_template

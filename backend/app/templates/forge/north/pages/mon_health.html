@@ -1,0 +1,54 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon{% endblock %}
+{% block topbar_ctx %}<div class="hctx it"><b>System Health &amp; Alerts</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+<div class="page-head" style="min-height:0;margin-top:4px">
+  <div class="page-ic">{{ icon('monitor') }}</div>
+  <div class="page-tt"><h1>System Health &amp; Alerts</h1><p>Real-time system status, alerts, and performance for Hoodoo Forge manufacturing operations.</p></div>
+  <div class="page-actions"><button class="btn btn-primary" id="ack-all">{{ icon('settings') }} Acknowledge All</button><button class="btn">{{ icon('bell') }} Alert Rules</button><button class="btn">{{ icon('mail') }} Notifications</button><button class="btn">{{ icon('chart-no-axes-column-increasing') }} Reports</button><button class="btn">{{ icon('settings') }} Settings</button></div>
+</div>
+<section class="hlk">{% for ic, l, v, s, c in HL_STATS %}<div class="mk">{{ icon(ic, 'hk-' ~ c) }}<div><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><em>{{ s }}</em></div></div>{% endfor %}</section>
+<div class="hl-r1">
+  <section class="panel or-b">
+    {% call ui.panel_head('triangle-alert', 'Active Alerts (3)') %}<button class="btn btn-sm" style="margin-left:auto">View All Alerts</button>{% endcall %}
+    <table class="tbl tbl-m" id="hl-al"><thead><tr><th>Severity</th><th>Time (AKST)</th><th>System</th><th>Alert</th><th>Status</th></tr></thead>
+      {% for sv, t, s, a in HL_ALERTS %}<tr><td><span class="sev sv-{{ sv|lower }}">{{ icon({'Critical':'circle-x','Warning':'triangle-alert','Info':'info'}[sv],'xs') }} {{ sv }}</span></td><td>{{ t }}</td><td>{{ s }}</td><td>{{ a }}</td><td><button class="lst2 open" data-ack>Open</button></td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('layout-grid', 'System Health Overview') %}<button class="btn btn-sm" style="margin-left:auto" data-toast="Health refreshed">{{ icon('refresh-cw') }} Refresh</button>{% endcall %}
+    <div class="hov">{% for ic, n in HL_OVERVIEW %}<div>{{ icon(ic) }}<span><b>{{ n }}</b>{{ ui.dot('Online') }}</span></div>{% endfor %}</div>
+  </section>
+</div>
+<div class="hl-r2">
+  <section class="panel or-b">{{ ui.panel_head('cpu', 'System Resources (Live)') }}<div class="rings" id="hl-rings">{{ ui.ring(36,'CPU','g','md') }}{{ ui.ring(52,'GPU','g','md') }}{{ ui.ring(58,'Memory','b','md') }}{{ ui.ring(71,'Storage','p','md') }}</div></section>
+  <section class="panel or-b">{{ ui.panel_head('network', 'Network & Services') }}<ul class="shl">{% for ic, n, s, ms in HL_NET %}<li>{{ icon(ic) }}<span>{{ n }}</span>{{ ui.dot(s) }}<em>{{ ms }}</em></li>{% endfor %}</ul></section>
+  <section class="panel or-b">{{ ui.panel_head('thermometer', 'Environmental (Production)') }}
+    <table class="tbl tbl-m"><thead><tr><th>Location</th><th>Temperature</th><th>Humidity</th><th>Status</th></tr></thead>{% for l, t, h in HL_ENV %}<tr><td>{{ l }}</td><td class="or-t">{{ t }}</td><td>{{ h }}</td><td><span class="onp">Normal</span></td></tr>{% endfor %}</table></section>
+</div>
+<div class="hl-r3">
+  <section class="panel or-b">
+    {% call ui.panel_head('list', 'Recent System Events') %}<button class="btn btn-sm" style="margin-left:auto">View Full Log</button>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th></th><th>Time (AKST)</th><th>Event</th><th>Details</th><th>Result</th></tr></thead>
+      {% for t, c, e, d, r in HL_EVENTS %}<tr><td>{{ icon({'g':'check-fill','y':'triangle-alert','i':'info'}[c], 'ev-' ~ c ~ ' sm') }}</td><td>{{ t }}</td><td>{{ e }}</td><td>{{ d }}</td><td><span class="rpill {{ 'y' if r == 'Completed' else ('b' if r == 'Noted' else '') }}">{{ r }}</span></td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {{ ui.panel_head('activity', 'System Health Trend (24 Hours)') }}
+    <div class="lcw"><div class="ly">{% for v in ['100%','80%','60%','40%','20%','0%'] %}<span>{{ v }}</span>{% endfor %}</div>{{ ui.linechart(HL_TREND, 100, 140) }}
+      <ul class="eleg sm">{% for n, (c, v) in HL_TREND.items() %}<li><i style="background:{{ c }};border-radius:50%"></i>{{ n }}<b>{{ '99.7%' if n == 'Uptime' else v[-1] ~ '%' }}</b></li>{% endfor %}</ul></div>
+    <div class="lx">{% for d in ['00','03','06','09','12','15','18','21'] %}<span>{{ d }}</span>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const ack = (b) => { b.textContent = "Ack'd"; b.className = "lst2 resolved"; };
+  document.getElementById("hl-al").addEventListener("click", (e) => { const b = e.target.closest("[data-ack]"); if (b) { ack(b); hfToast("Alert acknowledged"); } });
+  document.getElementById("ack-all").onclick = () => { document.querySelectorAll("[data-ack]").forEach(ack); hfToast("All alerts acknowledged"); };
+  setInterval(async () => { try { const m = await (await fetch("/api/monitor")).json(); const r = document.querySelectorAll("#hl-rings .ring");
+    r[0].style.setProperty("--v", m.cpu); r[0].querySelector("b").textContent = m.cpu + "%"; r[2].style.setProperty("--v", m.ram); r[2].querySelector("b").textContent = m.ram + "%"; } catch {} }, 2500);
+})();
+</script>
+{% endblock %}

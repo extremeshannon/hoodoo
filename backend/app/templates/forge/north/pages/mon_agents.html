@@ -1,0 +1,74 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon{% endblock %}
+{% block topbar_ctx %}<div class="hctx it"><b>AI Agent Monitor</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/monitor">Monitor &amp; Command</a>{{ icon('chevron-right','xs') }}<span>AI Agent Monitor</span></div>
+<div class="page-head" style="min-height:0">
+  <div class="page-ic">{{ icon('bot') }}</div>
+  <div class="page-tt"><h1>AI Agent Monitor</h1><p>Manage, monitor and control all Hoodoo Forge AI agents, tasks and automation workflows.</p></div>
+  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New Agent</button><button class="btn">{{ icon('bot') }} Agent Library</button><button class="btn">{{ icon('workflow') }} Workflows</button><button class="btn">{{ icon('calendar-days') }} Schedules</button><button class="btn">{{ icon('box') }} Tools</button><button class="btn">{{ icon('settings') }} Settings {{ icon('chevron-down','sm') }}</button></div>
+</div>
+<section class="agk">{% for ic, l, v, s in AG_STATS %}<div class="mk">{{ icon(ic) }}<div><span>{{ l }}</span><b class="{{ 'g' if loop.index > 1 else '' }}">{{ v }}</b>{% if s %}<em>{{ s }}</em>{% endif %}</div></div>{% endfor %}</section>
+<div class="ag-r1">
+  <section class="panel or-b">
+    {% call ui.panel_head('bot', 'AI Agents (8)') %}<label class="select" style="margin-left:auto;width:130px;height:30px"><select><option>All Agents</option></select>{{ icon('chevron-down') }}</label><button class="btn btn-sm">Manage</button>{% endcall %}
+    <table class="tbl tbl-m tbl-sel" id="ag-t"><thead><tr><th>#</th><th>Agent Name</th><th>Role / Purpose</th><th>Status</th><th>Current Task</th><th>Progress</th><th>Uptime</th></tr></thead>
+      <tbody>{% for ic, n, r, st, t, p, up in AGENTS %}<tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}"><td>{{ loop.index }}</td><td><span class="st-n">{{ icon(ic,'or sm') }}{{ n }}</span></td><td>{{ r }}</td><td>{{ ui.dot(st, 'g' if st == 'Running' else 'x') }}</td><td>{{ t }}</td>
+        <td>{% if p %}<span class="mv">{{ ui.meter(p, 'g') }} {{ p }}%</span>{% else %}—{% endif %}</td><td>{{ up }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="panel or-b agd">
+    <div class="ph"><span class="ph-t">{{ icon('pencil','ph-i') }}<h2 id="agd-n">Design Agent</h2><span style="font-size:20px">&nbsp;– Details</span></span>
+      <span class="runb" id="agd-st">● Running</span><button class="btn btn-sm" id="agd-pause">{{ icon('pause') }} Pause</button><button class="btn btn-sm" id="agd-restart">{{ icon('rotate-cw') }} Restart</button></div>
+    <div class="agd-b">
+      <div><img src="/forge/north/static/img/rt-pattern.jpg" alt="Current agent output"><div class="agd-f">{{ icon('chevron-left','sm') }}<span>PawCover_v14 – Grade Sizes</span><span>6 / 8</span>{{ icon('chevron-right','sm') }}</div></div>
+      <dl class="kv kv-plain"><dt>Agent:</dt><dd id="agd-a">Design Agent</dd><dt>Version:</dt><dd>v3.2.1</dd><dt>Status:</dt><dd class="g" id="agd-s">Running</dd><dt>Task:</dt><dd id="agd-t">PawCover_v14 – Grade Sizes</dd>
+        <dt>Progress:</dt><dd><span class="mv">{{ ui.meter(76,'g') }} <span id="agd-p">76%</span></span></dd><dt>Started:</dt><dd>Dec 04, 2026 20:21</dd><dt>ETA:</dt><dd>2m 18s</dd><dt>Tools:</dt><dd>CLO3D, Illustrator, Grading</dd><dt>Output:</dt><dd>DXF, PDF, AI, BOM</dd></dl>
+    </div>
+  </section>
+</div>
+<div class="ag-r2">
+  <section class="panel or-b">
+    {% call ui.panel_head('layers', 'Agent Job Queue (5)') %}<label class="select" style="margin-left:auto;width:110px;height:30px"><select><option>All Jobs</option></select>{{ icon('chevron-down') }}</label><a class="btn btn-sm" href="/forge/monitor/jobs">View All</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>#</th><th>Job ID</th><th>Agent</th><th>Task</th><th>Priority</th><th>ETA</th></tr></thead>
+      {% for ic, j, a, t, p, eta in AG_QUEUE %}<tr><td>{{ loop.index }}</td><td><span class="st-n">{{ icon(ic,'or xs') }}{{ j }}</span></td><td>{{ a }}</td><td>{{ t }}</td><td><span class="pri2 p-{{ p|lower }}">{{ p }}</span></td><td>{{ eta }}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {{ ui.panel_head('cpu', 'Agent Resource Usage (Live)') }}
+    <div class="aru"><div class="rings">{{ ui.ring(42,'CPU','g','md') }}{{ ui.ring(58,'Memory','b','md') }}{{ ui.ring(28,'GPU','g','md') }}</div>
+      <dl class="aruk"><dt>{{ icon('cpu','xs') }} CPU</dt><dd>42%</dd><dt>{{ icon('database','xs') }} Memory</dt><dd>58%</dd><dt>{{ icon('monitor','xs') }} GPU</dt><dd>28%</dd><dt>{{ icon('layers','xs') }} VRAM</dt><dd>4.1 GB</dd></dl></div>
+  </section>
+  <section class="panel or-b">
+    {{ ui.panel_head('chart-no-axes-column-increasing', 'Agent Activity (24 Hours)') }}
+    <div class="obars gr">{% for v in AG_ACT24 %}<i style="height:{{ v * 1.25 }}%"></i>{% endfor %}</div>
+    <div class="ox">{% for t in ['00','03','06','09','12','15','18','21'] %}<span>{{ t }}</span>{% endfor %}</div>
+  </section>
+</div>
+<div class="ag-r3">
+  <section class="panel or-b">
+    {% call ui.panel_head('list', 'Recent Agent Activity') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/logs">View Full Log</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th></th><th>Time (AKST)</th><th>Agent</th><th>Event</th><th>Details</th><th>Result</th></tr></thead>
+      {% for t, a, e, d, r in AG_ACTIVITY %}<tr><td>{{ icon('check-fill' if r == 'Completed' else 'info', 'sm' if r == 'Completed' else 'sm b') }}</td><td>{{ t }}</td><td>{{ a }}</td><td>{{ e }}</td><td>{{ d }}</td><td><span class="rpill">{{ r }}</span></td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('activity', 'AI System Health') %}<span class="nomb">{{ icon('check-fill','xs') }} All Systems Nominal</span>{% endcall %}
+    <ul class="agh">{% for n, s in AG_HEALTH %}<li>{{ icon('server','sm') }}<span>{{ n }}</span>{{ ui.dot(s) }}</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const A = {{ AGENTS | tojson }}, $ = (i) => document.getElementById(i);
+  let cur = A[0];
+  $("ag-t").addEventListener("click", (e) => { const tr = e.target.closest("tbody tr"); if (!tr) return;
+    document.querySelectorAll("#ag-t tbody tr").forEach((r) => r.classList.toggle("sel", r === tr)); cur = A[tr.dataset.i];
+    $("agd-n").textContent = $("agd-a").textContent = cur[1]; $("agd-t").textContent = cur[4]; $("agd-s").textContent = cur[3]; $("agd-p").textContent = cur[5] + "%";
+    $("agd-st").textContent = "● " + cur[3]; $("agd-st").className = "runb " + (cur[3] === "Running" ? "" : "idle"); });
+  $("agd-pause").onclick = () => { const p = $("agd-st").textContent.includes("Running"); $("agd-st").textContent = p ? "● Paused" : "● Running"; $("agd-st").className = "runb " + (p ? "idle" : "");
+    $("agd-pause").lastChild.textContent = p ? " Resume" : " Pause"; hfToast(`${cur[1]} ${p ? "paused" : "resumed"}`); };
+  $("agd-restart").onclick = () => hfToast(`${cur[1]} restarting…`);
+})();
+</script>
+{% endblock %}

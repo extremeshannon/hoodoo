@@ -1,0 +1,49 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon pg-fin{% endblock %}
+{% block topbar_ctx %}<div class="fctx"><i>///</i><b>Payments &amp; Credits</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<span>Payments &amp; Credits</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('credit-card') }}</div>
+  <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Record payments, issue credits, manage refunds and reconcile transactions.</p></div>
+  <div class="page-actions">
+    <button class="btn btn-primary" data-toast="Record Payment form opened">{{ icon('plus') }} Record Payment</button><button class="btn">{{ icon('plus') }} Issue Credit</button>
+    <button class="btn">{{ icon('rotate-ccw') }} Refund</button><button class="btn" data-toast="Reconciled — difference $0.00">{{ icon('check') }} Reconcile</button>
+    <button class="btn" data-toast="Exporting ledger…">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button>
+  </div>
+</div>
+<section class="fkpi">{% for ic, t, v, c, d in PAY_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d }}">{{ d }}</em></div></div>{% endfor %}</section>
+<section class="panel pfilt">
+  {% for l, v in [('Customer','All Customers'),('Transaction Type','All (Payments, Credits, Refunds)'),('Status','All Statuses'),('Date Range','Last 30 Days')] %}<label><span>{{ l }}</span><span class="fsel">{% if loop.last %}{{ icon('calendar-days','sm') }}{% endif %}{{ v }} {{ icon('chevron-down','sm') }}</span></label>{% endfor %}
+  <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search by invoice #, order #, reference..." data-row-search="#pbody"></label>
+</section>
+<div class="fp-grid">
+  <div class="ws-col" style="gap:8px">
+    <section class="panel">
+      {% call ui.panel_head('list', 'Transaction Ledger (72)') %}<div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All (72)','all'),('Payments (56)','Payment'),('Credits (6)','Credit'),('Refunds (2)','Refund'),('Unapplied (8)','Unapplied')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
+      <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date (AKST)</th><th>Type</th><th>Reference</th><th>Customer</th><th>Description</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody id="pbody">{% for d, t, r, c, desc, m, a, s in PAYMENTS %}<tr data-stage="{{ t }}"><td>{{ d }}</td><td><span class="fpt {{ PTYPE[t] }}">{{ t }}</span></td><td>{{ r }}</td><td>{{ c }}</td><td>{{ desc }}</td>
+          <td class="pm">{% if m == 'visa' %}<span class="pm-visa">VISA</span>{% elif m == 'mc' %}<span class="pm-mc"><i></i><i></i></span>{% elif m == 'apple' %}<span class="pm-ap">Pay</span>{% else %}{{ m }}{% endif %}</td>
+          <td class="{{ 'r' if '(' in a }}">{{ a }}</td><td><span class="fps {{ PSTAT[s] }}">{{ s }}</span></td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+    <div class="fp-r2">
+      <section class="panel">{% call ui.panel_head('users', 'Customer Account Summary') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View All Customers</a>{% endcall %}
+        <table class="tbl tbl-f"><thead><tr><th>Customer</th><th>Open Invoices</th><th>Unapplied Payments</th><th>Credit Balance</th><th>Net Balance</th></tr></thead>
+          {% for c, o, u, cb, n in PAY_ACCTS %}<tr><td>{{ c }}</td><td>{{ o }}</td><td>{{ u }}</td><td>{{ cb }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
+      <section class="panel">{% call ui.panel_head('zap', 'Quick Actions') %}{% endcall %}
+        <div class="qa5">{% for ic, l in [('credit-card','Record Payment'),('tag','Issue Credit'),('rotate-ccw','Process Refund'),('check-fill','Apply Payment'),('scale','Reconcile Accounts')] %}<button class="{{ 'on' if loop.first }}" data-toast="{{ l }}">{{ icon(ic) }}<span>{{ l }}</span></button>{% endfor %}</div></section>
+    </div>
+  </div>
+  <aside class="ws-col" style="gap:8px">
+    <section class="panel">{% call ui.panel_head('credit-card', 'Payment Methods (30 Days)') %}{% endcall %}
+      <div class="pie-row">{{ ui.pie(PAY_METHODS|map(attribute='0')|zip(PAY_METHODS|map(attribute='2'))|list, '$86,420', 'Total', 128, 22) }}
+        <ul class="plg">{% for c, n, p, v in PAY_METHODS %}<li><i class="rd" style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul></div></section>
+    <section class="panel">{% call ui.panel_head('tag', 'Credits & Adjustments') %}{% endcall %}
+      <div class="fsum">{% for l, v in [('Credits Issued (Total)','$4,230.00'),('Credits Applied','$3,780.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="b"><span>Open Credit Balance</span><b class="o">$450.00</b></div></div></section>
+    <section class="panel">{% call ui.panel_head('circle-check', 'Reconciliation') %}{% endcall %}
+      <div class="fsum">{% for l, v in [('Last Reconciliation','Dec 04, 2026 19:58'),('Bank Feed Balance','$86,420.00'),('System Payments (Cleared)','$86,420.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div><span>Difference</span><b class="g">$0.00 {{ icon('circle-check','sm') }}</b></div></div></section>
+  </aside>
+</div>
+{% endblock %}

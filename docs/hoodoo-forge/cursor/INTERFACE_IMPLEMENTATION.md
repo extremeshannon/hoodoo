@@ -20,9 +20,9 @@ Implemented means the control exists. Functionally tested means a disposable-dat
 | 006 Design applications | Approval unverified. Instructions say wait for dispatch. Mockups are missing | Not implemented | — | — | Not deployed |
 | 007 Equipment and quality | Visual references in North build | **North port** (`cursor/forge-ui-north-p001`): equipment (4 screens), QC dashboard, inspection, defects | Demo **EQ-EMB-002**, **WO-8841** | `tools/forge_north_shoot_p001.py --p007` | **Not deployed** (owner hold) |
 | 008 Documents and files | Visual references in North build | **North port**: dashboard, explorer, preview, templates, SOPs, design library | Demo Dropbox tree; `/forge/vault` legacy retained | `tools/forge_north_shoot_p001.py --p008` | **Not deployed** (owner hold) |
-| 009 Monitor and command | Approval order unverified. One reference is named approval unverified. Forge Command stays suspended | Not implemented | — | — | Not deployed |
-| 010 Financials | Approval order unverified. Shipping, packaging, returns, and cost analysis mockups are missing | Not implemented | — | — | Not deployed |
-| 011 Reports | Approval order unverified. Several report mockups are missing | Not implemented | — | — | Not deployed |
+| 009 Monitor and command | Visual references in North build | **North port**: 8 monitor screens + command mockup at `/forge/command`; legacy ops monitor/command at `?legacy` | Demo **FORGE-WS01**; `/forge/command/agents` etc. unchanged | `tools/forge_north_shoot_p001.py --p009` | **Not deployed** (owner hold) |
+| 010 Financials | Visual references in North build (shipping/returns mockups still missing from source) | **North port**: dashboard, quotes, invoices, payments | Demo **Q-1047**, **INV-001876**; `CUSTOMERS` avatars for `ui.cust` | `tools/forge_north_shoot_p001.py --p010` | **Not deployed** (owner hold) |
+| 011 Reports | Visual references in North build | **North port**: analytics, library, builder, financial/inventory/production reports | Reference chart rows | `tools/forge_north_shoot_p001.py --p011` | **Not deployed** (owner hold) |
 
 ## Live URLs
 

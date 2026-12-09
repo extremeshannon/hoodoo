@@ -1,0 +1,71 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon{% endblock %}
+{% block topbar_ctx %}<div class="hctx"><b>Forge Monitor Dashboard</b><span>Command Center • Systems • Production • AI • Automation</span></div>{% endblock %}
+{% block topbar_tools %}
+<div class="hloc">{{ icon('map-pin') }}<span><b>Wasilla, AK</b><small data-clock-date>Thu, Dec 4, 2026</small></span></div>
+<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
+<button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button>
+<button class="user">{{ icon('user-round') }}<span class="user-txt"><b>S. Jardine</b><small>Admin</small></span>{{ icon('chevron-down','sm') }}</button>
+{% endblock %}
+{% block content %}
+<section class="mkpi">{% for ic, t, v, s, d in MON_KPI %}<div class="mk">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }} <small>{{ s }}</small></b>{% if d %}<em>{{ icon('arrow-up','xs') if '%' in d and '+' in d else '' }}{{ d }}</em>{% endif %}</div></div>{% endfor %}</section>
+<div class="m-r1">
+  <section class="panel">
+    {% call ui.panel_head('monitor', 'Workstations') %}<span class="ph-r2">7 Total &nbsp; <b class="g">6 Online</b></span>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>Workstation</th><th>Role</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
+      {% for n, r, st, cpu, ram in WORKSTATIONS %}<tr data-href="/forge/monitor/workstations/FORGE-WS01"><td><span class="st-n">{{ icon('monitor','sm') }}<b>{{ n }}</b></span></td><td>{{ r }}</td><td>{{ ui.dot(st, 'g' if st == 'Online' else 'r') }}</td>
+        <td>{% if cpu %}<span class="mv">{{ cpu }}% {{ ui.meter(cpu) }}</span>{% else %}—{% endif %}</td><td>{% if ram %}<span class="mv">{{ ram }}% {{ ui.meter(ram) }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('layout-grid', 'Applications') %}<span class="ph-r2">9 Monitored &nbsp; <b class="g">8 Online</b></span>{% endcall %}
+    <ul class="mapps">{% for k, n, st in MON_APPS %}<li><a href="/forge/monitor/applications">{{ ui.applogo(k) }}<span>{{ n }}</span>{{ ui.dot(st, 'g' if st == 'Online' else 'y') }}</a></li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('cpu', 'AI Agents') %}<span class="ph-r2"><b class="g">5 Active</b></span>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>Agent</th><th>Status</th><th>Current Task</th></tr></thead>
+      {% for a, t in MON_AGENT_TASKS %}<tr data-href="/forge/monitor/agents"><td><span class="st-n">{{ icon('sparkles','sm b') }}{{ a }}</span></td><td>{{ ui.dot('Running') }}</td><td>{{ t }}</td></tr>{% endfor %}</table>
+  </section>
+</div>
+<div class="m-r2">
+  <section class="panel">
+    {% call ui.panel_head('layers', 'Automation Jobs') %}<span class="ph-r2">4 Running &nbsp;|&nbsp; 2 Queued &nbsp;|&nbsp; 28 Completed (24h)</span><a class="link sm" style="margin-left:auto;color:#4FA0FF" href="/forge/monitor/jobs">View Queue {{ icon('arrow-right','sm') }}</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>Job</th><th>Type</th><th>Progress</th><th>Status</th><th>ETA</th></tr></thead>
+      {% for j, t, p, st, eta in AUTO_JOBS %}<tr><td><span class="st-n">{{ icon('monitor','sm') }}{{ j }}</span></td><td>{{ t }}</td><td><span class="pb2"><i style="width:{{ p }}%" class="{{ 'g' if p == 100 else 'b' }}"></i></span></td>
+        <td>{% if st == 'Complete' %}<span class="sdt s-g">{{ icon('check-fill','xs') }}Complete</span>{% elif st == 'Running' %}<span class="sdt s-b">{{ icon('refresh-cw','xs') }}Running</span>{% else %}<span class="sdt">{{ icon('clock-3','xs') }}Queued</span>{% endif %}</td><td>{{ eta }}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel">
+    {{ ui.panel_head('activity', 'System Health') }}
+    <ul class="shl">{% for ic, n, st, d in SYS_HEALTH %}<li>{{ icon(ic) }}<span>{{ n }}</span>{{ ui.dot(st) }}<em>{{ d }}</em></li>{% endfor %}</ul>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('bell', 'Alerts & Activity') %}<span class="cnt-o">3 Active</span>{% endcall %}
+    <ul class="mal">{% for c, t, s, w in MON_ALERTS %}<li class="a-{{ c }}">{{ icon('triangle-alert') }}<div><b>{{ t }}</b><small>{{ s }}</small></div><em>{{ w }}</em></li>{% endfor %}</ul>
+    <a class="btn btn-sm" style="width:100%;margin-top:6px" href="/forge/monitor/logs">View All Alerts &amp; Logs {{ icon('arrow-right','sm') }}</a>
+  </section>
+</div>
+<div class="m-r3">
+  <section class="panel">
+    {% call ui.panel_head('chart-no-axes-column-increasing', 'Production Output (24h)') %}<b class="g" style="margin-left:auto;font-size:19px">+17%</b>{% endcall %}
+    <div class="obars">{% for v in OUTPUT_24H %}<i style="height:{{ v * 2.5 }}%"></i>{% endfor %}</div>
+    <div class="ox">{% for t in ['00:00','03:00','06:00','09:00','12:00','15:00','18:00'] %}<span>{{ t }}</span>{% endfor %}</div>
+  </section>
+  <section class="panel">
+    {{ ui.panel_head('cpu', 'Resource Utilization') }}
+    <div class="rings" id="mon-rings">{{ ui.ring(34, 'CPU', 'b', 'lg') }}{{ ui.ring(52, 'RAM', 'g', 'lg') }}{{ ui.ring(68, 'Storage', 'o', 'lg') }}</div>
+  </section>
+  <section class="panel">
+    {{ ui.panel_head('zap', 'Quick Actions') }}
+    <div class="mqa"><button class="btn btn-primary" data-toast="New work order draft">{{ icon('plus') }} New Work Order</button><a class="btn" href="/forge/monitor/jobs">{{ icon('refresh-cw') }} Run Automation</a>
+      <button class="btn" data-toast="Dropbox sync started">{{ icon('cloud') }} Sync Dropbox</button><button class="btn" data-toast="Restart requires confirmation in the real build">{{ icon('power') }} System Restart</button></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("tr[data-href]").forEach((tr) => { tr.style.cursor = "pointer"; tr.onclick = () => (location.href = tr.dataset.href); });
+// live resource rings – reuse the dashboard monitor feed
+setInterval(async () => { try { const m = await (await fetch("/api/monitor")).json();
+  const r = document.querySelectorAll("#mon-rings .ring"); [m.cpu, m.ram].forEach((v, i) => { r[i].style.setProperty("--v", v); r[i].querySelector("b").textContent = v + "%"; }); } catch {} }, 2500);
+</script>
+{% endblock %}

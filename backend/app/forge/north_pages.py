@@ -18,6 +18,9 @@ from app.forge import north_adapters_p004 as p004
 from app.forge import north_adapters_p005 as p005
 from app.forge import north_adapters_p007 as p007
 from app.forge import north_adapters_p008 as p008
+from app.forge import north_adapters_p009 as p009
+from app.forge import north_adapters_p010 as p010
+from app.forge import north_adapters_p011 as p011
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -473,6 +476,165 @@ def forge_documents_dashboard(
 @router.get("/forge/design")
 def forge_design_redirect():
     return RedirectResponse("/forge/documents/design-library")
+
+
+def _legacy_command_center(request: Request):
+    return legacy_template(
+        request,
+        filename="command-center.html",
+        active="command",
+        title="Command",
+        page_css=["/forge/shell.css", "/forge/command-center.css", "/forge/infrastructure.css"],
+        page_js=_LEGACY_JS
+        + [
+            "/forge/infrastructure.js",
+            "/forge/command-center-status.js",
+            "/forge/command-center.js",
+        ],
+    )
+
+
+def _legacy_monitor(request: Request):
+    return legacy_template(
+        request,
+        filename="monitor.html",
+        active="monitor",
+        title="Monitor",
+        page_css=["/forge/monitor/app.css"],
+        page_js=_LEGACY_JS + ["/forge/monitor/app.js"],
+    )
+
+
+@router.get("/forge/monitor/workstations/{ws_id}")
+def forge_monitor_workstation(request: Request, ws_id: str, user: User = Depends(reader)):
+    ctx = p009.mon_workstation_page(ws_id)
+    return render_page(request, "mon_workstation", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor/applications")
+def forge_monitor_applications(request: Request, user: User = Depends(reader)):
+    ctx = p009.mon_apps_page()
+    return render_page(request, "mon_apps", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor/agents")
+def forge_monitor_agents(request: Request, user: User = Depends(reader)):
+    ctx = p009.mon_agents_page()
+    return render_page(request, "mon_agents", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor/jobs")
+def forge_monitor_jobs(request: Request, user: User = Depends(reader)):
+    ctx = p009.mon_jobs_page()
+    return render_page(request, "mon_jobs", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor/logs")
+def forge_monitor_logs(request: Request, user: User = Depends(reader)):
+    ctx = p009.mon_logs_page()
+    return render_page(request, "mon_logs", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor/health")
+def forge_monitor_health(request: Request, user: User = Depends(reader)):
+    ctx = p009.mon_health_page()
+    return render_page(request, "mon_health", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/monitor")
+def forge_monitor_dashboard(
+    request: Request,
+    user: User = Depends(reader),
+    legacy: str | None = None,
+):
+    if legacy is not None:
+        return _legacy_monitor(request)
+    ctx = p009.mon_dashboard_page()
+    return render_page(request, "mon_dashboard", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/command")
+def forge_north_command_center(
+    request: Request,
+    user: User = Depends(reader),
+    legacy: str | None = None,
+):
+    if legacy is not None:
+        return _legacy_command_center(request)
+    ctx = p009.mon_command_page()
+    return render_page(request, "mon_command", active="monitor", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials/quotes/{qid}")
+def forge_financial_quote(request: Request, qid: str, user: User = Depends(reader)):
+    ctx = p010.fin_quote_page(qid)
+    return render_page(request, "fin_quote", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials/quotes")
+def forge_financial_quotes(request: Request, user: User = Depends(reader)):
+    ctx = p010.fin_quotes_page()
+    return render_page(request, "fin_quotes", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials/invoices/{iid}")
+def forge_financial_invoice(request: Request, iid: str, user: User = Depends(reader)):
+    ctx = p010.fin_invoice_page(iid)
+    return render_page(request, "fin_invoice", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials/invoices")
+def forge_financial_invoices(request: Request, user: User = Depends(reader)):
+    ctx = p010.fin_invoices_page()
+    return render_page(request, "fin_invoices", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials/payments")
+def forge_financial_payments(request: Request, user: User = Depends(reader)):
+    ctx = p010.fin_payments_page()
+    return render_page(request, "fin_payments", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/financials")
+def forge_financial_dashboard(request: Request, user: User = Depends(reader)):
+    ctx = p010.fin_dashboard_page()
+    return render_page(request, "fin_dashboard", active="financials", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports/library")
+def forge_reports_library(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_library_page()
+    return render_page(request, "rpt_library", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports/builder")
+def forge_reports_builder(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_builder_page()
+    return render_page(request, "rpt_builder", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports/financial")
+def forge_reports_financial(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_financial_page()
+    return render_page(request, "rpt_financial", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports/inventory")
+def forge_reports_inventory(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_inventory_page()
+    return render_page(request, "rpt_inventory", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports/production")
+def forge_reports_production(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_production_page()
+    return render_page(request, "rpt_production", active="reports", ctx=ctx, user=user)
+
+
+@router.get("/forge/reports")
+def forge_reports_analytics(request: Request, user: User = Depends(reader)):
+    ctx = p011.rpt_analytics_page()
+    return render_page(request, "rpt_analytics", active="reports", ctx=ctx, user=user)
 
 
 @router.get("/forge/purchasing/{section}")

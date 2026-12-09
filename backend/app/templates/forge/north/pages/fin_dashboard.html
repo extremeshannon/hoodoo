@@ -1,0 +1,58 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon pg-fin{% endblock %}
+{% block topbar_ctx %}<div class="fctx"><i>///</i><b>Financials &amp; Fulfillment</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<span>Financial Dashboard</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
+  <div class="page-tt"><h1>Financial Dashboard</h1><p>Revenue, costs, invoicing and fulfillment at a glance</p></div>
+  <div class="page-actions">
+    <div class="fsel">{{ icon('calendar-days','sm') }} This Month (Dec 2026) {{ icon('chevron-down','sm') }}</div>
+    <button class="btn" data-toast="Exporting financial summary…">{{ icon('download') }} Export</button>
+    <button class="btn btn-primary">{{ icon('plus') }} New Invoice</button>
+  </div>
+</div>
+<section class="fkpi">{% for ic, t, v, c, d in FIN_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d and c else '' }}">{{ d }}</em></div></div>{% endfor %}</section>
+<div class="fd-r1">
+  <section class="panel">
+    {% call ui.panel_head('chart-no-axes-column-increasing', 'Revenue vs. Costs (Last 12 Months)') %}<span class="flgd"><i style="background:#FF7A00"></i>Revenue <i style="background:#9CA3AF"></i>Costs <i class="ln"></i>Profit</span>{% endcall %}
+    {{ ui.bars(FIN_MONTHS|zip(FIN_REV, FIN_COST)|list, 300, c2='#8A9099', h=180, line=FIN_PROFIT, ticks=['$0','$50K','$100K','$150K','$200K','$250K','$300K']) }}
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('circle-dot', 'Cost Breakdown (MTD)') %}{% endcall %}
+    <div class="pie-row">{{ ui.pie(FIN_COSTS|map(attribute='0')|zip(FIN_COSTS|map(attribute='2'))|list, '$78,320', 'Total Costs', 160) }}
+      <ul class="plg">{% for c, n, p, v in FIN_COSTS %}<li><i style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul></div>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('target', 'Profitability by Product (MTD)') %}{% endcall %}
+    <table class="tbl tbl-f"><thead><tr><th>Product</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th></tr></thead>
+      {% for n, r, c, p, m in FIN_PROD %}<tr><td>{{ n }}</td><td>{{ r }}</td><td>{{ c }}</td><td class="g">{{ p }}</td><td class="g">{{ m }}</td></tr>{% endfor %}
+      <tr class="tot"><td>Total</td><td>$117,500</td><td>$71,630</td><td class="g">$45,870</td><td class="g">39.0%</td></tr></table>
+  </section>
+</div>
+<div class="fd-r2">
+  <section class="panel">
+    {% call ui.panel_head('file-text', 'Invoicing Status') %}<a class="link sm" style="margin-left:auto" href="/forge/financials/invoices">View All</a>{% endcall %}
+    <div class="fstat">{% for l, v, n, c in [('Paid','$82,410','28 Invoices','g'),('Open','$31,190','9 Invoices','y'),('Overdue','$15,130','3 Invoices','r')] %}<a href="/forge/financials/invoices"><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b><small>{{ n }}</small></a>{% endfor %}</div>
+    <div class="fbar"><i class="bg-g" style="width:64%"></i><i class="bg-y" style="width:24%"></i><i class="bg-r" style="width:12%"></i></div>
+    <p class="mute sm" style="margin:6px 0 0">Collected 72.6% of invoiced (MTD) · Avg. days to pay 14.2</p>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('truck', 'Fulfillment Financials') %}{% endcall %}
+    <div class="fstat">{% for l, v, n in [('Shipping Revenue','$6,240','48 Shipments'),('Shipping Costs','$5,010','Avg. $104 / ship'),('Net Shipping','$1,230','19.7% Margin')] %}<div><span>{{ l }}</span><b class="{{ 'g' if loop.last else '' }}">{{ v }}</b><small>{{ n }}</small></div>{% endfor %}</div>
+    <div class="fbar"><i class="bg-o" style="width:58%"></i><i style="width:26%;background:#2F80ED"></i><i style="width:16%;background:#A855F7"></i></div>
+    <p class="mute sm" style="margin:6px 0 0"><i class="lsq" style="background:#FF7A00"></i>UPS 58% <i class="lsq" style="background:#2F80ED"></i>USPS 26% <i class="lsq" style="background:#A855F7"></i>Local Pickup 16%</p>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('list', 'Recent Transactions') %}<a class="link sm" style="margin-left:auto" href="/forge/financials/payments">View All</a>{% endcall %}
+    <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer / Vendor</th><th>Amount</th><th>Status</th></tr></thead>
+      {% for d, ic, t, r, c, a, s in FIN_TX %}<tr><td>{{ d }}</td><td><span class="ttp">{{ icon(ic,'sm') }}{{ t }}</span></td><td class="or-t">{{ r }}</td><td>{{ c }}</td><td class="{{ 'r' if '(' in a else 'g' }}">{{ a }}</td><td>{{ ui.qs(s) }}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel">
+    {% call ui.panel_head('calendar-days', '30-Day Summary') %}{% endcall %}
+    <ul class="f30">{% for ic, l, v, d, c in FIN_30 %}<li>{{ icon(ic) }}<span>{{ l }}</span><b>{{ v }}</b><em class="{{ c }}">{{ d }}</em></li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

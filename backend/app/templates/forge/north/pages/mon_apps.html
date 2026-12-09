@@ -1,0 +1,67 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon{% endblock %}
+{% block topbar_ctx %}<div class="hctx" style="flex-direction:row;gap:10px;align-items:center;font-size:18px"><span>Monitor &amp; Command Center</span>{{ icon('chevron-right','sm') }}<b style="font-size:19px">Manufacturing Application Status</b></div>{% endblock %}
+{% block topbar_tools %}
+<div class="live" style="font-size:16px;background:#121417;border-color:#3A3F45;color:#fff">{{ icon('circle-dot') }} System Operational</div>
+<button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button>
+<div class="hclock"><span>UTC-09:00 &nbsp;Alaska</span><b data-clock-date style="font-size:16px">Thu, Dec 04, 2026</b></div>
+<button class="icon-btn" aria-label="Settings">{{ icon('settings') }}</button>
+{% endblock %}
+{% block content %}
+<div class="page-head" style="min-height:0;margin-top:4px">
+  <div class="page-ic">{{ icon('monitor') }}</div>
+  <div class="page-tt"><h1>Manufacturing Application Status</h1><p>Monitor, control and maintain all manufacturing applications, versions and connections across Hoodoo Forge.</p></div>
+  <div class="page-actions"><span style="align-self:center">View:</span><div class="seg" data-pick id="ap-view" style="margin:0">{% for v in ['All Applications','Running','Stopped','Issues'] %}<button class="seg-b {{ 'on' if loop.first }}" data-pick-item data-v="{{ v }}">{{ v }}</button>{% endfor %}</div><button class="btn sq2" aria-label="Refresh">{{ icon('refresh-cw') }}</button></div>
+</div>
+<section class="apk">{% for ic, l, v, c in APP_STATS %}<div class="mk">{{ icon(ic, 'hk-' ~ c) }}<div><span>{{ l }}</span><b class="{{ c }}">{{ v }}</b>{% if c == 'bar' %}{{ ui.meter(v[:-1]|int, 'g') }}{% endif %}</div></div>{% endfor %}</section>
+<section class="panel" style="padding:2px 8px 6px">
+  <table class="tbl tbl-apps2 tbl-sel"><thead><tr><th>Application</th><th>Status {{ icon('arrow-down','xs') }}</th><th>Version</th><th>Installed On</th><th>Connected Workstations</th><th>CPU {{ icon('arrow-down','xs') }}</th><th>Memory</th><th>Actions</th></tr></thead>
+    <tbody id="ap-body">{% for k, n, s, st, v, inst, ws, cpu, mem in APPS2 %}
+      <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-st="{{ st }}">
+        <td><span class="st-n">{{ ui.applogo(k,'md') }}<span class="two"><b>{{ n }}</b><small>{{ s }}</small></span></span></td>
+        <td><span class="ast2 a2-{{ st|lower }}" data-s>{{ icon({'Running':'play','Stopped':'square','Error':'circle-x'}[st],'xs') }} {{ st }}</span></td><td>{{ v }}</td><td>{{ inst }}</td><td>{{ ws }}</td>
+        <td><span class="mv">{{ cpu }}% {{ ui.meter(cpu*5,'g') }}</span></td><td><span class="mv">{{ mem }}% {{ ui.meter(mem,'g') }}</span></td>
+        <td><div class="aa">{% if st == 'Stopped' %}<button class="btn btn-sm" data-a="start">{{ icon('play') }} Start</button>{% else %}<button class="btn btn-sm" data-a="restart">{{ icon('rotate-cw') }} Restart</button>{% endif %}<button class="btn btn-sm" data-a="stop" {{ 'disabled' if st == 'Stopped' }}>{{ icon('square') }} Stop</button><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button></div></td>
+      </tr>{% endfor %}</tbody></table>
+</section>
+<div class="ap-b">
+  <section class="panel">
+    {{ ui.panel_head('layout-grid', 'Selected Application') }}
+    <div class="sa-h"><span id="sa-logo">{{ ui.applogo('clo','md') }}</span><div><b id="sa-n">CLO3D</b><small id="sa-s">3D Design &amp; Pattern Development</small></div><span class="ast2 a2-running" id="sa-st">{{ icon('play','xs') }} Running</span></div>
+    <dl class="kv kv-plain sak"><dt>Version:</dt><dd id="sa-v">2026.2.180</dd><dt>Install Date:</dt><dd id="sa-i">Nov 18, 2026</dd><dt>Install Path:</dt><dd>C:\Program Files\CLO\CLO_2026.2</dd><dt>License:</dt><dd>Online (Individual)</dd><dt>Workstations:</dt><dd>2 Connected</dd><dt>Uptime:</dt><dd>4 days, 12 hours, 27 minutes</dd></dl>
+  </section>
+  <div class="ws-col" style="gap:10px">
+    <section class="panel">
+      {{ ui.panel_head('monitor', 'Connected Workstations (2)') }}
+      <table class="tbl tbl-m"><thead><tr><th>Workstation</th><th>Status</th><th>Last Seen</th><th>CPU</th><th>Memory</th></tr></thead>
+        {% for n, t, c, m in [('DESIGN-01','19:42',12,39),('DESIGN-02','19:41',8,34)] %}<tr><td><span class="st-n">{{ icon('monitor','sm') }}{{ n }}</span></td><td>{{ ui.dot('Online') }}</td><td>{{ t }}</td><td><span class="mv">{{ c }}% {{ ui.meter(c*3,'g') }}</span></td><td><span class="mv">{{ m }}% {{ ui.meter(m,'g') }}</span></td></tr>{% endfor %}</table>
+    </section>
+    <section class="panel or-b"><h3 class="pt" style="font-size:16px">{{ icon('zap','sm or') }} Quick Actions</h3>
+      <div class="aqa"><button class="btn btn-sm" data-toast="Restarting CLO3D">{{ icon('rotate-cw') }} Restart Application</button><button class="btn btn-sm" data-toast="CLO3D is up to date">{{ icon('download') }} Check for Updates</button><a class="btn btn-sm" href="/forge/monitor/logs">{{ icon('file-text') }} View Logs</a><button class="btn btn-sm">{{ icon('folder-open') }} Open Install Folder</button></div></section>
+  </div>
+  <section class="panel">
+    {% call ui.panel_head('clipboard-list', 'Recent Events (CLO3D)') %}<a class="link sm u" style="margin-left:auto" href="/forge/monitor/logs">View All</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>Time</th><th>Event</th></tr></thead>{% for c, t, e in APP_EVENTS %}<tr><td><span class="st-n">{{ icon('check-fill' if c == 'g' else 'cloud', 'sm' if c == 'g' else 'sm b') }}{{ t }}</span></td><td>{{ e }}</td></tr>{% endfor %}</table>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const A = {{ APPS2 | tojson }}, $ = (i) => document.getElementById(i), body = $("ap-body");
+  body.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]"), tr = e.target.closest("tr"); if (!tr) return;
+    if (b) { const a = b.dataset.a, s = tr.querySelector("[data-s]");
+      const st = a === "stop" ? "Stopped" : "Running"; tr.dataset.st = st; s.className = "ast2 a2-" + st.toLowerCase();
+      s.innerHTML = `<svg class="i xs"><use href="/forge/north/static/icons/sprite.svg#${st === "Running" ? "play" : "square"}"/></svg> ${st}`;
+      hfToast(`${A[tr.dataset.i][1]}: ${a}`); return; }
+    body.querySelectorAll("tr").forEach((r) => r.classList.toggle("sel", r === tr)); const a = A[tr.dataset.i];
+    $("sa-n").textContent = a[1]; $("sa-s").textContent = a[2]; $("sa-v").textContent = a[4]; $("sa-i").textContent = a[5];
+    $("sa-logo").innerHTML = tr.querySelector(".alg").outerHTML; $("sa-st").outerHTML = tr.querySelector("[data-s]").outerHTML.replace("data-s", 'id="sa-st"');
+  });
+  $("ap-view").addEventListener("pick", (e) => { const v = e.detail.dataset.v;
+    body.querySelectorAll("tr").forEach((r) => r.hidden = v === "Running" ? r.dataset.st !== "Running" : v === "Stopped" ? r.dataset.st !== "Stopped" : v === "Issues" ? r.dataset.st !== "Error" : false); });
+})();
+</script>
+{% endblock %}

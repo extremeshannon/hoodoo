@@ -1,0 +1,67 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-mon{% endblock %}
+{% block topbar_ctx %}<div class="hctx it"><b>Forge Command Center</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/monitor">Monitor &amp; Command</a>{{ icon('chevron-right','xs') }}<span>Command Center</span></div>
+<div class="page-head" style="min-height:0">
+  <div class="page-ic">{{ icon('monitor') }}</div>
+  <div class="page-tt"><h1>Forge Command Center</h1><p>Central control for manufacturing operations, applications, AI agents and automation.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/forge/monitor/jobs">{{ icon('play') }} Run Job {{ icon('chevron-down','sm') }}</a><button class="btn">{{ icon('calendar-days') }} Schedule</button><a class="btn" href="/forge/monitor/agents">{{ icon('bot') }} AI Agents</a><a class="btn" href="/forge/monitor/health">{{ icon('layers') }} Systems</a><button class="btn">{{ icon('settings') }} Actions {{ icon('chevron-down','sm') }}</button></div>
+</div>
+<section class="cmk">{% for ic, l, v, s in CMD_STATS %}<div class="mk">{{ icon(ic) }}<div><span>{{ l }}</span>{% if v == 'bar' %}<i class="hbar"></i>{% else %}<b class="{{ 'g' if loop.index > 1 and loop.index != 4 else '' }}{{ ' g' if loop.index == 4 }}">{{ v }}</b>{% endif %}<em class="{{ 'g' if '+' in s or '99' in s }}">{{ s }}</em></div></div>{% endfor %}</section>
+<div class="cm-r1">
+  <section class="panel or-b">
+    {% call ui.panel_head('monitor', 'Workstation Status (6)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor">View All</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>Workstation</th><th>Role</th><th>Status</th><th>Job</th><th>Progress</th></tr></thead>
+      {% for ic, n, r, j, p in CMD_WS %}<tr><td><span class="st-n">{{ icon(ic,'sm') }}<b>{{ n }}</b></span></td><td>{{ r }}</td><td><span class="onp">Online</span></td><td>{{ j }}</td><td><span class="mv">{{ ui.meter(p,'g') }} {{ p }}%</span></td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('layout-grid', 'Application Status') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/applications">Manage</a>{% endcall %}
+    <ul class="mapps">{% for k, n in CMD_APPS %}<li>{{ ui.applogo(k) }}<span>{{ n }}</span>{{ ui.dot('Running') }}</li>{% endfor %}</ul>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('bot', 'AI Agent Status (4)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/agents">Manage</a>{% endcall %}
+    <ul class="cag">{% for a in AGENTS if a[1] in ('Design Agent','Production Agent','Inventory Agent','Workflow Agent') %}<li>{{ icon('bot') }}<div><b>{{ a[1] }}</b><small>{{ a[2] }}</small></div>{{ ui.dot('Running') }}</li>{% endfor %}</ul>
+  </section>
+</div>
+<div class="cm-r2">
+  <section class="panel or-b">
+    {% call ui.panel_head('list', 'Automation Job Queue (5)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/jobs">View All</a>{% endcall %}
+    <table class="tbl tbl-m"><thead><tr><th>#</th><th>Job</th><th>Type</th><th>Status</th><th>ETA</th></tr></thead>
+      {% for ic, j, t, st, eta in CMD_JOBS %}<tr><td>{{ loop.index }}</td><td><span class="st-n">{{ icon(ic,'g xs') }}{{ j }}</span></td><td>{{ t }}</td><td>{{ ui.dot(st, {'Running':'g','Queued':'x','Scheduled':'b'}[st]) }}</td><td>{{ eta }}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="panel or-b">
+    {{ ui.panel_head('cpu', 'System Resources') }}
+    <div class="rings">{{ ui.ring(36,'CPU','g','md') }}{{ ui.ring(52,'GPU','g','md') }}{{ ui.ring(58,'Memory','b','md') }}{{ ui.ring(71,'Storage','p','md') }}</div>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('settings', 'Equipment (Key)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/equipment">View All</a>{% endcall %}
+    <ul class="ceq">{% for ic, n, s in CMD_EQ %}<li>{{ icon(ic,'sm') }}<span>{{ n }}</span>{{ ui.dot(s) }}</li>{% endfor %}</ul>
+  </section>
+</div>
+<div class="cm-r3">
+  <section class="panel or-b">
+    {% call ui.panel_head('list', 'Recent Activity (Live)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/logs">View Full Log</a>{% endcall %}
+    <table class="tbl tbl-m" id="cm-live"><thead><tr><th>Time (AKST)</th><th></th><th>Event</th><th>Details</th></tr></thead>
+      <tbody>{% for t, ic, e, d in CMD_ACT %}<tr><td>{{ t }}</td><td>{{ icon(ic,'sm') }}</td><td>{{ e }}</td><td>{{ d }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="panel or-b">
+    {% call ui.panel_head('triangle-alert', 'System Health & Alerts (3)') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/monitor/health">View All</a>{% endcall %}
+    <ul class="cal">{% for c, t, s, tm, b in CMD_ALERTS %}<li class="a-{{ c }}">{{ icon('triangle-alert' if c != 'blue' else 'info') }}<div><b>{{ t }}</b><small>{{ s }}</small></div><em>{{ tm }}</em><span class="abtn ab-{{ c }}">{{ b }}</span></li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Simulated live feed: prepend a heartbeat row every 6 s (keep 5 rows).
+(() => {
+  const body = document.querySelector("#cm-live tbody"), ev = [["Job Update", "JOB-4762 – Print progress"], ["AI Agent", "Planning Agent – schedule refreshed"], ["System", "Health check OK"]];
+  let i = 0;
+  setInterval(() => { const [e, d] = ev[i++ % ev.length]; const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${new Date().toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Anchorage" })}</td><td><svg class="i sm"><use href="/forge/north/static/icons/sprite.svg#check-fill"/></svg></td><td>${e}</td><td>${d}</td>`;
+    body.prepend(tr); body.lastElementChild.remove(); }, 6000);
+})();
+</script>
+{% endblock %}

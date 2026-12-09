@@ -17,6 +17,35 @@ REF = ROOT / "tools" / "ui-mockup-north-ref" / "reference"
 OUT = ROOT / "docs" / "hoodoo-forge" / "ui-mockup-north" / "screenshots"
 BASE = os.environ.get("FORGE_SHOOT_BASE", "http://127.0.0.1:8004")
 
+P009 = {
+    "009_Monitor_dashboard": "/forge/monitor",
+    "009_Workstation": "/forge/monitor/workstations/FORGE-WS01",
+    "009_AI_agents": "/forge/monitor/agents",
+    "009_Command_center": "/forge/command",
+    "009_Automation_queue": "/forge/monitor/jobs",
+    "009_Activity_logs": "/forge/monitor/logs",
+    "009_System_health": "/forge/monitor/health",
+    "009_Application_status": "/forge/monitor/applications",
+}
+
+P010 = {
+    "010_Financial_dashboard": "/forge/financials",
+    "010_Quotes_list": "/forge/financials/quotes",
+    "010_Quote_detail": "/forge/financials/quotes/Q-1047",
+    "010_Invoicing_dashboard": "/forge/financials/invoices",
+    "010_Invoice_detail": "/forge/financials/invoices/INV-001876",
+    "010_Payments_and_credits": "/forge/financials/payments",
+}
+
+P011 = {
+    "011_Analytics_dashboard": "/forge/reports",
+    "011_Report_library": "/forge/reports/library",
+    "011_Report_builder": "/forge/reports/builder",
+    "011_Financial_reports": "/forge/reports/financial",
+    "011_Inventory_reports": "/forge/reports/inventory",
+    "011_Production_performance": "/forge/reports/production",
+}
+
 P007 = {
     "Equipment_and_quality_composite_board": "/forge/equipment",
     "007_Equipment_dashboard": "/forge/equipment",
@@ -132,7 +161,16 @@ def _composite(ref_path: Path, live_path: Path, out_path: Path) -> None:
 async def main() -> int:
     base = os.environ.get("FORGE_SHOOT_BASE", BASE)
     OUT.mkdir(parents=True, exist_ok=True)
-    if sys.argv[:1] == ["--p008"]:
+    if sys.argv[:1] == ["--p011"]:
+        keys = sys.argv[2:] or list(P011)
+        page_map = P011
+    elif sys.argv[:1] == ["--p010"]:
+        keys = sys.argv[2:] or list(P010)
+        page_map = P010
+    elif sys.argv[:1] == ["--p009"]:
+        keys = sys.argv[2:] or list(P009)
+        page_map = P009
+    elif sys.argv[:1] == ["--p008"]:
         keys = sys.argv[2:] or list(P008)
         page_map = P008
     elif sys.argv[:1] == ["--p007"]:

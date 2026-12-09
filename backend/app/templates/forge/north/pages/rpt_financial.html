@@ -1,0 +1,41 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-rpt{% endblock %}
+{% block search_ph %}Search Hoodoo Forge...{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Financial Reports</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
+  <div class="page-tt"><h1>Financial Reports</h1><p>Revenue, costs, margins and overall financial performance for manufacturing, custom work and retail.</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/reports/library">{{ icon('bookmark') }} Saved Reports {{ icon('chevron-down','sm') }}</a><a class="btn btn-primary" href="/forge/reports/builder">{{ icon('plus') }} New Report</a></div>
+</div>
+{{ ui.rtabs(RF_TABS, 'Financial Overview') }}
+<section class="rfilt">
+  <div class="panel rdr">{{ icon('calendar-days','sm') }} Date Range <span class="fsel">Last 90 Days {{ icon('chevron-down','sm') }}</span><span class="mute">Sep 6, 2026 – Dec 4, 2026</span></div>
+  {% for l, v in [('Account / Channel','All Accounts'),('Customer','All Customers'),('Product Category','All Categories')] %}<label><span>{{ l }}</span><span class="fsel">{{ v }} {{ icon('chevron-down','sm') }}</span></label>{% endfor %}
+  <button class="btn btn-primary" data-toast="Report refreshed">{{ icon('play','sm') }} Run Report</button>
+</section>
+<section class="rkpi six">{% for ic, t, v, d, s in RF_KPI %}<div class="rk rk3">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }}</b><em class="g">{{ d }} <small>{{ s }}</small></em></div></div>{% endfor %}</section>
+<div class="rf-r1">
+  <section class="panel"><h2 class="rb-h2">Revenue vs. Cost Trend</h2>
+    <div class="flgd" style="margin:0 0 2px 50px"><i style="background:#FF7A00"></i>Revenue <i style="background:#9CA3AF"></i>Cost of Goods <i class="ln w"></i>Gross Margin %</div>
+    <div class="bars"><div class="bars-y">{% for t in ['$200K','$160K','$120K','$80K','$40K','$0'] %}<span>{{ t }}</span>{% endfor %}</div>
+      <div class="bars-p"><div class="rvb rvb2">{% for l, r, c, m in RF_TREND %}<div><i class="bv" style="height:{{ r / 2 }}%"></i><i class="bv g" style="height:{{ c / 2 }}%"></i></div>{% endfor %}</div>
+        <svg class="ov" viewBox="0 0 400 100" preserveAspectRatio="none"><polyline points="{% for l, r, c, m in RF_TREND %}{{ 50 + 100 * loop.index0 }},{{ 100 - m * 2 }} {% endfor %}" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+        <div class="bars-dots" style="bottom:auto;height:150px">{% for l, r, c, m in RF_TREND %}<i class="w" style="left:{{ 12.5 + 25 * loop.index0 }}%;top:{{ 100 - m * 2 }}%"></i>{% endfor %}</div>
+        <div class="bars-x">{% for l, r, c, m in RF_TREND %}<span>{{ l }}</span>{% endfor %}</div></div>
+      <div class="bars-y r">{% for t in ['50%','40%','30%','20%','10%','0%'] %}<span>{{ t }}</span>{% endfor %}</div></div></section>
+  <section class="panel"><h2 class="rb-h2">Revenue by Product Category</h2>
+    <div class="pie-row">{{ ui.pie(RF_CAT|map(attribute='0')|zip(RF_CAT|map(attribute='2'))|list, '$482,760', 'Revenue', 150, 30) }}
+      <ul class="plg">{% for c, n, p, v in RF_CAT %}<li><i style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul></div></section>
+  <section class="panel"><h2 class="rb-h2">Cost Breakdown</h2>
+    <div class="pie-row">{{ ui.pie(RF_COST|map(attribute='0')|zip(RF_COST|map(attribute='2'))|list, '$301,940', 'Total Cost', 140, 28) }}
+      <ul class="plg">{% for c, n, p in RF_COST %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ p }}%</b></li>{% endfor %}</ul></div></section>
+</div>
+<section class="panel">
+  {% call ui.panel_head('table', 'Financial Summary by Month') %}<div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn-sm" data-toast="Exporting summary…">{{ icon('download','sm') }} Export {{ icon('chevron-down','xs') }}</button><button class="btn btn-sm">{{ icon('printer','sm') }} Print</button><button class="btn btn-sm">{{ icon('settings','sm') }} Columns {{ icon('chevron-down','xs') }}</button></div>{% endcall %}
+  <table class="tbl tbl-f tbl-rmo"><thead><tr>{% for h in ['Month','Revenue','Invoiced','Payments','Total Cost','Gross Profit','Margin %','Net Profit'] %}<th class="{{ 'ar' if not loop.first }}">{{ h }} ⇅</th>{% endfor %}</tr></thead>
+    {% for row in RF_MONTHS %}<tr>{% for c in row %}<td class="{{ 'ar' if not loop.first }} {{ 'g' if loop.index == 7 }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="rtot"><td>Total (Last 90 Days)</td>{% for c in ['$482,760.00','$496,320.00','$451,280.00','$301,940.00','$180,820.00','37.4%','$132,820.00'] %}<td class="ar">{{ c }}</td>{% endfor %}</tr></table>
+</section>
+{% endblock %}
