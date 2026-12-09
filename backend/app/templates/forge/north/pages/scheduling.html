@@ -56,11 +56,11 @@
   <section class="panel">
     {{ ui.panel_head('box', 'Selected Work Order') }}
     <div class="swo">
-      <img src="/forge/north/static/img/sc-jersey.jpg" alt="">
+      <img src="{{ media_src('') }}" alt="">
       <div>
-        <div class="swo-h"><b id="swo-t">WO-10458 – Performance Jersey</b><span class="ip">In Production</span></div>
-        <dl class="kv kv-plain"><dt>Customer:</dt><dd>ASC Skydiving</dd><dt>Qty:</dt><dd>12</dd><dt>Priority:</dt><dd>Normal</dd><dt>Due Date:</dt><dd>Dec 10, 2026 (7 days)</dd></dl>
-        <div class="swo-b"><a class="btn btn-sm" href="/forge/production/work-orders/WO-10458">{{ icon('external-link') }} Open WO</a><button class="btn btn-sm">{{ icon('file-text') }} Details</button><button class="btn btn-sm">{{ icon('folder') }} Files (5)</button></div>
+        <div class="swo-h"><b id="swo-t">{% if D.SCHED_SELECTED.empty %}No work order selected{% else %}{{ D.SCHED_SELECTED.no }} – {{ D.SCHED_SELECTED.label }}{% endif %}</b><span class="ip">In Production</span></div>
+        <dl class="kv kv-plain"><dt>Customer:</dt><dd>{{ D.SCHED_SELECTED.customer }}</dd><dt>Qty:</dt><dd>12</dd><dt>Priority:</dt><dd>Normal</dd><dt>Due Date:</dt><dd>Dec 10, 2026 (7 days)</dd></dl>
+        <div class="swo-b"><a class="btn btn-sm" href="/forge/production/work-orders/{{ D.SCHED_SELECTED.no }}">{{ icon('external-link') }} Open WO</a><button class="btn btn-sm">{{ icon('file-text') }} Details</button><button class="btn btn-sm">{{ icon('folder') }} Files (5)</button></div>
       </div>
     </div>
   </section>

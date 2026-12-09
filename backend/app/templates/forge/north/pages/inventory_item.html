@@ -12,7 +12,7 @@
 <nav class="tabs ii-tabs" data-pick>{% for ic, l in D.ITEM_TABS %}<a href="#" class="tab {{ 'active' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
 
 <div class="ii-top">
-  <img class="ii-hero" src="/forge/north/static/img/ii-hero.jpg" alt="{{ it.name }}">
+  <img class="ii-hero" src="{{ media_src('') }}" alt="{{ it.name }}">
   <div class="ii-main">
     <div class="ii-h"><b class="sku">{{ it.sku }}</b><h1>{{ it.name }}</h1><span class="actv">{{ icon('circle-check') }} Active</span></div>
     <div class="ii-meta">

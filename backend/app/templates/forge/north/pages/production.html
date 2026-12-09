@@ -19,8 +19,8 @@
         <div class="kh">{{ icon(ic) }}{{ title }}</div>
         <div class="kbody">
           {% for no, prod, img, qty, due, pct in cards %}
-          <a class="kcard {{ 'on' if no == 'WO-10458' }}" href="/forge/production/work-orders/{{ no }}" draggable="true" data-no="{{ no }}">
-            <img src="/forge/north/static/img/{{ img }}.jpg" alt="">
+          <a class="kcard {{ 'on' if loop.first }}" href="/forge/production/work-orders/{{ no }}" draggable="true" data-no="{{ no }}">
+            <img src="{{ media_src(img) }}" alt="">
             <span class="kt"><b>{{ no }}</b><span>{{ prod }}</span>
               <span class="kq">{{ qty }}{% if due %}<em>{{ due }}</em>{% endif %}{% if pct %}<em>{{ pct }}%</em>{% endif %}</span>
               {% if pct %}<i class="kbar"><i style="width:{{ pct }}%"></i></i>{% endif %}
@@ -28,7 +28,7 @@
             {% if key == 'qc' %}{{ icon('search','kic yel') }}{% elif key == 'ship' %}{{ icon('check-fill') }}{% endif %}
           </a>
           {% endfor %}
-          {% if key == 'queue' %}<button class="kadd" data-toast="Pick a queued WO to start">{{ icon('plus') }} Add to Production</button>{% endif %}
+          {% if key == 'queue' %}<button class="kadd">{{ icon('plus') }} Add to Production</button>{% endif %}
         </div>
       </div>
       {% endfor %}
@@ -57,7 +57,7 @@
         <button class="btn btn-sm" style="margin-left:auto;padding:0 8px" aria-label="More">{{ icon('ellipsis') }}</button>
       </div>
       <div class="wod-b">
-        <img src="/forge/north/static/img/pd-jersey.jpg" alt="Performance Jersey">
+        <img src="{{ media_src('') }}" alt="Performance Jersey">
         <dl class="kv kv-plain"><dt>Product:</dt><dd>Performance Jersey</dd><dt>Order:</dt><dd>{{ w.order }}</dd><dt>Customer:</dt><dd>{{ w.customer }}</dd><dt>Qty:</dt><dd>{{ w.qty }}</dd><dt>Due Date:</dt><dd>{{ w.due }}</dd><dt>Priority:</dt><dd>{{ w.priority }}</dd></dl>
         <div class="box pprog">
           <div class="pp-h"><b>Production Progress</b><b class="big">{{ w.progress }}%</b></div>
@@ -82,9 +82,9 @@
     <section class="panel">
       {{ ui.panel_head('zap', 'Quick Actions') }}
       <div class="qa4">
-        <button class="qa4b green" data-toast="Step 2 (Cutting) marked complete">{{ icon('check') }}Complete Step</button>
-        <button class="qa4b blue" data-toast="{{ w.no }} moved to QC">{{ icon('shield-check') }}Move to QC</button>
-        <button class="qa4b purple" data-toast="Printing work order {{ w.no }}">{{ icon('printer') }}Print Work Order</button>
+        <button class="qa4b green">{{ icon('check') }}Complete Step</button>
+        <button class="qa4b blue">{{ icon('shield-check') }}Move to QC</button>
+        <button class="qa4b purple">{{ icon('printer') }}Print Work Order</button>
         <a class="qa4b gray" href="/forge/production/shop-floor">{{ icon('scan-barcode') }}Scan / Update</a>
       </div>
     </section>

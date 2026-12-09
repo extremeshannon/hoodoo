@@ -10,55 +10,134 @@ from app.forge import north_live as live
 from app.models import User
 
 
+def _map_logs(events: list) -> list[tuple[str, str, str, str, str, str]]:
+    rows: list[tuple[str, str, str, str, str, str]] = []
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        kind = "ok"
+        message = live.fmt_plain(ev.get("message") or ev.get("title") or ev.get("type"))
+        rows.append(
+            (
+                live.fmt_plain(ev.get("ts_utc") or ev.get("at")),
+                kind,
+                live.fmt_plain(ev.get("source") or "System"),
+                message,
+                live.fmt_plain(ev.get("agent") or ev.get("user")),
+                live.fmt_plain(ev.get("detail")),
+            )
+        )
+    return rows
+
+
+def _apps2(items: list) -> list[tuple[str, str, str, str, str, str, str, int, int]]:
+    rows: list[tuple[str, str, str, str, str, str, str, int, int]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        state = live.fmt_plain(item.get("state")) or "Unknown"
+        running = "run" in state.lower()
+        rows.append(
+            (
+                "forge",
+                live.fmt_plain(item.get("name")) or live.MISSING,
+                live.fmt_plain(item.get("module") or item.get("detail")) or live.MISSING,
+                "Running" if running else "Stopped",
+                state,
+                live.MISSING,
+                live.MISSING,
+                0,
+                0,
+            )
+        )
+    return rows
+
+
+def _workstations(mon: dict[str, Any]) -> list[tuple[str, str, str, int, int, str]]:
+    rows: list[tuple[str, str, str, int, int, str]] = []
+    for item in mon.get("workstations") or []:
+        if not isinstance(item, dict):
+            continue
+        conn = live.fmt_plain(item.get("connection_state")) or "unknown"
+        status = "Online" if conn == "current" else conn.replace("_", " ").title()
+        ws_id = live.fmt_plain(item.get("agent_id")) or live.MISSING
+        rows.append(
+            (
+                live.fmt_plain(item.get("name")) or live.MISSING,
+                live.fmt_plain(item.get("role")) or live.MISSING,
+                status,
+                0,
+                0,
+                ws_id,
+            )
+        )
+    return rows
+
+
+def _first_ws_id(mon: dict[str, Any]) -> str | None:
+    for item in mon.get("workstations") or []:
+        if isinstance(item, dict) and item.get("agent_id"):
+            return str(item["agent_id"])
+    return None
+
+
 def _base(db: Session, user: User) -> dict[str, Any]:
     mon = live.monitor_context(db, user)
     dash = mon["monitor"]
-    ws = []
-    for item in mon["workstations"]:
-        if not isinstance(item, dict):
-            continue
-        ws.append(
-            (
-                item.get("name") or live.MISSING,
-                item.get("role") or live.MISSING,
-                item.get("connection") or "Offline",
-                int(item.get("cpu_pct") or 0),
-                int(item.get("mem_pct") or 0),
-            )
-        )
-    apps = []
-    for item in mon["applications"]:
-        if isinstance(item, dict):
-            apps.append((item.get("kind") or "app", item.get("name") or live.MISSING, item.get("state") or "Unknown"))
-    events = []
-    for ev in mon["events"]:
-        if isinstance(ev, dict):
-            events.append(
+    shell = live.monitor_shell()
+    ws = _workstations(mon)
+    apps2 = _apps2(mon.get("applications") or [])
+    logs = _map_logs(mon.get("events") or [])
+
+    alerts = []
+    raw_alerts = dash.get("alerts")
+    alert_items = raw_alerts.get("items") if isinstance(raw_alerts, dict) else raw_alerts
+    for alert in alert_items or []:
+        if isinstance(alert, dict):
+            alerts.append(
                 (
-                    live.fmt_plain(ev.get("ts_utc")),
-                    ev.get("type") or "event",
-                    ev.get("message") or "",
+                    live.fmt_plain(alert.get("severity") or "Info"),
+                    live.fmt_plain(alert.get("at") or alert.get("ts_utc")),
+                    live.fmt_plain(alert.get("system") or "Forge"),
+                    live.fmt_plain(alert.get("title") or alert.get("message")),
                 )
             )
-    return {
-        "MON_KPI": [],
-        "WORKSTATIONS": ws,
-        "MON_APPS": apps,
-        "AGENTS": [],
-        "MON_AGENT_TASKS": [],
-        "AUTO_JOBS": [],
-        "SYS_HEALTH": [],
-        "MON_ALERTS": [],
-        "OUTPUT_24H": [],
-        "MON_EMPTY": not mon["reported"],
-        "MON_NOTE": "Offline" if not mon["reported"] else live.fmt_plain(dash.get("connection", {}).get("state")),
-        "LOGS": [],
-        "JOBQ": [],
-        "CMD_STATS": [],
-        "CMD_WS": [],
-        "CMD_JOBS": [],
-        "CMD_ALERTS": [],
-    }
+
+    shell["WORKSTATIONS"] = ws
+    shell["MON_APPS"] = [
+        (item.get("kind") or "app", live.fmt_plain(item.get("name")), live.fmt_plain(item.get("state")))
+        for item in mon.get("applications") or []
+        if isinstance(item, dict)
+    ]
+    ws_id = _first_ws_id(mon)
+    shell["MON_WS_ID"] = ws_id
+    ws_href = f"/forge/monitor/workstations/{ws_id}" if ws_id else "/forge/monitor/workstations"
+    shell["MON_TABS"] = [
+        ("Forge Monitor", "/forge/monitor"),
+        ("Workstations", ws_href),
+        ("Applications", "/forge/monitor/applications"),
+        ("AI Agents", "/forge/monitor/agents"),
+        ("Command Center", "/forge/command"),
+        ("Job Queue", "/forge/monitor/jobs"),
+        ("Activity Logs", "/forge/monitor/logs"),
+        ("System Health", "/forge/monitor/health"),
+    ]
+    shell["APPS2"] = apps2
+    shell["APPS2_EMPTY"] = not apps2
+    shell["LOGS"] = logs
+    shell["LOG_STATS"][0] = ("list", "Events (24h)", str(len(logs)), "", "orange")
+    shell["HL_ALERTS"] = alerts
+    shell["HL_STATS"][1] = ("bell", "Open Alerts", str(len(alerts)), "", "red")
+    shell["MON_EMPTY"] = not mon["reported"]
+    shell["MON_NOTE"] = "Offline" if not mon["reported"] else live.fmt_plain(dash.get("connection", {}).get("state"))
+    shell["CMD_STATS"] = []
+    shell["CMD_WS"] = []
+    shell["CMD_JOBS"] = []
+    shell["CMD_ALERTS"] = []
+    shell["AUTO_JOBS"] = []
+    shell["JOBQ"] = []
+    shell["AGENTS"] = []
+    return shell
 
 
 def mon_dashboard_page(db: Session, user: User) -> dict[str, Any]:

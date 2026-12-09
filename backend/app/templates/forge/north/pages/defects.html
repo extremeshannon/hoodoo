@@ -5,7 +5,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('triangle-alert') }}</div>
   <div class="page-tt"><h1>Defects, Rework &amp; Rejections</h1><p>Track every defect from report through rework to resolution</p></div>
-  <div class="page-actions"><button class="btn btn-primary" data-toast="New defect report form">{{ icon('plus') }} New Defect Report</button></div>
+  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} New Defect Report</button></div>
 </div>
 <nav class="seg-tabs" data-pick id="df-tabs" style="margin:8px 0 12px">{% for k, l in [('Open','Open (6)'),('In Rework','In Rework (4)'),('Resolved','Resolved'),('','All Records')] %}<button class="{{ 'on' if loop.first }}" data-pick-item data-k="{{ k }}">{{ l }}</button>{% endfor %}</nav>
 <section class="panel" style="padding:4px 8px 8px">

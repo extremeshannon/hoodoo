@@ -25,6 +25,11 @@ def _base(db: Session) -> dict[str, Any]:
         "RPT_LIBRARY": [],
         "RPT_SCHEDULES": [],
         "RI_ITEMS": [],
+        "RI_STOCK": [],
+        "RP_QUAL": [],
+        "RP_WO": [],
+        "RP_KPI": [],
+        "RF_SERIES": [],
         "FIN_EMPTY": True,
         "RPT_NOTE": "No data for this period" if wo["total"] == 0 and sum(counts.values()) == 0 else "",
     }

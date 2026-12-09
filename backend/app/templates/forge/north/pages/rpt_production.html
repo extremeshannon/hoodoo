@@ -8,7 +8,7 @@
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
   <div class="page-tt"><h1>Production Performance</h1><p>Real-time and historical manufacturing performance, efficiency, quality and cost analytics.</p></div>
   <div class="page-actions"><span class="fsel lg">{{ icon('calendar-days','sm') }} Last 30 Days {{ icon('chevron-down','sm') }}</span><span class="fsel lg">Product: All {{ icon('chevron-down','sm') }}</span><span class="fsel lg">Work Center: All {{ icon('chevron-down','sm') }}</span>
-    <button class="btn btn-primary" data-toast="Exporting production report…">Export {{ icon('chevron-down','sm') }}</button></div>
+    <button class="btn btn-primary">Export {{ icon('chevron-down','sm') }}</button></div>
 </div>
 <section class="rkpi six">{% for ic, v, t, d, s, c in RP_KPI %}<div class="rk rk2">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span><em class="{{ c }}">{{ d }} <small>{{ s }}</small></em></div></div>{% endfor %}</section>
 <div class="rp-grid">
@@ -27,16 +27,16 @@
         <ul class="hbars">{% for n, v in RP_MACH %}<li><span>{{ n }}</span><i><i style="width:{{ v }}%"></i></i><b>{{ v }}%</b></li>{% endfor %}</ul>
         <div class="hbx">{% for t in ['0%','20%','40%','60%','80%','100%'] %}<span>{{ t }}</span>{% endfor %}</div></section>
       <section class="panel">{% call ui.panel_head('award', 'Quality Performance') %}{% endcall %}
-        <div class="pie-row">{{ ui.pie(RP_QUAL|map(attribute='0')|zip(RP_QUAL|map(attribute='2'))|list, '98.7%', 'First Pass', 130, 22) }}
+        <div class="pie-row">{{ ui.pie(RP_QUAL|map(attribute='0')|zip(RP_QUAL|map(attribute='2'))|list, '—', 'First Pass', 130, 22) }}
           <ul class="plg">{% for c, n, p in RP_QUAL %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ p }}%</b></li>{% endfor %}</ul></div></section>
       <section class="panel">{% call ui.panel_head('database', 'Production Costs') %}{% endcall %}
-        <div class="rpc"><div class="big"><b>$94,327</b><span>Total Production Cost</span></div><div><b>$51.24</b><span>Cost per Unit <em class="g">▼ -8.9%</em></span></div>
+        <div class="rpc"><div class="big"><b>—</b><span>Total Production Cost</span></div><div><b>—</b><span>Cost per Unit <em class="g">▼ —</em></span></div>
           {% for v, l in RP_COSTS %}<div><b>{{ v }}</b><span>{{ l }}</span></div>{% endfor %}</div></section>
     </div>
     <div class="rp-r3">
       <section class="panel">{% call ui.panel_head('clipboard-list', 'Production Orders – Performance') %}{% endcall %}
         <table class="tbl tbl-f tbl-r"><thead><tr><th>Work Order</th><th>Product</th><th class="ar">Qty</th><th class="ar">Completed</th><th class="ac">On-Time</th><th class="ar">Quality</th><th class="ar">Labor (hrs)</th><th class="ar">Cost / Unit</th></tr></thead>
-          {% for wo, p, q, c, ql, lb, cu in RP_WO %}<tr><td><a class="or-t u" href="/forge/production/work-orders/WO-10458">{{ wo }}</a></td><td>{{ p }}</td><td class="ar">{{ q }}</td><td class="ar">{{ c }}</td><td class="ac g">{{ icon('check-fill','sm') }}</td><td class="ar">{{ ql }}</td><td class="ar">{{ lb }}</td><td class="ar">{{ cu }}</td></tr>{% endfor %}</table></section>
+          {% for wo, p, q, c, ql, lb, cu in RP_WO %}<tr><td><a class="or-t u" href="/forge/production/work-orders/{{ wo }}">{{ wo }}</a></td><td>{{ p }}</td><td class="ar">{{ q }}</td><td class="ar">{{ c }}</td><td class="ac g">{{ icon('check-fill','sm') }}</td><td class="ar">{{ ql }}</td><td class="ar">{{ lb }}</td><td class="ar">{{ cu }}</td></tr>{% endfor %}</table></section>
       <section class="panel">{% call ui.panel_head('chart-no-axes-column-increasing', 'Trend – Key Metrics') %}<small class="mute" style="font-size:14px">(vs. Prior Period)</small>{% endcall %}
         <ul class="rtrend">{% for n, d, c, s in RP_TREND %}<li><span>{{ n }}</span><em class="{{ c }}">{{ d }}</em>{{ ui.spark(s, '#FF7A00', 120, 20) }}</li>{% endfor %}</ul></section>
     </div>

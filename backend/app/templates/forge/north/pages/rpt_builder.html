@@ -8,7 +8,7 @@
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Reports &amp; Analytics – Report Builder</h1><p>Create custom reports, analyze performance and track manufacturing, sales, inventory and costs.</p></div>
   <div class="page-actions">
-    <a class="btn" href="/forge/reports/library">{{ icon('folder') }} Saved Reports {{ icon('chevron-down','sm') }}</a><button class="btn" data-toast="Schedule dialog opened">{{ icon('calendar-days') }} Schedule Report</button>
+    <a class="btn" href="/forge/reports/library">{{ icon('folder') }} Saved Reports {{ icon('chevron-down','sm') }}</a><button class="btn">{{ icon('calendar-days') }} Schedule Report</button>
     <button class="btn btn-primary" id="rb-run">Run Report {{ icon('play','sm') }}</button>
   </div>
 </div>
@@ -48,7 +48,7 @@
   <label>Report Name <input class="fin" value="Production Report – Last 30 Days" id="rb-name"></label>
   <label>Save As <span class="fsel">Shared Report {{ icon('chevron-down','sm') }}</span></label>
   <button class="btn" id="rb-save">{{ icon('star','sm') }} Save Report</button>
-  <span class="rb-ex">Export:{% for ic, l in [('file-text','PDF'),('file','Excel'),('file','CSV'),('printer','Print')] %}<button class="btn" data-toast="Exporting {{ l }}…">{{ icon(ic,'sm') }} {{ l }}</button>{% endfor %}</span>
+  <span class="rb-ex">Export:{% for ic, l in [('file-text','PDF'),('file','Excel'),('file','CSV'),('printer','Print')] %}<button class="btn">{{ icon(ic,'sm') }} {{ l }}</button>{% endfor %}</span>
 </section>
 {% endblock %}
 {% block scripts %}<script src="/forge/north/static/js/rpt.js"></script>{% endblock %}

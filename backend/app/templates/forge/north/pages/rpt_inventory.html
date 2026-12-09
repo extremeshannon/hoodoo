@@ -7,11 +7,11 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
   <div class="page-tt"><h1>Inventory &amp; Purchasing Reports</h1><p>Stock levels, purchasing performance and supply chain analytics.</p></div>
-  <div class="page-actions"><button class="btn btn-ol">{{ icon('download') }} Report Actions {{ icon('chevron-down','sm') }}</button><button class="btn" data-toast="Exporting inventory report…">{{ icon('upload') }} Export {{ icon('chevron-down','sm') }}</button>
+  <div class="page-actions"><button class="btn btn-ol">{{ icon('download') }} Report Actions {{ icon('chevron-down','sm') }}</button><button class="btn">{{ icon('upload') }} Export {{ icon('chevron-down','sm') }}</button>
     <a class="btn btn-primary" href="/forge/reports/builder">{{ icon('plus') }} Custom Report</a><button class="btn" aria-label="More">{{ icon('ellipsis') }}</button></div>
 </div>
 <section class="panel rfilt2">{% for l, v in [('Report Type','Inventory & Purchasing'),('Date Range','Last 90 Days'),('Product Category','All Categories'),('Supplier','All Suppliers'),('Inventory Status','All Statuses')] %}<label><span>{{ l }}</span><span class="fsel">{% if loop.index == 2 %}{{ icon('calendar-days','sm') }}{% endif %}{{ v }} {{ icon('chevron-down','sm') }}</span></label>{% endfor %}
-  <button class="btn btn-primary" data-toast="Filters applied">{{ icon('list-filter','sm') }} Apply Filters</button></section>
+  <button class="btn btn-primary">{{ icon('list-filter','sm') }} Apply Filters</button></section>
 <section class="rkpi six">{% for ic, v, t, d, c in RI_KPI %}<div class="rk rk2">{{ icon(ic) }}<div><b>{{ v }}</b><span>{{ t }}</span><em class="{{ c }}">{{ d }}</em></div></div>{% endfor %}</section>
 <div class="ri-r1">
   <section class="panel"><h2 class="rb-h2">Inventory Value Trend <em class="g" style="margin-left:auto">↑ +6.8%</em></h2>
@@ -26,16 +26,16 @@
       <div class="bars-y r" style="padding-bottom:20px">{% for t in ['$100K','$75K','$50K','$25K','$0'] %}<span>{{ t }}</span>{% endfor %}</div></div>
     <div class="flgd" style="justify-content:center;margin:0"><i style="background:#FF7A00"></i>PO Count <i style="background:#9CA3AF"></i>PO Value</div></section>
   <section class="panel"><h2 class="rb-h2">Stock Status Overview</h2>
-    <div class="pie-row">{{ ui.pie(RI_STOCK|map(attribute='0')|zip(RI_STOCK|map(attribute='3'))|list, '1,842', 'Items', 140, 22) }}
+    <div class="pie-row">{{ ui.pie(RI_STOCK|map(attribute='0')|zip(RI_STOCK|map(attribute='3'))|list, RI_STOCK|length|string, 'Items', 140, 22) }}
       <ul class="plg">{% for c, n, v, p in RI_STOCK %}<li><i style="background:{{ c }}"></i>{{ n }}<span>{{ v }}</span><b>({{ p }}%)</b></li>{% endfor %}</ul></div></section>
 </div>
 <section class="panel">
   <div class="ftool"><nav class="rtabs pill" data-pick>{% for l in ['Inventory Status','Supplier Performance','Purchase Orders','Reorder Alerts'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
     <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search inventory (SKU, name, material)..." data-row-search="#ri-body"></label></div>
   <table class="tbl tbl-f tbl-ri"><thead><tr><th></th><th>SKU ⇅</th><th>Item / Description</th><th>Category</th><th class="ar">On Hand ⇅</th><th class="ar">Reserved</th><th class="ar">Available ⇅</th><th class="ar">Reorder Level</th><th class="ar">On Order</th><th class="ar">Unit Cost</th><th class="ar">Total Value ⇅</th><th class="ac">Status</th><th></th></tr></thead>
-    <tbody id="ri-body">{% for img, sku, n, d, cat, oh, rs, av, rl, oo, uc, tv, st in RI_ITEMS %}<tr><td><img class="ri-img" src="/forge/north/static/img/{{ img }}.jpg" alt=""></td><td class="b">{{ sku }}</td><td><span class="li-d"><b>{{ n }}</b><small>{{ d }}</small></span></td><td><span class="rcat">{{ cat }}</span></td>
+    <tbody id="ri-body">{% for img, sku, n, d, cat, oh, rs, av, rl, oo, uc, tv, st in RI_ITEMS %}<tr><td><img class="ri-img" src="{{ media_src(img) }}" alt=""></td><td class="b">{{ sku }}</td><td><span class="li-d"><b>{{ n }}</b><small>{{ d }}</small></span></td><td><span class="rcat">{{ cat }}</span></td>
       <td class="ar">{{ oh }}</td><td class="ar">{{ rs }}</td><td class="ar">{{ av }}</td><td class="ar">{{ rl }}</td><td class="ar">{{ oo }}</td><td class="ar">{{ uc }}</td><td class="ar">{{ tv }}</td><td class="ac"><span class="ris {{ RI_ST[st] }}">{{ st }}</span></td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
-  <div class="tfoot"><span class="mute">Showing 1 – 10 of 1,842 items</span><span class="frpp">Rows per page: <span class="fsel sm">10 {{ icon('chevron-down','xs') }}</span></span>
+  <div class="tfoot"><span class="mute">Showing 1 – 10 of {% if RI_ITEMS %}— items{% else %}No items{% endif %}</span><span class="frpp">Rows per page: <span class="fsel sm">10 {{ icon('chevron-down','xs') }}</span></span>
     <div class="pager" data-pick style="margin:0"><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">…</span><button data-pick-item>185</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div></div>
 </section>
 {% endblock %}

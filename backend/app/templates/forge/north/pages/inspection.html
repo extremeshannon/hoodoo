@@ -5,12 +5,12 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('clipboard-check') }}</div>
   <div class="page-tt"><h1>Quality Inspection — {{ q.wo }}</h1><p>{{ q.product }} &nbsp;•&nbsp; {{ q.customer }}</p></div>
-  <div class="page-actions"><button class="btn">{{ icon('square-pen') }} Edit</button><button class="btn" data-toast="Printing inspection report">{{ icon('printer') }} Print Report</button></div>
+  <div class="page-actions"><button class="btn">{{ icon('square-pen') }} Edit</button><button class="btn">{{ icon('printer') }} Print Report</button></div>
 </div>
 <div class="qi-grid">
   <section class="panel qi-img">
-    <div class="qi-th" data-pick data-swap-target="#qi-main">{% for i in range(1,5) %}<img src="/forge/north/static/img/eq-jt{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'eq-jacket' if i == 1 else 'eq-jt' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}</div>
-    <img id="qi-main" src="/forge/north/static/img/eq-jacket.jpg" alt="{{ q.product }}">
+    <div class="qi-th" data-pick data-swap-target="#qi-main">{% for i in range(1,5) %}<img src="/forge/north/static/img/eq-jt{{ i }}.jpg" data-src="{{ media_src('eq-jacket' if i == 1 else 'eq-jt' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}</div>
+    <img id="qi-main" src="{{ media_src('') }}" alt="{{ q.product }}">
   </section>
   <section class="panel">
     <dl class="qi-k"><dt>Work Order</dt><dd>{{ q.wo }}</dd><dt>Product</dt><dd>{{ q.product }}</dd><dt>Customer</dt><dd>{{ q.customer }}</dd><dt>Quantity</dt><dd>{{ q.qty }}</dd><dt>Inspection Date</dt><dd>{{ q.date }}</dd><dt>Inspector</dt><dd>{{ q.inspector }}</dd></dl>

@@ -38,7 +38,7 @@
         {% for n, t, c, m in [('DESIGN-01','19:42',12,39),('DESIGN-02','19:41',8,34)] %}<tr><td><span class="st-n">{{ icon('monitor','sm') }}{{ n }}</span></td><td>{{ ui.dot('Online') }}</td><td>{{ t }}</td><td><span class="mv">{{ c }}% {{ ui.meter(c*3,'g') }}</span></td><td><span class="mv">{{ m }}% {{ ui.meter(m,'g') }}</span></td></tr>{% endfor %}</table>
     </section>
     <section class="panel or-b"><h3 class="pt" style="font-size:16px">{{ icon('zap','sm or') }} Quick Actions</h3>
-      <div class="aqa"><button class="btn btn-sm" data-toast="Restarting CLO3D">{{ icon('rotate-cw') }} Restart Application</button><button class="btn btn-sm" data-toast="CLO3D is up to date">{{ icon('download') }} Check for Updates</button><a class="btn btn-sm" href="/forge/monitor/logs">{{ icon('file-text') }} View Logs</a><button class="btn btn-sm">{{ icon('folder-open') }} Open Install Folder</button></div></section>
+      <div class="aqa"><button class="btn btn-sm">{{ icon('rotate-cw') }} Restart Application</button><button class="btn btn-sm">{{ icon('download') }} Check for Updates</button><a class="btn btn-sm" href="/forge/monitor/logs">{{ icon('file-text') }} View Logs</a><button class="btn btn-sm">{{ icon('folder-open') }} Open Install Folder</button></div></section>
   </div>
   <section class="panel">
     {% call ui.panel_head('clipboard-list', 'Recent Events (CLO3D)') %}<a class="link sm u" style="margin-left:auto" href="/forge/monitor/logs">View All</a>{% endcall %}

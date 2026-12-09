@@ -22,6 +22,7 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
     for row in rows:
         directory.append(
             (
+                str(row.id),
                 live.PLACEHOLDER_IMG,
                 row.name,
                 live.MISSING,
@@ -35,8 +36,10 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
                 live.MISSING,
             )
         )
+    first_id = str(rows[0].id) if rows else None
     return {
         "title": "Customer Directory",
+        "FIRST_CUSTOMER_ID": first_id,
         "SD_STATS": live.zero_stats(
             [
                 ("users", "Customers", "orange"),

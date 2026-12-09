@@ -9,7 +9,7 @@
   <div class="page-tt"><h1>Document Management Dashboard</h1><p>Centralized control for product files, production documents, templates, SOPs and approvals</p></div>
   <div class="page-actions">
     <button class="btn btn-primary">{{ icon('upload') }} Upload Files</button><button class="btn">{{ icon('file-text') }} New Document</button>
-    <button class="btn" data-toast="Dropbox synced">{{ icon('refresh-cw') }} Sync Dropbox</button><button class="btn">{{ icon('layers') }} Manage Categories</button>
+    <button class="btn">{{ icon('refresh-cw') }} Sync Dropbox</button><button class="btn">{{ icon('layers') }} Manage Categories</button>
   </div>
 </div>
 <div class="dstats">{% for ic, v, l, tone, d in DOC_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span>{{ l }}<b>{{ v }}{% if d %} <em>{{ icon('arrow-up','xs') }}{{ d }}</em>{% endif %}</b></span></div>{% endfor %}</div>

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
+from app.mfg.business_models import MfgCustomer
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote
 
 
@@ -45,30 +47,84 @@ def fin_dashboard_page(db: Session) -> dict[str, Any]:
 
 def fin_quotes_page(db: Session) -> dict[str, Any]:
     rows = db.scalars(select(MfgQuote).order_by(MfgQuote.created_at.desc()).limit(50)).all()
-    quotes = [
-        {
-            "no": q.number,
-            "cust": live.MISSING,
-            "total": live.MISSING,
-            "status": q.status.replace("_", " ").title(),
-            "valid": live.fmt_date(q.expires_on) if q.expires_on else live.MISSING,
-        }
-        for q in rows
-    ]
-    ctx = {"title": "Quotes", "sub": "quotes", "QUOTES": quotes, "QUOTES_EMPTY": not quotes, **_base(db)}
-    return ctx
+    quotes: list[tuple[str, str, str, str, str, str, str]] = []
+    for q in rows:
+        quotes.append(
+            (
+                q.number,
+                _invoice_customer(db, q.customer_id),
+                live.MISSING,
+                live.MISSING,
+                q.status.replace("_", " ").title(),
+                live.fmt_date(q.expires_on) if q.expires_on else live.MISSING,
+                live.MISSING,
+            )
+        )
+    first = rows[0] if rows else None
+    selected = {
+        "no": first.number if first else live.MISSING,
+        "cust": _invoice_customer(db, first.customer_id) if first else live.MISSING,
+        "status": first.status.replace("_", " ").title() if first else live.MISSING,
+    }
+    return {
+        "title": "Quotes",
+        "sub": "quotes",
+        "QUOTES": quotes,
+        "QUOTES_EMPTY": not quotes,
+        "QUOTE_SELECTED": selected,
+        **_base(db),
+    }
+
+
+def _invoice_customer(db: Session, customer_id) -> str:
+    if customer_id is None:
+        return live.MISSING
+    row = db.get(MfgCustomer, customer_id)
+    return row.name if row else live.MISSING
 
 
 def fin_invoices_page(db: Session) -> dict[str, Any]:
-    rows = db.scalars(select(MfgInvoice).order_by(MfgInvoice.number.desc()).limit(50)).all()
-    inv = [{"no": i.number, "status": i.status.replace("_", " ").title(), "total": live.MISSING} for i in rows]
-    return {"title": "Invoicing", "sub": "invoices", "INVOICES": inv, "INVOICES_EMPTY": not inv, **_base(db)}
+    rows = db.scalars(select(MfgInvoice).order_by(MfgInvoice.issued_at.desc().nullslast()).limit(50)).all()
+    inv: list[tuple[str, str, str, str, str, str, str, str]] = []
+    for i in rows:
+        st = i.status.replace("_", " ").title() if i.status else "Open"
+        inv.append(
+            (
+                i.number,
+                _invoice_customer(db, i.customer_id),
+                live.MISSING,
+                live.fmt_date(i.issued_at),
+                live.fmt_date(i.due_on),
+                live.fmt_money(i.total),
+                live.MISSING,
+                st,
+            )
+        )
+    shell = live.fin_invoices_shell()
+    return {
+        "title": "Invoicing",
+        "sub": "invoices",
+        "INVOICES": inv,
+        "INVOICES_EMPTY": not inv,
+        **shell,
+        **_base(db),
+    }
 
 
 def fin_payments_page(db: Session) -> dict[str, Any]:
     rows = db.scalars(select(MfgPayment).order_by(MfgPayment.posted_at.desc()).limit(50)).all()
     pays = [{"no": str(p.id)[:8], "amount": live.fmt_money(p.amount), "when": live.fmt_dt(p.posted_at)} for p in rows]
-    return {"title": "Payments", "sub": "payments", "PAYMENTS": pays, "PAYMENTS_EMPTY": not pays, **_base(db)}
+    total = sum((p.amount for p in rows), start=Decimal("0"))
+    return {
+        "title": "Payments",
+        "sub": "payments",
+        "PAYMENTS": pays,
+        "PAYMENTS_EMPTY": not pays,
+        "PAY_METHODS": [],
+        "PAY_METHOD_TOTAL": live.fmt_money(total) if rows else live.MISSING,
+        "PAY_SUMMARY": [],
+        **_base(db),
+    }
 
 
 def fin_quote_page(db: Session, qid: str) -> dict[str, Any] | None:

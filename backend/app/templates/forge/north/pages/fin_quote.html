@@ -7,14 +7,14 @@
 {% set q = QD %}
 <div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<a href="/forge/financials/quotes">Quotes &amp; Estimates</a>{{ icon('chevron-right','xs') }}<span>{{ q.no }}</span></div>
 <div class="page-head">
-  <img class="qd-hero" src="/forge/north/static/img/qd-hero.jpg" alt="Jersey artwork">
+  <img class="qd-hero" src="{{ media_src('') }}" alt="Jersey artwork">
   <div class="page-tt"><h1>Quote {{ q.no }} {{ ui.qs('Sent') }}</h1><p>{{ q.title }}</p>
     <div class="qd-th">{% for i in range(1,5) %}<img src="/forge/north/static/img/qd-t{{ i }}.jpg" alt="View {{ i }}">{% endfor %}</div></div>
   <div class="page-actions">
     <button class="btn">{{ icon('pencil') }} Edit</button><button class="btn">{{ icon('copy') }} Duplicate</button>
-    <button class="btn" data-toast="Quote PDF downloaded">{{ icon('download') }} PDF</button>
-    <button class="btn" data-toast="Quote re-sent to customer">{{ icon('send') }} Send</button>
-    <button class="btn btn-primary" data-toast="Q-1047 converted to order ORD-10461">{{ icon('shopping-cart') }} Convert to Order</button>
+    <button class="btn">{{ icon('download') }} PDF</button>
+    <button class="btn">{{ icon('send') }} Send</button>
+    <button class="btn btn-primary">{{ icon('shopping-cart') }} Convert to Order</button>
   </div>
 </div>
 <div class="fqd-grid">
@@ -26,7 +26,7 @@
     <section class="panel">
       {% call ui.panel_head('list', 'Line Items (3)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus','sm') }} Add Item</button>{% endcall %}
       <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Material</th><th>Labor</th><th>Prod.</th><th>Line Total</th></tr></thead>
-        {% for img, n, d, qty, up, m, l, p in q.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="/forge/north/static/img/{{ img }}.jpg" alt="">{{ n }}</span></td><td class="mute">{{ d }}</td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>${{ '%.2f'|format(m) }}</td><td>${{ '%.2f'|format(l) }}</td><td>${{ '%.2f'|format(p) }}</td><td class="b">${{ '{:,.2f}'.format(qty * up) }}</td></tr>{% endfor %}</table>
+        {% for img, n, d, qty, up, m, l, p in q.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt="">{{ n }}</span></td><td class="mute">{{ d }}</td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>${{ '%.2f'|format(m) }}</td><td>${{ '%.2f'|format(l) }}</td><td>${{ '%.2f'|format(p) }}</td><td class="b">${{ '{:,.2f}'.format(qty * up) }}</td></tr>{% endfor %}</table>
     </section>
     <div class="fqd-r1">
       <section class="panel">{% call ui.panel_head('notebook-pen', 'Notes & Specifications') %}{% endcall %}<ul class="nlist">{% for n in q.notes %}<li>{{ n }}</li>{% endfor %}</ul></section>

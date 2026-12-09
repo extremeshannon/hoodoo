@@ -21,7 +21,7 @@
 </div>
 <div class="sf-filters">
   <label class="input">{{ icon('search') }}<input id="sf-search" placeholder="Search by WO, product, customer, operator..."></label>
-  <button class="btn btn-scan" data-toast="Scanner ready – scan a WO barcode">{{ icon('scan-barcode') }} Scan WO / Barcode</button>
+  <button class="btn btn-scan">{{ icon('scan-barcode') }} Scan WO / Barcode</button>
   <label class="select"><select><option>Workstation: All</option><option>Sew-01</option><option>Sew-02</option><option>Print-01</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select><option>Operator: All</option><option>J. Miller</option><option>S. Rummel</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select><option>Product: All</option></select>{{ icon('chevron-down') }}</label>
@@ -32,7 +32,7 @@
 <div class="sf-list" id="sf-list">
   {% for w in D.SHOP_WOS %}
   <section class="panel sfc {{ 'on' if loop.first }}" data-q="{{ w.no }} {{ w.prod }} {{ w.cust }} {{ w.op }}" data-no="{{ w.no }}">
-    <img class="sfc-img" src="/forge/north/static/img/{{ w.img }}.jpg" alt="{{ w.prod }}">
+    <img class="sfc-img" src="{{ media_src(w.img) }}" alt="{{ w.prod }}">
     <div class="sfc-info">
       <div class="sfc-h"><b>{{ w.no }}</b><span class="sbadge {{ 'q' if w.status == 'In Queue' }}">{{ icon('calendar-days' if w.status == 'In Queue' else 'circle-play') }}{{ w.status }}</span></div>
       <div class="sfc-p">{{ w.prod }}<span class="pri {{ w.pri|lower }}">{{ w.pri }}</span></div>
@@ -54,7 +54,7 @@
       <div class="ready"><span style="width:{{ w.progress }}%"></span></div>
       <dl class="kv kv-plain"><dt>{{ icon('user-round','sm') }} Operator</dt><dd>{{ w.op }}</dd><dt>{{ icon('printer','sm') }} Workstation</dt><dd>{{ w.ws }}</dd><dt>{{ icon('clock-3','sm') }} {{ w.rem_label }}</dt><dd>{{ w.rem }}</dd></dl>
     </div>
-    <div class="sfc-id"><img src="/forge/north/static/img/barcode.jpg" alt=""><b>{{ w.no }}</b><img class="qr" src="/forge/north/static/img/qr.jpg" alt="QR for {{ w.no }}"></div>
+    <div class="sfc-id"><img src="{{ media_src('') }}" alt=""><b>{{ w.no }}</b><img class="qr" src="{{ media_src('') }}" alt="QR for {{ w.no }}"></div>
     <div class="sfc-act">
       <button class="sa green" data-act="start">{{ icon('play') }}{{ w.start }}</button>
       <button class="sa" data-act="pause">{{ icon('pause') }}Pause</button>

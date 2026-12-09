@@ -15,10 +15,10 @@
 <div class="fg-filters">
   <label class="input">{{ icon('search') }}<input id="fg-q" placeholder="Search finished goods..."></label>
   <label class="select"><select><option>Product: All</option></select>{{ icon('chevron-down') }}</label>
-  <label class="select"><select id="fg-c"><option value="">Customer: All</option><option>ASC Skydiving</option><option>HHIO</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select id="fg-c"><option value="">Customer: All</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select id="fg-s"><option value="">Status: All</option><option>Ready to Ship</option><option>Scheduled</option><option>On Hold</option></select>{{ icon('chevron-down') }}</label>
   <label class="select"><select><option>Warehouse: Main Warehouse</option></select>{{ icon('chevron-down') }}</label>
-  <button class="btn btn-primary" data-toast="Scan or select a completed work order">{{ icon('plus') }} Receive Finished Goods</button>
+  <button class="btn btn-primary">{{ icon('plus') }} Receive Finished Goods</button>
   <button class="btn">{{ icon('printer') }} Print Labels</button>
   <button class="btn">{{ icon('download') }} Export</button>
 </div>
@@ -27,10 +27,10 @@
   <table class="tbl tbl-fg tbl-sel">
     <thead><tr><th class="cb"><input type="checkbox" data-select-all="#fg-body" aria-label="Select all"></th><th>Product / SKU</th><th>Work Order</th><th>Qty</th><th>Sizes &amp; Colors</th><th>QC Status</th><th>Location</th><th>Completed</th><th>Customer</th><th>Shipment Status</th><th>Labels</th><th style="text-align:center">Actions</th></tr></thead>
     <tbody id="fg-body">
-    {% for g in D.FG %}
+    {% if not D.FG %}<tr><td colspan="12"><p>No finished goods yet.</p></td></tr>{% else %}{% for g in D.FG %}
       <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-c="{{ g.cust }}" data-s="{{ g.ship }}" data-q="{{ g.name }} {{ g.sku }} {{ g.wo }} {{ g.cust }}">
         <td class="cb"><input type="checkbox" aria-label="Select {{ g.sku }}"></td>
-        <td><div class="prod"><img src="/forge/north/static/img/{{ g.img }}.jpg" alt=""><span><b>{{ g.name }}</b><small>SKU: {{ g.sku }}</small></span></div></td>
+        <td><div class="prod"><img src="{{ media_src(g.img) }}" alt=""><span><b>{{ g.name }}</b><small>SKU: {{ g.sku }}</small></span></div></td>
         <td><a class="mail u" href="/forge/production/work-orders/{{ g.wo }}">{{ g.wo }}</a></td>
         <td class="num">{{ g.qty }}</td>
         <td><div class="szs">{% for s in g.sizes %}<span>{{ s }}</span>{% endfor %}</div><div class="cls">{% for c in g.colors %}<i style="background:{{ c }}"></i>{% endfor %}</div></td>
@@ -39,57 +39,59 @@
         <td class="dt">{{ g.done|safe }}</td>
         <td>{{ g.cust }}</td>
         <td><span class="shp {{ {'Ready to Ship':'sh-g','Scheduled':'sh-b','On Hold':'sh-y'}[g.ship] }}">{{ icon({'Ready to Ship':'truck','Scheduled':'calendar-days','On Hold':'circle-pause'}[g.ship]) }}{{ g.ship }}</span></td>
-        <td><span class="lbls"><img src="/forge/north/static/img/fg-bar.jpg" alt="barcode"><img src="/forge/north/static/img/fg-qr.jpg" alt="QR"></span></td>
+        <td><span class="lbls"><img src="{{ media_src('') }}" alt="barcode"><img src="{{ media_src('') }}" alt="QR"></span></td>
         <td><div class="fgact">
           <button aria-label="Hold" data-fg="Hold">{{ icon('circle-pause') }}</button><button aria-label="Transfer" data-fg="Transfer">{{ icon('arrow-left-right') }}</button>
           <button aria-label="Ship" data-fg="Ship">{{ icon('truck') }}</button><button aria-label="More">{{ icon('ellipsis-vertical') }}</button></div></td>
       </tr>
-    {% endfor %}
+    {% endfor %}{% endif %}
     </tbody>
   </table>
   <div class="tbl-foot">
-    <span>Showing 1 – 5 of 248 finished goods</span>
+    <span>{% if D.FG %}Showing {{ D.FG|length }} finished goods{% else %}No finished goods{% endif %}</span>
     <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<span class="ell">•••</span><button data-pick-item>50</button><button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
     <div class="rpp">Rows per page: <label class="select"><select><option>5</option><option>10</option></select>{{ icon('chevron-down') }}</label></div>
   </div>
 </section>
 
-{% set g = D.FG[0] %}
+{% if D.FG %}{% set g = D.FG[0] %}
 <div class="fg-bottom">
   <section class="panel fgd">
-    <img src="/forge/north/static/img/fg-jersey.jpg" alt="">
+    <img src="{{ media_src('') }}" alt="">
     <div>
       <div class="swo-h"><b id="fgd-n">{{ g.name }}</b>{{ ui.chip('Completed', 'qc') }}</div>
       <div class="fgd-sku">SKU: <span id="fgd-sku">{{ g.sku }}</span></div>
       <dl class="kv kv-plain"><dt>Work Order:</dt><dd><a class="mail u" id="fgd-wo" href="/forge/production/work-orders/{{ g.wo }}">{{ g.wo }}</a></dd><dt>Quantity:</dt><dd id="fgd-q">{{ g.qty }}</dd><dt>Customer:</dt><dd id="fgd-c">{{ g.cust }}</dd>
-        <dt>Completed:</dt><dd>Dec 10, 2026 10:24 AM</dd><dt>QC:</dt><dd>{{ icon('circle-check','g') }} Passed</dd><dt>Location:</dt><dd id="fgd-l">{{ g.loc }}</dd></dl>
+        <dt>Completed:</dt><dd>{{ g.done }}</dd><dt>QC:</dt><dd>{{ g.qc }}</dd><dt>Location:</dt><dd id="fgd-l">{{ g.loc }}</dd></dl>
     </div>
   </section>
   <section class="panel">
     <h2 class="pt">Size &amp; Color Breakdown</h2>
-    <table class="tbl brk"><thead><tr><th>Size</th><th><i class="bx" style="background:#111"></i>Black</th><th><i class="bx" style="background:#FF7A00"></i>Orange</th><th><i class="bx" style="background:#fff"></i>White</th><th>Total</th></tr></thead>
+    {% if D.FG_BREAKDOWN %}<table class="tbl brk"><thead><tr><th>Size</th><th>Black</th><th>Orange</th><th>White</th><th>Total</th></tr></thead>
       {% for s, b, o, w, t in D.FG_BREAKDOWN %}<tr><td>{{ s }}</td><td>{{ b }}</td><td>{{ o }}</td><td>{{ w }}</td><td>{{ t }}</td></tr>{% endfor %}
-      <tr class="tot"><td>Total</td><td>6</td><td>6</td><td>0</td><td>12</td></tr></table>
+    </table>{% else %}<p class="muted">No breakdown data.</p>{% endif %}
   </section>
   <section class="panel">
     <h2 class="pt">Production &amp; Tracking</h2>
-    <ul class="trk2">{% for e, t in D.FG_TRACK %}<li>{{ icon('check-fill') }}<span>{{ e }}</span><em>{{ t }}</em></li>{% endfor %}</ul>
+    <ul class="trk2">{% for e, t in D.FG_TRACK %}<li>{{ icon('check-fill') }}<span>{{ e }}</span><em>{{ t }}</em></li>{% else %}<li><span>No tracking events.</span></li>{% endfor %}</ul>
   </section>
   <section class="panel">
     <h2 class="pt">Quick Actions</h2>
     <div class="fgqa">
-      <button class="qa4b gray" data-fg="Hold">{{ icon('circle-pause') }}Hold</button>
-      <button class="qa4b green" data-fg="Release">{{ icon('check') }}Release</button>
-      <button class="qa4b blue" data-fg="Transfer">{{ icon('arrow-left-right') }}Transfer</button>
-      <button class="qa4b orange" data-fg="Ship">{{ icon('truck') }}Ship</button>
+      <button class="qa4b gray" type="button" disabled title="Not available yet">{{ icon('circle-pause') }}Hold</button>
+      <button class="qa4b green" type="button" disabled title="Not available yet">{{ icon('check') }}Release</button>
+      <button class="qa4b blue" type="button" disabled title="Not available yet">{{ icon('arrow-left-right') }}Transfer</button>
+      <button class="qa4b orange" type="button" disabled title="Not available yet">{{ icon('truck') }}Ship</button>
     </div>
   </section>
 </div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
 (() => {
   const F = {{ D.FG | tojson }};
+  if (!F.length) return;
   const body = document.getElementById("fg-body"), $ = (i) => document.getElementById(i);
   let cur = F[0];
   body.addEventListener("click", (e) => {

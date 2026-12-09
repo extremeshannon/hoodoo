@@ -12,7 +12,7 @@
   </div>
   <div class="ws-actions">
     <a class="btn" href="/forge/products">{{ icon('arrow-left') }} Back to Products</a>
-    <button class="btn" data-toast="Duplicated {{ p.sku }} as draft">{{ icon('copy') }} Duplicate</button>
+    <button class="btn">{{ icon('copy') }} Duplicate</button>
     <a class="btn btn-outline" href="/forge/products/JER-200/configurator">{{ icon('cube-3d') }} 3D Preview</a>
     <button class="btn btn-primary">{{ icon('pencil') }} Edit Product</button>
     <button class="btn" style="padding:0 10px" aria-label="More">{{ icon('ellipsis-vertical') }}</button>
@@ -28,7 +28,7 @@
   <div class="ws-col">
     <section class="panel viewer">
       <div class="viewer-img">
-        <img id="ws-hero" src="/forge/north/static/img/paw-hero-wide.jpg" alt="{{ p.name }}">
+        <img id="ws-hero" src="{{ media_src('') }}" alt="{{ p.name }}">
         <div class="vtools" data-pick>
           <button class="on" data-pick-item aria-label="3D view">{{ icon('cube-3d') }}3D</button>
           <button data-pick-item aria-label="Rotate">{{ icon('rotate-cw') }}</button>
@@ -39,14 +39,14 @@
         </div>
       </div>
       <div class="vthumbs" data-pick data-swap-target="#ws-hero">
-        {% for g in p.gallery %}<img src="/forge/north/static/img/{{ g }}.jpg" data-src="/forge/north/static/img/{{ 'paw-hero-wide' if loop.first else g }}.jpg" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
+        {% for g in p.gallery %}<img src="{{ media_src(g) }}" data-src="{{ media_src('paw-hero-wide' if loop.first else g) }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
         <button aria-label="Play turntable">{{ icon('circle-play') }}</button>
       </div>
     </section>
     <section class="panel">
       {% call ui.panel_head('layers', 'Materials & Colors') %}<a class="btn edit-b" href="/forge/materials">{{ icon('pencil') }} Edit</a>{% endcall %}
       <div class="mc">
-        <img src="/forge/north/static/img/swatch-cordura.jpg" alt="CORDURA swatch">
+        <img src="{{ media_src('') }}" alt="CORDURA swatch">
         {{ ui.kv(p.materials) }}
         <div>
           <h4>Approved Colorways</h4>
@@ -109,7 +109,7 @@
       {% call ui.panel_head('users', 'Customer / Order References') %}<a class="link sm" href="/forge/orders">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}
       {{ ui.kv(p.refs) }}
       <div class="refs-b">
-        <button class="btn btn-outline" data-toast="Work order WO-1049 drafted">{{ icon('shopping-cart') }} Create Work Order</button>
+        <button class="btn btn-outline">{{ icon('shopping-cart') }} Create Work Order</button>
         <button class="btn">{{ icon('file-text') }} Add to Order</button>
       </div>
     </section>

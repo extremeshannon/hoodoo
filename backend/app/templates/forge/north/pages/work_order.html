@@ -12,7 +12,7 @@
   <div class="wo-nav"><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button><button class="btn btn-sm" aria-label="Previous WO">{{ icon('chevron-left') }}</button><button class="btn btn-sm" aria-label="Next WO">{{ icon('chevron-right') }}</button></div>
 </div>
 <section class="panel wo-bar">
-  <img src="/forge/north/static/img/wo-head.jpg" alt="">
+  <img src="{{ media_src('') }}" alt="">
   <div class="wb-p"><b>{{ w.product }}</b><span>Qty: {{ w.qty }} &nbsp;&nbsp;&nbsp; Sizes: {{ w.sizes }}</span></div>
   <div class="wb-prog"><div class="pp-h"><b>Production Progress</b><b class="big">{{ w.progress }}%</b></div><div class="ready"><span style="width:{{ w.progress }}%"></span></div></div>
   <div class="wb-c">{{ icon('circle-check','g') }}<span><b>4</b>Complete</span></div>
@@ -22,7 +22,7 @@
   <div class="wb-c">{{ icon('flag','or') }}<span><b class="sm">Priority:</b>{{ w.priority }}</span></div>
   <div class="wb-act">
     <button class="btn" id="wo-pause">{{ icon('pause') }} Pause</button>
-    <button class="btn btn-green" data-toast="{{ w.no }} marked complete">{{ icon('check') }} Complete</button>
+    <button class="btn btn-green">{{ icon('check') }} Complete</button>
     <button class="btn">{{ icon('printer') }} Print {{ icon('chevron-down','sm') }}</button>
   </div>
 </section>
@@ -34,10 +34,10 @@
 <div class="wo-g1">
   <section class="panel">
     {% call ui.panel_head('box', 'Product Visualization') %}<div class="seg" data-pick style="gap:4px"><button class="seg-b on" data-pick-item>3D</button><button class="seg-b" data-pick-item>2D</button><button class="seg-b" aria-label="Fullscreen">{{ icon('maximize-2','sm') }}</button></div>{% endcall %}
-    <div class="wo-viz"><button class="rnd" aria-label="Previous view">{{ icon('chevron-left') }}</button><img id="wo-img" src="/forge/north/static/img/wo-jersey.jpg" alt=""><button class="rnd" aria-label="Next view">{{ icon('chevron-right') }}</button></div>
+    <div class="wo-viz"><button class="rnd" aria-label="Previous view">{{ icon('chevron-left') }}</button><img id="wo-img" src="{{ media_src('') }}" alt=""><button class="rnd" aria-label="Next view">{{ icon('chevron-right') }}</button></div>
     <div class="jthumbs sm" data-pick data-swap-target="#wo-img">
       <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for i in range(1,6) %}<img src="/forge/north/static/img/wo-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'wo-jersey' if i == 1 else 'wo-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+      {% for i in range(1,6) %}<img src="/forge/north/static/img/wo-t{{ i }}.jpg" data-src="{{ media_src('wo-jersey' if i == 1 else 'wo-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
       <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
     </div>
   </section>
@@ -102,8 +102,8 @@
   </section>
   <section class="panel ident">
     {% call ui.panel_head('barcode', 'Identification') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Edit">{{ icon('square-pen') }}</button>{% endcall %}
-    <div class="id-img"><img src="/forge/north/static/img/wo-barcode.jpg" alt="Barcode {{ w.no }}"><img src="/forge/north/static/img/wo-qr.jpg" alt="QR {{ w.no }}"></div>
-    <div class="refs-b"><button class="btn btn-sm" data-toast="Label sent to printer">{{ icon('printer') }} Print Label</button><a class="btn btn-sm" href="/forge/production/shop-floor">{{ icon('scan-line') }} Scan / Update</a></div>
+    <div class="id-img"><img src="{{ media_src('') }}" alt="Barcode {{ w.no }}"><img src="{{ media_src('') }}" alt="QR {{ w.no }}"></div>
+    <div class="refs-b"><button class="btn btn-sm">{{ icon('printer') }} Print Label</button><a class="btn btn-sm" href="/forge/production/shop-floor">{{ icon('scan-line') }} Scan / Update</a></div>
   </section>
   <section class="panel">
     {{ ui.panel_head('history', 'Production History') }}

@@ -7,7 +7,7 @@
   <div class="page-ic">{{ icon('circle-check-big') }}</div>
   <div class="page-tt"><h1>Customer Approvals</h1><p>Manage artwork, 3D designs, measurements and customer agreements</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary" data-toast="Approval link sent to customer">{{ icon('plus') }} Send Approval</button>
+    <button class="btn btn-primary">{{ icon('plus') }} Send Approval</button>
     <button class="btn">{{ icon('layers') }} Templates</button>
     <button class="btn">{{ icon('settings') }} Settings</button>
     <button class="btn">{{ icon('download') }} Export</button>
@@ -43,7 +43,7 @@
             <td><b>{{ id }}</b></td>
             <td>{{ ui.cust(c) }}</td>
             <td><span class="aty {{ at[0] }}">{{ icon(at[1]) }}{{ t }}</span></td>
-            <td><span class="oprod"><img src="/forge/north/static/img/{{ img }}.jpg" alt="">{{ prod }}</span></td>
+            <td><span class="oprod"><img src="{{ media_src(img) }}" alt="">{{ prod }}</span></td>
             <td><span class="ast {{ ast[0] }}">{{ icon(ast[1]) }}{{ st }}</span></td>
             <td>{{ due }}</td>
             <td><button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button></td>
@@ -61,8 +61,8 @@
 
   <aside class="panel adet">
     <div class="odet-h">
-      <img class="ap-head" id="ad-img" src="/forge/north/static/img/ap-head.jpg" alt="">
-      <div><h2>Approval <span id="ad-id">AP-10458</span></h2><p><span id="ad-c">ASC Skydiving</span> &nbsp;•&nbsp; <span id="ad-p">Custom Jersey – Team</span></p></div>
+      <img class="ap-head" id="ad-img" src="{{ media_src('') }}" alt="">
+      <div><h2>Approval <span id="ad-id">—</span></h2><p><span id="ad-c">—</span> &nbsp;•&nbsp; <span id="ad-p">Custom Jersey – Team</span></p></div>
       <span class="pend-b" id="ad-st">{{ icon('clock-3') }} Pending Approval</span>
       <button class="icon-btn sm" aria-label="Close panel">{{ icon('x') }}</button>
     </div>
@@ -73,11 +73,11 @@
           <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
           <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
         </div>
-        <img id="ad-jersey" src="/forge/north/static/img/ap-jersey.jpg" alt="Design under review">
+        <img id="ad-jersey" src="{{ media_src('') }}" alt="Design under review">
         <div class="views sm" data-pick>{% for v in ['Front','Back','Left','Right'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ v }}</button>{% endfor %}</div>
         <div class="jthumbs sm" data-pick data-swap-target="#ad-jersey">
           <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-          {% for i in range(1,7) %}<img src="/forge/north/static/img/ap-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'ap-jersey' if i == 1 else 'ap-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+          {% for i in range(1,7) %}<img src="/forge/north/static/img/ap-t{{ i }}.jpg" data-src="{{ media_src('ap-jersey' if i == 1 else 'ap-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
           <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
         </div>
       </div>
@@ -90,7 +90,7 @@
             <li><input type="checkbox" checked aria-label="Colors">Colors / Materials</li>
             <li><input type="checkbox" aria-label="Sizing">Sizing</li>
           </ul>
-          <a class="btn btn-sm" style="margin:8px auto 2px;display:flex;width:120px" href="/portal/AP-10458">{{ icon('maximize-2') }} Full Screen</a>
+          <a class="btn btn-sm" style="margin:8px auto 2px;display:flex;width:120px" href="/portal/—">{{ icon('maximize-2') }} Full Screen</a>
         </div>
         <div class="box">
           <h3 style="justify-content:space-between">Revision History {{ icon('x','sm') }}</h3>

@@ -48,7 +48,7 @@
   </div>
   <div class="phero-actions">
     <a class="btn" href="/forge/products/{{ p.sku }}">{{ icon('arrow-left') }} Back to Product</a>
-    <button class="btn" data-toast="Duplicated {{ p.sku }} as draft">{{ icon('copy') }} Duplicate</button>
+    <button class="btn">{{ icon('copy') }} Duplicate</button>
     <button class="btn">{{ icon('history') }} Revision History</button>
     <button class="btn btn-primary">{{ icon('pencil') }} Edit Product</button>
   </div>
@@ -62,12 +62,8 @@
 
 {# ---------------- Package 002 atoms ---------------- #}
 {% macro cust(name, show_name=True) -%}
-  {%- set k = D.CUSTOMERS.get(name, 'person') -%}
   <span class="cust">
-  {%- if k == 'asc' -%}<span class="cl cl-asc">ASC</span>
-  {%- elif k == 'hhio' -%}<span class="cl cl-hhio">HHIO</span>
-  {%- elif k == 'aas' -%}<svg class="cl cl-aas" viewBox="0 0 120 60"><use href="/forge/north/static/icons/sprite.svg#hf-mark"/></svg>
-  {%- else -%}<span class="cl cl-person">{{ icon('user-round') }}</span>{%- endif -%}
+  <span class="cl cl-person">{{ icon('user-round') }}</span>
   {%- if show_name %}<span>{{ name }}</span>{% endif -%}
   </span>
 {%- endmacro %}
@@ -166,9 +162,9 @@
 {% macro linechart(series, ymax, h=150, labels=[]) -%}
 <svg class="lchart" viewBox="0 0 400 {{ h }}" preserveAspectRatio="none">
   {% for i in range(5) %}<line x1="0" x2="400" y1="{{ (h - 4) * i / 4 + 2 }}" y2="{{ (h - 4) * i / 4 + 2 }}" class="lc-g"/>{% endfor %}
-  {% for name, (col, vals) in series.items() %}{% set n = vals|length %}
-  <polyline fill="none" stroke="{{ col }}" stroke-width="2" vector-effect="non-scaling-stroke" points="{% for v in vals %}{{ 400 * loop.index0 / (n - 1) }},{{ h - 2 - (h - 4) * v / ymax }} {% endfor %}"/>
-  {% for v in vals %}<circle cx="{{ 400 * loop.index0 / (n - 1) }}" cy="{{ h - 2 - (h - 4) * v / ymax }}" r="3" fill="{{ col }}" vector-effect="non-scaling-stroke"/>{% endfor %}
+  {% for name, (col, vals) in series.items() %}{% set n = vals|length %}{% set denom = (n - 1) if n > 1 else 1 %}
+  <polyline fill="none" stroke="{{ col }}" stroke-width="2" vector-effect="non-scaling-stroke" points="{% for v in vals %}{{ 400 * loop.index0 / denom }},{{ h - 2 - (h - 4) * v / ymax }} {% endfor %}"/>
+  {% for v in vals %}<circle cx="{{ 400 * loop.index0 / denom }}" cy="{{ h - 2 - (h - 4) * v / ymax }}" r="3" fill="{{ col }}" vector-effect="non-scaling-stroke"/>{% endfor %}
   {% endfor %}
 </svg>
 {%- endmacro %}
@@ -189,7 +185,7 @@
 {% set n = rows|length %}{% set bw = 400 / n %}
 <div class="bars"><div class="bars-y">{% for t in ticks|reverse %}<span>{{ t }}</span>{% endfor %}</div>
 <div class="bars-p"><svg viewBox="0 0 400 {{ h }}" preserveAspectRatio="none" style="height:{{ h }}px">
-  {% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / (ticks|length - 1) }}" y2="{{ h * i / (ticks|length - 1) }}" class="lc-g"/>{% endfor %}
+  {% set td = (ticks|length - 1) if ticks|length > 1 else 1 %}{% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / td }}" y2="{{ h * i / td }}" class="lc-g"/>{% endfor %}
   {% for l, a, b in rows %}{% set x = bw * loop.index0 %}
   <rect x="{{ x + bw * 0.16 }}" width="{{ bw * 0.32 }}" y="{{ h - h * a / ymax }}" height="{{ h * a / ymax }}" fill="{{ c1 }}"/>
   <rect x="{{ x + bw * 0.52 }}" width="{{ bw * 0.32 }}" y="{{ h - h * b / ymax }}" height="{{ h * b / ymax }}" fill="{{ c2 }}"/>{% endfor %}
@@ -212,7 +208,7 @@
 {%- set n = vals|length -%}
 <div class="bars area"><div class="bars-y">{% for t in ticks|reverse %}<span>{{ t }}</span>{% endfor %}</div>
 <div class="bars-p"><svg viewBox="0 0 400 {{ h }}" preserveAspectRatio="none" style="height:{{ h }}px">
-  {% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / (ticks|length - 1) }}" y2="{{ h * i / (ticks|length - 1) }}" class="lc-g"/>{% endfor %}
+  {% set td = (ticks|length - 1) if ticks|length > 1 else 1 %}{% for i in range(ticks|length) %}<line x1="0" x2="400" y1="{{ h * i / td }}" y2="{{ h * i / td }}" class="lc-g"/>{% endfor %}
   {% if bars %}{% set bw = 400 / (bars|length) %}{% for v in bars %}<rect x="{{ bw * loop.index0 + bw * 0.22 }}" width="{{ bw * 0.56 }}" y="{{ h - h * v / bmax }}" height="{{ h * v / bmax }}" fill="{{ '#FF7A00' if not fill else '#6B7078' }}" opacity="{{ 1 if not fill else 0.75 }}"/>{% endfor %}{% endif %}
   {%- set pts -%}{% for v in vals %}{{ (400 * loop.index0 / (n - 1))|round(1) }},{{ (h - h * v / ymax)|round(1) }} {% endfor %}{%- endset -%}
   {% if fill %}<defs><linearGradient id="ag{{ n }}{{ h }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A00" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A00" stop-opacity=".08"/></linearGradient></defs>

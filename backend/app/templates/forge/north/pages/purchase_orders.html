@@ -11,7 +11,7 @@
 </div>
 <div class="sf-tabs">
   <nav class="seg-tabs" data-pick>{% for ic, l in D.PO_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
-  <button class="btn btn-primary" style="margin-left:auto" data-toast="New purchase order draft created">{{ icon('plus') }} Create Purchase Order</button>
+  <button class="btn btn-primary" style="margin-left:auto">{{ icon('plus') }} Create Purchase Order</button>
 </div>
 <div class="po-f">
   <label class="input">{{ icon('search') }}<input id="po-q" placeholder="Search PO #, supplier, material, or description..."></label>
@@ -47,8 +47,8 @@
       <dl class="kv kv-plain pod-k"><dt>Total (6 Lines):</dt><dd>$8,412.50</dd><dt>Received:</dt><dd>$0.00</dd><dt>Open Balance:</dt><dd>$8,412.50</dd></dl>
       <div class="pod-b">
         <button class="btn btn-sm" id="receive">{{ icon('truck') }} Receive Items</button>
-        <button class="btn btn-sm" data-toast="Printing PO">{{ icon('printer') }} Print PO</button>
-        <button class="btn btn-sm" data-toast="Email sent to supplier">{{ icon('mail') }} Email Supplier</button>
+        <button class="btn btn-sm">{{ icon('printer') }} Print PO</button>
+        <button class="btn btn-sm">{{ icon('mail') }} Email Supplier</button>
         <div style="display:flex;gap:6px;align-items:center"><button class="btn btn-sm" style="flex:1">{{ icon('folder') }} Files (3)</button>{{ icon('ellipsis-vertical','sm') }}</div>
       </div>
     </div>
@@ -64,7 +64,7 @@
     <dl class="kv kv-plain sup-k"><dt>Lead Time:</dt><dd>3–5 Days</dd><dt>Terms:</dt><dd>Net 30</dd><dt>On-Time (90d):</dt><dd>98%</dd></dl>
     <a class="btn btn-sm" style="margin:8px auto 0;display:flex;width:150px" href="/forge/purchasing/suppliers">View Supplier</a>
     <h3 class="rpu">Related Product Use</h3>
-    <div class="rpu-b"><img src="/forge/north/static/img/po-prod.jpg" alt=""><div><b>Snowmobile Gauntlets (Ultimate Paw Covers)</b><p>Materials for shell, reinforcement and closure system.</p><a class="btn btn-sm" href="/products/UPC-100">View Products</a></div></div>
+    <div class="rpu-b"><img src="{{ media_src('') }}" alt=""><div><b>Snowmobile Gauntlets (Ultimate Paw Covers)</b><p>Materials for shell, reinforcement and closure system.</p><a class="btn btn-sm" href="/forge/products">View Products</a></div></div>
   </section>
 </div>
 {% endblock %}

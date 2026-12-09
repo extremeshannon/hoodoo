@@ -11,7 +11,7 @@
 </div>
 <div class="sf-tabs">
   <nav class="seg-tabs" data-pick id="mv-tabs">{% for ic, l in D.MV_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item data-t="{{ l }}">{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
-  <button class="btn btn-primary" style="margin-left:auto" data-toast="New adjustment form">{{ icon('plus') }} New Adjustment</button>
+  <button class="btn btn-primary" style="margin-left:auto">{{ icon('plus') }} New Adjustment</button>
 </div>
 <div class="mv-f">
   <label class="input">{{ icon('search') }}<input id="mv-q" placeholder="Search by item, lot, color, WO, PO, or reason..."></label>
@@ -47,12 +47,12 @@
     <section class="panel or-b txd">
       {% call ui.panel_head('layers', 'Transaction Details') %}<small style="margin-left:auto;font-size:16px" id="tx-id">TXN-149872</small>{% endcall %}
       <div class="txd-h"><span class="mtb mt-purple" id="tx-type">{{ icon('scissors') }}Consumption</span><b id="tx-when">Dec 10, 2026 09:58</b></div>
-      <div class="txd-i"><img src="/forge/north/static/img/tx-swatch.jpg" alt=""><div><b id="tx-code">FAB-SH-500D</b><span id="tx-desc">500D Cordura® Fabric</span><span>Color: &nbsp;<span id="tx-color">Black</span></span></div></div>
+      <div class="txd-i"><img src="{{ media_src('') }}" alt=""><div><b id="tx-code">FAB-SH-500D</b><span id="tx-desc">500D Cordura® Fabric</span><span>Color: &nbsp;<span id="tx-color">Black</span></span></div></div>
       <dl class="kv kv-plain txk">
         <dt>{{ icon('ruler','sm') }} Quantity:</dt><dd id="tx-q">-18.00 YD</dd>
         <dt>{{ icon('archive','sm') }} From Location:</dt><dd id="tx-from">Main Stock &nbsp;(A-01-04)</dd>
-        <dt>{{ icon('arrow-right','sm') }} To Location:</dt><dd id="tx-to">WO-10458</dd>
-        <dt>{{ icon('link-2','sm') }} Reference:</dt><dd><a class="olink" href="/production/work-orders/WO-10458" id="tx-ref">WO-10458</a> – Ultimate Paw Covers (L)</dd>
+        <dt>{{ icon('arrow-right','sm') }} To Location:</dt><dd id="tx-to">—</dd>
+        <dt>{{ icon('link-2','sm') }} Reference:</dt><dd><a class="olink" href="/production/work-orders/—" id="tx-ref">—</a> – Ultimate Paw Covers (L)</dd>
         <dt>{{ icon('user-round','sm') }} User:</dt><dd id="tx-user">J. Miller</dd>
         <dt>{{ icon('clipboard-list','sm') }} Reason:</dt><dd id="tx-why">Cutting – Gauntlet Shells</dd>
         <dt>{{ icon('message-square','sm') }} Notes:</dt><dd class="wrap">Cut 18 yards for shells, L size run (12 pairs).</dd>

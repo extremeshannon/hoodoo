@@ -5,7 +5,7 @@
 {% block topbar_tools %}{{ ui.cm_tools() }}{% endblock %}
 {% block content %}
 <section class="ch">
-  <img class="ch-logo" src="/forge/north/static/img/asc-logo.jpg" alt="{{ c.name }} logo">
+  <img class="ch-logo" src="{{ media_src('') }}" alt="{{ c.name }} logo">
   <div class="ch-id">
     <h1>{{ c.name }}</h1>
     <div class="ch-meta"><span>Customer ID: {{ c.id }}</span><span>Type: {{ c.type }}</span><span>Since: {{ c.since }}</span></div>
@@ -31,7 +31,7 @@
     {% call ui.panel_head('user-round', 'Customer Details') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('pencil') }} Edit</button>{% endcall %}
     <dl class="kv kv-plain cdet">{% for k, v in c.details %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
   </section>
-  <img class="cw-hero" src="/forge/north/static/img/asc-hero.jpg" alt="ASC skydiver">
+  <img class="cw-hero" src="{{ media_src('') }}" alt="ASC skydiver">
   <section class="panel or-b">
     <div class="ph"><span class="ph-t"><h2>Quick Stats</h2></span><label class="select" style="margin-left:auto;width:120px;height:32px"><select><option>All Time</option><option>This Year</option></select>{{ icon('chevron-down') }}</label></div>
     <ul class="qs">
@@ -48,7 +48,7 @@
   </section>
   <section class="panel or-b">
     {% call ui.panel_head('image', 'Branding & Artwork') %}<a class="link sm" style="margin-left:auto" href="/forge/customers/{{ c.id }}/branding">View Library {{ icon('arrow-right','sm') }}</a>{% endcall %}
-    <div class="bart">{% for img, t, n in c.art %}<a class="bart-t" href="/forge/customers/{{ c.id }}/branding"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span class="ft ft-{{ {'AI':'ai','SVG':'svg','PNG':'png','TIF':'tif'}[t] }}">{{ t }}</span><b>{{ n }}</b></a>{% endfor %}</div>
+    <div class="bart">{% for img, t, n in c.art %}<a class="bart-t" href="/forge/customers/{{ c.id }}/branding"><img src="{{ media_src(img) }}" alt=""><span class="ft ft-{{ {'AI':'ai','SVG':'svg','PNG':'png','TIF':'tif'}[t] }}">{{ t }}</span><b>{{ n }}</b></a>{% endfor %}</div>
   </section>
 </div>
 <div class="cw-r3">

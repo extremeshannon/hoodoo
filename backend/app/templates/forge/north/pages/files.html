@@ -11,9 +11,9 @@
   <section class="panel">
     {{ ui.panel_head('folder-open', 'Product Files') }}
     <ul class="tree">
-      <li class="root">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>Ultimate Paw Covers (UPC-100)</li>
+      <li class="root">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>Ultimate Paw Covers (—)</li>
       {% for name, ok in D.FOLDERS %}
-      <li data-toast="Opens Dropbox: {{ name }}">{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ name }}{% if ok %}{{ icon('circle-check','ok') }}{% endif %}</li>
+      <li>{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ name }}{% if ok %}{{ icon('circle-check','ok') }}{% endif %}</li>
       {% endfor %}
     </ul>
     <div class="dbx">
@@ -26,12 +26,12 @@
   <section class="panel art">
     {{ ui.panel_head('image', 'Artwork & File Preview') }}
     <div class="art-v">
-      <img id="art-img" src="/forge/north/static/img/artwork-preview.jpg" alt="Artwork preview">
+      <img id="art-img" src="{{ media_src('') }}" alt="Artwork preview">
       <div class="art-tools"><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button><button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
     </div>
     <div class="art-th" data-pick data-swap-target="#art-img">
       <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for i in range(1,7) %}<img src="/forge/north/static/img/art-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'artwork-preview' if i == 1 else 'art-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+      {% for i in range(1,7) %}<img src="/forge/north/static/img/art-t{{ i }}.jpg" data-src="{{ media_src('artwork-preview' if i == 1 else 'art-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
       <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
     </div>
   </section>
@@ -74,10 +74,10 @@
     <div class="fs">
       <div class="fs-h">{{ ui.app_badge(b, 'lg') }}<span><b>{{ title }}</b>({{ n }} Files)</span>{{ icon('circle-check','ok') }}</div>
       <div class="fs-b">
-        {% if img == 'pdf' %}<div class="pdf"><span class="appb">PDF</span></div>{% else %}<img src="/forge/north/static/img/{{ img }}.jpg" alt="">{% endif %}
+        {% if img == 'pdf' %}<div class="pdf"><span class="appb">PDF</span></div>{% else %}<img src="{{ media_src(img) }}" alt="">{% endif %}
         <ul>{% for it in items %}<li>{{ it }}</li>{% endfor %}</ul>
       </div>
-      <button class="btn" data-toast="{{ cta }}">{{ cta }} {{ icon(cta_ic) }}</button>
+      <button class="btn">{{ cta }} {{ icon(cta_ic) }}</button>
     </div>
     {% endfor %}
   </div>

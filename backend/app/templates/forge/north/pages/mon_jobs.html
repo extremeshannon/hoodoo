@@ -8,7 +8,7 @@
 <button class="icon-btn bell" aria-label="Notifications">{{ icon('bell') }}<span class="badge">3</span></button><button class="icon-btn" aria-label="Help">{{ icon('circle-help') }}</button><button class="icon-btn" aria-label="Account">{{ icon('user-round') }}</button>
 {% endblock %}
 {% block content %}
-<nav class="mtabs2">{% for l, h in [('Forge Monitor','/forge/monitor'),('Workstations','/forge/monitor/workstations/FORGE-WS01'),('Applications','/forge/monitor/applications'),('AI Agents','/forge/monitor/agents'),('Command Center','/forge/command'),('Job Queue','/forge/monitor/jobs'),('Activity Logs','/forge/monitor/logs'),('System Health','/forge/monitor/health')] %}<a href="{{ h }}" class="{{ 'on' if l == 'Job Queue' }}">{{ l }}</a>{% endfor %}</nav>
+<nav class="mtabs2">{% for l, h in MON_TABS %}<a href="{{ h }}" class="{{ 'on' if l == 'Job Queue' }}">{{ l }}</a>{% endfor %}</nav>
 <section class="jqk">{% for ic, v, l, c in JQ_STATS %}<div class="jk jk-{{ c }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</section>
 <section class="panel" style="padding:6px 10px">
   <div class="jq-h"><h2>Job Queue (20)</h2>
@@ -31,7 +31,7 @@
 </section>
 <div class="jq-b">
   <section class="panel"><h3 class="pt">Job Controls</h3>
-    <div class="jc"><button class="btn btn-primary" data-toast="New job dialog">{{ icon('plus') }} New Job</button><button class="btn" id="retry-all">{{ icon('refresh-cw') }} Retry Failed</button><button class="btn" id="pause-all">{{ icon('pause') }} Pause All</button><button class="btn" id="resume-all">{{ icon('play') }} Resume All</button><button class="btn" id="cancel-sel">{{ icon('x') }} Cancel Selected</button></div></section>
+    <div class="jc"><button class="btn btn-primary">{{ icon('plus') }} New Job</button><button class="btn" id="retry-all">{{ icon('refresh-cw') }} Retry Failed</button><button class="btn" id="pause-all">{{ icon('pause') }} Pause All</button><button class="btn" id="resume-all">{{ icon('play') }} Resume All</button><button class="btn" id="cancel-sel">{{ icon('x') }} Cancel Selected</button></div></section>
   <section class="panel"><h3 class="pt">Queue Summary</h3>
     <div class="qsum"><i style="width:23%;background:#22C55E"></i><i style="width:46%;background:#2F80ED"></i><i style="width:28%;background:#8A9098"></i><i style="width:3%;background:#E0262C"></i></div>
     <div class="qleg"><span><i style="background:#22C55E"></i>Running: 6 (23%)</span><span><i style="background:#2F80ED"></i>Queued: 12 (46%)</span><span><i style="background:#8A9098"></i>Completed: 148 (28%)</span><span><i style="background:#E0262C"></i>Failed: 3 (3%)</span></div></section>

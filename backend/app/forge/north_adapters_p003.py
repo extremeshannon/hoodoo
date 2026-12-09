@@ -116,7 +116,15 @@ def shop_floor_page(db: Session) -> dict[str, Any]:
 
 
 def scheduling_page(db: Session) -> dict[str, Any]:
-    return {"title": "Production Scheduling", "sub": "scheduling", **_base(db)}
+    wo = db.scalar(select(MfgWorkOrder).order_by(MfgWorkOrder.number.desc()))
+    product = db.get(MfgProduct, wo.product_id) if wo else None
+    sel = {
+        "no": wo.number if wo else live.MISSING,
+        "label": product.name if product else live.MISSING,
+        "customer": live.MISSING,
+        "empty": wo is None,
+    }
+    return {"title": "Production Scheduling", "sub": "scheduling", "SCHED_SELECTED": sel, **_base(db)}
 
 
 def finished_goods_page(db: Session) -> dict[str, Any]:

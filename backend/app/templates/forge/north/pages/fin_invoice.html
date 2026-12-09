@@ -11,10 +11,10 @@
   <div class="page-tt"><h1>Invoice {{ v.no }}</h1><p>Customer Invoice • Linked to Order {{ v.order }}</p></div>
   <div class="page-actions">
     <a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><button class="btn">{{ icon('pencil') }} Edit Invoice</button>
-    <button class="btn btn-primary" data-toast="Invoice sent to shane@ascskydiving.com">{{ icon('send') }} Send Invoice</button>
-    <button class="btn" data-toast="Invoice PDF downloaded">{{ icon('download') }} Download {{ icon('chevron-down','sm') }}</button>
+    <button class="btn btn-primary">{{ icon('send') }} Send Invoice</button>
+    <button class="btn">{{ icon('download') }} Download {{ icon('chevron-down','sm') }}</button>
     <button class="btn btn-primary" id="rec-pay">{{ icon('dollar-sign') }} Record Payment</button>
-    <button class="btn btn-red" data-toast="Void requires manager approval">{{ icon('ban') }} Void Invoice</button>
+    <button class="btn btn-red">{{ icon('ban') }} Void Invoice</button>
   </div>
 </div>
 <section class="panel ivk">{% for ic, l, val in v.kpi %}<div>{% if ic and ic != 'status' %}{{ icon(ic) }}{% endif %}<span>{{ l }}{% if ic == 'status' %}<b><span class="fqs qs-g2" id="iv-st">Open</span></b>{% elif loop.index == 4 %}<b class="o">{{ val }}</b><small class="o">(14 Days)</small>{% elif loop.last %}<b class="o big" id="iv-bal">{{ val }}</b>{% else %}<b class="{{ 'big' if loop.index == 5 }}">{{ val }}</b>{% endif %}</span></div>{% endfor %}</section>
@@ -22,16 +22,16 @@
   <section class="panel">{% call ui.panel_head('user-round', 'Customer Information') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View Customer</a>{% endcall %}
     <dl class="ivkv">{% for l, val in v.cust %}<dt>{{ l }}</dt><dd class="{{ 'b' if loop.first }} {{ 'or-t u' if '@' in val }}">{{ val }}</dd>{% endfor %}</dl></section>
   <section class="panel">{% call ui.panel_head('truck', 'Billing & Shipping') %}<button class="btn btn-sm" style="margin-left:auto">Edit Addresses</button>{% endcall %}
-    <div class="ivaddr"><div><b>Bill To:</b>ASC Skydiving<br>P.O. Box 1287<br>Wasilla, AK 99654<br>United States</div><div><b>Ship To:</b>ASC Skydiving<br>Palmer Municipal Airport (PAAQ)<br>2400 E. Aviation Ave<br>Palmer, AK 99645 <span class="or-t">{{ icon('map-pin','sm') }}</span></div></div></section>
+    <div class="ivaddr"><div><b>Bill To:</b>{{ v.customer|default("—") }}<br>P.O. Box 1287<br>Wasilla, AK 99654<br>United States</div><div><b>Ship To:</b>{{ v.customer|default("—") }}<br>Palmer Municipal Airport (PAAQ)<br>2400 E. Aviation Ave<br>Palmer, AK 99645 <span class="or-t">{{ icon('map-pin','sm') }}</span></div></div></section>
   <div class="ws-col" style="gap:8px">
     <section class="panel">{% call ui.panel_head('link', 'Linked Records') %}{% endcall %}
-      <dl class="ivkv lr">{% for l, val, h in [('Order:','ORD-004562','/orders'),('Work Order:','WO-008943','/production'),('Quote:','QTE-002771','/forge/financials/quotes/Q-1047')] %}<dt>{{ l }}</dt><dd><a class="or-t u" href="{{ h }}">{{ val }}</a> {{ icon('external-link','xs') }}</dd>{% endfor %}</dl></section>
+      <dl class="ivkv lr">{% for l, val, h in [('Order:','—','/orders'),('Work Order:','—','/production'),('Quote:','—','/forge/financials/quotes/{{ v.no }}')] %}<dt>{{ l }}</dt><dd><a class="or-t u" href="{{ h }}">{{ val }}</a> {{ icon('external-link','xs') }}</dd>{% endfor %}</dl></section>
     <section class="panel">{% call ui.panel_head('credit-card', 'Payment History') %}{% endcall %}
       <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody id="ph-body"><tr><td>—</td><td colspan="3" class="mute"><i>No payments recorded</i></td></tr></tbody></table></section>
   </div>
   <section class="panel span2">{% call ui.panel_head('box', 'Invoice Line Items (3)') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('plus','sm') }} Add Line Item</button>{% endcall %}
     <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item / Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Ext. Total</th></tr></thead>
-      {% for img, sku, n, d, d2, qty, up, disc, ext in v.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span><b>{{ sku }}</b><small>{{ n }}</small></span></span></td><td><span class="li-d">{{ d }}<small>{{ d2 }}</small></span></td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>{{ disc }}</td><td class="b">{{ ext }}</td></tr>{% endfor %}</table></section>
+      {% for img, sku, n, d, d2, qty, up, disc, ext in v.lines %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt=""><span><b>{{ sku }}</b><small>{{ n }}</small></span></span></td><td><span class="li-d">{{ d }}<small>{{ d2 }}</small></span></td><td>{{ qty }}</td><td>${{ '%.2f'|format(up) }}</td><td>{{ disc }}</td><td class="b">{{ ext }}</td></tr>{% endfor %}</table></section>
   <section class="panel ivsum">{% call ui.panel_head('calculator', 'Invoice Summary') %}{% endcall %}
     <div class="fsum">{% for l, val in [('Subtotal:','$2,650.00'),('Discount (10%):','– $265.00'),('Tax (AK 3.0%):','$85.50')] %}<div class="{{ 'b' if loop.index < 4 }}"><span>{{ l }}</span><b class="{{ 'g' if '–' in val }}">{{ val }}</b></div>{% endfor %}
       <div class="ta"><span>Total Amount:</span><b>$2,846.50</b></div><div><span>Payments:</span><b id="iv-paid">$0.00</b></div><div class="bd"><span>Balance Due:</span><b id="iv-bal2">$2,846.50</b></div></div></section>

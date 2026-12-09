@@ -190,8 +190,8 @@ def forge_orders_list(
 
 
 @router.get("/forge/orders/new")
-def forge_order_new(request: Request, user: User = Depends(reader)):
-    ctx = p002.order_new_page()
+def forge_order_new(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p002.order_new_page(db)
     return render_page(request, "order_new", active="orders", ctx=ctx, user=user)
 
 

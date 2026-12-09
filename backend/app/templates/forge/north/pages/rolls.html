@@ -9,7 +9,7 @@
   <div class="page-ic">{{ icon('database') }}</div>
   <div class="page-tt"><h1>Material Roll, Lot &amp; Color Tracking</h1><p>Track fabric, webbing, and consumable rolls by lot, color, width, length and supplier with full traceability.</p></div>
   <div class="page-actions r-act">
-    <button class="btn btn-primary">{{ icon('plus') }} Add Roll</button><button class="btn" data-toast="Scanner ready">{{ icon('barcode') }} Scan Roll</button>
+    <button class="btn btn-primary">{{ icon('plus') }} Add Roll</button><button class="btn">{{ icon('barcode') }} Scan Roll</button>
     <button class="btn">{{ icon('arrow-left-right') }} Adjust</button><button class="btn">{{ icon('arrow-right') }} Move</button>
     <button class="btn">{{ icon('lock') }} Reserve</button><button class="btn">{{ icon('printer') }} Print Label</button><button class="btn">{{ icon('upload') }} Export</button>
   </div>
@@ -48,7 +48,7 @@
     <nav class="pod-tabs r-tabs" data-pick>{% for l in ['Traceability & Usage','Production Allocations','Stock Movements','Related Items','Documents (4)','Notes'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
   </div>
   <aside class="panel rdet or-b">
-    <div class="rdet-h"><img src="/forge/north/static/img/roll-hero.jpg" alt=""><div><div class="rdet-t"><b id="rd-id">R-100145</b><span class="actv">{{ icon('circle-play') }} Active</span></div><div class="rd-mat" id="rd-mat">500D Cordura® PU (DWR )</div><p>High abrasion, water repellent, gauntlets, bags, apparel</p></div></div>
+    <div class="rdet-h"><img src="{{ media_src('') }}" alt=""><div><div class="rdet-t"><b id="rd-id">R-100145</b><span class="actv">{{ icon('circle-play') }} Active</span></div><div class="rd-mat" id="rd-mat">500D Cordura® PU (DWR )</div><p>High abrasion, water repellent, gauntlets, bags, apparel</p></div></div>
     <dl class="kv kv-plain rd-kv" id="rd-kv">{% for k, v in D.ROLL_DETAIL %}<dt>{{ k }}</dt><dd data-k="{{ k }}">{{ v }}</dd>{% endfor %}
       <dt>Color:</dt><dd data-k="Color:"><i class="sw2" style="background:#111"></i> Black</dd><dt>Material Code:</dt><dd>C500D-BLK</dd>
       <dt>Spec Sheet:</dt><dd><a class="mail u" href="#">{{ icon('file-text','xs') }} Cordura_500D_Spec.pdf</a></dd><dt>COA / Lot Doc:</dt><dd><a class="mail u" href="#">{{ icon('file-text','xs') }} LOT-26-1043_COA.pdf</a></dd></dl>
@@ -56,11 +56,11 @@
 </div>
 
 <div class="r-bottom">
-  <img class="r-use" src="/forge/north/static/img/roll-use.jpg" alt="">
+  <img class="r-use" src="{{ media_src('') }}" alt="">
   <section class="panel">
     <h2 class="pt">Used In Products (BOM)</h2>
     <table class="tbl tbl-ub"><thead><tr><th>Product</th><th>Code</th><th>Usage / Unit</th></tr></thead>
-      {% for img, n, code, u in D.ROLL_USE %}<tr><td><span class="oprod"><img src="/forge/north/static/img/{{ img }}.jpg" alt="">{{ n }}</span></td><td>{{ code }}</td><td>{{ u }}</td></tr>{% endfor %}</table>
+      {% for img, n, code, u in D.ROLL_USE %}<tr><td><span class="oprod"><img src="{{ media_src(img) }}" alt="">{{ n }}</span></td><td>{{ code }}</td><td>{{ u }}</td></tr>{% endfor %}</table>
   </section>
   <section class="panel">
     <h2 class="pt">Lot Traceability</h2>

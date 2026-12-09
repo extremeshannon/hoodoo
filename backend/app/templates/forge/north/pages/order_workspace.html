@@ -11,7 +11,7 @@
   <span class="ostat-b lg">{{ icon('cog') }} {{ o.status }}</span>
   <div class="ow-actions">
     <button class="btn">{{ icon('pencil') }} Edit Order</button>
-    <button class="btn btn-primary" data-toast="Work order {{ o.wo }} opened">{{ icon('cog') }} Create Work Order</button>
+    <button class="btn btn-primary">{{ icon('cog') }} Create Work Order</button>
     <button class="btn">{{ icon('copy') }} Duplicate</button>
     <button class="btn">{{ icon('printer') }} Print</button>
     <button class="btn" style="padding:0 12px" aria-label="More">{{ icon('ellipsis') }}</button>
@@ -62,7 +62,7 @@
       {% call ui.panel_head('box', 'Order Products') %}<div class="ph-r" style="display:flex;gap:8px"><button class="btn btn-sm">{{ icon('plus') }} Add Product</button><button class="btn btn-sm">{{ icon('pencil') }} Edit</button></div>{% endcall %}
       <table class="tbl tbl-op">
         <thead><tr><th>#</th><th colspan="2">Product</th><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Status</th><th></th></tr></thead>
-        <tr><td>1</td><td><img src="/forge/north/static/img/ow-thumb.jpg" alt=""></td><td><b>{{ o.code }}</b></td><td class="wrap">Custom Performance Jersey (Team)</td><td>{{ o.qty }}</td><td>$94.00</td><td>{{ o.value }}</td><td><span class="ost os-green sm">{{ icon('cog') }}In Production</span></td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>
+        <tr><td>1</td><td><img src="{{ media_src('') }}" alt=""></td><td><b>{{ o.code }}</b></td><td class="wrap">Custom Performance Jersey (Team)</td><td>{{ o.qty }}</td><td>$94.00</td><td>{{ o.value }}</td><td><span class="ost os-green sm">{{ icon('cog') }}In Production</span></td><td>{{ icon('ellipsis-vertical','sm') }}</td></tr>
       </table>
     </section>
     <section class="panel ow-design">
@@ -71,10 +71,10 @@
           <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
           <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
         </div>
-        <img id="ow-img" src="/forge/north/static/img/ow-jersey.jpg" alt="Order design">
+        <img id="ow-img" src="{{ media_src('') }}" alt="Order design">
         <div class="jthumbs sm" data-pick data-swap-target="#ow-img">
           <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-          {% for i in range(1,7) %}<img src="/forge/north/static/img/ow-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'ow-jersey' if i == 1 else 'ow-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+          {% for i in range(1,7) %}<img src="/forge/north/static/img/ow-t{{ i }}.jpg" data-src="{{ media_src('ow-jersey' if i == 1 else 'ow-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
           <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
         </div>
       </div>
@@ -105,7 +105,7 @@
     <section class="panel">
       {% call ui.panel_head('badge-check', 'Customer Approval') %}<span class="appr-b">{{ icon('circle-check') }} Design Approved</span>{% endcall %}
       <div class="ca">
-        <img src="/forge/north/static/img/hf-logo-tile.jpg" alt="Approved artwork">
+        <img src="{{ media_src('') }}" alt="Approved artwork">
         <dl class="kv kv-plain ow-kv"><dt>Approval:</dt><dd>AP-10458</dd><dt>Approved by:</dt><dd>{{ o.contact }}</dd><dt>Date:</dt><dd>Dec 4, 2026 &nbsp; 10:24 AM</dd><dt>Revision:</dt><dd>v3</dd></dl>
       </div>
       <div class="refs-b" style="margin-top:12px"><a class="btn" href="/portal/AP-10458">{{ icon('eye') }} View Approval</a><a class="btn" href="/forge/approvals">{{ icon('list') }} Approval History</a></div>

@@ -10,15 +10,15 @@
 </div>
 <nav class="tabs" data-pick style="margin:10px 0">{% for ic, l in [('layout-grid','Overview'),('briefcase','Jobs'),('wrench','Maintenance'),('history','History'),('file-text','Documents'),('settings','Settings')] %}<a href="{{ '/equipment/' ~ m.id ~ '/history' if l == 'History' else '#' }}" class="tab {{ 'active' if loop.first }}">{{ icon(ic) }}{{ l }}</a>{% endfor %}</nav>
 <div class="ew-grid">
-  <img class="ew-img" src="/forge/north/static/img/eq-emb.jpg" alt="{{ m.name }}">
+  <img class="ew-img" src="{{ media_src('') }}" alt="{{ m.name }}">
   <div class="ws-col" style="gap:12px">
     <div class="ew-kpi">
       <section class="panel"><small>Status</small><b class="g" id="ew-st">Running</b></section>
       <section class="panel"><small>Utilization</small><b>{{ m.util }}%</b><div class="ready"><span style="width:{{ m.util }}%"></span></div></section>
     </div>
     <section class="panel ew-job">
-      <dl class="kv kv-plain"><dt>Current Job</dt><dd><a class="olink" href="/forge/production/work-orders/WO-10458">{{ m.job }}</a> &nbsp;{{ m.job_desc }}</dd><dt>Run Time</dt><dd id="ew-run">{{ m.run }}</dd><dt>Next Job</dt><dd>{{ m.next_job }}</dd></dl>
-      <div class="refs-b"><button class="btn" id="ew-pause">{{ icon('pause') }} Pause Machine</button><button class="btn btn-primary" data-toast="Maintenance ticket created">{{ icon('wrench') }} Log Maintenance</button></div>
+      <dl class="kv kv-plain"><dt>Current Job</dt><dd><a class="olink" href="/forge/production/work-orders/—">{{ m.job }}</a> &nbsp;{{ m.job_desc }}</dd><dt>Run Time</dt><dd id="ew-run">{{ m.run }}</dd><dt>Next Job</dt><dd>{{ m.next_job }}</dd></dl>
+      <div class="refs-b"><button class="btn" id="ew-pause">{{ icon('pause') }} Pause Machine</button><button class="btn btn-primary">{{ icon('wrench') }} Log Maintenance</button></div>
     </section>
   </div>
   <section class="panel">

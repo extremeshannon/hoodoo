@@ -22,12 +22,12 @@
       <h3 class="dx-h">{{ icon('database','sm') }} Hoodoo Forge</h3>
       <ul class="tree dxtree" data-pick id="dx-tree">{% for f in DX_TREE %}<li class="{{ 'on' if loop.first }}" data-pick-item data-f="{{ f }}">{{ icon('chevron-down' if loop.first else 'chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}</ul>
       <h3 class="dx-h" style="margin-top:10px;border-top:1px solid #2A2E33;padding-top:10px">{{ icon('chevron-down','sm') }}{{ icon('users','sm') }} Customer Folders</h3>
-      <ul class="tree dxtree">{% for f in ['ASC','HHIO','Malfunction DZ'] %}<li>{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}</ul>
+      <ul class="tree dxtree">{% for f in DX_CUSTOMER_FOLDERS %}<li>{{ icon('chevron-right','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}</ul>
     </section>
     <section class="panel dbs">
       <div class="dbs-h"><svg class="dbx-ic" viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M6 1 0 5l6 4 6-4zm12 0-6 4 6 4 6-4zM0 13l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 18.3l6 3.7 6-3.7-6-4z"/></svg><b>Dropbox</b><span class="conn">{{ icon('circle-check') }} Connected</span></div>
       <div style="font-size:15px">/Apps/Hoodoo Forge</div>
-      <div class="dbx-bar" style="height:8px;margin:8px 0 4px"><span style="width:20%;background:var(--orange)"></span></div><small>412.6 GB of 2.0 TB (20%)</small>
+      <div class="dbx-bar" style="height:8px;margin:8px 0 4px"><span style="width:20%;background:var(--orange)"></span></div><small>{{ DX_QUOTA.label }}</small>
     </section>
   </div>
   <section class="panel" style="padding:4px 8px">
@@ -38,9 +38,9 @@
   </section>
   <aside class="ws-col" style="gap:10px">
     <section class="panel dxd">
-      <div class="dxd-img"><img src="/forge/north/static/img/dx-hero.jpg" alt=""><button class="icon-btn sm" aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
+      <div class="dxd-img"><img src="{{ media_src('') }}" alt=""><button class="icon-btn sm" aria-label="Fullscreen">{{ icon('maximize-2') }}</button></div>
       <div class="dxd-t"><span id="dxd-ic">{{ ui.ftype('ai') }}</span><b id="dxd-n">HF_Logo_Primary.ai</b><span id="dxd-sz">12.6 MB</span></div>
-      <div class="dxd-b"><button class="btn btn-primary btn-sm">{{ icon('external-link') }} Open</button><button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm" data-toast="Share link copied">{{ icon('link-2') }} Share</button><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button></div>
+      <div class="dxd-b"><button class="btn btn-primary btn-sm">{{ icon('external-link') }} Open</button><button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm">{{ icon('link-2') }} Share</button><button class="btn btn-sm" aria-label="More">{{ icon('ellipsis') }}</button></div>
     </section>
     <section class="panel">
       <h3 class="acc">{{ icon('file-text','sm') }} File Details {{ icon('chevron-up','sm') }}</h3>

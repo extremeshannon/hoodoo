@@ -14,7 +14,7 @@
   <section class="panel">
     {% call ui.panel_head('monitor', 'Workstations') %}<span class="ph-r2">7 Total &nbsp; <b class="g">6 Online</b></span>{% endcall %}
     <table class="tbl tbl-m"><thead><tr><th>Workstation</th><th>Role</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
-      {% for n, r, st, cpu, ram in WORKSTATIONS %}<tr data-href="/forge/monitor/workstations/FORGE-WS01"><td><span class="st-n">{{ icon('monitor','sm') }}<b>{{ n }}</b></span></td><td>{{ r }}</td><td>{{ ui.dot(st, 'g' if st == 'Online' else 'r') }}</td>
+      {% for n, r, st, cpu, ram, ws_id in WORKSTATIONS %}<tr data-href="/forge/monitor/workstations/{{ ws_id }}"><td><span class="st-n">{{ icon('monitor','sm') }}<b>{{ n }}</b></span></td><td>{{ r }}</td><td>{{ ui.dot(st, 'g' if st == 'Online' else 'r') }}</td>
         <td>{% if cpu %}<span class="mv">{{ cpu }}% {{ ui.meter(cpu) }}</span>{% else %}—{% endif %}</td><td>{% if ram %}<span class="mv">{{ ram }}% {{ ui.meter(ram) }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}</table>
   </section>
   <section class="panel">
@@ -56,8 +56,8 @@
   </section>
   <section class="panel">
     {{ ui.panel_head('zap', 'Quick Actions') }}
-    <div class="mqa"><button class="btn btn-primary" data-toast="New work order draft">{{ icon('plus') }} New Work Order</button><a class="btn" href="/forge/monitor/jobs">{{ icon('refresh-cw') }} Run Automation</a>
-      <button class="btn" data-toast="Dropbox sync started">{{ icon('cloud') }} Sync Dropbox</button><button class="btn" data-toast="Restart requires confirmation in the real build">{{ icon('power') }} System Restart</button></div>
+    <div class="mqa"><button class="btn btn-primary">{{ icon('plus') }} New Work Order</button><a class="btn" href="/forge/monitor/jobs">{{ icon('refresh-cw') }} Run Automation</a>
+      <button class="btn">{{ icon('cloud') }} Sync Dropbox</button><button class="btn">{{ icon('power') }} System Restart</button></div>
   </section>
 </div>
 {% endblock %}

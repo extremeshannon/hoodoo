@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.forge import service as forge_service
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
+from app.mfg.models import MfgProviderConnection
 from app.mfg.development import _photograph
 from app.mfg.models import MfgProduct, MfgProductCategory, MfgProductVariant
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote, MfgSalesOrder
@@ -20,6 +21,7 @@ from app.mfg.work_order_models import MfgWorkOrder
 
 AKST = ZoneInfo("America/Anchorage")
 PLACEHOLDER_IMG = "/forge/north/static/img/placeholder.svg"
+STATIC_PREFIX = "/forge/north/static"
 MISSING = "—"
 
 MOCK_MARKERS = (
@@ -36,6 +38,20 @@ MOCK_MARKERS = (
     "$128,740",
     "$186,420",
     "$182,460",
+    "ASC Skydiving",
+    "Alaska Air Sports",
+    "HHIO",
+    "Malfunction DZ",
+    "412.6 GB",
+    "$86,420",
+    "$4,230",
+    "$94,327",
+    "1,842",
+    "98.7%",
+    "$124,980",
+    "WO-250",
+    "PAY-0",
+    "Q-104",
     "TODO",
 )
 
@@ -282,6 +298,124 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
 
 def zero_stats(labels: list[tuple[str, str, str]]) -> list[tuple[str, str, str, str]]:
     return [(ic, "0", label, tone) for ic, label, tone in labels]
+
+
+def hstats_labels(labels: list[tuple[str, str, str]]) -> list[tuple[str, str, str, str]]:
+    return zero_stats(labels)
+
+
+def empty_linechart() -> dict[str, tuple[str, list[int]]]:
+    return {"Activity": ("#FF7A00", [0, 0])}
+
+
+def dropbox_quota(db: Session) -> dict[str, Any]:
+    conn = db.scalar(select(MfgProviderConnection).where(MfgProviderConnection.purpose == "dropbox"))
+    if conn is None or not conn.quota_allocated:
+        return {"connected": conn is not None and conn.status == "connected", "label": MISSING, "pct": 0}
+    used = int(conn.quota_used or 0)
+    allocated = int(conn.quota_allocated)
+    pct = min(100, int(100 * used / allocated)) if allocated else 0
+
+    def _gb(n: int) -> str:
+        return f"{n / (1024**3):.1f} GB"
+
+    return {
+        "connected": conn.status == "connected",
+        "label": f"{_gb(used)} of {_gb(allocated)} ({pct}%)",
+        "pct": pct,
+    }
+
+
+def remote_explorer(db: Session) -> dict[str, Any]:
+    from app.mfg.models import MfgRemoteFile
+
+    rows = db.scalars(select(MfgRemoteFile).where(MfgRemoteFile.deleted_remote.is_(False)).limit(400)).all()
+    folders: list[str] = []
+    seen: set[str] = set()
+    files: list[tuple[str, str, str, str, str]] = []
+    for row in rows:
+        raw = (row.path or "").strip("/")
+        if not raw:
+            continue
+        parts = raw.split("/")
+        top = parts[0]
+        if top and top not in seen:
+            seen.add(top)
+            folders.append(top)
+        name = parts[-1]
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else "file"
+        kind = "folder" if "." not in name else ext[:4]
+        files.append((kind, name, ext.upper(), MISSING, fmt_date(row.updated_at)))
+    cust_names = list(db.scalars(select(MfgCustomer.name).order_by(MfgCustomer.name).limit(50)).all())
+    return {
+        "DX_TREE": folders or [],
+        "DX_FILES": files,
+        "DX_CUSTOMER_FOLDERS": cust_names,
+        "DX_EMPTY": not files,
+    }
+
+
+def doc_shell() -> dict[str, Any]:
+    ph = PLACEHOLDER_IMG
+    return {
+        "TPL_CATS": [],
+        "TEMPLATES": [],
+        "TEMPLATES_EMPTY": True,
+        "SOP_STATS": zero_stats(
+            [("file-text", "SOPs", "orange"), ("check", "Approved", "green"), ("clock", "Due Review", "yellow")]
+        ),
+        "SOP_CATS": [],
+        "SOPS": [],
+        "SOP_ST": {},
+        "SOPS_EMPTY": True,
+        "DL_FILTERS": [],
+        "DS_ST": {},
+        "DESIGNS": [],
+        "DESIGNS_EMPTY": True,
+        "PLACEHOLDER": ph,
+    }
+
+
+def monitor_shell() -> dict[str, Any]:
+    return {
+        "APP_STATS": zero_stats(
+            [
+                ("layout-grid", "Applications", "orange"),
+                ("play", "Running", "green"),
+                ("square", "Stopped", "white"),
+                ("triangle-alert", "Issues", "red"),
+            ]
+        ),
+        "APPS2": [],
+        "APPS2_EMPTY": True,
+        "LOG_STATS": [
+            ("list", "Events (24h)", "0", "", "orange"),
+            ("shield-check", "Retention", "Compliant", "", "green"),
+        ],
+        "LOGS": [],
+        "LOG_BREAK": [],
+        "LOG_TREND": empty_linechart(),
+        "HL_STATS": [
+            ("activity", "Overall", MISSING, "", "orange"),
+            ("bell", "Open Alerts", "0", "", "red"),
+        ],
+        "HL_ALERTS": [],
+        "HL_OVERVIEW": [],
+        "HL_NET": [],
+        "HL_ENV": [],
+        "HL_EVENTS": [],
+        "HL_TREND": empty_linechart(),
+    }
+
+
+def fin_invoices_shell() -> dict[str, Any]:
+    return {
+        "INV_KPI": [],
+        "INV_AGING": [],
+        "INV_6M": [("—", 0, 0)],
+        "FINV_TABS": [("list", "All Invoices", "")],
+        "INV_CHART_MAX": 1,
+    }
 
 
 def sales_order_counts(db: Session) -> dict[str, int]:

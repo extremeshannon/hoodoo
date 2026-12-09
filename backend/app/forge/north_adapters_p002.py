@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
 from app.mfg.business_models import MfgCustomer
+from app.mfg.models import MfgProduct
 from app.mfg.sales_models import MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
 
 ORDER_TABS = [("all", "All Orders")]
@@ -156,16 +157,26 @@ def orders_list_page(db: Session) -> dict[str, Any]:
     }
 
 
-def order_new_page() -> dict[str, Any]:
+def order_new_page(db: Session) -> dict[str, Any]:
+    customers = {
+        r.name: "person"
+        for r in db.scalars(select(MfgCustomer).order_by(MfgCustomer.name).limit(100)).all()
+    }
+    products = [
+        (live.PLACEHOLDER_IMG, p.name)
+        for p in db.scalars(
+            select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.name).limit(24)
+        ).all()
+    ]
     return {
         "title": "Create New Order",
         "ORDER": _blank_order_detail(),
         "CO_STEPS": CO_STEPS,
-        "CO_PRODUCTS": CO_PRODUCTS,
-        "CO_CATS": CO_CATS,
-        "CO_COLORS": CO_COLORS,
-        "CUSTOMERS": {},
-        "ORDER_NEW_EMPTY": True,
+        "CO_PRODUCTS": products,
+        "CO_CATS": [],
+        "CO_COLORS": [],
+        "CUSTOMERS": customers,
+        "ORDER_NEW_EMPTY": not products,
     }
 
 

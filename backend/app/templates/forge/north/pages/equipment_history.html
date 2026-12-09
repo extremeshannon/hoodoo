@@ -9,7 +9,7 @@
 </div>
 <div class="mh-grid">
   <section class="panel mh-card">
-    <img src="/forge/north/static/img/eq-emb2.jpg" alt="">
+    <img src="{{ media_src('') }}" alt="">
     <div class="mh-t"><b>{{ m.name.replace('Machine ', '') }}</b><span class="eqs eq-online">Online</span></div>
     <small>{{ m.id }}</small>
     <dl class="kv ew-kv"><dt>Make / Model</dt><dd>{{ m.make }}</dd><dt>Serial Number</dt><dd>{{ m.serial }}</dd><dt>Install Date</dt><dd>{{ m.install }}</dd><dt>Total Run Time</dt><dd>{{ m.runtime }}</dd></dl>

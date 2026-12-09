@@ -24,7 +24,7 @@
     <section class="panel or-b">
       {{ ui.panel_head('list', 'Event Breakdown (30 Days)') }}
       <div class="ebk">
-        <div class="donut2"><svg viewBox="0 0 42 42">{% set ns = namespace(off=25) %}{% for c, n, v, p in LOG_BREAK %}<circle cx="21" cy="21" r="15.9" fill="none" stroke="{{ c }}" stroke-width="7" stroke-dasharray="{{ p }} {{ 100 - p }}" stroke-dashoffset="{{ ns.off }}"/>{% set ns.off = ns.off - p %}{% endfor %}</svg><b>12,486</b><span>Total Events</span></div>
+        <div class="donut2"><svg viewBox="0 0 42 42">{% set ns = namespace(off=25) %}{% for c, n, v, p in LOG_BREAK %}<circle cx="21" cy="21" r="15.9" fill="none" stroke="{{ c }}" stroke-width="7" stroke-dasharray="{{ p }} {{ 100 - p }}" stroke-dashoffset="{{ ns.off }}"/>{% set ns.off = ns.off - p %}{% endfor %}</svg><b>{{ LOGS|length }}</b><span>Total Events</span></div>
         <ul class="eleg">{% for c, n, v, p in LOG_BREAK %}<li><i style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b></li>{% endfor %}</ul>
       </div>
     </section>

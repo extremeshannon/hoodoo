@@ -9,7 +9,7 @@
   <div class="page-tt"><h1>Reports &amp; Analytics</h1><p>Operational insights, performance metrics and business reports for Hoodoo Forge manufacturing.</p></div>
   <div class="page-actions">
     <span class="fsel lg">{{ icon('calendar-days','sm') }} Last 30 Days {{ icon('chevron-down','sm') }}</span><button class="btn">{{ icon('list-filter') }} Filters</button>
-    <button class="btn btn-primary" data-toast="Exporting analytics (PDF)…">{{ icon('upload') }} Export {{ icon('chevron-down','sm') }}</button>
+    <button class="btn btn-primary">{{ icon('upload') }} Export {{ icon('chevron-down','sm') }}</button>
     <a class="btn btn-primary" href="/forge/reports/library">{{ icon('calendar-days') }} Schedule {{ icon('chevron-down','sm') }}</a>
   </div>
 </div>
@@ -38,7 +38,7 @@
   <section class="panel">
     {% call ui.panel_head('box', 'Top Products') %}<small class="mute" style="font-size:14px">(Revenue)</small>{% endcall %}
     <table class="tbl tbl-f tbl-r"><thead><tr><th>#</th><th>Product</th><th class="ar">Units</th><th class="ar">Revenue</th><th class="ar">Margin</th></tr></thead>
-      {% for img, n, u, r, m in RA_TOP %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><b>{{ n }}</b></span></td><td class="ar">{{ u }}</td><td class="ar">{{ r }}</td><td class="ar">{{ m }}</td></tr>{% endfor %}</table>
+      {% for img, n, u, r, m in RA_TOP %}<tr><td>{{ loop.index }}</td><td><span class="li-n"><img src="{{ media_src(img) }}" alt=""><b>{{ n }}</b></span></td><td class="ar">{{ u }}</td><td class="ar">{{ r }}</td><td class="ar">{{ m }}</td></tr>{% endfor %}</table>
   </section>
   <section class="panel">
     {% call ui.panel_head('file-text', 'Recent Report Activity') %}{% endcall %}

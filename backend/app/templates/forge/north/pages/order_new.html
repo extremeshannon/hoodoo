@@ -8,9 +8,9 @@
   <div class="page-ic">{{ icon('shopping-cart') }}</div>
   <div class="page-tt"><h1>Create New Order</h1><p>Build a customer order from products, custom designs or a 3D configurator</p></div>
   <div class="page-actions">
-    <button class="btn" data-toast="Draft saved">{{ icon('save') }} Save Draft</button>
+    <button class="btn">{{ icon('save') }} Save Draft</button>
     <a class="btn" href="/forge/orders">Cancel</a>
-    <a class="btn btn-primary" href="/forge/orders/HF-10458" style="padding:0 28px">Create Order</a>
+    <a class="btn btn-primary" href="/forge/orders/new" style="padding:0 28px">Create Order</a>
   </div>
 </div>
 
@@ -22,7 +22,7 @@
   <div class="ws-col" style="gap:10px">
     <section class="panel">
       {{ ui.panel_head('user', 'Customer') }}
-      <label class="select" style="height:34px"><span class="selsearch">{{ icon('search','sm') }}</span><select style="padding-left:34px"><option>Search existing customer...</option><option>ASC Skydiving</option><option>HHIO</option><option>Alaska Air Sports</option></select>{{ icon('chevron-down') }}</label>
+      <label class="select" style="height:34px"><span class="selsearch">{{ icon('search','sm') }}</span><select style="padding-left:34px"><option>Search existing customer...</option>{% for name in CUSTOMERS.keys() %}<option>{{ name }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <div class="co-cust">
         <div class="co-cust-h">{{ ui.cust(o.cust) }}{{ icon('external-link','sm ext') }}</div>
         <div class="co-line">{{ icon('user-round','sm') }}{{ o.contact }}</div>
@@ -54,7 +54,7 @@ Include sponsor logos and names.</textarea>
     <div class="co-f"><label class="input">{{ icon('search','sm') }}<input placeholder="Search products..."></label><label class="select"><select><option>Category: All</option></select>{{ icon('chevron-down') }}</label></div>
     <div class="ptiles" id="ptiles">
       {% for img, name in D.CO_PRODUCTS %}
-      <button class="ptile {{ 'on' if loop.first }}" data-name="{{ name }}"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span>{{ name }}</span><i class="pchk">{{ icon('check') }}</i></button>
+      <button class="ptile {{ 'on' if loop.first }}" data-name="{{ name }}"><img src="{{ media_src(img) }}" alt=""><span>{{ name }}</span><i class="pchk">{{ icon('check') }}</i></button>
       {% endfor %}
       <button class="ptile add">{{ icon('plus') }}<span>Custom Product</span></button>
     </div>
@@ -63,7 +63,7 @@ Include sponsor logos and names.</textarea>
   <section class="panel co-cfg">
     {% call ui.panel_head('box', 'Configuration Preview') %}<button class="icon-btn sm" style="margin-left:auto" aria-label="Open in configurator">{{ icon('external-link') }}</button>{% endcall %}
     <div class="co-stage">
-      <img id="co-img" src="/forge/north/static/img/cfg-jersey.jpg" alt="Configured jersey">
+      <img id="co-img" src="{{ media_src('') }}" alt="Configured jersey">
       <div class="vtools vt-right">
         <button aria-label="Rotate">{{ icon('rotate-cw') }}</button><button aria-label="Pan">{{ icon('move') }}</button><button aria-label="Zoom in">{{ icon('zoom-in') }}</button>
         <button aria-label="Zoom out">{{ icon('zoom-out') }}</button><button aria-label="Fit">{{ icon('fullscreen') }}</button><button aria-label="3D">{{ icon('cube-3d') }}</button>
@@ -71,7 +71,7 @@ Include sponsor logos and names.</textarea>
     </div>
     <div class="jthumbs sm" data-pick data-swap-target="#co-img">
       <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for i in range(1,7) %}<img src="/forge/north/static/img/co-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'cfg-jersey' if i == 1 else 'co-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+      {% for i in range(1,7) %}<img src="/forge/north/static/img/co-t{{ i }}.jpg" data-src="{{ media_src('cfg-jersey' if i == 1 else 'co-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
       <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
     </div>
     <nav class="dtabs4" data-pick style="margin-top:10px"><button class="on" data-pick-item>Design</button><button data-pick-item>Colors</button><button data-pick-item>Logos</button><button data-pick-item>Options</button></nav>
@@ -87,7 +87,7 @@ Include sponsor logos and names.</textarea>
     <section class="panel osum">
       {{ ui.panel_head('shopping-cart', 'Order Summary') }}
       <div class="osum-l">
-        <img src="/forge/north/static/img/sum-jersey.jpg" alt="">
+        <img src="{{ media_src('') }}" alt="">
         <div><b>Performance Jersey</b><span>Qty: <em id="qty">12</em> &nbsp; $94.00 ea.</span></div>
         <b class="amt" id="line">$1,128.00</b>
         <button class="icon-btn sm" aria-label="More">{{ icon('ellipsis-vertical') }}</button>

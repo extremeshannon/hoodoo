@@ -21,7 +21,7 @@
   <div class="tpl-g" id="tpl-g">
     {% for img, cat, n, v, up, fmts in TEMPLATES %}
     <div class="tpl {{ 'on' if loop.first }}" data-i="{{ loop.index0 }}" data-c="{{ cat|title }}" data-q="{{ n }}">
-      <img src="/forge/north/static/img/{{ img }}.jpg" alt="">
+      <img src="{{ media_src(img) }}" alt="">
       <div class="tpl-b"><span class="tcat">{{ cat }}</span><b>{{ n }}</b><small>{{ v }} &nbsp;|&nbsp; Updated {{ up }}</small>
         <div class="tfm">{% for f in fmts %}<span class="ftx ftx-{{ f|lower }}">{{ f }}</span>{% endfor %}<em>{{ icon('check-fill') }} Active</em></div></div>
       <button class="star" aria-label="Favorite">{{ icon('sparkles','sm') }}</button>
@@ -31,7 +31,7 @@
   </div>
   <aside class="panel tpd">
     <div class="tpd-h"><b id="tpd-n">Paw Cover – Base Pattern</b><span class="vbadge sm" id="tpd-v">v3.2</span>{{ icon('sparkles','sm') }}</div>
-    <img id="tpd-img" src="/forge/north/static/img/tpl-hero.jpg" alt="">
+    <img id="tpd-img" src="{{ media_src('') }}" alt="">
     <h4>Template Details</h4>
     <dl class="kv kv-plain tpk"><dt>{{ icon('folder','xs') }} Category</dt><dd id="tpd-c">Patterns</dd><dt>{{ icon('file','xs') }} Formats</dt><dd id="tpd-f">AI, PDF, DXF</dd><dt>{{ icon('layers','xs') }} Version</dt><dd id="tpd-ver">v3.2</dd>
       <dt>{{ icon('calendar-days','xs') }} Last Updated</dt><dd id="tpd-u">11/28/2026</dd><dt>{{ icon('user-round','xs') }} Updated By</dt><dd>Shannon Jardine</dd><dt>{{ icon('check-fill','xs') }} Status</dt><dd class="g">Active</dd></dl>
@@ -43,7 +43,9 @@
 {% block scripts %}
 <script>
 (() => {
-  const T = {{ TEMPLATES | tojson }}, $ = (i) => document.getElementById(i), g = $("tpl-g");
+  const T = {{ TEMPLATES | tojson }};
+  if (!T.length) return;
+  const $ = (i) => document.getElementById(i), g = $("tpl-g");
   let cur = T[0];
   g.addEventListener("click", (e) => {
     const t = e.target.closest(".tpl"); if (!t) return;

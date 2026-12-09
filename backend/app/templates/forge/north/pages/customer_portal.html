@@ -11,9 +11,9 @@
 <span class="avatar sm">SJ</span>
 {% endblock %}
 {% block content %}
-<div class="crumbs"><a href="/forge/customers">Customers</a> / <a href="/forge/customers/C-0017">ASC</a> / <span style="font-weight:600">Customer Workspace</span></div>
+<div class="crumbs"><a href="/forge/customers">Customers</a> / <a href="/forge/customers/{{ c.id }}">ASC</a> / <span style="font-weight:600">Customer Workspace</span></div>
 <section class="panel cph">
-  <img src="/forge/north/static/img/asc-logo-big.jpg" alt="ASC logo">
+  <img src="{{ media_src('') }}" alt="ASC logo">
   <div class="cph-id">
     <div class="cph-t"><h1>{{ p.name }}</h1><span class="actv">{{ icon('circle-check') }} Active</span></div>
     <div class="cph-s">Commercial Account &nbsp;&nbsp;|&nbsp;&nbsp; <b>{{ p.acct }}</b></div>
@@ -42,7 +42,7 @@
       <div><h2>Open Balance</h2><b class="big">$4,732.50</b></div>
       <div class="obal-c"><div class="obal-k"><span>Credit Limit<b>$25,000.00</b></span><span>Available Credit<b>$20,267.50</b></span></div>
         <div class="obal-bar"><i><i style="width:19%"></i></i>19% Used</div></div>
-      <div class="obal-b"><button class="btn btn-sm">{{ icon('file-text') }} View Invoices</button><button class="btn btn-sm" data-toast="Payment link sent">{{ icon('credit-card') }} Make Payment</button></div>
+      <div class="obal-b"><button class="btn btn-sm">{{ icon('file-text') }} View Invoices</button><button class="btn btn-sm">{{ icon('credit-card') }} Make Payment</button></div>
     </section>
     <section class="panel">
       <div class="ph"><span class="ph-t"><h2 style="font-size:20px">Active Projects (5)</h2></span><a class="link sm u" style="margin-left:auto;color:#fff" href="#">View All</a></div>
@@ -52,7 +52,7 @@
   </div>
   <section class="panel">
     <h2 class="pt">Quick Actions</h2>
-    <div class="cqa">{% for ic, l, pr in p.actions %}<button class="btn {{ 'btn-primary' if pr }}" data-toast="{{ l }}">{{ icon(ic) }} {{ l }}</button>{% endfor %}</div>
+    <div class="cqa">{% for ic, l, pr in p.actions %}<button class="btn {{ 'btn-primary' if pr }}">{{ icon(ic) }} {{ l }}</button>{% endfor %}</div>
   </section>
 </div>
 <div class="cp-r2">

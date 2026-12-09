@@ -60,7 +60,7 @@
     const tr = document.createElement("tr"), now = new Date().toLocaleTimeString("en-US", { hour12: false, timeZone: "America/Anchorage" });
     tr.innerHTML = `<td>${now}</td><td><span class="st-n"><b>${b.dataset.ctl}</b></span></td><td>Requested by Forge Admin</td>`;
     document.querySelector("#ws-act tbody, #ws-act").insertBefore(tr, document.querySelector("#ws-act tr:nth-child(2)"));
-    hfToast(`${b.dataset.ctl} sent to FORGE-WS01`);
+    hfToast(`${b.dataset.ctl} sent to {{ WS.name }}`);
   });
   setInterval(async () => { try { const m = await (await fetch("/api/monitor")).json(); const a = document.querySelectorAll("#arcs .arc");
     [m.cpu, Math.min(99, m.cpu + 9), m.ram].forEach((v, i) => { a[i].style.setProperty("--v", v); a[i].querySelector("b").textContent = v + "%"; });

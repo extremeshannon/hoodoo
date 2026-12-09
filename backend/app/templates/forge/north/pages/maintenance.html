@@ -5,7 +5,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('wrench') }}</div>
   <div class="page-tt"><h1>Preventive Maintenance</h1><p>Scheduled service for every machine, with frequency and next due date</p></div>
-  <div class="page-actions"><button class="btn btn-primary" data-toast="New maintenance task">{{ icon('plus') }} Create Maintenance</button></div>
+  <div class="page-actions"><button class="btn btn-primary">{{ icon('plus') }} Create Maintenance</button></div>
 </div>
 <nav class="seg-tabs" data-pick id="pm-tabs" style="margin:8px 0 12px">{% for l in ['Schedule','Upcoming (8)','Overdue (2)','Completed','Templates'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
 <section class="panel" style="padding:4px 8px 8px">
@@ -13,7 +13,7 @@
     <thead><tr><th>Equipment</th><th>Task</th><th>Frequency</th><th>Next Due</th><th>Status</th><th>Assigned</th><th></th></tr></thead>
     <tbody id="pm-body">
     {% for img, n, eid, task, sub, freq, due, st in D.EQ_PM %}
-      <tr><td><div class="prod"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span><b>{{ n }}</b><small>{{ eid }}</small></span></div></td>
+      <tr><td><div class="prod"><img src="{{ media_src(img) }}" alt=""><span><b>{{ n }}</b><small>{{ eid }}</small></span></div></td>
         <td><div class="two"><b>{{ task }}</b><small>{{ sub }}</small></div></td><td>{{ freq }}</td><td>{{ due }}</td>
         <td><span class="eqs eq-scheduled" data-st>{{ st }}</span></td><td>J. Miller</td>
         <td><button class="btn btn-sm" data-done>{{ icon('check') }} Mark Done</button></td></tr>

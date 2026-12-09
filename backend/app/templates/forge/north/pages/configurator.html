@@ -8,9 +8,9 @@
   {{ icon('factory','big') }}
   <div><h1>Ultimate Jersey</h1><p>Custom Performance Jersey</p></div>
   <div class="btns">
-    <button class="btn" data-toast="Draft saved">{{ icon('save') }} Save Draft</button>
-    <button class="btn" data-toast="Render queued in CLO3D">{{ icon('camera') }} Render</button>
-    <button class="btn" data-toast="Share link copied">{{ icon('share-2') }} Share</button>
+    <button class="btn">{{ icon('save') }} Save Draft</button>
+    <button class="btn">{{ icon('camera') }} Render</button>
+    <button class="btn">{{ icon('share-2') }} Share</button>
     <button class="btn btn-primary">{{ icon('shopping-cart') }} Create Order</button>
   </div>
 </div>
@@ -24,7 +24,7 @@
     <div class="crow">{{ icon('shirt') }}<div><h3>Style</h3><label class="sub">Cut / Fit</label>
       <label class="select"><select data-cfg="fit">{% for o in C.selects.fit %}<option>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label></div></div>
     <div class="crow">{{ icon('ruler-dimension-line') }}<div><h3>Size</h3>
-      <div class="size-r"><label class="select"><select data-cfg="size">{% for o in C.selects.size %}<option {{ 'selected' if o == 'XL' }}>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label><a href="/forge/products/UPC-100/variants">Size Chart {{ icon('external-link','sm') }}</a></div></div></div>
+      <div class="size-r"><label class="select"><select data-cfg="size">{% for o in C.selects.size %}<option {{ 'selected' if o == 'XL' }}>{{ o }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label><a href="/forge/products/{{ p.sku if p is defined else '' }}/variants">Size Chart {{ icon('external-link','sm') }}</a></div></div></div>
     <div class="crow">{{ icon('palette') }}<div><h3>Colorway</h3>
       <div class="cw-row" data-pick id="cw-pick">{% for c in C.colors %}<button style="background:{{ c }}" class="{{ 'on' if loop.first }}" data-pick-item data-hue="{{ loop.index0 }}" aria-label="Color {{ c }}"></button>{% endfor %}<button class="add" aria-label="Add color">{{ icon('plus') }}</button></div></div></div>
     <div class="crow">{{ icon('layers') }}<div><h3>Materials</h3>
@@ -46,11 +46,11 @@
       <button aria-label="Fit">{{ icon('fullscreen') }}</button>
       <button aria-label="Reset view">{{ icon('cube-3d') }}</button>
     </div>
-    <div class="jersey"><img id="jersey" src="/forge/north/static/img/jersey.jpg" alt="Ultimate Jersey 3D preview"></div>
+    <div class="jersey"><img id="jersey" src="{{ media_src('') }}" alt="Ultimate Jersey 3D preview"></div>
     <div class="views" data-pick>{% for v in ['Front','Back','Left','Right'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ v }}</button>{% endfor %}</div>
     <div class="jthumbs" data-pick data-swap-target="#jersey">
       <button class="navb" aria-label="Previous">{{ icon('chevron-left') }}</button>
-      {% for t in C.thumbs %}<img src="/forge/north/static/img/{{ t }}.jpg" data-src="/forge/north/static/img/{{ 'jersey' if loop.first else t }}.jpg" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
+      {% for t in C.thumbs %}<img src="{{ media_src(t) }}" data-src="{{ media_src('jersey' if loop.first else t) }}" data-pick-item class="{{ 'on' if loop.first }}" alt="">{% endfor %}
       <button class="navb" aria-label="Next">{{ icon('chevron-right') }}</button>
     </div>
   </section>

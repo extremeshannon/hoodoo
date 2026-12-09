@@ -17,12 +17,12 @@
       {% for sv, t, s, a in HL_ALERTS %}<tr><td><span class="sev sv-{{ sv|lower }}">{{ icon({'Critical':'circle-x','Warning':'triangle-alert','Info':'info'}[sv],'xs') }} {{ sv }}</span></td><td>{{ t }}</td><td>{{ s }}</td><td>{{ a }}</td><td><button class="lst2 open" data-ack>Open</button></td></tr>{% endfor %}</table>
   </section>
   <section class="panel or-b">
-    {% call ui.panel_head('layout-grid', 'System Health Overview') %}<button class="btn btn-sm" style="margin-left:auto" data-toast="Health refreshed">{{ icon('refresh-cw') }} Refresh</button>{% endcall %}
+    {% call ui.panel_head('layout-grid', 'System Health Overview') %}<button class="btn btn-sm" style="margin-left:auto">{{ icon('refresh-cw') }} Refresh</button>{% endcall %}
     <div class="hov">{% for ic, n in HL_OVERVIEW %}<div>{{ icon(ic) }}<span><b>{{ n }}</b>{{ ui.dot('Online') }}</span></div>{% endfor %}</div>
   </section>
 </div>
 <div class="hl-r2">
-  <section class="panel or-b">{{ ui.panel_head('cpu', 'System Resources (Live)') }}<div class="rings" id="hl-rings">{{ ui.ring(36,'CPU','g','md') }}{{ ui.ring(52,'GPU','g','md') }}{{ ui.ring(58,'Memory','b','md') }}{{ ui.ring(71,'Storage','p','md') }}</div></section>
+  <section class="panel or-b">{{ ui.panel_head('cpu', 'System Resources (Live)') }}<div class="rings" id="hl-rings">{{ ui.ring(0,'CPU','g','md') }}{{ ui.ring(0,'GPU','g','md') }}{{ ui.ring(0,'Memory','b','md') }}{{ ui.ring(0,'Storage','p','md') }}</div></section>
   <section class="panel or-b">{{ ui.panel_head('network', 'Network & Services') }}<ul class="shl">{% for ic, n, s, ms in HL_NET %}<li>{{ icon(ic) }}<span>{{ n }}</span>{{ ui.dot(s) }}<em>{{ ms }}</em></li>{% endfor %}</ul></section>
   <section class="panel or-b">{{ ui.panel_head('thermometer', 'Environmental (Production)') }}
     <table class="tbl tbl-m"><thead><tr><th>Location</th><th>Temperature</th><th>Humidity</th><th>Status</th></tr></thead>{% for l, t, h in HL_ENV %}<tr><td>{{ l }}</td><td class="or-t">{{ t }}</td><td>{{ h }}</td><td><span class="onp">Normal</span></td></tr>{% endfor %}</table></section>

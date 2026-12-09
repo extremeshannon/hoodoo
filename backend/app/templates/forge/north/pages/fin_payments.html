@@ -9,9 +9,9 @@
   <div class="page-ic">{{ icon('credit-card') }}</div>
   <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Record payments, issue credits, manage refunds and reconcile transactions.</p></div>
   <div class="page-actions">
-    <button class="btn btn-primary" data-toast="Record Payment form opened">{{ icon('plus') }} Record Payment</button><button class="btn">{{ icon('plus') }} Issue Credit</button>
-    <button class="btn">{{ icon('rotate-ccw') }} Refund</button><button class="btn" data-toast="Reconciled — difference $0.00">{{ icon('check') }} Reconcile</button>
-    <button class="btn" data-toast="Exporting ledger…">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button>
+    <button class="btn btn-primary">{{ icon('plus') }} Record Payment</button><button class="btn">{{ icon('plus') }} Issue Credit</button>
+    <button class="btn">{{ icon('rotate-ccw') }} Refund</button><button class="btn">{{ icon('check') }} Reconcile</button>
+    <button class="btn">{{ icon('download') }} Export {{ icon('chevron-down','sm') }}</button>
   </div>
 </div>
 <section class="fkpi">{% for ic, t, v, c, d in PAY_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d }}">{{ d }}</em></div></div>{% endfor %}</section>
@@ -33,17 +33,17 @@
         <table class="tbl tbl-f"><thead><tr><th>Customer</th><th>Open Invoices</th><th>Unapplied Payments</th><th>Credit Balance</th><th>Net Balance</th></tr></thead>
           {% for c, o, u, cb, n in PAY_ACCTS %}<tr><td>{{ c }}</td><td>{{ o }}</td><td>{{ u }}</td><td>{{ cb }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
       <section class="panel">{% call ui.panel_head('zap', 'Quick Actions') %}{% endcall %}
-        <div class="qa5">{% for ic, l in [('credit-card','Record Payment'),('tag','Issue Credit'),('rotate-ccw','Process Refund'),('check-fill','Apply Payment'),('scale','Reconcile Accounts')] %}<button class="{{ 'on' if loop.first }}" data-toast="{{ l }}">{{ icon(ic) }}<span>{{ l }}</span></button>{% endfor %}</div></section>
+        <div class="qa5">{% for ic, l in [('credit-card','Record Payment'),('tag','Issue Credit'),('rotate-ccw','Process Refund'),('check-fill','Apply Payment'),('scale','Reconcile Accounts')] %}<button class="{{ 'on' if loop.first }}">{{ icon(ic) }}<span>{{ l }}</span></button>{% endfor %}</div></section>
     </div>
   </div>
   <aside class="ws-col" style="gap:8px">
     <section class="panel">{% call ui.panel_head('credit-card', 'Payment Methods (30 Days)') %}{% endcall %}
-      <div class="pie-row">{{ ui.pie(PAY_METHODS|map(attribute='0')|zip(PAY_METHODS|map(attribute='2'))|list, '$86,420', 'Total', 128, 22) }}
-        <ul class="plg">{% for c, n, p, v in PAY_METHODS %}<li><i class="rd" style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul></div></section>
+      <div class="pie-row">{% if PAY_METHODS %}{{ ui.pie(PAY_METHODS|map(attribute='0')|zip(PAY_METHODS|map(attribute='2'))|list, PAY_METHOD_TOTAL, 'Total', 128, 22) }}
+        <ul class="plg">{% for c, n, p, v in PAY_METHODS %}<li><i class="rd" style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul>{% else %}<p class="muted">No payment method breakdown ({{ PAY_METHOD_TOTAL }} recorded).</p>{% endif %}</div></section>
     <section class="panel">{% call ui.panel_head('tag', 'Credits & Adjustments') %}{% endcall %}
-      <div class="fsum">{% for l, v in [('Credits Issued (Total)','$4,230.00'),('Credits Applied','$3,780.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="b"><span>Open Credit Balance</span><b class="o">$450.00</b></div></div></section>
+      <div class="fsum"><p class="muted">No credits on file.</p></div></section>
     <section class="panel">{% call ui.panel_head('circle-check', 'Reconciliation') %}{% endcall %}
-      <div class="fsum">{% for l, v in [('Last Reconciliation','Dec 04, 2026 19:58'),('Bank Feed Balance','$86,420.00'),('System Payments (Cleared)','$86,420.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div><span>Difference</span><b class="g">$0.00 {{ icon('circle-check','sm') }}</b></div></div></section>
+      <div class="fsum"><p class="muted">Reconciliation not configured.</p></div></section>
   </aside>
 </div>
 {% endblock %}

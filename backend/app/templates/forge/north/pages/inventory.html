@@ -27,7 +27,7 @@
       {% for r in D.INVENTORY %}
         <tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-c="{{ r.cat }}" data-s="{{ r.st }}" data-q="{{ r.sku }} {{ r.name }} {{ r.sub }} {{ r.cat }}">
           <td class="cb"><input type="checkbox" aria-label="Select {{ r.sku }}"></td>
-          <td><div class="prod"><img src="/forge/north/static/img/{{ r.img }}.jpg" alt=""><b class="sku">{{ r.sku }}</b></div></td>
+          <td><div class="prod"><img src="{{ media_src(r.img) }}" alt=""><b class="sku">{{ r.sku }}</b></div></td>
           <td><div class="two"><b>{{ r.name }}</b><small>{{ r.sub }}</small></div></td>
           <td><span class="ctg {{ D.CAT_CLS[r.cat] }}">{{ r.cat }}</span></td>
           <td>{{ r.oh }}</td><td>{{ r.al }}</td><td>{{ r.av }}</td><td>{{ r.ro }}</td>
@@ -50,7 +50,7 @@
       <div class="ivd-h">{{ icon('box','ph-i') }}<h2 id="ivd-t">PIA-T-5038 – Type 3 Webbing – 1.5"</h2><span class="isb ok lg" id="ivd-s">{{ icon('check') }}In Stock</span></div>
       <div class="ivd-b">
         <div class="ivd-sw" data-pick>{% for c in D.INV_SW %}<button style="background:{{ c }}" class="{{ 'on' if loop.first }}" data-pick-item aria-label="Color {{ c }}"></button>{% endfor %}<button class="more">+4</button></div>
-        <img id="ivd-img" src="/forge/north/static/img/inv-hero.jpg" alt="">
+        <img id="ivd-img" src="{{ media_src('') }}" alt="">
         <dl class="kv kv-plain" id="ivd-kv">{% for k, v in D.INV_DETAIL %}<dt>{{ k }}</dt><dd>{% if k == 'Colors:' %}{{ v }} &nbsp;<a class="olink" href="/forge/inventory/rolls">View Colors</a>{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>
       </div>
       <nav class="dtabs4" data-pick><button class="on" data-pick-item>Stock &amp; Usage</button><button data-pick-item>Build / BOM</button><button data-pick-item>Supplier &amp; Cost</button><button data-pick-item>History</button></nav>
@@ -62,9 +62,9 @@
       </div>
     </section>
     <div class="qa4 inv-qa">
-      <button class="qa4b green row" data-toast="Adjust stock dialog">{{ icon('pencil') }}Adjust Stock</button>
+      <button class="qa4b green row">{{ icon('pencil') }}Adjust Stock</button>
       <a class="qa4b blue row" href="/forge/purchasing">{{ icon('shopping-cart') }}Reorder / Purchase</a>
-      <button class="qa4b purple row" data-toast="Usage report">{{ icon('chart-no-axes-column-increasing') }}View Usage</button>
+      <button class="qa4b purple row">{{ icon('chart-no-axes-column-increasing') }}View Usage</button>
       <a class="qa4b gray row" href="/forge/inventory/items/UPC-001">{{ icon('square-pen') }}Edit Item</a>
     </div>
   </div>

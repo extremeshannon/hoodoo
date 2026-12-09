@@ -13,11 +13,14 @@ from app.mfg.models import MfgRemoteFile
 
 def _base(db: Session) -> dict[str, Any]:
     files = int(db.scalar(select(func.count()).select_from(MfgRemoteFile)) or 0)
+    shell = live.doc_shell()
+    explorer = live.remote_explorer(db)
+    quota = live.dropbox_quota(db)
     return {
         "DOC_STATS": [
-            ("folder", "0", "Indexed files", "orange", ""),
-            ("cloud", "0", "Dropbox paths", "blue", ""),
-            ("hard-drive", live.MISSING, "Storage", "white", ""),
+            ("folder", str(files), "Indexed files", "orange", ""),
+            ("cloud", str(len(explorer["DX_TREE"])), "Top folders", "blue", ""),
+            ("hard-drive", quota["label"], "Storage", "white", ""),
         ],
         "DOC_TREE": [],
         "DOC_RECENT": [],
@@ -27,6 +30,9 @@ def _base(db: Session) -> dict[str, Any]:
         "DOC_DESIGN": [],
         "DOC_EMPTY": files == 0,
         "DOC_NOTE": f"{files} remote file records." if files else "No Dropbox files indexed yet.",
+        "DX_QUOTA": quota,
+        **explorer,
+        **shell,
     }
 
 

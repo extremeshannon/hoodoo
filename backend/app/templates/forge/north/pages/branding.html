@@ -7,7 +7,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('users') }}</div>
   <div class="page-tt"><h1>Customer Branding &amp; Artwork Library</h1><p>Manage customer logos, artwork, brand assets, print/embroidery files and design sources.</p></div>
-  <label class="select csel"><span class="pre">Customer:</span><select><option>ASC Skydiving</option><option>HHIO Adventures</option><option>Malfunction DZ</option></select>{{ icon('chevron-down') }}</label>
+  <label class="select csel"><span class="pre">Customer:</span><select><option>{{ c.name }}</option><option></option><option></option></select>{{ icon('chevron-down') }}</label>
   <span class="actc lg">{{ icon('circle-dot') }} Active Customer</span>
 </div>
 <nav class="seg-tabs bl-tabs" data-pick>{% for ic, l in D.BL_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
@@ -18,7 +18,7 @@
     <section class="panel">
       <h2 class="pt">Folders</h2>
       <ul class="tree bltree" data-pick>
-        <li class="root">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>ASC Skydiving</li>
+        <li class="root">{{ icon('chevron-down','car') }}<svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ c.name }}</li>
         {% for f in D.BL_FOLDERS %}<li class="{{ 'on' if loop.first }}" data-pick-item><svg class="i fold"><use href="/forge/north/static/icons/sprite.svg#folder"/></svg>{{ f }}</li>{% endfor %}
       </ul>
     </section>
@@ -30,7 +30,7 @@
   <section class="panel blmain">
     <div class="bl-bar">
       <button class="btn btn-primary btn-sm">{{ icon('upload') }} Upload Files</button><button class="btn btn-sm">{{ icon('folder') }} New Folder</button>
-      <button class="btn btn-sm" data-toast="Dropbox synced">{{ icon('refresh-cw') }} Sync Dropbox {{ icon('check-fill') }}</button>
+      <button class="btn btn-sm">{{ icon('refresh-cw') }} Sync Dropbox {{ icon('check-fill') }}</button>
       <button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm">{{ icon('arrow-left-right') }} Move</button><button class="btn btn-sm">{{ icon('copy') }} Copy</button><button class="btn btn-sm">{{ icon('trash-2') }} Delete</button>
       <div class="viewtog sm" data-pick style="margin-left:auto"><button class="on" data-pick-item aria-label="Grid">{{ icon('layout-grid') }}</button><button data-pick-item aria-label="List">{{ icon('list') }}</button></div>
     </div>
@@ -44,14 +44,14 @@
       {% for img, n, t, sz, v, st in D.BL_FILES %}{% set s = D.BL_ST[st] %}
       <div class="blt {{ 'on' if loop.first }}" data-i="{{ loop.index0 }}" data-t="{{ t }}" data-s="{{ st }}" data-q="{{ n }}">
         <input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ n }}">
-        <div class="blt-img"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span class="bs {{ s[0] }}">{{ icon(s[1]) }}{{ st }}</span></div>
+        <div class="blt-img"><img src="{{ media_src(img) }}" alt=""><span class="bs {{ s[0] }}">{{ icon(s[1]) }}{{ st }}</span></div>
         <b>{{ n }}</b><div class="blt-m"><span class="ftag">{{ t }}</span><span>{{ sz }}</span><span>{{ v }}</span></div>
       </div>
       {% endfor %}
     </div>
   </section>
   <aside class="panel bld">
-    <img id="bld-img" src="/forge/north/static/img/bl-hero.jpg" alt="">
+    <img id="bld-img" src="{{ media_src('') }}" alt="">
     <div class="bld-t"><b id="bld-n">ASC_Logo_Primary.ai</b><span id="bld-s">{{ ui.bs('Approved', D.BL_ST) }}</span></div>
     <dl class="kv kv-plain bld-k">
       <dt>{{ icon('file','xs') }} Type:</dt><dd id="bld-type">Adobe Illustrator (AI)</dd><dt>{{ icon('folder','xs') }} Size:</dt><dd id="bld-size">2.4 MB</dd><dt>{{ icon('history','xs') }} Version:</dt><dd id="bld-v">v3</dd>
@@ -59,12 +59,12 @@
     </dl>
     <div class="tagsr">Tags: {% for t in ['logo','primary','branding'] %}<span>{{ t }} ×</span>{% endfor %}<button aria-label="Add tag">{{ icon('plus','xs') }}</button></div>
     <label class="flbl" style="margin-top:4px">Description:</label>
-    <div class="bld-d">Primary ASC Skydiving logo – full color, vector. Use for apparel, print, web and signage.</div>
+    <div class="bld-d">Primary {{ c.name }} logo – full color, vector. Use for apparel, print, web and signage.</div>
     <div class="fa-h">File Actions {{ icon('chevron-down','sm') }}</div>
     <div class="fa-g">
       <button class="btn btn-sm">{{ icon('eye') }} View / Preview</button><button class="btn btn-sm">{{ icon('pencil') }} Edit Details</button>
-      <button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm" data-toast="Share link copied">{{ icon('share-2') }} Share Link</button>
-      <button class="btn btn-sm btn-primary" data-toast="Approval request sent to Shane Jardine">{{ icon('send') }} Request Approval</button><button class="btn btn-sm">{{ icon('clock-3') }} Version History</button>
+      <button class="btn btn-sm">{{ icon('download') }} Download</button><button class="btn btn-sm">{{ icon('share-2') }} Share Link</button>
+      <button class="btn btn-sm btn-primary">{{ icon('send') }} Request Approval</button><button class="btn btn-sm">{{ icon('clock-3') }} Version History</button>
     </div>
   </aside>
 </div>

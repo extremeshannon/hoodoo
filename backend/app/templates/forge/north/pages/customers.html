@@ -9,7 +9,7 @@
   <div class="page-tt"><h1>Staff Customer Directory</h1><p>Manage customers, contacts, projects, orders, approvals and account activity.</p></div>
   <div class="page-actions">
     <button class="btn btn-primary">{{ icon('plus') }} Add Customer</button><button class="btn">{{ icon('download') }} Import</button>
-    <button class="btn">{{ icon('upload') }} Export</button><a class="btn" href="/forge/customers/C-0017/portal">{{ icon('external-link') }} Customer Portal</a>
+    <button class="btn">{{ icon('upload') }} Export</button>{% if D.FIRST_CUSTOMER_ID %}<a class="btn" href="/forge/customers/{{ D.FIRST_CUSTOMER_ID }}/portal">{{ icon('external-link') }} Customer Portal</a>{% endif %}
   </div>
 </div>
 <div class="sds">{% for ic, v, l, tone in D.SD_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</div>
@@ -25,19 +25,20 @@
   <table class="tbl tbl-sd tbl-sel">
     <thead><tr><th class="cb"><input type="checkbox" data-select-all="#sd-body" aria-label="Select all"></th><th>Company / Customer {{ icon('arrow-up-down','xs') }}</th><th>Primary Contact</th><th>Active Projects</th><th>Open Orders</th><th>Approval Status</th><th>Last Activity {{ icon('arrow-up-down','xs') }}</th><th>Account Value {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Actions</th></tr></thead>
     <tbody id="sd-body">
-    {% for img, co, seg, ct, em, ph, pj, oo, st, la, val in D.DIRECTORY %}
-      <tr class="{{ 'sel' if loop.first }}" data-s="{{ st }}" data-q="{{ co }} {{ ct }} {{ em }} {{ ph }} {{ seg }}">
+    {% if D.DIRECTORY_EMPTY %}<tr><td colspan="9"><p>No customers yet.</p></td></tr>{% endif %}
+    {% for cid, img, co, seg, ct, em, ph, pj, oo, st, la, val in D.DIRECTORY %}
+      <tr class="{{ 'sel' if loop.first }}" data-id="{{ cid }}" data-s="{{ st }}" data-q="{{ co }} {{ ct }} {{ em }} {{ ph }} {{ seg }}">
         <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ co }}"></td>
-        <td><div class="prod"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span><b>{{ co }}</b><small>{{ seg }}</small></span></div></td>
+        <td><div class="prod"><img src="{{ media_src(img) }}" alt=""><span><b>{{ co }}</b><small>{{ seg }}</small></span></div></td>
         <td><div class="ctc"><span>{{ icon('user-round','xs') }}<b>{{ ct }}</b></span><span>{{ icon('mail','xs') }}{{ em }}</span><span>{{ icon('phone','xs') }}{{ ph }}</span></div></td>
         <td class="num">{{ pj }}</td><td class="num">{{ oo }}</td><td>{{ ui.bs(st, D.SD_ST) }}</td><td>{{ la }}</td><td class="tot">{{ val }}</td>
-        <td><div class="fgact"><a class="fga" href="/forge/customers/C-0017" aria-label="Open workspace">{{ icon("folder") }}</a><a class="fga" href="/forge/customers/C-0017/portal" aria-label="Portal">{{ icon("external-link") }}</a><button aria-label="Edit">{{ icon('pencil') }}</button><button aria-label="More" class="m">{{ icon('ellipsis') }}</button></div></td>
+        <td><div class="fgact"><a class="fga" href="/forge/customers/{{ cid }}" aria-label="Open workspace">{{ icon("folder") }}</a><a class="fga" href="/forge/customers/{{ cid }}/portal" aria-label="Portal">{{ icon("external-link") }}</a><button aria-label="Edit" type="button" disabled title="Not available yet">{{ icon('pencil') }}</button><button aria-label="More" class="m" type="button" disabled title="Not available yet">{{ icon('ellipsis') }}</button></div></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   <div class="tbl-foot">
-    <span>Showing 1 – 8 of 42 customers</span>
+    <span>{% if D.DIRECTORY_EMPTY %}No customers{% else %}Showing {{ D.DIRECTORY|length }} customer{% if D.DIRECTORY|length != 1 %}s{% endif %}{% endif %}</span>
     <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,7) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div>
     <div class="rpp"><label class="select"><select><option>Rows: 10</option></select>{{ icon('chevron-down') }}</label></div>
   </div>
@@ -53,7 +54,10 @@
   };
   $("sd-q").addEventListener("input", apply); $("sd-s").addEventListener("input", apply);
   $("sd-reset").onclick = () => { $("sd-q").value = $("sd-s").value = ""; apply(); };
-  body.addEventListener("dblclick", () => (location.href = "/forge/customers/C-0017"));
+  body.addEventListener("dblclick", (e) => {
+    const tr = e.target.closest("tr");
+    if (tr?.dataset.id) location.href = "/forge/customers/" + tr.dataset.id;
+  });
   body.addEventListener("click", (e) => { if (e.target.closest("input,a,button")) return; const tr = e.target.closest("tr");
     body.querySelectorAll("tr").forEach((r) => { r.classList.toggle("sel", r === tr); r.querySelector("input").checked = r === tr; }); });
 })();

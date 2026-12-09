@@ -10,7 +10,7 @@
   <div class="page-tt"><h1>Quotes &amp; Estimates</h1><p>Create, send and track quotes from draft to converted order</p></div>
   <div class="page-actions">
     <button class="btn btn-primary">{{ icon('plus') }} New Quote</button><button class="btn">{{ icon('copy') }} Duplicate</button>
-    <button class="btn" data-toast="Exporting quotes…">{{ icon('download') }} Export</button><button class="btn">{{ icon('settings') }} Settings</button>
+    <button class="btn">{{ icon('download') }} Export</button><button class="btn">{{ icon('settings') }} Settings</button>
   </div>
 </div>
 <section class="fkpi q7">{% for ic, t, v, s, c in Q_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b>{% if s %}<em>{{ s }}</em>{% endif %}</div></div>{% endfor %}</section>
@@ -22,7 +22,7 @@
       <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search quotes, customers…" data-row-search="#qbody"></label>
     </div>
     <table class="tbl tbl-f tbl-q"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#qbody" aria-label="Select all"></th><th>Quote #</th><th>Customer</th><th>Project / Description</th><th>Amount</th><th>Status</th><th>Valid Until</th><th>Created</th><th></th></tr></thead>
-      <tbody id="qbody">{% for no, c, d, a, s, v, cr in QUOTES %}<tr data-stage="{{ s if s != 'Converted' else 'Approved' }}" data-href="/forge/financials/quotes/Q-1047" class="{{ 'sel' if no == 'Q-1047' }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ c }}</td><td>{{ d }}</td><td>{{ a }}</td><td>{{ ui.qs(s) }}</td><td>{{ v }}</td><td>{{ cr }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
+      <tbody id="qbody">{% for no, c, d, a, s, v, cr in QUOTES %}<tr data-stage="{{ s if s != 'Converted' else 'Approved' }}" data-href="/forge/financials/quotes/{{ no }}" class="{{ 'sel' if loop.first }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ c }}</td><td>{{ d }}</td><td>{{ a }}</td><td>{{ ui.qs(s) }}</td><td>{{ v }}</td><td>{{ cr }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
     <div class="tfoot"><span class="mute">Showing 1–10 of 48 quotes</span>
       <div class="pager" data-pick><button aria-label="Previous">{{ icon('chevron-left','sm') }}</button>{% for n in range(1,6) %}<button class="{{ 'on' if n == 1 }}" data-pick-item>{{ n }}</button>{% endfor %}<button aria-label="Next">{{ icon('chevron-right','sm') }}</button></div></div>
   </section>
@@ -33,15 +33,15 @@
     </section>
     <section class="panel">
       {% call ui.panel_head('refresh-cw', 'Conversion & Order') %}{% endcall %}
-      <div class="qconv">{{ ui.ring(67, 'Win Rate', 'g') }}<div>{{ ui.kv([('Converted','32 quotes'),('Order Value','$124,980'),('Avg. Quote','$3,890')]) }}</div></div>
-      <button class="btn btn-primary w100" data-toast="Q-1047 converted to order ORD-10461">{{ icon('shopping-cart') }} Convert to Order</button>
+      <div class="qconv">{{ ui.ring(0, 'Win Rate', 'g') }}<div>{{ ui.kv([('Quotes', '—'),('Order Value','—'),('Avg. Quote','—')]) }}</div></div>
+      <button class="btn btn-primary w100">{{ icon('shopping-cart') }} Convert to Order</button>
     </section>
   </div>
   </div>
   <aside class="ws-col" style="gap:8px">
     <section class="panel">
-      {% call ui.panel_head('file-text', 'Q-1047') %}{{ ui.qs('Sent') }}<a class="link sm" style="margin-left:auto" href="/forge/financials/quotes/Q-1047">Open {{ icon('external-link','xs') }}</a>{% endcall %}
-      <div class="qside"><img src="/forge/north/static/img/q-jersey.jpg" alt="Custom jersey preview"><div>{{ ui.kv([('Customer','HHIO'),('Project','Ultimate Paw Covers – 10 Pair'),('Valid Until','Dec 14, 2026'),('Sales Rep','Shannon Jardine')]) }}</div></div>
+      {% call ui.panel_head('file-text', QUOTE_SELECTED.no) %}{{ ui.qs('Sent') }}<a class="link sm" style="margin-left:auto" href="/forge/financials/quotes/{{ QUOTE_SELECTED.no }}">Open {{ icon('external-link','xs') }}</a>{% endcall %}
+      <div class="qside"><img src="{{ media_src('') }}" alt="Custom jersey preview"><div>{{ ui.kv([('Customer', QUOTE_SELECTED.cust),('Project','—'),('Valid Until','—'),('Sales Rep','—')]) }}</div></div>
       <div class="fsum">{% for l, v in [('Subtotal','$900.00'),('Discount (5%)','–$45.00'),('Shipping','$65.00'),('Tax','$25.00')] %}<div><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}<div class="tot"><span>Total</span><b>$945.00</b></div></div>
     </section>
   </aside>

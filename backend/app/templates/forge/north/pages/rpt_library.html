@@ -8,7 +8,7 @@
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
   <div class="page-tt"><h1>Reports &amp; Analytics</h1><p>Build, run and schedule reports across sales, production, inventory, materials, equipment and finance.</p></div>
   <div class="page-actions">
-    <a class="btn" href="/forge/reports/builder">{{ icon('wrench') }} Custom Report</a><button class="btn" data-toast="Schedule dialog opened">{{ icon('calendar-days') }} Schedule</button>
+    <a class="btn" href="/forge/reports/builder">{{ icon('wrench') }} Custom Report</a><button class="btn">{{ icon('calendar-days') }} Schedule</button>
     <a class="btn btn-primary" href="/forge/reports/builder">{{ icon('plus') }} New Report</a><button class="btn" aria-label="More">{{ icon('ellipsis') }}</button>
   </div>
 </div>
@@ -27,7 +27,7 @@
       <div class="rfav">{% for ic, n, d, lr, h, k in RL_FAV %}<a href="{{ h }}" data-k="{{ k }}">{{ icon(ic) }}<span class="st">★</span><b>{{ n }}</b><small>{{ d }}</small><em>{{ icon('calendar-days','xs') }} Last Run: {{ lr }}</em></a>{% endfor %}</div></section>
     <div class="rl-r2">
       <section class="panel">{% call ui.panel_head('clock-3', 'Recent Reports (5)') %}<a class="link sm" style="margin-left:auto" href="#">View All →</a>{% endcall %}
-        <ul class="rrec">{% for n, d, k in RL_RECENT %}<li data-k="{{ k }}">{{ icon('file-text') }}<span><b>{{ n }}</b><small>{{ d }}</small></span><button aria-label="Run {{ n }}" data-toast="Running “{{ n }}”…">{{ icon('play','sm') }}</button>{{ icon('ellipsis','sm') }}</li>{% endfor %}</ul></section>
+        <ul class="rrec">{% for n, d, k in RL_RECENT %}<li data-k="{{ k }}">{{ icon('file-text') }}<span><b>{{ n }}</b><small>{{ d }}</small></span><button aria-label="Run {{ n }}">{{ icon('play','sm') }}</button>{{ icon('ellipsis','sm') }}</li>{% endfor %}</ul></section>
       <section class="panel">{% call ui.panel_head('calendar-days', 'Scheduled Reports (3)') %}<a class="link sm" style="margin-left:auto" href="#">View All →</a>{% endcall %}
         <table class="tbl tbl-f tbl-r"><thead><tr><th>Report</th><th>Schedule</th><th>Recipients</th><th>Status</th><th></th></tr></thead>
           {% for ic, n, s, r in RL_SCHED %}<tr><td><span class="rfile">{{ icon(ic,'sm') }}<b>{{ n }}</b></span></td><td>{{ s }}</td><td><span class="rfile">{{ icon('users','sm') }}{{ r }}</span></td><td><button class="rtog on" aria-pressed="true">Active</button></td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</table></section>

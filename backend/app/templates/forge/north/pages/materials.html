@@ -10,7 +10,7 @@
     <p>Material library, thread colors and product colorways for design, production and inventory</p>
   </div>
   <div class="cur-prod">Current Product:
-    <button class="cur-sel"><img src="/forge/north/static/img/thumb-upc100.jpg" alt=""><span><b>Ultimate Paw Covers</b><small>Snowmachine Handlebar Gauntlets</small></span>{{ icon('chevron-down') }}</button>
+    <button class="cur-sel"><img src="{{ media_src('') }}" alt=""><span><b>Ultimate Paw Covers</b><small>Snowmachine Handlebar Gauntlets</small></span>{{ icon('chevron-down') }}</button>
   </div>
 </div>
 <nav class="tabs mtabs" data-pick>
@@ -30,7 +30,7 @@
         <tbody id="mat-body">
         {% for m in D.MATERIALS %}
           <tr class="{{ 'sel' if loop.first }}" data-q="{{ m.name }} {{ m.sub }} {{ m.code }}">
-            <td><div class="prod"><img src="/forge/north/static/img/{{ m.img }}.jpg" alt=""><span><b>{{ m.name }}</b><small>{{ m.sub }}</small></span></div></td>
+            <td><div class="prod"><img src="{{ media_src(m.img) }}" alt=""><span><b>{{ m.name }}</b><small>{{ m.sub }}</small></span></div></td>
             <td>{{ m.code }}</td><td class="q">{{ m.inv }}</td><td>{{ icon('chevron-right','sm') }}</td>
           </tr>
         {% endfor %}
@@ -43,9 +43,9 @@
     <div class="mdet-h"><div><h2 id="md-name">CORDURA® 1000D</h2><p id="md-sub">Nylon Fabric – Black</p></div><span class="instock">{{ icon('check') }} In Stock</span></div>
     <div class="mdet-b">
       <div>
-        <img id="md-img" src="/forge/north/static/img/cordura-big.jpg" alt="">
+        <img id="md-img" src="{{ media_src('') }}" alt="">
         <div class="mthumbs" data-pick data-swap-target="#md-img">
-          {% for i in range(1,5) %}<img src="/forge/north/static/img/cord-t{{ i }}.jpg" data-src="/forge/north/static/img/{{ 'cordura-big' if i == 1 else 'cord-t' ~ i }}.jpg" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
+          {% for i in range(1,5) %}<img src="/forge/north/static/img/cord-t{{ i }}.jpg" data-src="{{ media_src('cordura-big' if i == 1 else 'cord-t' ~ i) }}" data-pick-item class="{{ 'on' if i == 1 }}" alt="">{% endfor %}
         </div>
       </div>
       <dl class="kv">
@@ -73,7 +73,7 @@
 </div>
 
 <section class="panel assigned">
-  <img src="/forge/north/static/img/assigned.jpg" alt="Ultimate Paw Covers">
+  <img src="{{ media_src('') }}" alt="Ultimate Paw Covers">
   <div class="asg-c">
     <div class="asg-h">
       <div><h2>Assigned Selections – Ultimate Paw Covers</h2><p>Snowmachine Handlebar Gauntlets</p></div>
@@ -85,14 +85,14 @@
       {% for slot, img, name, color, code in D.ASSIGNED %}
       <div class="asg {{ 'on' if loop.first }}" data-pick-item>
         <div class="asg-t">{{ slot }}{{ icon('pencil') }}</div>
-        <div class="asg-b"><img src="/forge/north/static/img/{{ img }}.jpg" alt=""><span><b>{{ name }}</b>{{ color }}<br>{{ code }}</span></div>
+        <div class="asg-b"><img src="{{ media_src(img) }}" alt=""><span><b>{{ name }}</b>{{ color }}<br>{{ code }}</span></div>
       </div>
       {% endfor %}
     </div>
   </div>
   <div class="asg-r">
     <span class="compat-b">{{ icon('circle-check') }} Compatible</span>
-    <button class="btn btn-primary" data-toast="Selections saved to UPC-100">{{ icon('check') }} Save Selections to Product</button>
+    <button class="btn btn-primary">{{ icon('check') }} Save Selections to Product</button>
     <button class="btn">{{ icon('rotate-ccw') }} Clear Selections</button>
   </div>
 </section>
