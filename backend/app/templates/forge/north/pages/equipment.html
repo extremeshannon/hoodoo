@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block search_ph %}Search equipment, maintenance, inspections...{% endblock %}
 {% block content %}
@@ -8,6 +9,13 @@
   <div class="page-tt"><h1>Equipment Dashboard</h1><p>Machines, utilization, maintenance and alerts across the shop</p></div>
   <div class="page-actions"><a class="btn btn-primary" href="/forge/equipment/maintenance">{{ icon('wrench') }} Preventive Maintenance</a></div>
 </div>
+{% call f.drawer('Add Equipment') %}
+<form class="nform" method="post" action="/forge/actions/equipment">
+  {{ f.equipment_fields({}, FORM_EQ_CATEGORIES, FORM_EQ_STATUSES, new=True) }}
+  {{ f.submit('Add Equipment') }}
+</form>
+<p class="nhint">Add photos and manuals on the machine's page after it's created.</p>
+{% endcall %}
 <section class="eq-kpi">{% for ic, v, l, tone in D.EQ_STATS %}<div class="hstat t3-{{ tone }}">{{ icon(ic) }}<span><b>{{ v }}</b>{{ l }}</span></div>{% endfor %}</section>
 <div class="eq-r1">
   <section class="panel">
@@ -20,8 +28,8 @@
   <section class="panel">
     {{ ui.panel_head('printer', 'Equipment') }}
     <table class="tbl tbl-eql"><thead><tr><th>Equipment</th><th>ID</th><th>Model</th><th>Status</th><th></th></tr></thead>
-      {% for ic, n, eid, model, st, u, job in D.EQ_LIST %}
-      <tr><td><span class="st-n">{{ icon(ic) }}<b>{{ n }}</b></span></td><td>{{ eid }}</td><td>{{ model }}</td>
+      {% for thumb, n, eid, model, st, u, job in D.EQ_LIST %}
+      <tr><td><span class="st-n">{% if thumb %}<img src="{{ thumb }}" alt="" style="width:44px;height:33px;object-fit:cover;border-radius:4px">{% else %}{{ icon('cog') }}{% endif %}<b>{{ n }}</b></span></td><td>{{ eid }}</td><td>{{ model }}</td>
         <td><span class="eqs">{{ st }}</span></td>
         <td><a class="btn btn-sm" href="/forge/equipment/{{ eid }}">Open</a></td></tr>
       {% else %}

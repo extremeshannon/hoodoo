@@ -23,3 +23,39 @@
 {% macro empty_note(what, href, link) -%}
 <p class="nhint">No {{ what }} yet. <a class="link" href="{{ href }}">{{ link }}</a></p>
 {%- endmacro %}
+
+{% macro switch(name, label, checked=False, hint='') -%}
+<label class="nswitch"><input type="checkbox" name="{{ name }}" value="1" {{ 'checked' if checked }}><i></i><span>{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span></label>
+{%- endmacro %}
+
+{# Customer details: same fields for Add and Edit. v = current values (empty for Add). #}
+{% macro customer_fields(v, kinds) -%}
+  {{ inp('name', 'Customer / company name', required=True, value=v.name|default('')) }}
+  {{ sel('kind', 'Type', kinds, blank='', selected=v.kind|default('business')) }}
+  {{ inp('contact_name', 'Contact person', value=v.contact_name|default('')) }}
+  {{ inp('email', 'Email', 'email', value=v.email|default(''), ph='used to sign in') }}
+  {{ inp('phone', 'Phone', 'tel', value=v.phone|default('')) }}
+  {{ inp('address', 'Street address', value=v.address|default(''), cls='wide') }}
+  {{ inp('city', 'City', value=v.city|default('')) }}
+  {{ inp('region', 'State', value=v.region|default(''), ph='AK') }}
+  {{ inp('postal_code', 'ZIP', value=v.postal_code|default('')) }}
+  {{ inp('country', 'Country', value=v.country|default('')) }}
+  <label class="wide">Notes<textarea name="notes">{{ v.notes|default('') }}</textarea></label>
+{%- endmacro %}
+
+{% macro equipment_fields(v, cats, statuses, new=False) -%}
+  {% if new %}{{ inp('code', 'Equipment ID', required=True, ph='e.g. SEW-01') }}{% endif %}
+  {{ inp('name', 'Name', required=True, value=v.name|default(''), ph='e.g. Consew 255RB Walking Foot') }}
+  {{ sel('category', 'Category', cats, blank='', selected=v.category|default('sewing')) }}
+  {{ sel('status', 'Status', statuses, blank='', selected=v.status|default('unknown')) }}
+  {{ inp('manufacturer', 'Manufacturer', value=v.manufacturer|default('')) }}
+  {{ inp('model', 'Model', value=v.model|default('')) }}
+  {{ inp('serial_number', 'Serial number', value=v.serial_number|default('')) }}
+  {{ inp('department', 'Location / department', value=v.department|default('')) }}
+  {{ inp('machine_type', 'Machine type', value=v.machine_type|default(''), ph='Walking foot, serger…') }}
+  {{ inp('needles', 'Needles', value=v.needles|default('')) }}
+  {{ inp('gauge', 'Gauge', value=v.gauge|default(''), ph='3/16') }}
+  {{ inp('needle_size', 'Needle size', value=v.needle_size|default('')) }}
+  {{ inp('thread_size', 'Thread size', value=v.thread_size|default(''), ph='Tex 70') }}
+  <label class="wide">Notes<textarea name="notes">{{ v.notes|default('') }}</textarea></label>
+{%- endmacro %}

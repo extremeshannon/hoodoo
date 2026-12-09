@@ -2369,3 +2369,26 @@ details.ndrawer[open]>summary{margin-bottom:10px}
 .tbl-prod .catb{white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-flex}
 .tbl-prod td:last-child,.tbl-prod th:last-child{width:auto;padding:0 6px}
 .tbl-prod .btn-open{padding:0 10px}
+
+/* ---- legacy Forge pages inside the North shell: the North header/sidebar replace theirs ---- */
+.north-legacy-wrap .hf-top,.north-legacy-wrap .hf-nav,.north-legacy-wrap .hf-overlay{display:none!important}
+.north-legacy-wrap .hf-app{display:block;min-height:0}
+.north-legacy-wrap #hf-main{padding:0;max-width:none}
+
+/* ---- toggle switch ---- */
+.nswitch{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;cursor:pointer;color:#E6E8EB!important;font-size:15px!important}
+.nswitch input{position:absolute;opacity:0;width:0;height:0}
+.nswitch i{flex:none;position:relative;width:44px;height:24px;border-radius:12px;background:#3B4148;transition:background .15s}
+.nswitch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.nswitch input:checked+i{background:#22A55A}
+.nswitch input:checked+i::after{left:23px}
+.nswitch input:focus-visible+i{outline:2px solid #FF7A00;outline-offset:2px}
+.nswitch span{display:flex;flex-direction:column}
+.nswitch small{color:#9aa0a6;font-size:12.5px}
+.npill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font-size:13px;border:1px solid}
+.npill-on{color:#7EE2A0;border-color:#2EA043;background:rgba(46,160,67,.12)}
+.npill-off{color:#C9CDD2;border-color:#4A5058;background:#1A1D21}
+.nlink-box{display:flex;gap:8px;margin-top:8px}
+.nlink-box input{flex:1;height:34px;padding:0 10px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font-size:13px}
+.bs-gray{background:#1A1D21;border-color:#5A6068;color:#C9CDD2}.bs-gray .i{color:#9aa0a6}
+.btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}

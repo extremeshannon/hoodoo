@@ -18,7 +18,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("orders", "Orders", "shopping-cart", "/forge/orders"),
     ("approvals", "Approvals", "circle-check-big", "/forge/approvals"),
     ("products", "Products", "box", "/forge/products"),
-    ("design", "Design", "pencil-ruler", "/forge/vault"),
+    ("design", "Design", "pencil-ruler", "/forge/documents/design-library"),
     ("materials", "Materials", "layers", "/forge/materials"),
     ("inventory", "Inventory", "archive", "/forge/inventory"),
     ("purchasing", "Purchasing", "shopping-cart", "/forge/purchasing"),

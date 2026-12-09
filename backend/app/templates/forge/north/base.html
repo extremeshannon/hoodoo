@@ -54,7 +54,7 @@
   <div class="shell">
     {% include "north/partials/sidebar.html" %}
     <main class="main" id="main">
-      {% if FLASH %}<div class="nflash nflash-{{ FLASH[0] }}" role="status">{{ icon('circle-check' if FLASH[0] == 'ok' else 'triangle-alert') }}<span>{{ FLASH[1] }}</span></div>{% endif %}
+      {% if FLASH %}<div class="nflash nflash-{{ FLASH[0] }}" role="status" style="flex-wrap:wrap">{{ icon('circle-check' if FLASH[0] == 'ok' else 'triangle-alert') }}<span>{{ FLASH[1] }}</span>{% if FLASH|length > 2 %}<div class="nlink-box" style="flex-basis:100%"><input readonly value="{{ FLASH[2] }}" onclick="this.select()" aria-label="Set-password link"><button class="btn btn-sm" type="button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);this.textContent='Copied'">Copy link</button></div>{% endif %}</div>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

@@ -28,11 +28,16 @@ def legacy_template(
     page_js: list[str],
 ):
     raw = (TPL / filename).read_text(encoding="utf-8")
+    body = body_fragment(raw)
+    # The shell loads page_js once. Drop the same <script src> tags from the legacy body, or each
+    # script (shell.js included) runs twice and draws a second copy of the old header and menu.
+    for src in page_js:
+        body = re.sub(r'<script[^>]*\bsrc="' + re.escape(src) + r'"[^>]*>\s*</script>\s*', "", body)
     return render_legacy_shell(
         request,
         active=active,
         title=title,
         page_css=page_css,
         page_js=page_js,
-        body_html=body_fragment(raw),
+        body_html=body,
     )

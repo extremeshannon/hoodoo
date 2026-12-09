@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -386,6 +387,7 @@ def forge_customer_workspace(
     request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
 ):
     ctx = p005.customer_workspace_page(db, customer_id)
+    ctx = _with_forms(db, ctx, "customers")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "customer_workspace", active="customers", ctx=ctx, user=user)
@@ -434,6 +436,21 @@ def forge_preventive_maintenance(request: Request, db: Session = Depends(get_db)
     return render_page(request, "maintenance", active="equipment", ctx=ctx, user=user)
 
 
+@router.get("/forge/equipment/{eid}/media/{name}")
+def forge_equipment_media(eid: str, name: str, thumb: int = 0, db: Session = Depends(get_db), user: User = Depends(reader)):
+    from fastapi.responses import FileResponse
+
+    from app.mfg.equipment_media import media_path
+    from app.mfg.equipment_models import MfgEquipment
+
+    eq = db.scalar(select(MfgEquipment).where(MfgEquipment.code == eid))
+    path = media_path(eq, name, thumb=bool(thumb)) if eq else None
+    if path is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    media = "application/pdf" if path.suffix.lower() == ".pdf" else "image/jpeg"
+    return FileResponse(path, media_type=media, headers={"Cache-Control": "private, max-age=3600"})
+
+
 @router.get("/forge/equipment/{eid}/history")
 def forge_equipment_history(request: Request, eid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p007.equipment_history_page(db, eid)
@@ -445,6 +462,7 @@ def forge_equipment_history(request: Request, eid: str, db: Session = Depends(ge
 @router.get("/forge/equipment/{eid}")
 def forge_equipment_workspace(request: Request, eid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p007.equipment_workspace_page(db, eid)
+    ctx = _with_forms(db, ctx, "equipment_edit")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Equipment not found")
     return render_page(request, "equipment_ws", active="equipment", ctx=ctx, user=user)
@@ -467,6 +485,7 @@ def forge_equipment_dashboard(
             page_js=_LEGACY_JS + ["/forge/library.js"],
         )
     ctx = p007.equipment_dashboard_page(db)
+    ctx = _with_forms(db, ctx, "equipment_edit")
     return render_page(request, "equipment", active="equipment", ctx=ctx, user=user)
 
 
@@ -532,7 +551,7 @@ def forge_documents_sops(request: Request, db: Session = Depends(get_db), user: 
 @router.get("/forge/documents/design-library")
 def forge_documents_design(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p008.doc_design_page(db)
-    return render_page(request, "doc_design", active="documents", ctx=ctx, user=user)
+    return render_page(request, "doc_design", active="design", ctx=ctx, user=user)
 
 
 @router.get("/forge/documents")

@@ -1,17 +1,34 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/equipment">Equipment</a>{{ icon('chevron-right','xs') }}<span>{{ m.name }}</span></div>
 <div class="ws-head">
   <div class="ws-ic">{{ icon('cog') }}</div>
   <div><h1>{{ m.name }} <span class="eqs lg">{{ m.status }}</span></h1><div class="ws-meta"><span>ID: {{ m.id }}</span><i>|</i><span>{{ m.make }}</span><i>|</i><span>{{ m.category }}</span></div></div>
-  <div class="ws-actions"><a class="btn" href="/manufacturing#equipment">{{ icon('pencil') }} Edit Equipment</a></div>
+  <div class="ws-actions"><a class="btn" href="#edit-details">{{ icon('pencil') }} Edit Details</a></div>
 </div>
 <nav class="tabs" style="margin:10px 0"><a href="/forge/equipment/{{ m.id }}" class="tab active">{{ icon('layout-grid') }}Overview</a><a href="/forge/equipment/{{ m.id }}/history" class="tab">{{ icon('history') }}History</a></nav>
+<section class="panel" style="margin-bottom:12px">
+  {{ ui.panel_head('image', 'Photos (' ~ m.photos|length ~ ')') }}
+  {% if m.photos %}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
+    {% for p in m.photos %}<figure style="margin:0;position:relative"><a href="{{ p.url }}" target="_blank" rel="noopener"><img src="{{ p.thumb }}" alt="{{ m.name }}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block"></a>
+      <form method="post" action="/forge/actions/equipment/{{ m.id }}/media/delete" style="position:absolute;top:6px;right:6px" onsubmit="return confirm('Remove this photo?')"><input type="hidden" name="name" value="{{ p.name }}"><button class="btn btn-sm" type="submit" aria-label="Remove photo">{{ icon('x') }}</button></form></figure>{% endfor %}
+  </div>{% else %}<p style="color:#9aa0a6;margin:0">No photos yet.</p>{% endif %}
+  <h3 style="margin:14px 0 6px">Manuals</h3>
+  <ul class="chk">{% for d in m.manuals %}<li>{{ icon('file-text') }}<a class="olink" href="{{ d.url }}" target="_blank" rel="noopener">{{ d.name }}</a>&nbsp;<small style="color:#9aa0a6">{{ d.size }}</small>
+      <form method="post" action="/forge/actions/equipment/{{ m.id }}/media/delete" class="nform-inline" style="margin-left:auto" onsubmit="return confirm('Remove this manual?')"><input type="hidden" name="name" value="{{ d.name }}"><button class="btn btn-sm" type="submit">Remove</button></form></li>
+    {% else %}<li style="color:#9aa0a6">No manuals yet.</li>{% endfor %}</ul>
+  <form method="post" action="/forge/actions/equipment/{{ m.id }}/media" enctype="multipart/form-data" class="nform" style="margin-top:12px">
+    <label class="wide">Add photos (JPG, PNG) or PDF manuals<input type="file" name="files" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf" style="height:auto;padding:8px"></label>
+    {{ f.submit('Upload', 'upload') }}
+  </form>
+</section>
 <div class="ew-grid">
   <section class="panel">
     {{ ui.panel_head('info', 'Equipment Details') }}
+    {% if m.specs %}<dl class="kv ew-kv" style="margin-bottom:10px">{% for k, v in m.specs %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
     <dl class="kv ew-kv"><dt>Equipment ID</dt><dd>{{ m.id }}</dd><dt>Make / Model</dt><dd>{{ m.make }}</dd><dt>Category</dt><dd>{{ m.category }}</dd><dt>Department</dt><dd>{{ m.department }}</dd>
       <dt>Serial Number</dt><dd>{{ m.serial }}</dd><dt>Purchased</dt><dd>{{ m.install }}</dd><dt>Purchase Cost</dt><dd>{{ m.cost }}</dd><dt>Last Service</dt><dd>{{ m.last }}</dd><dt>Notes</dt><dd>{{ m.notes }}</dd></dl>
   </section>
@@ -25,4 +42,12 @@
   <table class="tbl tbl-mh"><thead><tr><th>Date</th><th>Provider</th><th>Notes</th><th>Downtime</th><th>Cost</th></tr></thead>
     {% for d, by, desc, dt, c in m.history[:3] %}<tr><td>{{ d }}</td><td>{{ by }}</td><td>{{ desc }}</td><td>{{ dt }}</td><td>{{ c }}</td></tr>{% else %}<tr><td colspan="5" style="color:#9aa0a6">No maintenance recorded yet.</td></tr>{% endfor %}</table>
 </section>
+<details class="ndrawer" id="edit-details" style="margin-top:12px"><summary class="btn">{{ icon('pencil') }} Edit Details</summary>
+  <section class="panel" style="padding:14px">
+    <form class="nform" method="post" action="/forge/actions/equipment/{{ m.id }}/details">
+      {{ f.equipment_fields(m.form, FORM_EQ_CATEGORIES, FORM_EQ_STATUSES) }}
+      {{ f.submit('Save Details') }}
+    </form>
+  </section>
+</details>
 {% endblock %}

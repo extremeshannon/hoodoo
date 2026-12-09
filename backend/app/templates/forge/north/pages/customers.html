@@ -15,9 +15,11 @@
 </div>
 {% call f.drawer('Add Customer') %}
 <form class="nform" method="post" action="/forge/actions/customers">
-  {{ f.inp('name', 'Name', required=True) }}
-  {{ f.sel('kind', 'Type', FORM_CUSTOMER_KINDS, blank='') }}
-  {{ f.area('notes', 'Notes') }}
+  {{ f.customer_fields({}, FORM_CUSTOMER_KINDS) }}
+  <div class="wide" style="display:flex;gap:28px;flex-wrap:wrap">
+    {{ f.switch('active', 'Active', True) }}
+    {{ f.switch('sign_in', 'Customer can sign in', False, 'Creates their hoodooak.com login and sends a set-password link to the email above') }}
+  </div>
   {{ f.submit('Add Customer') }}
 </form>
 {% endcall %}
@@ -29,7 +31,7 @@
 </div>
 <section class="panel" style="padding:2px 8px 8px">
   <table class="tbl tbl-sd tbl-sel">
-    <thead><tr><th class="cb"><input type="checkbox" data-select-all="#sd-body" aria-label="Select all"></th><th>Company / Customer {{ icon('arrow-up-down','xs') }}</th><th>Primary Contact</th><th>Quotes</th><th>Open Orders</th><th>Approval Status</th><th>Added</th><th>Account Value {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Actions</th></tr></thead>
+    <thead><tr><th class="cb"><input type="checkbox" data-select-all="#sd-body" aria-label="Select all"></th><th>Company / Customer {{ icon('arrow-up-down','xs') }}</th><th>Primary Contact</th><th>Quotes</th><th>Open Orders</th><th>Status</th><th>Added</th><th>Invoiced {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Actions</th></tr></thead>
     <tbody id="sd-body">
     {% if D.DIRECTORY_EMPTY %}<tr><td colspan="9"><p>No customers yet.</p></td></tr>{% endif %}
     {% for cid, img, co, seg, ct, em, ph, pj, oo, st, la, val in D.DIRECTORY %}

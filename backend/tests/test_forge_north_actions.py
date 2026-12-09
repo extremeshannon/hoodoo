@@ -243,3 +243,113 @@ def test_retired_inventory_items_leave_the_lists(admin: TestClient):
         db.close()
     assert code not in admin.get("/forge/inventory", headers=_FORGE_HOST).text  # list and sidebar link
     assert admin.get(f"/forge/inventory/items/{code}", headers=_FORGE_HOST).status_code == 200
+
+
+def test_customer_details_sign_in_and_active(admin: TestClient):
+    from app.mfg.business_models import MfgCustomer
+    from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact
+    from app.models import PasswordResetToken, User
+
+    sfx = uuid4().hex[:6]
+    name = f"Action Customer {sfx.upper()}"
+    email = f"buyer-{sfx}@example.com"
+    url, html = _post(
+        admin, "/forge/actions/customers",
+        {"name": name, "kind": "business", "contact_name": "Pat Buyer", "email": email, "phone": "907-555-0100",
+         "address": "123 Main St", "city": "Palmer", "region": "AK", "postal_code": "99645", "country": "USA",
+         "active": "1", "sign_in": "1"},
+        "set-password link",
+    )
+    assert "Copy link" in html and "https://hoodooak.com/reset-password?token=" in html  # no SMTP in tests: link shown once
+    db = SessionLocal()
+    cust = db.scalar(select(MfgCustomer).where(MfgCustomer.name == name))
+    contact = db.scalar(select(MfgCustomerContact).where(MfgCustomerContact.customer_id == cust.id))
+    addr = db.scalar(select(MfgCustomerAddress).where(MfgCustomerAddress.customer_id == cust.id))
+    user = db.scalar(select(User).where(User.email == email))
+    assert cust.active and contact.name == "Pat Buyer" and contact.phone == "907-555-0100"
+    assert addr.lines == "123 Main St\nPalmer" and addr.region == "AK" and addr.postal_code == "99645"
+    assert user.role == "customer" and contact.user_id == user.id and contact.can_access_portal
+    assert db.scalar(select(PasswordResetToken).where(PasswordResetToken.user_id == user.id)) is not None
+    db.close()
+
+    # The page shows the details and sign-in state; the directory shows the contact.
+    page = admin.get(url, headers=_FORGE_HOST).text
+    assert "907-555-0100" in page and "can sign in at hoodooak.com" in page
+    assert email in admin.get("/forge/customers", headers=_FORGE_HOST).text
+
+    # Changing the email of a contact who can sign in is refused until sign-in is off.
+    _, html = _post(admin, url.replace("/forge/customers/", "/forge/actions/customers/"),
+                    {"name": name, "kind": "business", "contact_name": "Pat Buyer", "email": f"x{email}", "active": "1"}, "nflash-err")
+    assert "Turn off sign-in" in html
+
+    # Inactive: drops out of the quote picker and loses sign-in.
+    _post(admin, url.replace("/forge/customers/", "/forge/actions/customers/"),
+          {"name": name, "kind": "business", "contact_name": "Pat Buyer", "email": email, "phone": "907-555-0100"}, "(inactive)")
+    db = SessionLocal()
+    assert db.scalar(select(MfgCustomer).where(MfgCustomer.name == name)).active is False
+    assert db.scalar(select(MfgCustomerContact).where(MfgCustomerContact.customer_id == cust.id)).can_access_portal is False
+    db.close()
+    assert str(cust.id) not in admin.get("/forge/financials/quotes", headers=_FORGE_HOST).text.split("New Quote")[1].split("</form>")[0]
+    assert "Inactive" in admin.get("/forge/customers", headers=_FORGE_HOST).text
+
+
+def test_sign_in_refuses_staff_email_and_toggles_off(admin: TestClient):
+    from app.mfg.sales_models import MfgCustomerContact
+    from app.models import User
+
+    db = SessionLocal()
+    staff_email = db.scalar(select(User.email).where(User.role.in_(("staff", "admin"))).limit(1))
+    db.close()
+    sfx = uuid4().hex[:6].upper()
+    url, _ = _post(admin, "/forge/actions/customers", {"name": f"Action Customer {sfx}", "kind": "business", "email": staff_email, "active": "1"}, "added")
+    cid = url.rsplit("/", 1)[-1]
+    _, html = _post(admin, f"/forge/actions/customers/{cid}/sign-in", {"enabled": "1"}, "nflash-err")
+    assert "staff account" in html
+    # A customer email works; turning it off removes portal access.
+    _post(admin, f"/forge/actions/customers/{cid}", {"name": f"Action Customer {sfx}", "kind": "business", "email": f"c-{sfx.lower()}@example.com", "active": "1"}, "Saved")
+    _post(admin, f"/forge/actions/customers/{cid}/sign-in", {"enabled": "1"}, "Account created")
+    _post(admin, f"/forge/actions/customers/{cid}/sign-in", {}, "can no longer see")
+    db = SessionLocal()
+    assert db.scalar(select(MfgCustomerContact).where(MfgCustomerContact.customer_id == cid)).can_access_portal is False
+    db.close()
+
+
+def test_legacy_pages_load_their_scripts_once(admin: TestClient):
+    html = admin.get("/forge/vault", headers=_FORGE_HOST).text
+    assert html.count('src="/forge/shell.js"') == 1 and html.count('src="/forge/library.js"') == 1
+    design = admin.get("/forge/documents/design-library", headers=_FORGE_HOST).text
+    assert 'href="/forge/documents/design-library"' in design
+
+
+def test_equipment_specs_photos_and_manuals(admin: TestClient):
+    import io
+
+    from PIL import Image
+
+    code = f"AEQ-{uuid4().hex[:6].upper()}"
+    _post(admin, "/forge/actions/equipment",
+          {"code": code, "name": "Action test walking foot", "category": "sewing", "status": "in_service",
+           "manufacturer": "Consew", "model": "255RB", "machine_type": "Walking Foot", "needles": "1", "thread_size": "Tex 70"},
+          f"{code} Action test walking foot added")
+    _, html = _post(admin, f"/forge/actions/equipment/{code}/details",
+                    {"name": "Action test walking foot", "category": "sewing", "status": "out_of_service", "gauge": "1/4", "needles": "2"},
+                    "Saved")
+    assert "1/4" in html and "Out Of Service" in html
+    buf = io.BytesIO()
+    Image.new("RGB", (3000, 2000), "orange").save(buf, "JPEG")
+    files = [("files", ("front view.jpg", buf.getvalue(), "image/jpeg")), ("files", ("manual.pdf", b"%PDF-1.4 test", "application/pdf"))]
+    resp = admin.post(f"/forge/actions/equipment/{code}/media", files=files, headers=H, follow_redirects=False)
+    assert resp.status_code == 303
+    page = admin.get(f"/forge/equipment/{code}", headers=_FORGE_HOST).text
+    assert "Added 2 file(s)" in page and "front view.jpg" in page and "manual.pdf" in page
+    img = admin.get(f"/forge/equipment/{code}/media/front view.jpg", headers=_FORGE_HOST)
+    assert img.status_code == 200 and img.headers["content-type"] == "image/jpeg"
+    assert max(Image.open(io.BytesIO(img.content)).size) == 2000  # phone photos are scaled down
+    thumb = admin.get(f"/forge/equipment/{code}/media/front view.jpg?thumb=1", headers=_FORGE_HOST)
+    assert max(Image.open(io.BytesIO(thumb.content)).size) == 480
+    assert "media/front view.jpg?thumb=1" in admin.get("/forge/equipment", headers=_FORGE_HOST).text
+    # Not a PDF -> refused; path tricks -> 404
+    bad = admin.post(f"/forge/actions/equipment/{code}/media", files=[("files", ("evil.pdf", b"MZ...", "application/pdf"))], headers=H, follow_redirects=False)
+    assert "not a PDF" in admin.get(bad.headers["location"], headers=_FORGE_HOST).text
+    assert admin.get(f"/forge/equipment/{code}/media/..%2F..%2Fetc%2Fpasswd", headers=_FORGE_HOST).status_code == 404
+    _post(admin, f"/forge/actions/equipment/{code}/media/delete", {"name": "manual.pdf"}, "Removed manual.pdf")

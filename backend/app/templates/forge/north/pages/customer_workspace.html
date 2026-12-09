@@ -1,8 +1,38 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-comm{% endblock %}
 {% block content %}
 {% include "north/partials/customer_head.html" %}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px">
+  <section class="panel" style="padding:14px">
+    {{ ui.panel_head('user-round', 'Customer Details') }}
+    <form class="nform" method="post" action="/forge/actions/customers/{{ c.id }}">
+      {{ f.customer_fields(c.form, FORM_CUSTOMER_KINDS) }}
+      <div class="wide">{{ f.switch('active', 'Active', c.active, 'Inactive customers drop out of quote and order pickers and lose sign-in') }}</div>
+      {{ f.submit('Save Details') }}
+    </form>
+  </section>
+  <section class="panel" style="padding:14px">
+    {{ ui.panel_head('lock', 'Customer Sign-in') }}
+    <p style="margin:0 0 10px">{% if c.sign_in %}<span class="npill npill-on">On</span>&nbsp; {{ c.sign_in_email }} can sign in at hoodooak.com and see their proofs and orders.{% else %}<span class="npill npill-off">Off</span>&nbsp; This customer has no sign-in.{% endif %}</p>
+    <form method="post" action="/forge/actions/customers/{{ c.id }}/sign-in" class="nform" style="grid-template-columns:1fr">
+      {% if c.sign_in %}
+        <button class="btn" type="submit">{{ icon('x') }} Turn off sign-in</button>
+        <p class="nhint">Their hoodooak.com account stays; it just stops showing this customer's orders and proofs.</p>
+      {% else %}
+        <input type="hidden" name="enabled" value="1">
+        <button class="btn btn-primary" type="submit" {% if not c.active %}disabled title="Make the customer active first"{% endif %}>{{ icon('check') }} Turn on sign-in</button>
+        <p class="nhint">Uses the email in Customer Details. Creates their hoodooak.com login (or links an existing customer login with that email) and sends a set-password link.</p>
+      {% endif %}
+    </form>
+    {% if not c.portal_on %}
+    <div class="nflash nflash-err" style="margin-top:12px;flex-wrap:wrap">{{ icon('triangle-alert') }}<span>Customer account pages are turned off for the whole shop, so signed-in customers won't see proofs or orders yet.</span>
+      <form method="post" action="/forge/actions/settings/customer-portal" style="flex-basis:100%;margin-top:8px"><input type="hidden" name="enabled" value="1"><input type="hidden" name="back" value="/forge/customers/{{ c.id }}"><button class="btn btn-sm" type="submit">Turn on customer pages (admin)</button></form>
+    </div>
+    {% endif %}
+  </section>
+</div>
 <div class="cm-grid" style="grid-template-columns:1fr 1fr 1fr">
   <section class="panel or-b">
     {{ ui.panel_head('shopping-cart', 'Sales Orders (' ~ c.orders|length ~ ')') }}

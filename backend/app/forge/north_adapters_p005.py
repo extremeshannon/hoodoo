@@ -30,22 +30,31 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
         ).all()
     )
     quotes = dict(db.execute(select(MfgQuote.customer_id, func.count()).group_by(MfgQuote.customer_id)).all())
+    from app.mfg.customer_accounts import main_contact
+    from app.mfg.sales_models import MfgInvoice
+
+    invoiced = dict(
+        db.execute(
+            select(MfgInvoice.customer_id, func.sum(MfgInvoice.total)).where(MfgInvoice.status == "issued").group_by(MfgInvoice.customer_id)
+        ).all()
+    )
     directory = []
     for row in rows:
+        ct = main_contact(db, row.id)
         directory.append(
             (
                 str(row.id),
                 live.PLACEHOLDER_IMG,
                 row.name,
-                row.kind.title(),
-                live.MISSING,
-                live.MISSING,
-                live.MISSING,
+                row.kind.title() + (" · can sign in" if ct and ct.can_access_portal and ct.user_id else ""),
+                (ct.name if ct else None) or live.MISSING,
+                (ct.email if ct else None) or live.MISSING,
+                (ct.phone if ct else None) or live.MISSING,
                 int(quotes.get(row.id, 0)),
                 int(open_orders.get(row.id, 0)),
-                live.MISSING,
+                "Active" if row.active else "Inactive",
                 live.fmt_date(row.created_at),
-                live.MISSING,
+                live.fmt_money(invoiced[row.id]) if row.id in invoiced else live.MISSING,
             )
         )
     first_id = str(rows[0].id) if rows else None
@@ -60,7 +69,7 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
             ],
             {"Customers": len(directory), "Open Orders": live.sales_order_counts(db)["total"]},
         ),
-        "SD_ST": [],
+        "SD_ST": {"Active": ("bs-green", "circle-check"), "Inactive": ("bs-gray", "circle-pause")},
         "DIRECTORY": directory,
         "DIRECTORY_EMPTY": not directory,
         "CUSTOMERS": _customers_map(db),
@@ -99,6 +108,37 @@ def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
         "addresses": [(a.kind.title(), a.lines.replace("\n", ", ")) for a in addresses],
         "orders": [(o.number, o.status.title(), live.fmt_date(o.created_at)) for o in orders],
         "quotes": [(q.number, q.status.replace("_", " ").title(), live.fmt_date(q.created_at)) for q in quotes],
+        **_customer_edit(db, row),
+    }
+
+
+def _customer_edit(db: Session, row: MfgCustomer) -> dict[str, Any]:
+    """Raw values for the edit form, plus sign-in state."""
+    from app.mfg.customer_accounts import billing_address, main_contact, portal_enabled
+
+    contact = main_contact(db, row.id)
+    addr = billing_address(db, row.id)
+    lines = (addr.lines.split("\n") if addr else [])
+    street, city = ("\n".join(lines[:-1]), lines[-1]) if len(lines) > 1 else ((lines[0] if lines else ""), "")
+    signed = bool(contact and contact.can_access_portal and contact.user_id)
+    return {
+        "active": bool(row.active),
+        "sign_in": signed,
+        "sign_in_email": contact.email if signed and contact else "",
+        "portal_on": portal_enabled(db),
+        "form": {
+            "name": row.name,
+            "kind": row.kind,
+            "notes": row.notes or "",
+            "contact_name": contact.name if contact else "",
+            "email": (contact.email or "") if contact else "",
+            "phone": (contact.phone or "") if contact else "",
+            "address": street,
+            "city": city,
+            "region": (addr.region or "") if addr else "",
+            "postal_code": (addr.postal_code or "") if addr else "",
+            "country": (addr.country or "") if addr else "",
+        },
     }
 
 

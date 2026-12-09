@@ -18,7 +18,10 @@ def options(db: Session, *kinds: str) -> dict[str, Any]:
     if "customers" in kinds:
         from app.mfg.business_models import MfgCustomer
 
-        out["FORM_CUSTOMERS"] = [(str(r.id), r.name) for r in db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()]
+        out["FORM_CUSTOMERS"] = [
+            (str(r.id), r.name)
+            for r in db.scalars(select(MfgCustomer).where(MfgCustomer.active.is_(True)).order_by(MfgCustomer.name)).all()
+        ]
         out["FORM_CUSTOMER_KINDS"] = [(k, _label(k)) for k in ("business", "individual", "wholesale", "retail")]
     if "products" in kinds:
         from app.mfg.models import MfgProduct, MfgProductCategory
@@ -66,6 +69,12 @@ def options(db: Session, *kinds: str) -> dict[str, Any]:
         from app.mfg.sales import LINE_KINDS
 
         out["FORM_LINE_KINDS"] = [(k, _label(k)) for k in sorted(LINE_KINDS)]
+    if "equipment_edit" in kinds:
+        from app.mfg.equipment import CATEGORIES
+        from app.mfg.equipment_media import STATUSES
+
+        out["FORM_EQ_CATEGORIES"] = [(k, _label(k).replace("3D", "3D")) for k in sorted(CATEGORIES)]
+        out["FORM_EQ_STATUSES"] = [(k, _label(k)) for k in STATUSES]
     if "equipment" in kinds:
         from app.mfg.equipment_models import MfgEquipment
 

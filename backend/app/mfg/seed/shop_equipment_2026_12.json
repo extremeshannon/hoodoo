@@ -1,0 +1,358 @@
+{
+ "source": "swingMachines.zip from the owner, 2026-12-08",
+ "equipment": [
+  {
+   "code": "SEW-01",
+   "list_no": 1,
+   "name": "Consew 255RB Walking Foot",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Consew",
+   "model": "255RB",
+   "machine_type": "Walking Foot",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [
+    "WalkingFoot/ConsewWalking Foot.jpg"
+   ],
+   "manuals": [
+    [
+     "sewing machine manuals/255RB-2.pdf",
+     "Consew 255RB manual.pdf"
+    ]
+   ]
+  },
+  {
+   "code": "SEW-02",
+   "list_no": 2,
+   "name": "PFAFF 442 Lock Stitch",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "PFAFF",
+   "model": "442",
+   "machine_type": "Lock Stitch",
+   "needles": "2",
+   "gauge": "3/16",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [
+    "Double Needle/PFAFFdoubleNeedle.JPG",
+    "Double Needle/PFAFFdoubleNeedle-2.JPG",
+    "Double Needle/IMG_1384.JPG",
+    "Double Needle/IMG_1385.JPG",
+    "Double Needle/IMG_1387.JPG",
+    "Double Needle/IMG_1480.jpg"
+   ],
+   "manuals": [
+    [
+     "sewing machine manuals/Pfaff 442 720 04.pdf",
+     "Pfaff 442 manual.pdf"
+    ]
+   ]
+  },
+  {
+   "code": "SEW-03",
+   "list_no": 3,
+   "name": "Juki LK1901AHS Bartack",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Juki",
+   "model": "LK1901AHS",
+   "machine_type": "Bartack",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [
+    "Bartacks/JukiLK1900.jpg",
+    "Bartacks/JukiLK-1900-2.jpg"
+   ],
+   "manuals": [
+    [
+     "Bartacks/JUKI LK-1900.pdf",
+     "Juki LK-1900 manual.pdf"
+    ],
+    [
+     "Bartacks/JUKI-LK-1900.pdf",
+     "Juki LK-1900 manual 2.pdf"
+    ],
+    [
+     "Bartacks/LK-1900A SeriesEM00_e.pdf",
+     "Juki LK-1900A engineer manual.pdf"
+    ],
+    [
+     "Bartacks/LK-1900A-EG.pdf",
+     "Juki LK-1900A EG.pdf"
+    ],
+    [
+     "Bartacks/LK-1900A Part List (40006891) No.1368-03.pdf",
+     "Juki LK-1900A parts list.pdf"
+    ],
+    [
+     "sewing machine manuals/4ddns909.pdf",
+     "Juki LK-1900A parts list (scan).pdf"
+    ]
+   ]
+  },
+  {
+   "code": "SEW-04",
+   "list_no": 4,
+   "name": "Singer 69 Bartack",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Singer",
+   "model": "69",
+   "machine_type": "Bartack",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-05",
+   "list_no": 5,
+   "name": "Juki MO2516N Serger",
+   "category": "serger",
+   "status": "in_service",
+   "manufacturer": "Juki",
+   "model": "MO2516N",
+   "machine_type": "Serger",
+   "needles": "2",
+   "gauge": "",
+   "thread_size": "Tex 45",
+   "notes": "5 Thread Safety Stitch",
+   "photos": [
+    "Sergers/Juki2506N.jpg"
+   ],
+   "manuals": [
+    [
+     "Sergers/MO-2504,+MO-2514,+&+MO-2516+Instrction+Manual+.pdf",
+     "Juki MO-2500 series manual.pdf"
+    ]
+   ]
+  },
+  {
+   "code": "SEW-06",
+   "list_no": 6,
+   "name": "New Tech GC-EX5214D Serger",
+   "category": "serger",
+   "status": "in_service",
+   "manufacturer": "New Tech",
+   "model": "GC-EX5214D",
+   "machine_type": "Serger",
+   "needles": "2",
+   "gauge": "",
+   "thread_size": "Tex 27 Poly",
+   "notes": "4 Thread",
+   "photos": [
+    "Sergers/NewTech4ThreadSerger.JPG",
+    "Sergers/IMG_1471.jpg",
+    "Sergers/IMG_1472.jpg"
+   ],
+   "manuals": []
+  },
+  {
+   "code": "SEW-07",
+   "list_no": 7,
+   "name": "New Tech GC-562-01DA Cover Stitch",
+   "category": "coverstitch",
+   "status": "in_service",
+   "manufacturer": "New Tech",
+   "model": "GC-562-01DA",
+   "machine_type": "Cover Stitch",
+   "needles": "3",
+   "gauge": "",
+   "thread_size": "Tex 27 Poly",
+   "notes": "",
+   "photos": [
+    "Cover Stitch/NewTechCoverStitch.JPG",
+    "Cover Stitch/IMG_1473.jpg",
+    "Cover Stitch/IMG_1474.jpg"
+   ],
+   "manuals": []
+  },
+  {
+   "code": "SEW-08",
+   "list_no": 8,
+   "name": "New Tech GS-900-D4 Lock Stitch",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "New Tech",
+   "model": "GS-900-D4",
+   "machine_type": "Lock Stitch",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 27 Poly",
+   "notes": "Auto Auto",
+   "photos": [
+    "Straight Stitch/NewTechGS-9000-D4.jpg",
+    "Straight Stitch/IMG_1477.jpg",
+    "Straight Stitch/IMG_1310.jpg",
+    "Straight Stitch/IMG_1311.jpg",
+    "Straight Stitch/59536869855__D5983525-A15D-4B44-9477-DF0BFF176346.JPG"
+   ],
+   "manuals": []
+  },
+  {
+   "code": "SEW-09",
+   "list_no": 9,
+   "name": "Consew Zig-Zag",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Consew",
+   "model": "",
+   "machine_type": "Zig-Zag",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [
+    "ZigZag/Consew304ZigZag.jpg"
+   ],
+   "manuals": [
+    [
+     "ZigZag/199RB-1A.pdf",
+     "Consew 199RB zig-zag manual.pdf"
+    ]
+   ]
+  },
+  {
+   "code": "SEW-10",
+   "list_no": 10,
+   "name": "Singer 7-34 Harness",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Singer",
+   "model": "7-34",
+   "machine_type": "Harness",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "",
+   "notes": "",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-11",
+   "list_no": 11,
+   "name": "Singer 7-31 Harness",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Singer",
+   "model": "7-31",
+   "machine_type": "Harness",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "",
+   "notes": "Stych's Machine",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-12",
+   "list_no": 12,
+   "name": "Singer Lock Stitch",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Singer",
+   "model": "",
+   "machine_type": "Lock Stitch",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-13",
+   "list_no": 13,
+   "name": "Artisan A-100-2 Lock Stitch",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Artisan",
+   "model": "A-100-2",
+   "machine_type": "Lock Stitch",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "",
+   "photos": [
+    "Straight Stitch/ArtisanA-100-2.jpg",
+    "Straight Stitch/ArtsanA-100-2-2.jpg"
+   ],
+   "manuals": []
+  },
+  {
+   "code": "SEW-14",
+   "list_no": 14,
+   "name": "Lock Stitch (Stych's)",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "",
+   "model": "",
+   "machine_type": "Lock Stitch",
+   "needles": "1",
+   "gauge": "",
+   "thread_size": "Tex 70",
+   "notes": "Stych's Machine",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-15",
+   "list_no": 15,
+   "name": "Saiko LSWN-28BL Walking Foot",
+   "category": "sewing",
+   "status": "in_service",
+   "manufacturer": "Saiko",
+   "model": "LSWN-28BL",
+   "machine_type": "Walking Foot",
+   "needles": "2",
+   "gauge": "1/4",
+   "thread_size": "Tex 70",
+   "notes": "1/4 gage with vibrating binder",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "SEW-16",
+   "list_no": 16,
+   "name": "Pegasus EX3216-03/333 Cover Stitch",
+   "category": "coverstitch",
+   "status": "in_service",
+   "manufacturer": "Pegasus",
+   "model": "EX3216-03/333",
+   "machine_type": "Cover Stitch",
+   "needles": "3",
+   "gauge": "",
+   "thread_size": "",
+   "notes": "",
+   "photos": [],
+   "manuals": []
+  },
+  {
+   "code": "PRN-01",
+   "list_no": null,
+   "name": "Epson SureColor F6200",
+   "category": "sublimation_printer",
+   "status": "in_service",
+   "manufacturer": "Epson",
+   "model": "SureColor F6200",
+   "machine_type": "Dye-sublimation printer",
+   "needles": "",
+   "gauge": "",
+   "thread_size": "",
+   "notes": "",
+   "photos": [
+    "Epson F6200/Epson6200.JPG",
+    "Epson F6200/IMG_1324.jpg"
+   ],
+   "manuals": []
+  }
+ ]
+}

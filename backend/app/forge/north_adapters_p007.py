@@ -14,13 +14,15 @@ from app.mfg.equipment_models import MfgEquipment
 def _base(db: Session) -> dict[str, Any]:
     total = int(db.scalar(select(func.count()).select_from(MfgEquipment)) or 0)
     eq_list = []
-    for row in db.scalars(select(MfgEquipment).order_by(MfgEquipment.code).limit(50)).all():
+    from app.mfg.equipment_media import first_photo_thumb
+
+    for row in db.scalars(select(MfgEquipment).order_by(MfgEquipment.code).limit(200)).all():
         eq_list.append(
             (
-                "cog",
+                first_photo_thumb(row) or "",
                 row.name,
                 row.code,
-                live.MISSING,
+                " ".join(x for x in (row.manufacturer, row.model) if x) or live.MISSING,
                 row.status.replace("_", " ").title(),
                 0,
                 live.MISSING,
@@ -177,7 +179,20 @@ def _equipment_record(db: Session, eid: str) -> dict[str, Any] | None:
     ).all()
     schedules = db.scalars(select(MfgMaintenanceSchedule).where(MfgMaintenanceSchedule.equipment_id == row.id)).all()
     make = " ".join(x for x in (row.manufacturer, row.model) if x) or live.MISSING
+    from app.mfg.equipment_media import list_media, specs
+
+    spec = specs(db, row)
+    media = list_media(row)
     return {
+        "photos": media["photos"],
+        "manuals": media["manuals"],
+        "specs": [(k, spec[k]) for k in ("Machine type", "Needles", "Gauge", "Needle size", "Thread size") if spec.get(k)],
+        "form": {
+            "name": row.name, "category": row.category, "status": row.status, "manufacturer": row.manufacturer or "",
+            "model": row.model or "", "serial_number": row.serial_number or "", "department": row.department or "",
+            "notes": row.notes or "", "machine_type": spec.get("Machine type", ""), "needles": spec.get("Needles", ""),
+            "gauge": spec.get("Gauge", ""), "needle_size": spec.get("Needle size", ""), "thread_size": spec.get("Thread size", ""),
+        },
         "id": row.code,
         "name": row.name,
         "status": row.status.replace("_", " ").title(),

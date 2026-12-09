@@ -53,8 +53,8 @@ def actor(code: str) -> Callable:
     return _dep
 
 
-def _flash(request: Request, kind: str, message: str) -> None:
-    request.session[FLASH_KEY] = [kind, message[:300]]
+def _flash(request: Request, kind: str, message: str, link: str | None = None) -> None:
+    request.session[FLASH_KEY] = [kind, message[:300]] + ([link] if link else [])
 
 
 def _back(request: Request, url: str, message: str, kind: str = "ok") -> RedirectResponse:
@@ -69,7 +69,9 @@ def _local(url: str) -> str:
 
 def _run(request: Request, url: str, fn: Callable[[], str], ok_url: Callable[[str], str] | None = None) -> RedirectResponse:
     """Run a service call. Its domain errors become a red message on the page the form came from."""
+    from app.mfg.customer_accounts import CustomerError
     from app.mfg.equipment import EquipmentError
+    from app.mfg.equipment_media import EquipmentMediaError
     from app.mfg.inventory import InventoryError
     from app.mfg.products import ProductError
     from app.mfg.reports import ReportError
@@ -78,7 +80,7 @@ def _run(request: Request, url: str, fn: Callable[[], str], ok_url: Callable[[st
 
     try:
         result = fn()
-    except (SalesError, WorkOrderError, ProductError, InventoryError, EquipmentError, ReportError) as exc:
+    except (SalesError, WorkOrderError, ProductError, InventoryError, EquipmentError, ReportError, CustomerError, EquipmentMediaError) as exc:
         return _back(request, url, str(exc), "err")
     except (ValueError, ArithmeticError) as exc:
         return _back(request, url, f"Check the values entered ({exc})", "err")
@@ -104,23 +106,121 @@ def _opt(value: str | None) -> str | None:
 # ---------------------------------------------------------------- customers
 
 
+def _customer_form(
+    name: str, kind: str, notes: str, contact_name: str, email: str, phone: str,
+    address: str, city: str, region: str, postal_code: str, country: str, active: str,
+) -> dict:
+    return {
+        "name": name, "kind": kind, "notes": notes, "contact_name": contact_name, "email": email, "phone": phone,
+        "address": address, "city": city, "region": region, "postal_code": postal_code, "country": country,
+        "active": bool(active),
+    }
+
+
 @router.post("/customers")
 def create_customer(
     request: Request,
     name: Annotated[str, Form()],
     kind: Annotated[str, Form()] = "business",
     notes: Annotated[str, Form()] = "",
+    contact_name: Annotated[str, Form()] = "",
+    email: Annotated[str, Form()] = "",
+    phone: Annotated[str, Form()] = "",
+    address: Annotated[str, Form()] = "",
+    city: Annotated[str, Form()] = "",
+    region: Annotated[str, Form()] = "",
+    postal_code: Annotated[str, Form()] = "",
+    country: Annotated[str, Form()] = "",
+    active: Annotated[str, Form()] = "",
+    sign_in: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "/forge/customers",
     db: Session = Depends(get_db),
-    _: User = Depends(actor("mfg.inventory")),
+    user: User = Depends(actor("mfg.sales")),
 ):
-    from app.mfg.inventory import create_customer as svc
+    from app.mfg.customer_accounts import CustomerError, save_customer
+
+    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active)
+    try:
+        row = save_customer(db, None, form)
+    except CustomerError as exc:
+        return _back(request, back, str(exc), "err")
+    url = f"/forge/customers/{row.id}"
+    if sign_in:
+        return _sign_in(request, db, user, row.id, True, url, prefix=f"Customer {row.name} added. ")
+    return _back(request, url, f"Customer {row.name} added")
+
+
+@router.post("/customers/{customer_id}")
+def update_customer(
+    request: Request,
+    customer_id: UUID,
+    name: Annotated[str, Form()],
+    kind: Annotated[str, Form()] = "business",
+    notes: Annotated[str, Form()] = "",
+    contact_name: Annotated[str, Form()] = "",
+    email: Annotated[str, Form()] = "",
+    phone: Annotated[str, Form()] = "",
+    address: Annotated[str, Form()] = "",
+    city: Annotated[str, Form()] = "",
+    region: Annotated[str, Form()] = "",
+    postal_code: Annotated[str, Form()] = "",
+    country: Annotated[str, Form()] = "",
+    active: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.customer_accounts import save_customer
+
+    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active)
 
     def go() -> str:
-        row = svc(db, {"name": name, "kind": kind, "notes": _opt(notes)})
-        return f"Customer {row.name} added|/forge/customers/{row.id}"
+        row = save_customer(db, customer_id, form)
+        return f"Saved {row.name}" + ("" if row.active else " (inactive)")
 
-    return _run(request, back, go)
+    return _run(request, f"/forge/customers/{customer_id}", go)
+
+
+def _sign_in(request: Request, db: Session, user: User, customer_id, enabled: bool, url: str, prefix: str = "") -> RedirectResponse:
+    """Customer logins are accounts: only Forge admins may create or link them."""
+    from app.mfg.deps import permission_codes, user_can
+    from app.mfg.customer_accounts import CustomerError, set_sign_in
+
+    if not user_can(permission_codes(db, user.id), "mfg.admin"):
+        return _back(request, url, prefix + "Only a Forge admin can turn customer sign-in on or off.", "err")
+    host = request.headers.get("host", "")
+    site = f"https://{host[len('forge.'):]}" if host.startswith("forge.") else None
+    try:
+        result = set_sign_in(db, customer_id, enabled, site)
+    except CustomerError as exc:
+        return _back(request, url, prefix + str(exc), "err")
+    _flash(request, "ok", prefix + result.message, result.link)
+    return RedirectResponse(_local(url), status_code=303)
+
+
+@router.post("/customers/{customer_id}/sign-in")
+def customer_sign_in(
+    request: Request,
+    customer_id: UUID,
+    enabled: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.sales")),
+):
+    return _sign_in(request, db, user, customer_id, bool(enabled), f"/forge/customers/{customer_id}")
+
+
+@router.post("/settings/customer-portal")
+def customer_portal_switch(
+    request: Request,
+    enabled: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/customers",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.admin")),
+):
+    from app.mfg.customer_accounts import set_portal_enabled
+
+    set_portal_enabled(db, bool(enabled))
+    state = "on" if enabled else "off"
+    return _back(request, back, f"Customer account pages on hoodooak.com are now {state}")
 
 
 # ---------------------------------------------------------------- quotes
@@ -543,6 +643,126 @@ def add_maintenance_schedule(
         return f"Maintenance schedule added for {eq.code}"
 
     return _run(request, "/forge/equipment/maintenance", go)
+
+
+def _equipment_form(**kw) -> dict:
+    return kw
+
+
+@router.post("/equipment")
+def create_equipment_action(
+    request: Request,
+    code: Annotated[str, Form()],
+    name: Annotated[str, Form()],
+    category: Annotated[str, Form()],
+    status: Annotated[str, Form()] = "unknown",
+    manufacturer: Annotated[str, Form()] = "",
+    model: Annotated[str, Form()] = "",
+    serial_number: Annotated[str, Form()] = "",
+    department: Annotated[str, Form()] = "",
+    notes: Annotated[str, Form()] = "",
+    machine_type: Annotated[str, Form()] = "",
+    needles: Annotated[str, Form()] = "",
+    gauge: Annotated[str, Form()] = "",
+    needle_size: Annotated[str, Form()] = "",
+    thread_size: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment_media import save_equipment
+
+    data = _equipment_form(code=code, name=name, category=category, status=status, manufacturer=manufacturer, model=model,
+                           serial_number=serial_number, department=department, notes=notes, machine_type=machine_type,
+                           needles=needles, gauge=gauge, needle_size=needle_size, thread_size=thread_size)
+
+    def go() -> str:
+        eq = save_equipment(db, None, data)
+        return f"{eq.code} {eq.name} added. Add photos and manuals below.|/forge/equipment/{eq.code}"
+
+    return _run(request, "/forge/equipment", go)
+
+
+@router.post("/equipment/{code}/details")
+def update_equipment_action(
+    request: Request,
+    code: str,
+    name: Annotated[str, Form()],
+    category: Annotated[str, Form()],
+    status: Annotated[str, Form()] = "unknown",
+    manufacturer: Annotated[str, Form()] = "",
+    model: Annotated[str, Form()] = "",
+    serial_number: Annotated[str, Form()] = "",
+    department: Annotated[str, Form()] = "",
+    notes: Annotated[str, Form()] = "",
+    machine_type: Annotated[str, Form()] = "",
+    needles: Annotated[str, Form()] = "",
+    gauge: Annotated[str, Form()] = "",
+    needle_size: Annotated[str, Form()] = "",
+    thread_size: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment_media import save_equipment
+
+    data = _equipment_form(name=name, category=category, status=status, manufacturer=manufacturer, model=model,
+                           serial_number=serial_number, department=department, notes=notes, machine_type=machine_type,
+                           needles=needles, gauge=gauge, needle_size=needle_size, thread_size=thread_size)
+
+    def go() -> str:
+        eq = save_equipment(db, code, data)
+        return f"Saved {eq.name}"
+
+    return _run(request, f"/forge/equipment/{code}", go)
+
+
+@router.post("/equipment/{code}/media")
+async def upload_equipment_media(
+    request: Request,
+    code: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment_media import EquipmentMediaError, save_media
+    from app.mfg.equipment_models import MfgEquipment
+
+    eq = db.scalar(select(MfgEquipment).where(MfgEquipment.code == code))
+    if eq is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
+    form = await request.form()
+    files = [f for f in form.getlist("files") if getattr(f, "filename", "")]
+    if not files:
+        return _back(request, f"/forge/equipment/{code}", "Choose at least one photo or PDF", "err")
+    saved, errors = [], []
+    for f in files:
+        try:
+            saved.append(save_media(eq, f.filename, await f.read()))
+        except EquipmentMediaError as exc:
+            errors.append(str(exc))
+    if errors:
+        return _back(request, f"/forge/equipment/{code}", f"Added {len(saved)}. " + "; ".join(errors), "err")
+    return _back(request, f"/forge/equipment/{code}", f"Added {len(saved)} file(s)")
+
+
+@router.post("/equipment/{code}/media/delete")
+def delete_equipment_media(
+    request: Request,
+    code: str,
+    name: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment_media import delete_media
+    from app.mfg.equipment_models import MfgEquipment
+
+    eq = db.scalar(select(MfgEquipment).where(MfgEquipment.code == code))
+    if eq is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
+
+    def go() -> str:
+        delete_media(eq, name)
+        return f"Removed {name}"
+
+    return _run(request, f"/forge/equipment/{code}", go)
 
 
 # ---------------------------------------------------------------- reports
