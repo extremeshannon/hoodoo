@@ -346,7 +346,10 @@ def first_customer_id(db: Session) -> str | None:
 def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
     wo = first_work_order_no(db)
     cust = first_customer_id(db)
-    inv_item = f"/forge/inventory/items/{db.scalar(select(MfgInventoryItem.code).limit(1)) or 'list'}"
+    first_item = db.scalar(
+        select(MfgInventoryItem.code).where(MfgInventoryItem.active.is_(True)).order_by(MfgInventoryItem.code).limit(1)
+    )
+    inv_item = f"/forge/inventory/items/{first_item}" if first_item else "/forge/inventory"
     return {
         "production": [
             ("board", "Production Board", "/forge/production"),

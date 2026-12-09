@@ -241,5 +241,5 @@ def test_retired_inventory_items_leave_the_lists(admin: TestClient):
         db.commit()
     finally:
         db.close()
-    assert code not in admin.get("/forge/inventory", headers=_FORGE_HOST).text
+    assert code not in admin.get("/forge/inventory", headers=_FORGE_HOST).text  # list and sidebar link
     assert admin.get(f"/forge/inventory/items/{code}", headers=_FORGE_HOST).status_code == 200
