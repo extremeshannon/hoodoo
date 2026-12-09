@@ -106,3 +106,16 @@ def test_forge_web_inquiries_page_lists_submissions(client):
     item = next(i for i in lst.json()["items"] if i["reference"] == ref)
     p = client.patch(f"/api/store/inquiries/{item['id']}", json={"status": "replied", "staff_note": "Called back"})
     assert p.status_code == 200 and p.json()["status"] == "replied"
+
+
+def test_forge_web_orders_page_and_status(client):
+    from tests.test_forge_north_live import _FORGE_HOST, _sign_in, _staff_user
+
+    _sign_in(client, _staff_user())
+    page = client.get("/forge/orders/web", headers=_FORGE_HOST)
+    assert page.status_code == 200, page.text[:400]
+    assert "Web Orders" in page.text
+    bad = client.patch(f"/api/store/orders/{uuid.uuid4()}", json={"status": "nope"})
+    assert bad.status_code == 400
+    missing = client.patch(f"/api/store/orders/{uuid.uuid4()}", json={"status": "confirmed"})
+    assert missing.status_code == 404

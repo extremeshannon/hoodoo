@@ -111,6 +111,10 @@ _SUBNAV_RPT: list[tuple[str, str, str]] = [
 ]
 
 _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
+    "orders": [
+        ("all", "Shop Orders", "/forge/orders"),
+        ("web", "Web Orders", "/forge/orders/web"),
+    ],
     "production": [
         ("board", "Production Board", "/forge/production"),
         ("work-orders", "Work Orders", "/forge/production/work-orders/WO-10458"),

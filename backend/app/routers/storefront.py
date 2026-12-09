@@ -297,3 +297,49 @@ def inquiry_file(inquiry_id: uuid.UUID, token: str, db: Session = Depends(get_db
     if meta is None:
         raise HTTPException(status_code=404, detail="File is no longer stored")
     return FileResponse(_upload_root() / token / meta["name"], filename=meta["name"])
+
+
+# ---------------------------------------------------------------- web orders (staff)
+
+WEB_ORDER_STATUSES = [
+    ("submitted", "Order received"), ("confirmed", "Confirmed & paid"), ("artwork", "Artwork approved"),
+    ("in_production", "In production"), ("qc", "Quality check"), ("ready", "Ready / shipped"),
+    ("completed", "Completed"), ("cancelled", "Cancelled"),
+]
+
+
+def web_order_dict(o) -> dict[str, Any]:
+    ful = o.fulfillment if isinstance(o.fulfillment, dict) else {}
+    dest = ful.get("destination") or {}
+    return {
+        "id": str(o.id), "number": "HAK-" + o.id.hex[:8].upper(), "status": o.status,
+        "created_at": o.created_at.isoformat(),
+        "customer": (o.user.full_name or o.user.email) if o.user else "", "email": o.user.email if o.user else "",
+        "method": ful.get("method") or "pickup", "rate_label": ful.get("rate_label") or "", "quoted": bool(ful.get("quoted")),
+        "address": ", ".join(str(dest.get(k) or "") for k in ("name", "line1", "line2", "city", "region", "postal", "country") if dest.get(k)),
+        "phone": dest.get("phone") or "",
+        "subtotal": f"{o.subtotal:.2f}", "shipping": f"{(o.shipping_amount or 0):.2f}", "total": f"{(o.total if o.total is not None else o.subtotal):.2f}",
+        "note": o.customer_note or "",
+        "lines": [{"name": l.product_name_snapshot, "label": l.label_snapshot, "qty": l.quantity, "unit": f"{l.unit_price:.2f}", "total": f"{l.line_total:.2f}"} for l in o.lines],
+    }
+
+
+class WebOrderPatch(BaseModel):
+    status: str
+
+
+@router.patch("/api/store/orders/{order_id}")
+def patch_web_order(order_id: uuid.UUID, body: WebOrderPatch, db: Session = Depends(get_db), _: User = Depends(require_store_staff)) -> dict[str, Any]:
+    from sqlalchemy.orm import selectinload
+
+    from app.models import Order
+
+    if body.status not in {k for k, _l in WEB_ORDER_STATUSES}:
+        raise HTTPException(status_code=400, detail="Unknown status")
+    o = db.scalar(select(Order).where(Order.id == order_id).options(selectinload(Order.user), selectinload(Order.lines)))
+    if o is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    o.status = body.status
+    db.commit()
+    db.refresh(o)
+    return web_order_dict(o)

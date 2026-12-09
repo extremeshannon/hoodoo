@@ -1,0 +1,53 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dir pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Orders', 'Web Orders') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('globe') }}</div>
+  <div class="page-tt"><h1>Web Orders</h1><p>Orders customers placed on hoodooak.com. Payment isn’t taken online yet: confirm the total with the customer, then move the order along. Customers see the status in their account.</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/orders">{{ icon('shopping-cart') }} Shop Orders</a></div>
+</div>
+<section class="panel" style="padding:2px 8px 8px">
+  {% if not WEB_ORDERS %}<p style="padding:18px">No web orders yet. Orders placed on hoodooak.com show up here.</p>{% endif %}
+  {% for o in WEB_ORDERS %}
+  <details class="iq" data-id="{{ o.id }}" style="border-bottom:1px solid var(--line,#26323d);padding:10px 6px">
+    <summary style="cursor:pointer;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <b style="min-width:120px">{{ o.number }}</b>
+      <span style="flex:1;min-width:180px"><b>{{ o.customer }}</b><br><small>{{ o.lines|length }} line{{ '' if o.lines|length == 1 else 's' }} · {{ 'Pickup' if o.method == 'pickup' else 'Ship' }}</small></span>
+      <b>${{ o.total }}{% if o.quoted %}*{% endif %}</b>
+      <span class="wo-st">{{ dict(WEB_STATUSES).get(o.status, o.status) }}</span>
+      <small>{{ o.created_at[:16].replace('T',' ') }} UTC</small>
+    </summary>
+    <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:12px 4px">
+      <div>
+        <table class="tbl"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>
+        {% for l in o.lines %}<tr><td><b>{{ l.name }}</b><br><small>{{ l.label }}</small></td><td class="num">{{ l.qty }}</td><td class="num">${{ l.unit }}</td><td class="num">${{ l.total }}</td></tr>{% endfor %}
+        <tr><td colspan="3">Subtotal</td><td class="num">${{ o.subtotal }}</td></tr>
+        <tr><td colspan="3">{{ o.rate_label or ('Pickup' if o.method == 'pickup' else 'Shipping') }}{% if o.quoted %} (to be quoted){% endif %}</td><td class="num">${{ o.shipping }}</td></tr>
+        </tbody></table>
+        {% if o.note %}<p style="white-space:pre-wrap;margin-top:10px">{{ o.note }}</p>{% endif %}
+      </div>
+      <div>
+        <p><a href="mailto:{{ o.email }}?subject={{ ('Hoodoo AK order ' ~ o.number)|urlencode }}">{{ o.email }}</a>{% if o.phone %}<br>{{ o.phone }}{% endif %}{% if o.address %}<br>{{ o.address }}{% endif %}</p>
+        <label>Status <select class="wo-set">{% for k, l in WEB_STATUSES %}<option value="{{ k }}" {{ 'selected' if k == o.status }}>{{ l }}</option>{% endfor %}</select></label>
+        <button class="btn btn-sm wo-save" type="button" data-save style="margin-top:6px">Save</button> <span class="wo-msg" role="status"></span>
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  document.querySelectorAll(".iq").forEach((row) => {
+    row.querySelector(".wo-save").addEventListener("click", async () => {
+      const msg = row.querySelector(".wo-msg"), sel = row.querySelector(".wo-set"); msg.textContent = "Saving…";
+      const r = await fetch("/api/store/orders/" + row.dataset.id, { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: sel.value }) });
+      if (r.ok) { row.querySelector(".wo-st").textContent = sel.options[sel.selectedIndex].text; msg.textContent = "Saved"; } else { msg.textContent = "Couldn’t save (" + r.status + ")"; }
+    });
+  });
+})();
+</script>
+{% endblock %}

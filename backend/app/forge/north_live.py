@@ -359,6 +359,10 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
             ("finished-goods", "Finished Goods", "/forge/production/finished-goods"),
             ("history", "Production History", "/forge/production/history"),
         ],
+        "orders": [
+            ("all", "Shop Orders", "/forge/orders"),
+            ("web", "Web Orders", "/forge/orders/web"),
+        ],
         "inventory": [
             ("board", "Inventory Dashboard", "/forge/inventory"),
             ("items", "Inventory Items", inv_item if inv_item.endswith("list") else inv_item),

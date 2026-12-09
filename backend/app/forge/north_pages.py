@@ -203,6 +203,17 @@ def forge_orders_list(
     return render_page(request, "orders", active="orders", ctx=ctx, user=user)
 
 
+@router.get("/forge/orders/web")
+def forge_web_orders(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
+    from app.routers.storefront import WEB_ORDER_STATUSES, web_order_dict
+    from app.models import Order
+    from sqlalchemy.orm import selectinload
+
+    rows = db.scalars(select(Order).options(selectinload(Order.user), selectinload(Order.lines)).order_by(Order.created_at.desc()).limit(300)).unique().all()
+    ctx = {"WEB_ORDERS": [web_order_dict(o) for o in rows], "WEB_STATUSES": WEB_ORDER_STATUSES, "sub": "web"}
+    return render_page(request, "web_orders", active="orders", ctx=ctx, user=user)
+
+
 @router.get("/forge/orders/new")
 def forge_order_new(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p002.order_new_page(db)
