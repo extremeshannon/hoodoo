@@ -18,14 +18,14 @@
 </div>
 <div class="sop-grid">
   <section class="panel">
-    <h3 class="pt" style="font-size:18px">Categories (12)</h3>
+    <h3 class="pt" style="font-size:18px">Categories ({{ SOP_CATS|length }})</h3>
     <ul class="scat" data-pick>{% for n, c in SOP_CATS %}<li class="{{ 'on' if loop.first }}" data-pick-item>{{ icon('folder') }}{{ n }}<b>{{ c }}</b></li>{% endfor %}</ul>
   </section>
   <section class="panel" style="padding:2px 6px 6px">
     <table class="tbl tbl-sop tbl-sel"><thead><tr><th>SOP ID {{ icon('arrow-up-down','xs') }}</th><th>Procedure Title {{ icon('arrow-up-down','xs') }}</th><th>Rev</th><th>Status {{ icon('arrow-up-down','xs') }}</th><th>Department {{ icon('arrow-up-down','xs') }}</th><th>Effective Date {{ icon('arrow-up-down','xs') }}</th><th>Next Review {{ icon('arrow-up-down','xs') }}</th><th></th></tr></thead>
       <tbody id="sop-body">{% for sid, t, r, st, dep, eff, nx in SOPS %}<tr class="{{ 'sel' if loop.first }}" data-i="{{ loop.index0 }}" data-d="{{ dep }}" data-s="{{ st }}" data-q="{{ sid }} {{ t }}">
         <td><span class="fname">{{ icon('file-text','sm') }}<b class="or-t">{{ sid }}</b></span></td><td>{{ t }}</td><td>{{ r }}</td><td><span class="sst {{ SOP_ST[st] }}">{{ st }}</span></td><td>{{ dep }}</td><td>{{ eff }}</td><td>{{ nx }}</td>
-        <td><div class="ia">{{ icon('eye','sm') }}{{ icon('pencil','sm') }}{{ icon('square-check','sm') }}{{ icon('ellipsis','sm') }}</div></td></tr>{% endfor %}</tbody></table>
+        <td></td></tr>{% endfor %}</tbody></table>
     <div class="tbl-foot"><span>{{ SOPS|length }} procedure{{ "" if SOPS|length == 1 else "s" }}</span></div>
   </section>
   <aside class="panel sopd">

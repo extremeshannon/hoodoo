@@ -110,7 +110,8 @@ def fmt_date(value: datetime | date | None) -> str:
 def fmt_money(amount: Decimal | float | int | None) -> str:
     if amount is None:
         return MISSING
-    return f"${Decimal(amount):,.2f}"
+    value = Decimal(str(amount)) if isinstance(amount, float) else Decimal(amount)
+    return f"-${-value:,.2f}" if value < 0 else f"${value:,.2f}"
 
 
 def fmt_plain(value: Any) -> str:

@@ -1,0 +1,578 @@
+"""Write flows for the North staff UI.
+
+Plain HTML form posts, authenticated by the staff session (or a bearer token), that call the same
+services as the /api/mfg routes. Each action checks the same permission its API route checks,
+refuses cross-site posts, and redirects back with a one-line result message (post/redirect/get).
+No action invents data: every value comes from the form or from the record being changed.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Callable
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import oauth2_scheme
+from app.forge.router import _staff
+from app.mfg.business_models import MfgCustomer
+from app.mfg.sales_models import MfgInvoice, MfgQuote, MfgSalesOrder, MfgSalesOrderLine
+from app.mfg.work_order_models import MfgWorkOrder
+from app.models import User
+
+router = APIRouter(prefix="/forge/actions", include_in_schema=False)
+
+FLASH_KEY = "north_flash"
+
+
+def _same_origin(request: Request) -> None:
+    """Session cookies are SameSite=Lax; this also rejects a post whose Origin/Referer is another site."""
+    source = request.headers.get("origin") or request.headers.get("referer")
+    if not source:
+        return
+    host = urlsplit(source).netloc
+    if host and host != request.headers.get("host", request.url.netloc):
+        raise HTTPException(status_code=403, detail="Cross-site form post refused")
+
+
+def actor(code: str) -> Callable:
+    def _dep(
+        request: Request,
+        db: Annotated[Session, Depends(get_db)],
+        token: Annotated[str | None, Depends(oauth2_scheme)],
+    ) -> User:
+        _same_origin(request)
+        return _staff(db, request, token, code)
+
+    return _dep
+
+
+def _flash(request: Request, kind: str, message: str) -> None:
+    request.session[FLASH_KEY] = [kind, message[:300]]
+
+
+def _back(request: Request, url: str, message: str, kind: str = "ok") -> RedirectResponse:
+    _flash(request, kind, message)
+    return RedirectResponse(_local(url), status_code=303)
+
+
+def _local(url: str) -> str:
+    """Only redirect within Forge."""
+    return url if url.startswith("/forge") and not url.startswith("//") else "/forge"
+
+
+def _run(request: Request, url: str, fn: Callable[[], str], ok_url: Callable[[str], str] | None = None) -> RedirectResponse:
+    """Run a service call. Its domain errors become a red message on the page the form came from."""
+    from app.mfg.equipment import EquipmentError
+    from app.mfg.inventory import InventoryError
+    from app.mfg.products import ProductError
+    from app.mfg.reports import ReportError
+    from app.mfg.sales import SalesError
+    from app.mfg.work_orders import WorkOrderError
+
+    try:
+        result = fn()
+    except (SalesError, WorkOrderError, ProductError, InventoryError, EquipmentError, ReportError) as exc:
+        return _back(request, url, str(exc), "err")
+    except (ValueError, ArithmeticError) as exc:
+        return _back(request, url, f"Check the values entered ({exc})", "err")
+    message, _, target = result.partition("|")
+    return _back(request, target or url, message)
+
+
+def _uuid(value: str | None) -> UUID | None:
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        return UUID(value)
+    except ValueError as exc:
+        raise ValueError("unknown record") from exc
+
+
+def _opt(value: str | None) -> str | None:
+    value = (value or "").strip()
+    return value or None
+
+
+# ---------------------------------------------------------------- customers
+
+
+@router.post("/customers")
+def create_customer(
+    request: Request,
+    name: Annotated[str, Form()],
+    kind: Annotated[str, Form()] = "business",
+    notes: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/customers",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.inventory")),
+):
+    from app.mfg.inventory import create_customer as svc
+
+    def go() -> str:
+        row = svc(db, {"name": name, "kind": kind, "notes": _opt(notes)})
+        return f"Customer {row.name} added|/forge/customers/{row.id}"
+
+    return _run(request, back, go)
+
+
+# ---------------------------------------------------------------- quotes
+
+
+@router.post("/quotes")
+def create_quote(
+    request: Request,
+    customer_id: Annotated[str, Form()],
+    expires_on: Annotated[str, Form()] = "",
+    jurisdiction: Annotated[str, Form()] = "",
+    notes: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/financials/quotes",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import create_quote as svc
+
+    def go() -> str:
+        row = svc(
+            db,
+            {
+                "customer_id": _uuid(customer_id),
+                "expires_on": date.fromisoformat(expires_on) if expires_on else None,
+                "jurisdiction": _opt(jurisdiction),
+                "notes": _opt(notes),
+            },
+        )
+        return f"Quote {row.number} created. Add its lines below.|/forge/financials/quotes/{row.number}"
+
+    return _run(request, back, go)
+
+
+def _quote(db: Session, number: str) -> MfgQuote:
+    row = db.scalar(select(MfgQuote).where(MfgQuote.number == number))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Quote not found")
+    return row
+
+
+@router.post("/quotes/{number}/lines")
+def add_quote_line(
+    request: Request,
+    number: str,
+    description: Annotated[str, Form()],
+    quantity: Annotated[str, Form()],
+    unit_price: Annotated[str, Form()],
+    kind: Annotated[str, Form()] = "custom",
+    product_id: Annotated[str, Form()] = "",
+    taxable: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import add_quote_line as svc
+
+    quote = _quote(db, number)
+    url = f"/forge/financials/quotes/{number}"
+
+    def go() -> str:
+        svc(
+            db,
+            quote.id,
+            {
+                "kind": kind,
+                "description": description.strip(),
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "taxable": bool(taxable),
+                "product_id": _uuid(product_id),
+            },
+        )
+        return "Line added"
+
+    return _run(request, url, go)
+
+
+@router.post("/quotes/{number}/status")
+def set_quote_status(
+    request: Request,
+    number: str,
+    status: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import set_quote_status as svc
+
+    quote = _quote(db, number)
+
+    def go() -> str:
+        row = svc(db, quote.id, status)
+        return f"Quote marked {row.status}"
+
+    return _run(request, f"/forge/financials/quotes/{number}", go)
+
+
+@router.post("/quotes/{number}/convert")
+def convert_quote(
+    request: Request,
+    number: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import convert_quote as svc
+
+    quote = _quote(db, number)
+
+    def go() -> str:
+        order = svc(db, quote.id, user.id)
+        return f"Sales order {order.number} created from {number}|/forge/orders/{order.number}"
+
+    return _run(request, f"/forge/financials/quotes/{number}", go)
+
+
+# ---------------------------------------------------------------- invoices and payments
+
+
+@router.post("/invoices")
+def create_invoice(
+    request: Request,
+    sales_order: Annotated[str, Form()] = "",
+    kind: Annotated[str, Form()] = "standard",
+    amount: Annotated[str, Form()] = "",
+    shipping_amount: Annotated[str, Form()] = "",
+    notes: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/financials/invoices",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    """Standard invoice: every not-yet-invoiced quantity on the order. Deposit: the amount entered."""
+    from decimal import Decimal
+
+    from app.mfg.sales import create_invoice as svc
+
+    def go() -> str:
+        order = db.scalar(select(MfgSalesOrder).where(MfgSalesOrder.number == sales_order.strip()))
+        if order is None:
+            raise ValueError("pick a sales order")
+        lines = []
+        if kind != "deposit":
+            for line in db.scalars(select(MfgSalesOrderLine).where(MfgSalesOrderLine.sales_order_id == order.id)).all():
+                remaining = Decimal(line.quantity) - Decimal(line.qty_invoiced or 0)
+                if remaining > 0:
+                    lines.append({"sales_order_line_id": line.id, "quantity": str(remaining)})
+            if not lines:
+                return f"Everything on {order.number} is already invoiced"
+        row = svc(
+            db,
+            {
+                "sales_order_id": order.id,
+                "kind": kind,
+                "amount": _opt(amount),
+                "shipping_amount": _opt(shipping_amount),
+                "lines": lines,
+                "notes": _opt(notes),
+            },
+        )
+        return f"Draft invoice {row.number} created|/forge/financials/invoices/{row.number}"
+
+    return _run(request, back, go)
+
+
+def _invoice(db: Session, number: str) -> MfgInvoice:
+    row = db.scalar(select(MfgInvoice).where(MfgInvoice.number == number))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return row
+
+
+@router.get("/invoices/{number}/pdf")
+def invoice_pdf(number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
+    from fastapi.responses import Response
+
+    from app.mfg.sales import SalesError, invoice_pdf as svc
+
+    inv = _invoice(db, number)
+    try:
+        payload = svc(db, inv.id)
+    except SalesError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return Response(content=payload, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{number}.pdf"'})
+
+
+@router.post("/invoices/{number}/issue")
+def issue_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
+    from app.mfg.sales import issue_invoice as svc
+
+    inv = _invoice(db, number)
+
+    def go() -> str:
+        svc(db, inv.id)
+        return f"Invoice {number} issued"
+
+    return _run(request, f"/forge/financials/invoices/{number}", go)
+
+
+@router.post("/invoices/{number}/void")
+def void_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.approve"))):
+    from app.mfg.sales import void_invoice as svc
+
+    inv = _invoice(db, number)
+
+    def go() -> str:
+        svc(db, inv.id)
+        return f"Invoice {number} voided"
+
+    return _run(request, f"/forge/financials/invoices/{number}", go)
+
+
+@router.post("/payments")
+def record_payment(
+    request: Request,
+    customer_id: Annotated[str, Form()],
+    method: Annotated[str, Form()],
+    amount: Annotated[str, Form()],
+    invoice: Annotated[str, Form()] = "",
+    reference: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/financials/payments",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    """Records a payment already received (cash, check, card taken elsewhere...). No card details are taken."""
+    from app.mfg.sales import record_payment as svc
+
+    def go() -> str:
+        inv = _invoice(db, invoice.strip()) if invoice.strip() else None
+        cust = _uuid(customer_id) or (inv.customer_id if inv else None)
+        if cust is None:
+            raise ValueError("pick a customer")
+        svc(
+            db,
+            {
+                "customer_id": cust,
+                "method": method,
+                "amount": amount,
+                "invoice_id": inv.id if inv else None,
+                "external_reference": _opt(reference),
+            },
+        )
+        where = f" and applied to {inv.number}" if inv else ""
+        return f"Payment of ${amount} recorded{where}"
+
+    return _run(request, back, go)
+
+
+# ---------------------------------------------------------------- products
+
+
+@router.post("/products")
+def create_product(
+    request: Request,
+    code: Annotated[str, Form()],
+    name: Annotated[str, Form()],
+    category_id: Annotated[str, Form()],
+    product_type: Annotated[str, Form()],
+    fulfillment_type: Annotated[str, Form()],
+    description: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.products")),
+):
+    from app.mfg.products import create_product as svc
+
+    def go() -> str:
+        row = svc(
+            db,
+            {
+                "code": code.strip(),
+                "name": name.strip(),
+                "category_id": _uuid(category_id),
+                "product_type": product_type,
+                "fulfillment_type": fulfillment_type,
+                "description": _opt(description),
+            },
+            user.id,
+        )
+        return f"Product {row.code} created|/forge/products/{row.code}"
+
+    return _run(request, "/forge/products", go)
+
+
+# ---------------------------------------------------------------- production
+
+
+def _wo(db: Session, number: str) -> MfgWorkOrder:
+    row = db.scalar(select(MfgWorkOrder).where(MfgWorkOrder.number == number))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    return row
+
+
+@router.post("/work-orders")
+def create_work_order(
+    request: Request,
+    product_id: Annotated[str, Form()],
+    quantity: Annotated[str, Form()],
+    origin: Annotated[str, Form()] = "replenishment",
+    customer_id: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/production",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.production")),
+):
+    from app.mfg.work_orders import create_order
+
+    def go() -> str:
+        row = create_order(
+            db,
+            {"product_id": _uuid(product_id), "origin": origin, "quantity": quantity, "customer_id": _uuid(customer_id)},
+        )
+        return f"Work order {row.number} created as {row.status}|/forge/production/work-orders/{row.number}"
+
+    return _run(request, back, go)
+
+
+@router.post("/work-orders/{number}/status")
+def set_work_order_status(
+    request: Request,
+    number: str,
+    status: Annotated[str, Form()],
+    reason: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.production")),
+):
+    from app.mfg.work_orders import set_status
+
+    wo = _wo(db, number)
+
+    def go() -> str:
+        row = set_status(db, wo.id, status, _opt(reason))
+        return f"{number} is now {row.status.replace('_', ' ')}"
+
+    return _run(request, back or f"/forge/production/work-orders/{number}", go)
+
+
+@router.post("/work-orders/{number}/inspect")
+def inspect_work_order(
+    request: Request,
+    number: str,
+    result: Annotated[str, Form()],
+    quantity: Annotated[str, Form()] = "0",
+    name: Annotated[str, Form()] = "Final",
+    tolerance: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.production")),
+):
+    from app.mfg.work_orders import inspect
+
+    wo = _wo(db, number)
+
+    def go() -> str:
+        inspect(db, wo.id, {"result": result, "quantity": quantity, "name": name, "tolerance": _opt(tolerance)})
+        if result == "fail":
+            return f"Failed inspection recorded on {number}; {quantity} unit(s) logged as a defect"
+        return f"Passed inspection recorded on {number}"
+
+    return _run(request, back or f"/forge/quality/inspections/{number}", go)
+
+
+@router.post("/nonconformances/{nc_id}")
+def set_disposition(
+    request: Request,
+    nc_id: UUID,
+    disposition: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.production")),
+):
+    from app.mfg.work_orders import set_nonconformance_disposition
+
+    def go() -> str:
+        row = set_nonconformance_disposition(db, nc_id, disposition)
+        return f"Defect marked {row.disposition.replace('_', ' ')}"
+
+    return _run(request, "/forge/quality/defects", go)
+
+
+# ---------------------------------------------------------------- equipment
+
+
+@router.post("/equipment/{code}/maintenance")
+def log_maintenance(
+    request: Request,
+    code: str,
+    notes: Annotated[str, Form()] = "",
+    provider: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment import record_maintenance
+    from app.mfg.equipment_models import MfgEquipment
+
+    eq = db.scalar(select(MfgEquipment).where(MfgEquipment.code == code))
+    if eq is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
+
+    def go() -> str:
+        record_maintenance(db, eq.id, {"notes": _opt(notes), "provider": _opt(provider)})
+        return f"Maintenance logged for {eq.code}"
+
+    return _run(request, f"/forge/equipment/{code}/history", go)
+
+
+@router.post("/maintenance-schedules")
+def add_maintenance_schedule(
+    request: Request,
+    equipment: Annotated[str, Form()],
+    name: Annotated[str, Form()],
+    interval_days: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.equipment")),
+):
+    from app.mfg.equipment import add_schedule
+    from app.mfg.equipment_models import MfgEquipment
+
+    eq = db.scalar(select(MfgEquipment).where(MfgEquipment.code == equipment))
+    if eq is None:
+        return _back(request, "/forge/equipment/maintenance", "Pick a machine", "err")
+
+    def go() -> str:
+        add_schedule(db, eq.id, {"name": name.strip(), "interval_days": int(interval_days) if interval_days.strip() else None})
+        return f"Maintenance schedule added for {eq.code}"
+
+    return _run(request, "/forge/equipment/maintenance", go)
+
+
+# ---------------------------------------------------------------- reports
+
+
+@router.post("/reports/saved")
+def save_report(
+    request: Request,
+    name: Annotated[str, Form()],
+    start: Annotated[str, Form()],
+    end: Annotated[str, Form()],
+    customer_id: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.costs")),
+):
+    from app.mfg.reports import save_report as svc
+
+    def go() -> str:
+        date.fromisoformat(start)
+        date.fromisoformat(end)
+        if not name.strip():
+            raise ValueError("name the report")
+        filters = {"report": "sales", "start": start, "end": end}
+        if customer_id.strip():
+            filters["customer_id"] = str(_uuid(customer_id))
+        svc(db, name.strip(), filters)
+        return f"Saved report {name.strip()}|/forge/reports/library"
+
+    return _run(request, "/forge/reports/builder", go)
+
+
+def customers_for_forms(db: Session) -> list[tuple[str, str]]:
+    return [(str(r.id), r.name) for r in db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()]

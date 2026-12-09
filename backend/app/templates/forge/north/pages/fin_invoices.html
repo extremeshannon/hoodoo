@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-mon pg-fin{% endblock %}
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Financials &amp; Fulfillment</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
@@ -10,21 +11,32 @@
   <div class="page-tt"><h1>Invoicing Dashboard</h1><p>Create, manage and track customer invoices, payments and outstanding balances.</p></div>
   <div class="page-actions">
     
-    <div class="dd"><button class="btn" data-dd>{{ icon('layers') }} Actions {{ icon('chevron-down','sm') }}</button></div>
     
     <a class="btn" href="/forge/reports">{{ icon('chart-no-axes-column-increasing') }} Reports</a>
   </div>
 </div>
+{% call f.drawer('Create Invoice') %}
+<form class="nform" method="post" action="/forge/actions/invoices">
+  {{ f.sel('sales_order', 'Sales order', FORM_ORDERS) }}
+  {{ f.sel('kind', 'Invoice type', [('standard','Standard — everything not yet invoiced'),('deposit','Deposit request')], blank='') }}
+  {{ f.inp('amount', 'Deposit amount ($)', 'number', step='0.01') }}
+  {{ f.inp('shipping_amount', 'Shipping ($)', 'number', step='0.01') }}
+  {{ f.area('notes', 'Notes') }}
+  {{ f.submit('Create Draft Invoice') }}
+</form>
+{% if not FORM_ORDERS %}{{ f.empty_note('sales orders', '/forge/financials/quotes', 'Orders come from accepted quotes') }}{% endif %}
+<p class="nhint">The invoice starts as a draft. Issue it from the invoice page.</p>
+{% endcall %}
 <section class="fkpi">{% for ic, t, s, v, c, d in INV_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }} <small>{{ s }}</small></span><b class="{{ c }}">{{ v }}</b>{% if d %}<em class="{{ 'g' if '▲' in d }}">{{ d }}</em>{% endif %}</div></div>{% endfor %}</section>
 <div class="fi-r1">
   <section class="panel">
     {% call ui.panel_head('clock-3', 'Invoice Aging (Outstanding)') %}{% endcall %}
     <div class="pie-row">{% if INV_AGING %}<ul class="plg aging">{% for c, n, v, p, x in INV_AGING %}<li><i class="rd" style="background:{{ c }}"></i>{{ n }}<b>{{ v }}</b><span>{{ p }}</span></li>{% endfor %}</ul>
-      {{ ui.pie(INV_AGING|map(attribute='0')|zip(INV_AGING|map(attribute='4'))|list, '—', 'Outstanding', 140, 18) }}{% else %}<p class="muted">No outstanding invoices.</p>{% endif %}</div>
+      {% set _ag = INV_AGING|selectattr('4')|list %}{{ ui.pie(_ag|map(attribute='0')|zip(_ag|map(attribute='4'))|list, INV_OUTSTANDING, 'Outstanding', 140, 18) }}{% else %}<p class="muted">No outstanding invoices.</p>{% endif %}</div>
   </section>
   <section class="panel">
     {% call ui.panel_head('chart-no-axes-column-increasing', 'Invoiced vs. Paid (Last 6 Months)') %}<span class="flgd"><i style="background:#FF7A00"></i>Invoiced <i style="background:#D9DDE2"></i>Paid</span>{% endcall %}
-    {{ ui.bars(INV_6M, INV_CHART_MAX|default(1), h=130, ticks=['$0','$1']) }}
+    {{ ui.bars(INV_6M, INV_CHART_MAX|default(1), h=130, ticks=INV_CHART_TICKS|default(['$0'])) }}
   </section>
 </div>
 <section class="panel">
@@ -35,8 +47,8 @@
   </div>
   <table class="tbl tbl-f tbl-finv"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#ibody" aria-label="Select all"></th><th>Invoice #</th><th>Customer</th><th>Order / Project</th><th>Invoice Date</th><th>Due Date</th><th>Amount</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody id="ibody">{% for no, c, p, d, due, a, b, s in INVOICES %}<tr data-stage="{{ s }}" class="{{ 'od' if s == 'Overdue' }}" data-href="/forge/financials/invoices/{{ no }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ ui.cust(c) }}</td><td>{{ p }}</td><td>{{ d }}</td><td><span class="{{ 'due-r' if s == 'Overdue' }}">{{ due }}</span></td><td>{{ a }}</td><td>{{ b }}</td><td>{{ ui.qs(s) }}</td>
-      <td><span class="acts"><a href="/forge/financials/invoices/{{ no }}" aria-label="View">{{ icon('eye','sm') }}</a>{{ icon('pencil','sm') }}{{ icon('copy','sm') }}{{ icon('ellipsis','sm') }}</span></td></tr>{% endfor %}</tbody></table>
+      <td><span class="acts"><a href="/forge/financials/invoices/{{ no }}" aria-label="View">{{ icon('eye','sm') }}</a></span></td></tr>{% endfor %}</tbody></table>
   <div class="tfoot"><span class="mute">{% if INVOICES_EMPTY %}No invoices{% else %}Showing {{ INVOICES|length }} invoices{% endif %}</span></div>
 </section>
 {% endblock %}
-{% block scripts %}<script src="/forge/north/static/js/fin.js"></script>{% endblock %}
+

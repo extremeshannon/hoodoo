@@ -32,6 +32,19 @@ STATIC_ROOT = Path(__file__).resolve().parents[1] / "static" / "forge" / "north"
 _LEGACY_JS = ["/js/api.js", "/forge/shell.js"]
 
 
+
+def _with_forms(db: Session, ctx, kinds: str):
+    """Adds the choices a page's write forms need (customers, products, methods...)."""
+    if ctx is None:
+        return None
+    from app.forge import north_forms
+
+    ctx.update(north_forms.options(db, *[k for k in kinds.split(",") if k]))
+    if isinstance(ctx.get("w"), dict) and ctx["w"].get("status_raw"):
+        ctx["WO_MOVES"] = north_forms.work_order_moves(ctx["w"]["status_raw"])
+    return ctx
+
+
 @router.get("/forge/north/static/{asset_path:path}")
 def north_static(asset_path: str):
     target = (STATIC_ROOT / asset_path).resolve()
@@ -65,6 +78,7 @@ def forge_products_list(
             page_js=_LEGACY_JS + ["/forge/sizing-chart.js", "/forge/products.js"],
         )
     ctx = p001.products_page(db)
+    ctx = _with_forms(db, ctx, "products")
     return render_page(request, "products", active="products", ctx=ctx, user=user)
 
 
@@ -263,6 +277,7 @@ def forge_production_board(
     if tab is not None:
         return _legacy_production(request)
     ctx = p003.production_board_page(db)
+    ctx = _with_forms(db, ctx, "products,customers,production")
     return render_page(request, "production", active="production", ctx=ctx, user=user)
 
 
@@ -290,6 +305,7 @@ def forge_work_order(
     user: User = Depends(reader),
 ):
     ctx = p003.work_order_page(db, wo_no)
+    ctx = _with_forms(db, ctx, "")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Work order not found")
     return render_page(request, "work_order", active="production", ctx=ctx, user=user)
@@ -361,6 +377,7 @@ def forge_purchase_orders(request: Request, db: Session = Depends(get_db), user:
 @router.get("/forge/customers")
 def forge_customers_directory(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p005.customers_directory_page(db)
+    ctx = _with_forms(db, ctx, "customers")
     return render_page(request, "customers", active="customers", ctx=ctx, user=user)
 
 
@@ -413,6 +430,7 @@ def forge_product_approval(request: Request, db: Session = Depends(get_db), user
 @router.get("/forge/equipment/maintenance")
 def forge_preventive_maintenance(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p007.preventive_maintenance_page(db)
+    ctx = _with_forms(db, ctx, "equipment")
     return render_page(request, "maintenance", active="equipment", ctx=ctx, user=user)
 
 
@@ -463,6 +481,7 @@ def forge_quality_inspection(request: Request, wo: str, db: Session = Depends(ge
 @router.get("/forge/quality/defects")
 def forge_quality_defects(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p007.defects_page(db)
+    ctx = _with_forms(db, ctx, "defects")
     return render_page(request, "defects", active="quality", ctx=ctx, user=user)
 
 
@@ -637,6 +656,7 @@ def forge_north_command_center(
 @router.get("/forge/financials/quotes/{qid}")
 def forge_financial_quote(request: Request, qid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p010.fin_quote_page(db, qid)
+    ctx = _with_forms(db, ctx, "quotes,products")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Quote not found")
     return render_page(request, "fin_quote", active="financials", ctx=ctx, user=user)
@@ -645,12 +665,14 @@ def forge_financial_quote(request: Request, qid: str, db: Session = Depends(get_
 @router.get("/forge/financials/quotes")
 def forge_financial_quotes(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p010.fin_quotes_page(db)
+    ctx = _with_forms(db, ctx, "customers")
     return render_page(request, "fin_quotes", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/invoices/{iid}")
 def forge_financial_invoice(request: Request, iid: str, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p010.fin_invoice_page(db, iid)
+    ctx = _with_forms(db, ctx, "payments")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Invoice not found")
     return render_page(request, "fin_invoice", active="financials", ctx=ctx, user=user)
@@ -659,12 +681,14 @@ def forge_financial_invoice(request: Request, iid: str, db: Session = Depends(ge
 @router.get("/forge/financials/invoices")
 def forge_financial_invoices(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p010.fin_invoices_page(db)
+    ctx = _with_forms(db, ctx, "orders")
     return render_page(request, "fin_invoices", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/payments")
 def forge_financial_payments(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     ctx = p010.fin_payments_page(db)
+    ctx = _with_forms(db, ctx, "customers,payments,invoices")
     return render_page(request, "fin_payments", active="financials", ctx=ctx, user=user)
 
 
@@ -681,8 +705,16 @@ def forge_reports_library(request: Request, db: Session = Depends(get_db), user:
 
 
 @router.get("/forge/reports/builder")
-def forge_reports_builder(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p011.rpt_builder_page(db)
+def forge_reports_builder(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(reader),
+    start: str = "",
+    end: str = "",
+    customer_id: str = "",
+):
+    ctx = p011.rpt_builder_page(db, start, end, customer_id)
+    ctx = _with_forms(db, ctx, "customers")
     return render_page(request, "rpt_builder", active="reports", ctx=ctx, user=user)
 
 

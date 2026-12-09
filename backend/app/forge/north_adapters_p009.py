@@ -149,11 +149,59 @@ def mon_apps_page(db: Session, user: User) -> dict[str, Any]:
 
 
 def mon_agents_page(db: Session, user: User) -> dict[str, Any]:
-    return {"MON_TAB": "AI Agents", "title": "AI Agents", "sub": "agents", **_base(db, user)}
+    """Registered Forge Monitor agents (credentials) and recorded AI usage."""
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import func, select
+
+    from app.forge.models import ForgeAgent, ForgeAiUsageEntry
+
+    now = datetime.now(UTC)
+    agents = []
+    for a in db.scalars(select(ForgeAgent).order_by(ForgeAgent.name)).all():
+        if a.revoked_at:
+            state = "Revoked"
+        elif a.last_seen_at and now - a.last_seen_at <= timedelta(minutes=10):
+            state = "Online"
+        elif a.last_seen_at:
+            state = "Offline"
+        else:
+            state = "Never connected"
+        agents.append((a.name, a.agent_id, state, live.fmt_dt(a.last_seen_at), live.fmt_date(a.created_at)))
+    usage = [
+        (app_name.replace("_", " ").title(), provider.title(), int(n), f"{int(tok or 0):,}")
+        for app_name, provider, n, tok in db.execute(
+            select(ForgeAiUsageEntry.application, ForgeAiUsageEntry.provider, func.count(), func.sum(ForgeAiUsageEntry.total_tokens))
+            .group_by(ForgeAiUsageEntry.application, ForgeAiUsageEntry.provider)
+            .order_by(ForgeAiUsageEntry.application)
+        ).all()
+    ]
+    return {"MON_TAB": "AI Agents", "title": "AI Agents", "sub": "agents", **_base(db, user), "AGENT_ROWS": agents, "AI_USAGE": usage}
 
 
 def mon_jobs_page(db: Session, user: User) -> dict[str, Any]:
-    return {"MON_TAB": "Job Queue", "title": "Automation Jobs", "sub": "jobs", **_base(db, user)}
+    """Command Center assignments: the agent work queue. Dispatch and results stay in the Command Center."""
+    from sqlalchemy import select
+
+    from app.forge.models import ForgeCommandAssignment
+
+    rows = [
+        (
+            r.key,
+            r.lifecycle_state.replace("_", " ").title(),
+            r.queue_category.replace("_", " ").title(),
+            r.priority,
+            (r.agent_target or "—").title(),
+            r.workstation or live.MISSING,
+            live.fmt_dt(r.updated_at),
+            (r.assignment or "").strip().splitlines()[0][:120] if r.assignment else live.MISSING,
+        )
+        for r in db.scalars(select(ForgeCommandAssignment).order_by(ForgeCommandAssignment.updated_at.desc()).limit(100)).all()
+    ]
+    states: dict[str, int] = {}
+    for r in rows:
+        states[r[1]] = states.get(r[1], 0) + 1
+    return {"MON_TAB": "Job Queue", "title": "Automation Jobs", "sub": "jobs", **_base(db, user), "JOB_ROWS": rows, "JOB_STATES": sorted(states.items())}
 
 
 def mon_logs_page(db: Session, user: User) -> dict[str, Any]:

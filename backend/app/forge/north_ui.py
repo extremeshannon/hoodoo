@@ -117,6 +117,10 @@ def render_page(
     user: User | None = None,
 ) -> HTMLResponse:
     bundle = north_context.template_context(request, active=active, page_ctx=ctx, user=user)
+    try:
+        bundle["FLASH"] = request.session.pop("north_flash", None)
+    except AssertionError:  # no session middleware (unit render)
+        bundle["FLASH"] = None
     d = NorthD(bundle)
     template = _env.get_template(f"north/pages/{tpl}.html")
     token = _current_d.set(d)

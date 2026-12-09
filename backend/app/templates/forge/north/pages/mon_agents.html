@@ -4,7 +4,17 @@
 {% block content %}
 <nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
 {% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
-<div class="page-head"><div class="page-ic">{{ icon('cpu') }}</div><div class="page-tt"><h1>AI Agents</h1><p>Agent work is dispatched and tracked in the Command Center.</p></div>
-  <div class="page-actions"><a class="btn btn-primary" href="/forge/command">{{ icon('code') }} Open Command Center</a></div></div>
-<section class="panel" style="padding:32px;text-align:center;color:#9aa0a6">No agent status is reported to this page yet. Assignments, dispatch and checkpoints are live in the Command Center.</section>
+<div class="page-head"><div class="page-ic">{{ icon('cpu') }}</div><div class="page-tt"><h1>AI Agents</h1><p>Forge Monitor agents registered to this shop, and AI usage recorded against Forge work.</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/command">{{ icon('code') }} Command Center</a></div></div>
+<section class="panel">{{ ui.panel_head('cpu', 'Registered Agents (' ~ D.AGENT_ROWS|length ~ ')') }}
+  <table class="tbl"><thead><tr><th>Agent</th><th>Agent ID</th><th>Status</th><th>Last Seen</th><th>Registered</th></tr></thead>
+    {% for n, aid, st, seen, reg in D.AGENT_ROWS %}<tr><td><b>{{ n }}</b></td><td>{{ aid }}</td><td><span class="eqs {{ 'eq-online' if st == 'Online' else ('eq-offline' if st == 'Revoked' else 'eq-maintenance') }}">{{ st }}</span></td><td>{{ seen }}</td><td>{{ reg }}</td></tr>
+    {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No agents registered. Register one from the Command Center.</td></tr>{% endfor %}</table>
+  <p class="nhint">Online = checked in within the last 10 minutes.</p>
+</section>
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('chart-no-axes-column-increasing', 'AI Usage') }}
+  <table class="tbl"><thead><tr><th>Application</th><th>Provider</th><th class="ar">Entries</th><th class="ar">Tokens</th></tr></thead>
+    {% for a, p, n, t in D.AI_USAGE %}<tr><td>{{ a }}</td><td>{{ p }}</td><td class="ar">{{ n }}</td><td class="ar">{{ t }}</td></tr>
+    {% else %}<tr><td colspan="4" style="text-align:center;padding:20px;color:#9aa0a6">No AI usage recorded.</td></tr>{% endfor %}</table>
+</section>
 {% endblock %}

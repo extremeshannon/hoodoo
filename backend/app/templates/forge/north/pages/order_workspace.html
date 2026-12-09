@@ -8,7 +8,10 @@
   {{ icon('clipboard-list','big') }}
   <div><h1>Order {{ o.no }}</h1><p>{{ o.cust }} &nbsp;•&nbsp; {{ o.kind }} &nbsp;•&nbsp; Ordered: {{ o.ordered }}</p></div>
   <span class="ostat-b lg">{{ o.status }}</span>
-  <div class="ow-actions"><a class="btn" href="/manufacturing#sales">{{ icon('pencil') }} Edit Order</a></div>
+  <div class="ow-actions">
+    <form class="nform-inline" method="post" action="/forge/actions/invoices"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="standard"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><button class="btn btn-primary" type="submit">{{ icon('file-text') }} Invoice Remaining Items</button></form>
+    <form class="nform-inline" method="post" action="/forge/actions/invoices" style="gap:4px"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="deposit"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><input name="amount" type="number" step="0.01" min="0" placeholder="Deposit $" required style="width:110px"><button class="btn" type="submit">Request Deposit</button></form>
+  </div>
 </div>
 
 <section class="ow-kpis">

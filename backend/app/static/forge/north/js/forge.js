@@ -96,4 +96,20 @@
     const img = e.target;
     if (img instanceof HTMLImageElement && !img.src.endsWith("/placeholder.svg")) img.src = "/forge/north/static/img/placeholder.svg";
   }, true);
+  // #new-work-order etc. opens that page's form.
+  const openDrawer = () => {
+    const d = location.hash && document.getElementById(location.hash.slice(1));
+    if (d && d.matches("details.ndrawer")) { d.open = true; d.scrollIntoView({ block: "start" }); }
+  };
+  openDrawer(); window.addEventListener("hashchange", openDrawer);
+  // Clickable rows: <tr data-href="..."> (ignores clicks on checkboxes, links, buttons)
+  $$("tr[data-href]").forEach((tr) => tr.addEventListener("click", (e) => {
+    if (e.target.closest("input,a,button,select,form")) return;
+    location.href = tr.dataset.href;
+  }));
+  // Live text search: <input data-row-search="#tbody">
+  $$("[data-row-search]").forEach((inp) => inp.addEventListener("input", () => {
+    const q = inp.value.trim().toLowerCase();
+    $$("tr", $(inp.dataset.rowSearch)).forEach((tr) => (tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? "" : "none"));
+  }));
 })();

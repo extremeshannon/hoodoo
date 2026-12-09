@@ -267,6 +267,7 @@ def work_order_page(db: Session, wo_no: str) -> dict[str, Any] | None:
         "accepted": f"{row.accepted_qty:g}",
         "rejected": f"{row.rejected_qty:g}",
         "status": row.status.replace("_", " ").title(),
+        "status_raw": row.status,
         "origin": row.origin.replace("_", " ").title(),
         "progress": int(done / len(ops) * 100) if ops else 0,
         "ops": [

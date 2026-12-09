@@ -1,14 +1,43 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-rpt{% endblock %}
 {% block search_ph %}Search Hoodoo Forge...{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Report Builder</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
-  <div class="page-tt"><h1>Report Builder</h1><p>Custom report building isn't available yet. These reports run on live data today:</p></div>
+  <div class="page-tt"><h1>Report Builder</h1><p>Sales report: issued invoices and credits for a date range (Alaska time).</p></div>
 </div>
-<section class="panel">
+<section class="panel" style="padding:14px">
+  <form class="nform" method="get" action="/forge/reports/builder">
+    {{ f.inp('start', 'From', 'date', True, D.RB_FORM.start) }}
+    {{ f.inp('end', 'To', 'date', True, D.RB_FORM.end) }}
+    {{ f.sel('customer_id', 'Customer', FORM_CUSTOMERS, required=False, blank='All customers', selected=D.RB_FORM.customer_id) }}
+    {{ f.submit('Run Report', 'play') }}
+  </form>
+</section>
+{% if D.RB_ERROR %}<div class="nflash nflash-err" style="margin-top:10px">{{ icon('triangle-alert') }}<span>{{ D.RB_ERROR }}</span></div>{% endif %}
+{% if D.RB_RESULT %}
+<section class="rkpi" style="margin-top:10px">
+  <div class="rk rk3">{{ icon('file-text') }}<div><span>Invoices issued</span><b>{{ D.RB_RESULT.count }}</b></div></div>
+  <div class="rk rk3">{{ icon('dollar-sign') }}<div><span>Invoiced</span><b>{{ D.RB_RESULT.invoiced }}</b></div></div>
+  <div class="rk rk3">{{ icon('rotate-ccw') }}<div><span>Credits</span><b>{{ D.RB_RESULT.credits }}</b></div></div>
+</section>
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('table', 'Invoices in Range') }}
+  <table class="tbl tbl-f"><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Type</th><th class="ar">Total</th></tr></thead>
+    {% for no, c, d, k, t in D.RB_ROWS %}<tr><td><a class="olink" href="/forge/financials/invoices/{{ no }}">{{ no }}</a></td><td>{{ c }}</td><td>{{ d }}</td><td>{{ k }}</td><td class="ar">{{ t }}</td></tr>
+    {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No issued invoices in this range.</td></tr>{% endfor %}</table>
+</section>
+<section class="panel" style="margin-top:10px;padding:14px">{{ ui.panel_head('bookmark', 'Save This Report') }}
+  <form class="nform" method="post" action="/forge/actions/reports/saved">
+    <input type="hidden" name="start" value="{{ D.RB_FORM.start }}"><input type="hidden" name="end" value="{{ D.RB_FORM.end }}"><input type="hidden" name="customer_id" value="{{ D.RB_FORM.customer_id }}">
+    {{ f.inp('name', 'Report name', required=True) }}
+    {{ f.submit('Save Report', 'bookmark') }}
+  </form>
+</section>
+{% endif %}
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('layers', 'Other Reports') }}
   <div class="rfav">{% for ic, n, d, href in D.REPORTS %}<a href="{{ href }}">{{ icon(ic) }}<b>{{ n }}</b><small>{{ d }}</small></a>{% endfor %}</div>
 </section>
 {% endblock %}

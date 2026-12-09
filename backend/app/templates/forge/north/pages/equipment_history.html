@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/equipment">Equipment</a>{{ icon('chevron-right','xs') }}<a href="/forge/equipment/{{ m.id }}">{{ m.name }}</a>{{ icon('chevron-right','xs') }}<span>History</span></div>
@@ -7,6 +8,13 @@
   <div class="page-ic">{{ icon('history') }}</div>
   <div class="page-tt"><h1>Maintenance History — {{ m.name }}</h1><p>Every recorded service and repair for this machine</p></div>
 </div>
+{% call f.drawer('Log Maintenance', 'wrench') %}
+<form class="nform" method="post" action="/forge/actions/equipment/{{ m.id }}/maintenance">
+  {{ f.inp('provider', 'Done by') }}
+  {{ f.area('notes', 'What was done') }}
+  {{ f.submit('Log Maintenance') }}
+</form>
+{% endcall %}
 <div class="mh-grid">
   <section class="panel mh-card">
     <div class="mh-t"><b>{{ m.name }}</b><span class="eqs">{{ m.status }}</span></div>

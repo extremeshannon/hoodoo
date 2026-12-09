@@ -13,7 +13,7 @@
 </div>
 <div class="sf-tabs">
   <nav class="seg-tabs" data-pick>{% for ic, l in D.SCHED_TABS %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ icon(ic) }}{{ l }}</button>{% endfor %}</nav>
-  <a class="btn btn-primary" href="/manufacturing#production">{{ icon('plus') }} Create Work Order</a>
+  <a class="btn btn-primary" href="/forge/production#new-work-order">{{ icon('plus') }} Create Work Order</a>
 </div>
 <div class="sc-filters">
   <div><label>Date Range</label><label class="select">{{ icon('calendar','sm lic') }}<select style="padding-left:36px"><option>Next 14 days</option></select>{{ icon('chevron-down') }}</label></div>

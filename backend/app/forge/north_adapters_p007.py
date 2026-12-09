@@ -54,7 +54,44 @@ def equipment_dashboard_page(db: Session) -> dict[str, Any]:
 
 
 def preventive_maintenance_page(db: Session) -> dict[str, Any]:
-    return {"title": "Preventive Maintenance", "sub": "pm", **_base(db)}
+    """Maintenance schedules. Next due = last logged service on that machine + the interval."""
+    from datetime import date, timedelta
+
+    from app.mfg.equipment_models import MfgMaintenanceEvent, MfgMaintenanceSchedule
+
+    today = date.today()
+    rows = []
+    for sch, eq in db.execute(
+        select(MfgMaintenanceSchedule, MfgEquipment)
+        .join(MfgEquipment, MfgEquipment.id == MfgMaintenanceSchedule.equipment_id)
+        .order_by(MfgEquipment.code, MfgMaintenanceSchedule.name)
+    ).all():
+        last = db.scalar(
+            select(func.max(MfgMaintenanceEvent.performed_on)).where(MfgMaintenanceEvent.equipment_id == eq.id)
+        )
+        due = last + timedelta(days=sch.interval_days) if (last and sch.interval_days) else None
+        if sch.interval_days is None:
+            state = "As needed"
+        elif last is None:
+            state = "Never logged"
+        elif due < today:
+            state = "Overdue"
+        elif due <= today + timedelta(days=14):
+            state = "Due soon"
+        else:
+            state = "Scheduled"
+        rows.append(
+            {
+                "code": eq.code,
+                "equipment": eq.name,
+                "task": sch.name,
+                "freq": f"Every {sch.interval_days} days" if sch.interval_days else "As needed",
+                "last": live.fmt_date(last),
+                "due": live.fmt_date(due),
+                "state": state,
+            }
+        )
+    return {"title": "Preventive Maintenance", "sub": "pm", **_base(db), "PM_ROWS": rows}
 
 
 def qc_dashboard_page(db: Session) -> dict[str, Any]:
@@ -96,26 +133,33 @@ def qc_dashboard_page(db: Session) -> dict[str, Any]:
 
 
 def defects_page(db: Session) -> dict[str, Any]:
-    """Rejected units recorded on work operations, plus work orders sent to rework."""
+    """Nonconformance records (logged by failed inspections) with their disposition."""
     from app.mfg.models import MfgProduct
-    from app.mfg.work_order_models import MfgWorkOperation, MfgWorkOrder
+    from app.mfg.work_order_models import MfgNonconformance, MfgWorkOrder
 
     rows = []
-    for op, wo, name in db.execute(
-        select(MfgWorkOperation, MfgWorkOrder, MfgProduct.name)
-        .join(MfgWorkOrder, MfgWorkOrder.id == MfgWorkOperation.work_order_id)
+    for nc, wo, name in db.execute(
+        select(MfgNonconformance, MfgWorkOrder, MfgProduct.name)
+        .join(MfgWorkOrder, MfgWorkOrder.id == MfgNonconformance.work_order_id)
         .join(MfgProduct, MfgProduct.id == MfgWorkOrder.product_id)
-        .where((MfgWorkOperation.rejected_qty > 0) | (MfgWorkOrder.status == "rework"))
-        .order_by(MfgWorkOrder.number.desc(), MfgWorkOperation.position)
-        .limit(200)
+        .order_by(MfgWorkOrder.number.desc())
+        .limit(300)
     ).all():
-        if op.rejected_qty <= 0 and wo.status != "rework":
-            continue
-        st = "In Rework" if wo.status == "rework" else ("Resolved" if wo.status in ("completed", "closed") else "Open")
-        rows.append((wo.number, name, op.name, f"{op.rejected_qty:g}", st))
+        st = "Open" if nc.disposition == "open" else ("In Rework" if nc.disposition == "rework" else "Resolved")
+        rows.append(
+            {
+                "id": str(nc.id),
+                "wo": wo.number,
+                "product": name,
+                "qty": f"{nc.quantity:g}",
+                "disposition": nc.disposition,
+                "disposition_label": nc.disposition.replace("_", " ").title(),
+                "state": st,
+            }
+        )
     ctx = {"title": "Defects & Rework", "sub": "defects", **_base(db)}
     ctx["DEFECTS"] = rows
-    ctx["DF_COUNTS"] = {k: sum(1 for r in rows if r[4] == k) for k in ("Open", "In Rework", "Resolved")}
+    ctx["DF_COUNTS"] = {k: sum(1 for r in rows if r["state"] == k) for k in ("Open", "In Rework", "Resolved")}
     return ctx
 
 

@@ -4,7 +4,7 @@
   <div class="cmh-top">
     <div class="cmh-id"><div><h1>{{ c.name }}</h1></div><p>{{ c.kind }} customer &nbsp;•&nbsp; Added {{ c.added }}</p></div>
     <ul class="cmh-c"><li>{{ icon('user-round') }}{{ c.contact }}</li><li>{{ icon('phone') }}{{ c.phone }}</li><li>{{ icon('mail') }}{{ c.email }}</li></ul>
-    <div class="cmh-b"><a class="btn btn-outline btn-sm" href="/manufacturing#customers">{{ icon('pencil') }} Edit Customer</a></div>
+    <div class="cmh-b"><form class="nform-inline" method="post" action="/forge/actions/quotes"><input type="hidden" name="customer_id" value="{{ c.id }}"><input type="hidden" name="back" value="/forge/customers/{{ c.id }}"><button class="btn btn-primary btn-sm" type="submit">{{ icon('plus') }} New Quote</button></form></div>
   </div>
   <nav class="cmtabs">{% for key, label, suffix in D.CUSTOMER_TABS %}<a href="/forge/customers/{{ c.id }}{{ suffix }}" class="{{ 'on' if key == D.CUST_TAB }}">{{ label }}</a>{% endfor %}</nav>
 </section>

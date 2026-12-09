@@ -420,3 +420,18 @@ def traveler(db: Session, order_id) -> bytes:
         raise WorkOrderError("Work order not found", 404)
     lines = [f"Work order {order.number}", f"Status {order.status}", "This sheet does not by itself approve a manufacturing release."]
     return _pdf(lines)
+
+
+NC_DISPOSITIONS = {"open", "rework", "scrap", "use_as_is", "return_to_supplier", "closed"}
+
+
+def set_nonconformance_disposition(db: Session, nc_id, disposition: str) -> MfgNonconformance:
+    """Record what was decided about a nonconforming quantity. The quantity itself is not changed."""
+    if disposition not in NC_DISPOSITIONS:
+        raise WorkOrderError("Disposition is not configured")
+    row = db.get(MfgNonconformance, nc_id, with_for_update=True)
+    if row is None:
+        raise WorkOrderError("Defect record not found", 404)
+    row.disposition = disposition
+    db.commit()
+    return row

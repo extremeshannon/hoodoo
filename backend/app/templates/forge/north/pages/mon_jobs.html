@@ -4,7 +4,13 @@
 {% block content %}
 <nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
 {% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
-<div class="page-head"><div class="page-ic">{{ icon('list') }}</div><div class="page-tt"><h1>Automation Job Queue</h1><p>Automation jobs are dispatched and tracked in the Command Center.</p></div>
-  <div class="page-actions"><a class="btn btn-primary" href="/forge/command">{{ icon('code') }} Open Command Center</a></div></div>
-<section class="panel" style="padding:32px;text-align:center;color:#9aa0a6">No automation jobs are reported to this page yet.</section>
+<div class="page-head"><div class="page-ic">{{ icon('list') }}</div><div class="page-tt"><h1>Automation Job Queue</h1><p>Agent assignments from the Command Center, newest activity first.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="/forge/command">{{ icon('code') }} Dispatch in Command Center</a></div></div>
+{% if D.JOB_STATES %}<section class="hstats" style="margin-bottom:10px">{% for st, n in D.JOB_STATES %}<div class="hstat t3-blue">{{ icon('list') }}<span><b>{{ n }}</b>{{ st }}</span></div>{% endfor %}</section>{% endif %}
+<section class="panel">
+  <label class="fsearch" style="width:320px;margin-bottom:8px">{{ icon('search','sm') }}<input placeholder="Search jobs..." data-row-search="#jq-body"></label>
+  <table class="tbl"><thead><tr><th>Key</th><th>State</th><th>Category</th><th class="ar">Priority</th><th>Agent</th><th>Workstation</th><th>Updated</th><th>Assignment</th></tr></thead>
+    <tbody id="jq-body">{% for k, st, cat, pr, ag, ws, up, a in D.JOB_ROWS %}<tr><td><b>{{ k }}</b></td><td>{{ st }}</td><td>{{ cat }}</td><td class="ar">{{ pr }}</td><td>{{ ag }}</td><td>{{ ws }}</td><td>{{ up }}</td><td>{{ a }}</td></tr>
+    {% else %}<tr><td colspan="8" style="text-align:center;padding:20px;color:#9aa0a6">No assignments yet.</td></tr>{% endfor %}</tbody></table>
+</section>
 {% endblock %}

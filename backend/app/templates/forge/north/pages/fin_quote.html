@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-mon pg-fin{% endblock %}
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Quote Detail</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
@@ -8,7 +9,15 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Quote {{ q.no }} <span class="fqs">{{ q.status }}</span></h1><p><a class="olink" href="/forge/customers/{{ q.customer_id }}">{{ q.customer }}</a> &nbsp;•&nbsp; Revision {{ q.revision }} &nbsp;•&nbsp; Created {{ q.created }} &nbsp;•&nbsp; Expires {{ q.expires }}</p></div>
-  <div class="page-actions"><a class="btn btn-primary" href="/manufacturing#sales">{{ icon('pencil') }} Edit in Sales</a></div>
+  <div class="page-actions">
+    {% set st = q.status_raw %}
+    {% if st in ('draft', 'sent', 'viewed') %}
+      {% if st == 'draft' %}<form class="nform-inline" method="post" action="/forge/actions/quotes/{{ q.no }}/status"><input type="hidden" name="status" value="sent"><button class="btn" type="submit">{{ icon('send') }} Mark Sent</button></form>{% endif %}
+      <form class="nform-inline" method="post" action="/forge/actions/quotes/{{ q.no }}/status"><input type="hidden" name="status" value="accepted"><button class="btn btn-green" type="submit">{{ icon('check') }} Customer Accepted</button></form>
+      <form class="nform-inline" method="post" action="/forge/actions/quotes/{{ q.no }}/status"><input type="hidden" name="status" value="rejected"><button class="btn" type="submit">{{ icon('x') }} Customer Declined</button></form>
+    {% endif %}
+    {% if st == 'accepted' %}<form class="nform-inline" method="post" action="/forge/actions/quotes/{{ q.no }}/convert"><button class="btn btn-primary" type="submit">{{ icon('shopping-cart') }} Convert to Sales Order</button></form>{% endif %}
+  </div>
 </div>
 <div class="fqd-grid">
   <section class="panel">
@@ -16,6 +25,17 @@
     <table class="tbl tbl-f tbl-li"><thead><tr><th>#</th><th>Item</th><th>Type</th><th>Qty</th><th>Unit Price</th><th>Line Total</th></tr></thead>
       {% for l in q.lines %}<tr><td>{{ loop.index }}</td><td>{% if l.product_code %}<a class="olink" href="/forge/products/{{ l.product_code }}">{{ l.description }}</a>{% else %}{{ l.description }}{% endif %}</td><td>{{ l.kind }}</td><td>{{ l.qty }}</td><td>{{ l.price }}</td><td class="b">{{ l.total }}</td></tr>
       {% else %}<tr><td colspan="6" style="text-align:center;padding:20px;color:#9aa0a6">No lines on this quote yet.</td></tr>{% endfor %}</table>
+    {% if q.status_raw == 'draft' %}
+    <form class="nform" method="post" action="/forge/actions/quotes/{{ q.no }}/lines" style="margin-top:14px">
+      {{ f.inp('description', 'Description', required=True, cls='wide') }}
+      {{ f.sel('kind', 'Type', FORM_LINE_KINDS, selected='custom', blank='') }}
+      {{ f.sel('product_id', 'Product (optional)', FORM_PRODUCTS, required=False, blank='None') }}
+      {{ f.inp('quantity', 'Qty', 'number', True, step='0.01') }}
+      {{ f.inp('unit_price', 'Unit price ($)', 'number', True, step='0.01') }}
+      <label class="chk"><input type="checkbox" name="taxable" value="1" checked> Taxable</label>
+      {{ f.submit('Add Line', 'plus') }}
+    </form>
+    {% else %}<p class="nhint">Only a draft quote can be edited.</p>{% endif %}
   </section>
   <aside class="ws-col" style="gap:8px">
     <section class="panel">{{ ui.panel_head('dollar-sign', 'Quote Summary') }}

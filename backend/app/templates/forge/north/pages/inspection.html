@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/quality">Quality</a>{{ icon('chevron-right','xs') }}<span>{{ q.wo }}</span></div>
@@ -15,7 +16,18 @@
   </section>
   <section class="panel">
     {{ ui.panel_head('clipboard-list', 'Inspection Checklist') }}
-    <p style="color:#9aa0a6">No inspection checklist is defined for this product yet. Accepted and rejected quantities are recorded on the work order.</p>
+    <p style="color:#9aa0a6">No inspection checklist is defined for this product yet. Record the result of the inspection here.</p>
+  </section>
+  <section class="panel">
+    {{ ui.panel_head('clipboard-check', 'Record Inspection Result') }}
+    <form class="nform" method="post" action="/forge/actions/work-orders/{{ q.wo }}/inspect">
+      {{ f.inp('name', 'Inspection', value='Final', required=True) }}
+      {{ f.sel('result', 'Result', [('pass','Pass'),('fail','Fail')], blank='') }}
+      {{ f.inp('quantity', 'Units failed', 'number', value='0', step='1') }}
+      {{ f.inp('tolerance', 'Measurement / tolerance note') }}
+      {{ f.submit('Record Result') }}
+    </form>
+    <p class="nhint">A fail logs the failed units as a defect for disposition.</p>
   </section>
 </div>
 {% endblock %}

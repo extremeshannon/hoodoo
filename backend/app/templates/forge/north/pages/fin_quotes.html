@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-mon pg-fin{% endblock %}
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Quotes &amp; Estimates</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
@@ -8,11 +9,18 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Quotes &amp; Estimates</h1><p>Create, send and track quotes from draft to converted order</p></div>
-  <div class="page-actions">
-    
-    
-  </div>
 </div>
+{% call f.drawer('New Quote') %}
+<form class="nform" method="post" action="/forge/actions/quotes">
+  {{ f.sel('customer_id', 'Customer', FORM_CUSTOMERS) }}
+  {{ f.inp('expires_on', 'Valid until', 'date') }}
+  {{ f.inp('jurisdiction', 'Tax jurisdiction', ph='e.g. AK-Palmer') }}
+  {{ f.area('notes', 'Notes') }}
+  {{ f.submit('Create Draft Quote') }}
+</form>
+{% if not FORM_CUSTOMERS %}{{ f.empty_note('customers', '/forge/customers', 'Add a customer first') }}{% endif %}
+<p class="nhint">You add line items on the quote after it's created.</p>
+{% endcall %}
 <section class="fkpi q7">{% for ic, t, v, s, c in Q_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b>{% if s %}<em>{{ s }}</em>{% endif %}</div></div>{% endfor %}</section>
 <div class="fq-grid">
   <div class="ws-col" style="gap:8px">
@@ -22,7 +30,7 @@
       <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search quotes, customers…" data-row-search="#qbody"></label>
     </div>
     <table class="tbl tbl-f tbl-q"><thead><tr><th class="cb"><input type="checkbox" data-select-all="#qbody" aria-label="Select all"></th><th>Quote #</th><th>Customer</th><th>Project / Description</th><th>Amount</th><th>Status</th><th>Valid Until</th><th>Created</th><th></th></tr></thead>
-      <tbody id="qbody">{% for no, c, d, a, s, v, cr in QUOTES %}<tr data-stage="{{ s if s != 'Converted' else 'Approved' }}" data-href="/forge/financials/quotes/{{ no }}" class="{{ 'sel' if loop.first }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ c }}</td><td>{{ d }}</td><td>{{ a }}</td><td>{{ ui.qs(s) }}</td><td>{{ v }}</td><td>{{ cr }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
+      <tbody id="qbody">{% for no, c, d, a, s, v, cr in QUOTES %}<tr data-stage="{{ s if s != 'Converted' else 'Approved' }}" data-href="/forge/financials/quotes/{{ no }}" class="{{ 'sel' if loop.first }}"><td class="cb"><input type="checkbox" aria-label="Select {{ no }}"></td><td class="or-t b">{{ no }}</td><td>{{ c }}</td><td>{{ d }}</td><td>{{ a }}</td><td>{{ ui.qs(s) }}</td><td>{{ v }}</td><td>{{ cr }}</td><td></td></tr>{% endfor %}</tbody></table>
     <div class="tfoot"><span class="mute">{{ QUOTES|length }} quote{{ "" if QUOTES|length == 1 else "s" }}</span></div>
   </section>
   <div class="fq-r2">
@@ -46,4 +54,4 @@
   </aside>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/forge/north/static/js/fin.js"></script>{% endblock %}
+

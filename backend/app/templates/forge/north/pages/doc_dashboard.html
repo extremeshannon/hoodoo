@@ -23,10 +23,10 @@
     <section class="panel">
       {% call ui.panel_head('file-text', 'Recent Files') %}<div class="seg" data-pick id="rf-seg" style="margin-left:24px">{% for k in ['All Files','Products','Production','SOPs','Artwork'] %}<button class="seg-b {{ 'on' if loop.first }}" data-pick-item>{{ k }}</button>{% endfor %}</div><a class="link sm u" style="margin-left:auto" href="/forge/documents/explorer">View All</a>{% endcall %}
       <table class="tbl tbl-df2"><thead><tr><th>File Name</th><th>Category</th><th>Product / Project</th><th>Version</th><th>Status</th><th>Updated</th><th></th></tr></thead>
-        {% for k, n, cat, prj, v, st, up in DOC_RECENT %}<tr><td><a class="fname" href="/forge/documents/preview">{{ ui.ftype(k) }}{{ n }}</a></td><td class="mute">{{ cat }}</td><td>{{ prj }}</td><td>{{ v }}</td><td><span class="dst {{ 'ok' if st == 'Approved' else 'rv' }}">{{ st }}</span></td><td>{{ up }}</td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</table>
+        {% for k, n, cat, prj, v, st, up in DOC_RECENT %}<tr><td><a class="fname" href="/forge/documents/preview">{{ ui.ftype(k) }}{{ n }}</a></td><td class="mute">{{ cat }}</td><td>{{ prj }}</td><td>{{ v }}</td><td><span class="dst {{ 'ok' if st == 'Approved' else 'rv' }}">{{ st }}</span></td><td>{{ up }}</td><td></td></tr>{% endfor %}</table>
     </section>
     <section class="panel">
-      {% call ui.panel_head('circle-check', 'Pending Approvals (12)') %}<a class="link sm u" style="margin-left:auto" href="#">View All</a>{% endcall %}
+      {% call ui.panel_head('circle-check', 'Pending Approvals (' ~ DOC_PENDING|length ~ ')') %}{% endcall %}
       <table class="tbl tbl-df2" id="pend"><thead><tr><th class="cb"><input type="checkbox" aria-label="Select all"></th><th>Document</th><th>Type</th><th>Product / Project</th><th>Submitted By</th><th>Age</th><th></th></tr></thead>
         {% for k, n, t, prj, by, age in DOC_PENDING %}<tr data-n="{{ n }}"><td class="cb"><input type="checkbox" aria-label="Select {{ n }}"></td><td><span class="fname">{{ ui.ftype(k) }}{{ n }}</span></td><td>{{ t }}</td><td>{{ prj }}</td><td>{{ by }}</td><td>{{ age }}</td>
           <td class="ar"></td></tr>{% else %}<tr><td colspan="7" style="color:#9aa0a6;text-align:center;padding:16px">No documents waiting for approval.</td></tr>{% endfor %}</table>

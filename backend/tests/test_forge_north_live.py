@@ -105,7 +105,7 @@ _PASSWORD = "test-pass-123"
 _FORGE_HOST = {"host": "forge.hoodooak.com"}
 
 
-def _staff_user() -> str:
+def _staff_user(role: str = "mfg_reader") -> str:
     db = SessionLocal()
     try:
         address = f"north-live-{uuid4().hex[:8]}@example.com"
@@ -121,8 +121,8 @@ def _staff_user() -> str:
         db.refresh(user)
         # mfg_reader is the role real staff get. The old code looked up "mfg.viewer", which does not
         # exist, so the test user had no Forge access and every page 404'd while the test still passed.
-        mfg_role = db.scalar(select(MfgRole).where(MfgRole.code == "mfg_reader"))
-        assert mfg_role is not None, "mfg_reader role missing; migrations did not run"
+        mfg_role = db.scalar(select(MfgRole).where(MfgRole.code == role))
+        assert mfg_role is not None, f"{role} role missing; migrations did not run"
         db.add(MfgUserRole(user_id=user.id, role_id=mfg_role.id))
         db.commit()
         return address
@@ -368,8 +368,24 @@ def test_forge_north_sources_have_no_mock_data():
         if path.suffix == ".html" and "hfToast(" in text:
             problems.append(f"{rel}: page-level toast (fake action feedback)")
         if path.suffix == ".html":
+            for m in re.finditer(r"'[A-Z][A-Za-z &]* \(\d+\)'", text):
+                problems.append(f"{rel}: hard-coded count {m.group(0)}")
+            if 'href="#"' in text and path.name != "base.html":
+                problems.append(f'{rel}: link to "#"')
             for m in re.finditer(r"<button\b([^>]*)>", text):
                 attrs = m.group(1)
                 if re.search(r'class="[^"]*(?<![\w-])btn(?![\w-])', attrs) and not re.search(r'data-|\bid=|type="submit"|onclick|form=', attrs):
                     problems.append(f"{rel}: button with no action: <button{attrs[:60]}>")
     assert not problems, "\n".join(problems)
+
+
+def test_forge_north_icons_exist_in_sprite():
+    sprite = (NORTH_SRC / "static" / "forge" / "north" / "icons" / "sprite.svg").read_text(encoding="utf-8")
+    ids = set(re.findall(r'id="([a-z0-9-]+)"', sprite))
+    used = set()
+    for path in _north_sources():
+        used |= set(re.findall(r"icon\('([a-z0-9-]+)'", path.read_text(encoding="utf-8")))
+    for path in (NORTH_SRC / "forge").glob("north_*.py"):
+        used |= set(re.findall(r'\(\s*"([a-z0-9-]+)",\s*(?:"|live\.|str\(|it\[|_qty|f")', path.read_text(encoding="utf-8"))) & (ids | {"receipt", "file-plus"})
+    missing = sorted(used - ids)
+    assert not missing, f"icons missing from sprite: {missing}"

@@ -70,7 +70,7 @@ def _counts(db: Session) -> list[tuple[str, str, str, str]]:
         ("users", n(MfgCustomer), "Customers", "/forge/customers"),
         ("file-text", n(MfgQuote), "Quotes", "/forge/financials/quotes"),
         ("shopping-cart", n(MfgSalesOrder), "Sales Orders", "/forge/orders"),
-        ("receipt", n(MfgInvoice), "Invoices", "/forge/financials/invoices"),
+        ("file-text", n(MfgInvoice), "Invoices", "/forge/financials/invoices"),
         ("factory", n(MfgWorkOrder), "Work Orders", "/forge/production"),
         ("boxes", n(MfgInventoryItem), "Inventory Items", "/forge/inventory"),
     ]
@@ -81,11 +81,64 @@ def rpt_analytics_page(db: Session) -> dict[str, Any]:
 
 
 def rpt_library_page(db: Session) -> dict[str, Any]:
-    return {"title": "Report Library", "sub": "library", "REPORTS": REPORTS, **_base(db)}
+    from urllib.parse import urlencode
+
+    from sqlalchemy import select
+
+    from app.mfg.report_models import MfgSavedReport
+
+    saved = []
+    for row in db.scalars(select(MfgSavedReport).order_by(MfgSavedReport.name)).all():
+        f = row.filters or {}
+        params = {k: f[k] for k in ("start", "end", "customer_id") if f.get(k)}
+        saved.append((row.name, f"{f.get('start', '—')} to {f.get('end', '—')}", "/forge/reports/builder?" + urlencode(params)))
+    return {"title": "Report Library", "sub": "library", "REPORTS": REPORTS, "SAVED": saved, **_base(db)}
 
 
-def rpt_builder_page(db: Session) -> dict[str, Any]:
-    return {"title": "Report Builder", "sub": "builder", "REPORTS": REPORTS, **_base(db)}
+def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: str = "") -> dict[str, Any]:
+    """Sales report over issued invoices, using the reports service. Runs only when dates are given."""
+    from datetime import date, timedelta
+    from uuid import UUID
+
+    from sqlalchemy import select
+
+    from app.mfg.reports import ReportError, _window, sales_report
+    from app.mfg.sales_models import MfgInvoice
+
+    today = date.today()
+    form = {"start": start or (today - timedelta(days=30)).isoformat(), "end": end or today.isoformat(), "customer_id": customer_id}
+    result = None
+    error = None
+    rows = []
+    if start and end:
+        try:
+            cid = UUID(customer_id) if customer_id else None
+            rep = sales_report(db, start, end, cid)
+            begin, finish = _window(start, end, "America/Anchorage")
+            q = select(MfgInvoice).where(MfgInvoice.status == "issued", MfgInvoice.issued_at >= begin, MfgInvoice.issued_at <= finish)
+            if cid:
+                q = q.where(MfgInvoice.customer_id == cid)
+            from app.forge.north_adapters_p010 import _cust_name
+
+            for inv in db.scalars(q.order_by(MfgInvoice.issued_at)).all():
+                rows.append((inv.number, _cust_name(db, inv.customer_id), live.fmt_date(inv.issued_at), inv.kind.title(), live.fmt_money(inv.total)))
+            result = {
+                "count": rep["invoice_count"],
+                "invoiced": live.fmt_money(rep["invoiced"]),
+                "credits": live.fmt_money(rep["credits"]),
+            }
+        except (ReportError, ValueError) as exc:
+            error = str(exc) or "Check the dates"
+    return {
+        "title": "Report Builder",
+        "sub": "builder",
+        "REPORTS": REPORTS,
+        "RB_FORM": form,
+        "RB_RESULT": result,
+        "RB_ERROR": error,
+        "RB_ROWS": rows,
+        **_base(db),
+    }
 
 
 def rpt_financial_page(db: Session) -> dict[str, Any]:

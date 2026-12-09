@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-wo{% endblock %}
 {% block content %}
 <div class="crumbs"><a href="/forge/production">Production &amp; Manufacturing</a>{{ icon('chevron-right','xs') }}<a href="/forge/production/work-orders">Work Orders</a>{{ icon('chevron-right','xs') }}<span>{{ w.no }}</span></div>
@@ -7,7 +8,9 @@
   <img src="{{ media_src(w.img) }}" alt="{{ w.product }}" style="width:96px;height:72px;object-fit:cover;border-radius:6px">
   <div class="page-tt"><h1>Work Order: {{ w.no }} <span class="ipb">{{ w.status }}</span></h1>
     <p>Product: {% if w.product_code %}<a class="olink" href="/forge/products/{{ w.product_code }}">{{ w.product }}</a>{% else %}{{ w.product }}{% endif %} &nbsp;|&nbsp; Order: {% if w.order != '—' %}<a class="olink" href="/forge/orders/{{ w.order }}">{{ w.order }}</a>{% else %}—{% endif %} &nbsp;|&nbsp; Customer: {{ w.customer }}</p></div>
-  <div class="page-actions"><a class="btn" href="/forge/quality/inspections/{{ w.no }}">{{ icon('shield-check') }} Inspection</a><a class="btn btn-primary" href="/manufacturing#production">{{ icon('pencil') }} Manage in Manufacturing</a></div>
+  <div class="page-actions"><a class="btn" href="/forge/quality/inspections/{{ w.no }}">{{ icon('shield-check') }} Inspection</a>
+    {% for st, label in WO_MOVES|default([]) %}<form class="nform-inline" method="post" action="/forge/actions/work-orders/{{ w.no }}/status"><input type="hidden" name="status" value="{{ st }}"><button class="btn {{ 'btn-primary' if loop.first and st != 'cancelled' }}" type="submit" {% if st == 'cancelled' %}onclick="return confirm('Cancel {{ w.no }}?')"{% endif %}>{{ label }}</button></form>{% endfor %}
+  </div>
 </div>
 <section class="ow-kpis">
   <div class="owk">{{ icon('layers','c-or') }}<span><small>Quantity</small><b>{{ w.qty }}</b></span></div>

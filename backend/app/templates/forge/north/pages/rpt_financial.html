@@ -7,7 +7,7 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
   <div class="page-tt"><h1>Financial Reports</h1><p>Invoices and payments as recorded. All time.</p></div>
-  <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('receipt') }} Invoices</a><a class="btn" href="/forge/financials/payments">{{ icon('credit-card') }} Payments</a></div>
+  <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('file-text') }} Invoices</a><a class="btn" href="/forge/financials/payments">{{ icon('credit-card') }} Payments</a></div>
 </div>
 <section class="rkpi">{% for ic, v, t in D.RF_KPIS %}<div class="rk rk3">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }}</b></div></div>{% endfor %}</section>
 <section class="panel" style="margin-top:10px">

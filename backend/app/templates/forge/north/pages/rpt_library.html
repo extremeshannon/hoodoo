@@ -11,6 +11,12 @@
 <section class="panel">
   <table class="tbl"><thead><tr><th>Report</th><th>What it shows</th><th></th></tr></thead>
     {% for ic, n, d, href in D.REPORTS %}<tr><td><span class="rfile">{{ icon(ic,'sm') }}<b>{{ n }}</b></span></td><td>{{ d }}</td><td><a class="btn btn-sm" href="{{ href }}">Open</a></td></tr>{% endfor %}</table>
-  <p style="color:#9aa0a6;font-size:13px;margin:10px 0 0">Saved and scheduled reports aren't available yet.</p>
+</section>
+<section class="panel" style="margin-top:10px">
+  {{ ui.panel_head('bookmark', 'Saved Reports') }}
+  <table class="tbl"><thead><tr><th>Name</th><th>Range</th><th></th></tr></thead>
+    {% for n, r, href in D.SAVED %}<tr><td><b>{{ n }}</b></td><td>{{ r }}</td><td><a class="btn btn-sm" href="{{ href }}">Run</a></td></tr>
+    {% else %}<tr><td colspan="3" style="color:#9aa0a6">No saved reports. Run one in the <a class="link" href="/forge/reports/builder">Report Builder</a> and save it.</td></tr>{% endfor %}</table>
+  <p class="nhint">Scheduled delivery (email) is not enabled.</p>
 </section>
 {% endblock %}

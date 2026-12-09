@@ -1,0 +1,25 @@
+{# Form atoms for North write flows. Plain HTML posts; no JS needed. #}
+{% macro drawer(label, ic='plus', primary=True) -%}
+<details class="ndrawer" id="{{ label|lower|replace(' ', '-') }}"><summary class="btn {{ 'btn-primary' if primary }}">{{ icon(ic) }} {{ label }}</summary>
+  <section class="panel" style="padding:14px">{{ caller() }}</section></details>
+{%- endmacro %}
+
+{% macro sel(name, label, opts, required=True, blank='Select…', selected='', cls='') -%}
+<label class="{{ cls }}">{{ label }}<select name="{{ name }}" {{ 'required' if required }}>{% if blank %}<option value="">{{ blank }}</option>{% endif %}{% for v, l in opts %}<option value="{{ v }}" {{ 'selected' if v == selected }}>{{ l }}</option>{% endfor %}</select></label>
+{%- endmacro %}
+
+{% macro inp(name, label, type='text', required=False, value='', ph='', cls='', step='') -%}
+<label class="{{ cls }}">{{ label }}<input name="{{ name }}" type="{{ type }}" {{ 'required' if required }} value="{{ value }}" placeholder="{{ ph }}" {% if step %}step="{{ step }}"{% endif %} {% if type == 'number' %}min="0"{% endif %}></label>
+{%- endmacro %}
+
+{% macro area(name, label, cls='wide') -%}
+<label class="{{ cls }}">{{ label }}<textarea name="{{ name }}"></textarea></label>
+{%- endmacro %}
+
+{% macro submit(label, ic='check') -%}
+<div class="nform-actions"><button class="btn btn-primary" type="submit">{{ icon(ic) }} {{ label }}</button></div>
+{%- endmacro %}
+
+{% macro empty_note(what, href, link) -%}
+<p class="nhint">No {{ what }} yet. <a class="link" href="{{ href }}">{{ link }}</a></p>
+{%- endmacro %}

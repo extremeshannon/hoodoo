@@ -1,23 +1,29 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('wrench') }}</div>
-  <div class="page-tt"><h1>Preventive Maintenance</h1><p>Scheduled service for every machine, with frequency and next due date</p></div>
-  <div class="page-actions"></div>
+  <div class="page-tt"><h1>Preventive Maintenance</h1><p>Service schedules per machine. Next due is the last logged service plus the interval.</p></div>
 </div>
-<nav class="seg-tabs" data-pick id="pm-tabs" style="margin:8px 0 12px">{% for l in ['Schedule','Upcoming (8)','Overdue (2)','Completed','Templates'] %}<button class="{{ 'on' if loop.first }}" data-pick-item>{{ l }}</button>{% endfor %}</nav>
+{% call f.drawer('Add Schedule') %}
+<form class="nform" method="post" action="/forge/actions/maintenance-schedules">
+  {{ f.sel('equipment', 'Equipment', FORM_EQUIPMENT) }}
+  {{ f.inp('name', 'Task', required=True, ph='e.g. Clean and oil hook assembly') }}
+  {{ f.inp('interval_days', 'Every (days)', 'number', step='1') }}
+  {{ f.submit('Add Schedule') }}
+</form>
+{% if not FORM_EQUIPMENT %}{{ f.empty_note('equipment', '/forge/equipment', 'Equipment list') }}{% endif %}
+{% endcall %}
 <section class="panel" style="padding:4px 8px 8px">
-  <table class="tbl tbl-pm tbl-sel">
-    <thead><tr><th>Equipment</th><th>Task</th><th>Frequency</th><th>Next Due</th><th>Status</th></tr></thead>
-    <tbody id="pm-body">
-    {% for img, n, eid, task, sub, freq, due, st in D.EQ_PM %}
-      <tr><td><div class="prod"><img src="{{ media_src(img) }}" alt=""><span><b>{{ n }}</b><small>{{ eid }}</small></span></div></td>
-        <td><div class="two"><b>{{ task }}</b><small>{{ sub }}</small></div></td><td>{{ freq }}</td><td>{{ due }}</td>
-        <td><span class="eqs eq-scheduled" data-st>{{ st }}</span></td>        </tr>
-    {% endfor %}
-    </tbody>
+  <table class="tbl tbl-pm">
+    <thead><tr><th>Equipment</th><th>Task</th><th>Frequency</th><th>Last Service</th><th>Next Due</th><th>Status</th><th></th></tr></thead>
+    {% for r in D.PM_ROWS %}
+      <tr><td><a class="olink" href="/forge/equipment/{{ r.code }}">{{ r.equipment }}</a><br><small>{{ r.code }}</small></td><td>{{ r.task }}</td><td>{{ r.freq }}</td><td>{{ r.last }}</td><td>{{ r.due }}</td>
+        <td><span class="eqs {{ 'eq-offline' if r.state == 'Overdue' else ('eq-maintenance' if r.state in ('Due soon', 'Never logged') else 'eq-online') }}">{{ r.state }}</span></td>
+        <td><a class="btn btn-sm" href="/forge/equipment/{{ r.code }}/history">Log Service</a></td></tr>
+    {% else %}<tr><td colspan="7" style="text-align:center;padding:20px;color:#9aa0a6">No maintenance schedules yet.</td></tr>{% endfor %}
   </table>
 </section>
 {% endblock %}

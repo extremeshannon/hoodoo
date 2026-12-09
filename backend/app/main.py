@@ -60,6 +60,7 @@ from app.routers import (
 )
 from app.forge.command import router as forge_command_router
 from app.forge.north_api_stubs import router as forge_north_api_stubs_router
+from app.forge.north_actions import router as forge_north_actions_router
 from app.forge.north_pages import router as forge_north_page_router
 from app.forge.router import page_router as forge_page_router
 from app.forge.router import router as forge_router
@@ -246,6 +247,7 @@ app.include_router(mfg.page_router)
 app.include_router(forge_router, prefix="/api")
 app.include_router(forge_command_router, prefix="/api")
 app.include_router(forge_north_api_stubs_router)
+app.include_router(forge_north_actions_router)
 app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)
 app.include_router(admin_config.router)

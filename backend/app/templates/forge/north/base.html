@@ -54,6 +54,7 @@
   <div class="shell">
     {% include "north/partials/sidebar.html" %}
     <main class="main" id="main">
+      {% if FLASH %}<div class="nflash nflash-{{ FLASH[0] }}" role="status">{{ icon('circle-check' if FLASH[0] == 'ok' else 'triangle-alert') }}<span>{{ FLASH[1] }}</span></div>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

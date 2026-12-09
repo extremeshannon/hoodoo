@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-mon pg-fin{% endblock %}
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Invoice Detail</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
@@ -8,7 +9,10 @@
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
   <div class="page-tt"><h1>Invoice {{ v.no }} <span class="fqs">{{ v.status }}</span></h1><p>{{ v.kind }} &nbsp;•&nbsp; <a class="olink" href="/forge/customers/{{ v.customer_id }}">{{ v.customer }}</a>{% if v.order %} &nbsp;•&nbsp; Order <a class="olink" href="/forge/orders/{{ v.order }}">{{ v.order }}</a>{% endif %}</p></div>
-  <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><a class="btn btn-primary" href="/manufacturing#sales">{{ icon('pencil') }} Manage in Sales</a></div>
+  <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><a class="btn" href="/forge/actions/invoices/{{ v.no }}/pdf">{{ icon('download') }} PDF</a>
+    {% if v.status_raw == 'draft' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/issue"><button class="btn btn-primary" type="submit">{{ icon('send') }} Issue Invoice</button></form>{% endif %}
+    {% if v.status_raw == 'issued' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/void" onsubmit="return confirm('Void invoice {{ v.no }}? This cannot be undone.')"><button class="btn" type="submit">{{ icon('ban') }} Void</button></form>{% endif %}
+  </div>
 </div>
 <section class="panel ivk">
   <div><span>Issued<b>{{ v.issued }}</b></span></div><div><span>Due<b>{{ v.due }}</b></span></div><div><span>Total<b class="big">{{ v.total }}</b></span></div>
@@ -26,4 +30,16 @@
       {% for d, m, a, ref in v.payments %}<tr><td>{{ d }}</td><td>{{ m }}</td><td>{{ a }}</td><td>{{ ref }}</td></tr>{% else %}<tr><td colspan="4" class="mute"><i>No payments recorded</i></td></tr>{% endfor %}</table></section>
   <section class="panel">{{ ui.panel_head('file-text', 'Notes') }}<p style="margin:0">{{ v.notes }}</p></section>
 </div>
+{% if v.status_raw == 'issued' and v.balance_raw|float > 0 %}
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('credit-card', 'Record a Payment on ' ~ v.no) }}
+  <form class="nform" method="post" action="/forge/actions/payments">
+    <input type="hidden" name="invoice" value="{{ v.no }}"><input type="hidden" name="customer_id" value="{{ v.customer_id }}"><input type="hidden" name="back" value="/forge/financials/invoices/{{ v.no }}">
+    {{ f.sel('method', 'Method', FORM_METHODS) }}
+    {{ f.inp('amount', 'Amount ($)', 'number', True, value=v.balance_raw, step='0.01') }}
+    {{ f.inp('reference', 'Reference (check #, receipt…)') }}
+    {{ f.submit('Record Payment') }}
+  </form>
+  <p class="nhint">Records money already received. No card numbers are taken or stored here.</p>
+</section>
+{% elif v.status_raw == 'draft' %}<p class="nhint" style="margin-top:10px">Issue the invoice before recording payments against it.</p>{% endif %}
 {% endblock %}

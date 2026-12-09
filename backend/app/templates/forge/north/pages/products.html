@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-products{% endblock %}
 {% block tagline %}DESIGN &nbsp;|&nbsp; BUILD &nbsp;|&nbsp; PRINT &nbsp;|&nbsp; CUT &nbsp;|&nbsp; SEW &nbsp;|&nbsp; MANUFACTURE{% endblock %}
 {% block search_ph %}Search products, SKUs, materials, files...{% endblock %}
@@ -10,13 +11,19 @@
     <h1>Products</h1>
     <p>Product library, variants, files, BOMs and production configuration</p>
   </div>
-  <div class="page-actions">
-    
-    
-    
-    
-  </div>
 </div>
+{% call f.drawer('New Product') %}
+<form class="nform" method="post" action="/forge/actions/products">
+  {{ f.inp('code', 'Product code', required=True, ph='e.g. HF-APP-TSH-010') }}
+  {{ f.inp('name', 'Name', required=True) }}
+  {{ f.sel('category_id', 'Category', FORM_CATEGORIES) }}
+  {{ f.sel('product_type', 'Product type', FORM_PRODUCT_TYPES, selected='manufactured', blank='') }}
+  {{ f.sel('fulfillment_type', 'Fulfillment', FORM_FULFILLMENT_TYPES, selected='made_to_order', blank='') }}
+  {{ f.area('description', 'Description') }}
+  {{ f.submit('Create Product') }}
+</form>
+<p class="nhint">New products start in development. Add files, variants and photos from the product workspace.</p>
+{% endcall %}
 
 <section class="stats">
   {% for ic, label, val, sub, tone in D.PRODUCT_STATS %}

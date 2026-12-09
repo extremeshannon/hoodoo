@@ -1,23 +1,25 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-eq{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('triangle-alert') }}</div>
-  <div class="page-tt"><h1>Defects, Rework &amp; Rejections</h1><p>Track every defect from report through rework to resolution</p></div>
+  <div class="page-tt"><h1>Defects, Rework &amp; Rejections</h1><p>Units that failed inspection, and what was decided about them</p></div>
 </div>
 <nav class="seg-tabs" data-pick id="df-tabs" style="margin:8px 0 12px">{% for k in ['Open','In Rework','Resolved'] %}<button class="{{ 'on' if loop.first }}" data-pick-item data-k="{{ k }}">{{ k }} ({{ D.DF_COUNTS[k] }})</button>{% endfor %}<button data-pick-item data-k="">All Records ({{ D.DEFECTS|length }})</button></nav>
 <section class="panel" style="padding:4px 8px 8px">
   <table class="tbl tbl-df">
-    <thead><tr><th>Work Order</th><th>Product</th><th>Operation</th><th class="num">Rejected Qty</th><th>Status</th></tr></thead>
+    <thead><tr><th>Work Order</th><th>Product</th><th class="num">Qty</th><th>Disposition</th><th>Change disposition</th></tr></thead>
     <tbody id="df-body">
-    {% for wo, prod, opn, qty, st in D.DEFECTS %}
-      <tr data-st="{{ st }}"><td><a class="olink" href="/forge/production/work-orders/{{ wo }}">{{ wo }}</a></td><td>{{ prod }}</td><td>{{ opn }}</td><td class="num">{{ qty }}</td>
-        <td><span class="eqs {{ 'eq-maintenance' if st == 'In Rework' else ('eq-online' if st == 'Resolved' else 'eq-offline') }}">{{ st }}</span></td></tr>
+    {% for d in D.DEFECTS %}
+      <tr data-st="{{ d.state }}"><td><a class="olink" href="/forge/production/work-orders/{{ d.wo }}">{{ d.wo }}</a></td><td>{{ d.product }}</td><td class="num">{{ d.qty }}</td>
+        <td><span class="eqs {{ 'eq-maintenance' if d.state == 'In Rework' else ('eq-online' if d.state == 'Resolved' else 'eq-offline') }}">{{ d.disposition_label }}</span></td>
+        <td><form class="nform-inline" method="post" action="/forge/actions/nonconformances/{{ d.id }}"><select name="disposition">{% for v, l in FORM_DISPOSITIONS %}<option value="{{ v }}" {{ 'selected' if v == d.disposition }}>{{ l }}</option>{% endfor %}</select><button class="btn btn-sm" type="submit">Save</button></form></td></tr>
     {% endfor %}
     </tbody>
   </table>
-  {% if not D.DEFECTS %}<p style="text-align:center;padding:20px;color:#9aa0a6">No rejected units or rework recorded.</p>{% endif %}
+  {% if not D.DEFECTS %}<p style="text-align:center;padding:20px;color:#9aa0a6">No defects recorded. Failed inspections log them here.</p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}

@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-prod{% endblock %}
 {% block search_ph %}Search orders, work orders, products, customers...{% endblock %}
 {% block content %}
@@ -9,6 +10,16 @@
   <div class="page-tt"><h1>Production &amp; Manufacturing</h1><p>Manage work orders, production, shop floor and finished goods</p></div>
   {{ ui.hstats(D.PROD_STATS, 'right') }}
 </div>
+{% call f.drawer('New Work Order') %}
+<form class="nform" method="post" action="/forge/actions/work-orders">
+  {{ f.sel('product_id', 'Product', FORM_PRODUCTS) }}
+  {{ f.inp('quantity', 'Quantity', 'number', True, value='1', step='1') }}
+  {{ f.sel('origin', 'Reason', FORM_ORIGINS, blank='') }}
+  {{ f.sel('customer_id', 'Customer (optional)', FORM_CUSTOMERS, required=False, blank='None') }}
+  {{ f.submit('Create Work Order') }}
+</form>
+<p class="nhint">Work for a customer order is released from the sales order. This form is for stock, samples, prototypes and rework.</p>
+{% endcall %}
 {{ ui.prod_tabs(tab) }}
 
 <div class="pb-grid">
@@ -28,7 +39,7 @@
             {% if key == 'qc' %}{{ icon('search','kic yel') }}{% elif key == 'ship' %}{{ icon('check-fill') }}{% endif %}
           </a>
           {% endfor %}
-          {% if key == 'queue' %}<a class="kadd" href="/manufacturing#production">{{ icon('plus') }} Add to Production</a>{% endif %}
+          {% if key == 'queue' %}<a class="kadd" href="#new-work-order">{{ icon('plus') }} Add to Production</a>{% endif %}
         </div>
       </div>
       {% endfor %}
@@ -84,7 +95,7 @@
     <section class="panel">
       {{ ui.panel_head('zap', 'Quick Actions') }}
       <div class="qa4">
-        <a class="qa4b green" href="/manufacturing#production">{{ icon('plus') }}New Work Order</a>
+        <a class="qa4b green" href="#new-work-order">{{ icon('plus') }}New Work Order</a>
         <a class="qa4b blue" href="/forge/quality">{{ icon('shield-check') }}Quality Control</a>
         <a class="qa4b purple" href="/forge/production/scheduling">{{ icon('calendar-days') }}Scheduling</a>
         <a class="qa4b gray" href="/forge/production/shop-floor">{{ icon('scan-barcode') }}Shop Floor</a>

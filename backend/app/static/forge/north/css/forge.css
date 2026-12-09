@@ -2336,3 +2336,24 @@ td.g,.g{color:#3ED16A;font-weight:700}td.r{color:#FF4D4F;font-weight:700}
 .rins-a label{display:flex;gap:10px;font-size:14.5px;cursor:pointer}.rins-a input{width:18px;height:18px;accent-color:var(--orange);flex:none}
 .rins-a li:has(input:checked) span{text-decoration:line-through;color:#8A9099}
 .bars-y.r{color:#C9CDD2!important}
+
+/* ---- write flows: flash messages and forms ---- */
+.nflash{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:8px;font-size:15px;border:1px solid}
+.nflash-ok{background:rgba(46,160,67,.12);border-color:#2EA043;color:#7EE2A0}
+.nflash-err{background:rgba(229,72,77,.12);border-color:#E5484D;color:#FF9EA1}
+.nform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 12px;align-items:end}
+.nform label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#AEB4BB}
+.nform input,.nform select,.nform textarea{height:38px;padding:0 10px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font-size:15px;font-family:inherit}
+.nform textarea{height:64px;padding:8px 10px;resize:vertical}
+.nform input:focus,.nform select:focus,.nform textarea:focus{outline:0;border-color:#FF7A00}
+.nform .wide{grid-column:1/-1}
+.nform .chk{flex-direction:row;align-items:center;gap:8px;height:38px}
+.nform .chk input{height:auto}
+.nform-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nform-inline{display:inline-flex;gap:6px;align-items:center;margin:0}
+.nform-inline select,.nform-inline input{height:32px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5}
+details.ndrawer{margin:0 0 12px}
+details.ndrawer>summary{list-style:none;cursor:pointer;display:inline-flex}
+details.ndrawer>summary::-webkit-details-marker{display:none}
+details.ndrawer[open]>summary{margin-bottom:10px}
+.nhint{color:#9aa0a6;font-size:13px;margin:6px 0 0}

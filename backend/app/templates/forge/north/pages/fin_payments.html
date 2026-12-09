@@ -1,5 +1,6 @@
 {% extends "north/base.html" %}
 {% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
 {% block body_class %}pg-mon pg-fin{% endblock %}
 {% block topbar_ctx %}<div class="fctx"><i>///</i><b>Payments &amp; Credits</b></div>{% endblock %}
 {% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
@@ -7,41 +8,37 @@
 <div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<span>Payments &amp; Credits</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('credit-card') }}</div>
-  <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Record payments, issue credits, manage refunds and reconcile transactions.</p></div>
-  <div class="page-actions">
-    
-    
-    
-  </div>
+  <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Payments received, what they were applied to, and what each customer still owes.</p></div>
 </div>
-<section class="fkpi">{% for ic, t, v, c, d in PAY_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d }}">{{ d }}</em></div></div>{% endfor %}</section>
-<section class="panel pfilt">
-    <label class="fsearch">{{ icon('search','sm') }}<input placeholder="Search by invoice #, order #, reference..." data-row-search="#pbody"></label>
-</section>
+{% call f.drawer('Record Payment') %}
+<form class="nform" method="post" action="/forge/actions/payments">
+  {{ f.sel('customer_id', 'Customer', FORM_CUSTOMERS, required=False, blank='From the invoice') }}
+  {{ f.sel('invoice', 'Apply to invoice', FORM_OPEN_INVOICES, required=False, blank='Don\'t apply yet') }}
+  {{ f.sel('method', 'Method', FORM_METHODS) }}
+  {{ f.inp('amount', 'Amount ($)', 'number', True, step='0.01') }}
+  {{ f.inp('reference', 'Reference (check #, receipt…)') }}
+  {{ f.submit('Record Payment') }}
+</form>
+<p class="nhint">Records money already received. No card numbers are taken or stored here.</p>
+{% endcall %}
+
 <div class="fp-grid">
   <div class="ws-col" style="gap:8px">
     <section class="panel">
-      {% call ui.panel_head('list', 'Transaction Ledger (' ~ PAYMENTS|length ~ ')') %}<div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All','all'),('Payments','Payment'),('Credits','Credit'),('Refunds','Refund'),('Unapplied','Unapplied')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
-      <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date (AKST)</th><th>Type</th><th>Reference</th><th>Customer</th><th>Description</th><th>Method</th><th>Amount</th><th>Status</th><th></th></tr></thead>
-        <tbody id="pbody">{% for d, t, r, c, desc, m, a, s in PAYMENTS %}<tr data-stage="{{ t }}"><td>{{ d }}</td><td><span class="fpt {{ PTYPE[t] }}">{{ t }}</span></td><td>{{ r }}</td><td>{{ c }}</td><td>{{ desc }}</td>
-          <td class="pm">{% if m == 'visa' %}<span class="pm-visa">VISA</span>{% elif m == 'mc' %}<span class="pm-mc"><i></i><i></i></span>{% elif m == 'apple' %}<span class="pm-ap">Pay</span>{% else %}{{ m }}{% endif %}</td>
-          <td class="{{ 'r' if '(' in a }}">{{ a }}</td><td><span class="fps {{ PSTAT[s] }}">{{ s }}</span></td><td>{{ icon('ellipsis','sm') }}</td></tr>{% endfor %}</tbody></table>
+      {% call ui.panel_head('list', 'Payments (' ~ PAYMENTS|length ~ ')') %}<label class="fsearch" style="margin-left:auto;width:260px">{{ icon('search','sm') }}<input placeholder="Search payments..." data-row-search="#pbody"></label><div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All','all'),('Applied','Applied'),('Partly applied','Partly applied'),('Unapplied','Unapplied')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
+      <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date (AKST)</th><th>Applied To</th><th>Customer</th><th>Reference</th><th>Method</th><th class="ar">Amount</th><th>Status</th></tr></thead>
+        <tbody id="pbody">{% for d, inv, c, ref, m, a, s in PAYMENTS %}<tr data-stage="{{ s }}"><td>{{ d }}</td><td>{% for n in inv.split(', ') %}{% if n != '—' %}<a class="olink" href="/forge/financials/invoices/{{ n }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endif %}{% endfor %}</td><td>{{ c }}</td><td>{{ ref }}</td><td>{{ m }}</td><td class="ar">{{ a }}</td><td>{{ s }}</td></tr>
+        {% else %}<tr><td colspan="7" style="text-align:center;padding:20px;color:#9aa0a6">No payments recorded yet.</td></tr>{% endfor %}</tbody></table>
     </section>
-    <div class="fp-r2">
-      <section class="panel">{% call ui.panel_head('users', 'Customer Account Summary') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View All Customers</a>{% endcall %}
-        <table class="tbl tbl-f"><thead><tr><th>Customer</th><th>Open Invoices</th><th>Unapplied Payments</th><th>Credit Balance</th><th>Net Balance</th></tr></thead>
-          {% for c, o, u, cb, n in PAY_ACCTS %}<tr><td>{{ c }}</td><td>{{ o }}</td><td>{{ u }}</td><td>{{ cb }}</td><td>{{ n }}</td></tr>{% endfor %}</table></section>
-      
-    </div>
+    <section class="panel">{% call ui.panel_head('users', 'Customer Balances') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View All Customers</a>{% endcall %}
+      <table class="tbl tbl-f"><thead><tr><th>Customer</th><th class="ar">Open Invoices</th><th class="ar">Owed</th><th class="ar">Unapplied Payments</th><th class="ar">Net Balance</th></tr></thead>
+        {% for c, o, owed, u, n in PAY_ACCTS %}<tr><td>{{ c }}</td><td class="ar">{{ o }}</td><td class="ar">{{ owed }}</td><td class="ar">{{ u }}</td><td class="ar">{{ n }}</td></tr>
+        {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No open balances.</td></tr>{% endfor %}</table></section>
   </div>
   <aside class="ws-col" style="gap:8px">
-    <section class="panel">{% call ui.panel_head('credit-card', 'Payment Methods (30 Days)') %}{% endcall %}
-      <div class="pie-row">{% if PAY_METHODS %}{{ ui.pie(PAY_METHODS|map(attribute='0')|zip(PAY_METHODS|map(attribute='2'))|list, PAY_METHOD_TOTAL, 'Total', 128, 22) }}
-        <ul class="plg">{% for c, n, p, v in PAY_METHODS %}<li><i class="rd" style="background:{{ c }}"></i>{{ n }}<span>{{ p }}%</span><b>{{ v }}</b></li>{% endfor %}</ul>{% else %}<p class="muted">No payment method breakdown ({{ PAY_METHOD_TOTAL }} recorded).</p>{% endif %}</div></section>
-    <section class="panel">{% call ui.panel_head('tag', 'Credits & Adjustments') %}{% endcall %}
-      <div class="fsum"><p class="muted">No credits on file.</p></div></section>
-    <section class="panel">{% call ui.panel_head('circle-check', 'Reconciliation') %}{% endcall %}
-      <div class="fsum"><p class="muted">Reconciliation not configured.</p></div></section>
+    <section class="panel">{{ ui.panel_head('credit-card', 'By Payment Method') }}
+      <table class="tbl tbl-f">{% for m, v in PAY_BY_METHOD %}<tr><td>{{ m }}</td><td class="ar">{{ v }}</td></tr>{% else %}<tr><td style="color:#9aa0a6">No payments yet.</td></tr>{% endfor %}
+        {% if PAY_BY_METHOD %}<tr><td><b>Total</b></td><td class="ar"><b>{{ PAY_METHOD_TOTAL }}</b></td></tr>{% endif %}</table></section>
   </aside>
 </div>
 {% endblock %}
