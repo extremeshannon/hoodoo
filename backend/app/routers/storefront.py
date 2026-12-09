@@ -42,6 +42,22 @@ def catalog_script(db: Session = Depends(get_db)) -> Response:
     return Response(as_script("HAK", storefront_catalog(db)), media_type="application/javascript", headers=NO_CACHE)
 
 
+@router.get("/robots.txt", include_in_schema=False)
+def robots() -> Response:
+    from app.storefront_mode import cached
+
+    closed = bool(cached().get("maintenance"))
+    body = "User-agent: *\nDisallow: /\n" if closed else "User-agent: *\nDisallow: /forge\nDisallow: /api/\nDisallow: /portal\nDisallow: /checkout\n"
+    return Response(body, media_type="text/plain", headers=NO_CACHE)
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    from app.shipping import _repo_root
+
+    return FileResponse(_repo_root() / "img" / "logo.png", media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @router.get("/js/mfg-data.js", include_in_schema=False)
 def mfg_script(db: Session = Depends(get_db)) -> Response:
     return Response(as_script("HAK_MFG", storefront_mfg(db)), media_type="application/javascript", headers=NO_CACHE)

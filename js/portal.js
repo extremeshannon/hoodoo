@@ -100,6 +100,11 @@
       LV.req("POST", "/api/auth/forgot-password", { email: em }).then(function (r) { ok.textContent = r.message; }, function (x) { ok.textContent = x.message; });
     };
     else $("#rs").onsubmit = function (e) { e.preventDefault(); $("#rs-ok").textContent = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("#rs-e").value.trim()) ? "If an account exists for that email, a reset link is on its way." : ""; if (!$("#rs-ok").textContent) $("#rs-e").focus(); };
+    if (LIVE && (window.HAK || {}).maintenance) {
+      var rgm = $("#rg"); rgm.innerHTML = '<p>Online accounts open when the store does. For orders and quotes now, call <a class="lnk" href="tel:+19072025634">907.202.5634</a> or email <a class="lnk" href="mailto:shannon@hoodooak.com">shannon@hoodooak.com</a>.</p><p class="hint">Hoodoo AK staff: sign in on the left with your Forge account to review the store.</p>';
+      rgm.onsubmit = function (e) { e.preventDefault(); };
+      return;
+    }
     if (LIVE) {
       $("#rg").onsubmit = function (e) {
         e.preventDefault(); var n = $("#rg-n").value.trim(), em = $("#rg-e").value.trim(), p = $("#rg-p").value, c = $("#rg-c").value, err = $("#rg-err");

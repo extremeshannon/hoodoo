@@ -301,3 +301,19 @@ def test_maintenance_mode_hides_store_from_public_not_staff(client):
     finally:
         with SessionLocal() as db:
             storefront_mode.save(db, False, "", None)
+
+
+def test_robots_and_favicon_follow_maintenance(client):
+    from app import storefront_mode
+    from app.database import SessionLocal
+
+    assert "Disallow: /forge" in client.get("/robots.txt").text
+    assert client.get("/favicon.ico").status_code == 200
+    with SessionLocal() as db:
+        storefront_mode.save(db, True, "", None)
+    try:
+        assert client.get("/robots.txt").text.strip().endswith("Disallow: /")
+        assert _script_json(client.get("/js/catalog.js").text, "HAK")["maintenance"] is True
+    finally:
+        with SessionLocal() as db:
+            storefront_mode.save(db, False, "", None)

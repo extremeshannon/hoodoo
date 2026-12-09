@@ -93,7 +93,10 @@ def storefront_catalog(db: Session) -> dict[str, Any]:
     shipping = {k: v for k, v in load_shipping_config().items() if k in ("pickup", "checkout", "zones")}
     from app.mailer import mail_enabled
 
-    return {"products": products, "shipping": shipping, "live": True, "mail": mail_enabled(), "source": "Forge products marked In store"}
+    from app.storefront_mode import cached as store_mode
+
+    return {"products": products, "shipping": shipping, "live": True, "mail": mail_enabled(),
+            "maintenance": bool(store_mode().get("maintenance")), "source": "Forge products marked In store"}
 
 
 class StorePricingError(ValueError):
