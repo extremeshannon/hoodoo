@@ -40,13 +40,21 @@ python3 -c "import json; d=json.load(open('/tmp/smoke-overview.json')); assert '
 
 for path in /forge /forge/products /forge/command; do
   html=$(curl -sS -m 12 -H "$auth_h" -b "$COOKIE" "$BASE$path")
-  echo "$html" | grep -q 'hf-main' || fail "$path missing hf-main"
-  echo "$html" | grep -q 'shell.js' || fail "$path missing shell.js"
+  if echo "$html" | grep -q 'forge/north/static'; then
+    echo "$html" | grep -q 'north/app.js' || fail "$path missing north/app.js"
+  else
+    echo "$html" | grep -q 'hf-main' || fail "$path missing hf-main"
+    echo "$html" | grep -q 'shell.js' || fail "$path missing shell.js"
+  fi
   echo "smoke html $path"
 done
 mon=$(curl -sS -m 12 -H "$auth_h" -b "$COOKIE" "$BASE/forge/monitor")
-echo "$mon" | grep -q 'id="panel"' || fail "/forge/monitor missing panel"
-echo "$mon" | grep -q 'monitor/app.js' || fail "/forge/monitor missing app.js"
+if echo "$mon" | grep -q 'forge/north/static'; then
+  echo "$mon" | grep -q 'north/app.js' || fail "/forge/monitor missing north/app.js"
+else
+  echo "$mon" | grep -q 'id="panel"' || fail "/forge/monitor missing panel"
+  echo "$mon" | grep -q 'monitor/app.js' || fail "/forge/monitor missing app.js"
+fi
 echo "smoke html /forge/monitor"
 
 for js in command-center.js command-center-status.js shell.js; do

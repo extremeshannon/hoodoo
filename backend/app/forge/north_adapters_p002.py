@@ -385,6 +385,7 @@ def order_new_page() -> dict[str, Any]:
         "CO_PRODUCTS": CO_PRODUCTS,
         "CO_CATS": CO_CATS,
         "CO_COLORS": CO_COLORS,
+        "CUSTOMERS": CUSTOMERS_LOGO,
     }
 
 
@@ -398,6 +399,7 @@ def order_workspace_page(db: Session, order_no: str) -> dict[str, Any] | None:
         "OW_TABS": OW_TABS,
         "DESIGN_NOTES": DESIGN_NOTES,
         "APPROVAL": [(True, "Design Complete", False), (True, "Customer Approval", True), (True, "Production Ready", False), (False, "Released to Production", False)],
+        "CUSTOMERS": CUSTOMERS_LOGO,
     }
 
 

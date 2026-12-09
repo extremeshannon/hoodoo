@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +58,22 @@ class NorthD:
             raise AttributeError(name) from exc
 
 
+_current_d: ContextVar[NorthD | None] = ContextVar("_current_d", default=None)
+
+
+class _NorthDProxy:
+    """Global `D` for imported macros; resolves per-request via contextvar."""
+
+    def __getattr__(self, name: str) -> Any:
+        d = _current_d.get()
+        if d is None:
+            raise AttributeError(name)
+        return getattr(d, name)
+
+
+_env.globals["D"] = _NorthDProxy()
+
+
 def render_page(
     request: Request,
     tpl: str,
@@ -67,12 +84,12 @@ def render_page(
 ) -> HTMLResponse:
     bundle = north_context.template_context(request, active=active, page_ctx=ctx, user=user)
     d = NorthD(bundle)
-    _env.globals["D"] = d
-    for k, v in bundle.items():
-        if k.isupper():
-            _env.globals[k] = v
     template = _env.get_template(f"north/pages/{tpl}.html")
-    body = template.render(active=active, request=request, icon=icon, **ctx)
+    token = _current_d.set(d)
+    try:
+        body = template.render(active=active, request=request, icon=icon, D=d, **bundle)
+    finally:
+        _current_d.reset(token)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 
@@ -88,16 +105,21 @@ def render_legacy_shell(
 ) -> HTMLResponse:
     bundle = north_context.template_context(request, active=active, page_ctx={}, user=user)
     d = NorthD(bundle)
-    _env.globals["D"] = d
     tpl = _env.get_template("north/legacy_shell.html")
-    body = tpl.render(
-        active=active,
-        title=title,
-        page_css=page_css or [],
-        page_js=page_js or [],
-        body_html=body_html,
-        icon=icon,
-    )
+    token = _current_d.set(d)
+    try:
+        body = tpl.render(
+            active=active,
+            title=title,
+            page_css=page_css or [],
+            page_js=page_js or [],
+            body_html=body_html,
+            icon=icon,
+            D=d,
+            **bundle,
+        )
+    finally:
+        _current_d.reset(token)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 
