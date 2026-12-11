@@ -320,7 +320,7 @@
       elements = stripe.elements({ mode: "payment", amount: Math.round(total * 100), currency: "usd", paymentMethodTypes: ["card"],
         appearance: { theme: "night", variables: { colorPrimary: "#32B0D5", colorBackground: "#0f1a26", fontFamily: "system-ui, sans-serif", borderRadius: "6px" } } });
       host.innerHTML = "";
-      var pe = elements.create("payment", { layout: "tabs", fields: { billingDetails: { name: "auto", email: "never" } } });
+      var pe = elements.create("payment", { layout: "tabs", wallets: { link: "never" } });
       pe.on("ready", function () { cardReady = true; });
       pe.mount(host);
     }, function (e) { host.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
