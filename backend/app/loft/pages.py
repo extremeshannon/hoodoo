@@ -227,7 +227,13 @@ def work_orders(request: Request, db: DB, user: Reader, status: str = "", q: str
                   n=len(allw), n_done=done, pct=round(done / len(allw) * 100, 1) if allw else None,
                   n_prog=sum(1 for w in allw if w["status"] == "in_progress"), n_open=sum(1 for w in allw if w["status"] == "open"),
                   n_due=sum(1 for w in allw if w["due_soon"]), n_over=sum(1 for w in allw if w["overdue"]),
-                  rigs=sv.rigs(db), customers=sv.customers(db), riggers=sv.riggers(db), services=sv.SERVICES, priorities=sv.PRIORITIES)
+                  rigs=sv.rigs(db), customers=sv.customers(db), riggers=sv.riggers(db), services=sv.SERVICES, priorities=sv.PRIORITIES, rates=sv.RATES)
+
+
+def _rate_notes(keys: list, notes: str) -> str:
+    names = dict((k, l) for k, l, _ in sv.RATES)
+    picked = [names[k] for k in keys if k in names]
+    return ("Rates: " + "; ".join(picked) + ("\n" + notes.strip() if notes.strip() else "")) if picked else notes
 
 
 @router.post("/work-orders/new")
@@ -238,7 +244,7 @@ async def wo_new(request: Request, db: DB, user: Editor):
         price = f.get("price", "").replace("$", "").strip()
         wid = sv.create_work_order(db, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=form.getlist("services"),
                                    priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
-                                   notes=f.get("notes", ""), price_cents=int(round(float(price) * 100)) if price else None, user_name=_user(user)["name"])
+                                   notes=_rate_notes(form.getlist("rates"), f.get("notes", "")), price_cents=int(round(float(price) * 100)) if price else None, user_name=_user(user)["name"])
     except ValueError as e:
         return back(request, "/forge/loft/work-orders?new=1", str(e), "err")
     return back(request, f"/forge/loft/work-orders/{wid}", f"{sv.wo_no(wid)} created.")

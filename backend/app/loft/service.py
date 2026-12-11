@@ -22,6 +22,16 @@ SERVICES = [
     ("aad", "AAD Service"), ("repair", "Harness / Container Repair"), ("lines", "Line Replacement"),
     ("canopy", "Canopy Repair"), ("other", "Other"),
 ]
+# Shannon's loft price list (2026-12-11). Prefills a work order's price; the rigger can still change it.
+RATES = [
+    ("res_sport", "Reserve Inspection & Repack, Sport/Student", 10000), ("res_tandem", "Reserve Inspection & Repack, Tandem", 13000),
+    ("asm_sport", "Reserve or Main Assemble, Sport", 3000), ("asm_tandem", "Reserve or Main Assemble, Tandem", 4000),
+    ("insp_main", "Inspect Main", 3000), ("pack_sport", "Pack Main, Sport/Student", 1500), ("pack_tandem", "Pack Main, Tandem", 3000),
+    ("untangle", "Untangle Main/Reserve", 1500), ("aad_open", "Open/Close Reserve Container + Install AAD", 5500),
+    ("aad_swap", "Install/Remove AAD", 1000), ("lines_sport", "Install Line Set, Sport (+ line set cost)", 15000),
+    ("lines_tandem", "Install Line Set, Tandem (+ line set cost)", 18000),
+    ("wash", "Wash Container (excl. reserve & AAD work)", 10000), ("insp_hc", "Inspection, Harness/Container", 3000),
+]
 PRIORITIES = [("high", "High", "bad"), ("med", "Med", "warn"), ("low", "Low", "info")]
 STATUSES = [("open", "Open", "open"), ("scheduled", "Scheduled", "info"), ("in_progress", "In Progress", "info"),
             ("completed", "Completed", "ok"), ("cancelled", "Cancelled", "muted")]

@@ -44,11 +44,13 @@
           {% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
         <div class="f" style="font-size:12px;font-weight:600;color:var(--slate)">Services</div>
         <div class="chk">{% for k, l in services %}<label><input type="checkbox" name="services" value="{{ k }}" {{ 'checked' if k == 'reserve' }}>{{ l }}</label>{% endfor %}</div>
+        <div class="f" style="font-size:12px;font-weight:600;color:var(--slate)">Price list</div>
+        <div class="rates">{% for k, l, c in rates %}<label><input type="checkbox" name="rates" value="{{ k }}" data-c="{{ c }}"><span>{{ l }}</span><b>${{ '%d' % (c // 100) }}</b></label>{% endfor %}</div>
         <div class="fg" style="grid-template-columns:1fr 1fr">
           <label class="f">Priority<select name="priority">{% for k, l, t in priorities %}<option value="{{ k }}" {{ 'selected' if k == 'med' }}>{{ l }}</option>{% endfor %}</select></label>
           <label class="f">Due date<input type="date" name="due_date"></label>
           <label class="f">Rigger<select name="rigger_id"><option value="">Unassigned</option>{% for g in riggers %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></label>
-          <label class="f">Price<input name="price" placeholder="$0.00" inputmode="decimal"></label>
+          <label class="f">Price<input id="wo-price" name="price" placeholder="$0.00" inputmode="decimal"></label>
         </div>
         <label class="f">Notes<textarea name="notes" rows="2"></textarea></label>
         <button class="btn p">{{ icon('save') }} Create work order</button>
@@ -57,3 +59,11 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('.rates input').forEach(function (cb) {
+  cb.addEventListener('change', function () {
+    var t = 0; document.querySelectorAll('.rates input:checked').forEach(function (x) { t += +x.dataset.c; });
+    document.getElementById('wo-price').value = t ? (t / 100).toFixed(2) : '';
+  });
+});
+</script>{% endblock %}

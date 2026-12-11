@@ -119,3 +119,5 @@ details.form[open]>summary{margin-bottom:12px}
 .right{text-align:right}
 @media print{.lf-side,.lf-top,.noprint{display:none!important}.lf{display:block}.lf-body{padding:0}.card{border:0;padding:6px 0}body{background:#fff}}
 @media (max-width:1100px){.g2,.g3,.g32,.g23{grid-template-columns:1fr}.lf{grid-template-columns:200px 1fr}}
+.rates{display:grid;gap:4px;margin:6px 0 12px;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rates label{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.rates input{width:auto}.rates span{flex:1}.rates b{font-variant-numeric:tabular-nums}
