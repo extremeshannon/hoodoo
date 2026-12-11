@@ -206,6 +206,13 @@ class Order(Base):
     )
     fulfillment: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     customer_note: Mapped[str | None] = mapped_column(Text)
+    # Added by a3c9e5f71b08. Card payment through Stripe (payments_stripe.py).
+    # payment_status: unpaid | processing | paid ; payment_mode: test | live
+    payment_status: Mapped[str] = mapped_column(String(20), nullable=False, default="unpaid", server_default="unpaid")
+    payment_mode: Mapped[str | None] = mapped_column(String(8))
+    payment_intent_id: Mapped[str | None] = mapped_column(String(80), index=True)
+    amount_paid: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

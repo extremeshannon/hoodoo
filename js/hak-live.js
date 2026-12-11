@@ -67,7 +67,8 @@
       id: o.id, number: "HAK-" + o.id.replace(/-/g, "").slice(0, 8).toUpperCase(), status: o.status, stage: STAGE[o.status] || "submitted",
       created: o.created_at, sub: +o.subtotal, total: +o.total, note: o.customer_note || "",
       method: ful.method || "pickup", addr: ful.method === "shipping" && dest ? { line1: dest.line1, line2: dest.line2, city: dest.city, region: dest.region, postal: dest.postal, country: dest.country } : null,
-      ship: { label: o.fulfillment_label || ful.rate_label || "", amount: +o.shipping, quoted: !!ful.quoted }, payment: "awaiting", lines: lines, live: true
+      ship: { label: o.fulfillment_label || ful.rate_label || "", amount: +o.shipping, quoted: !!ful.quoted }, payment: o.payment_status === "paid" ? "paid" : o.payment_status === "processing" ? "processing" : "awaiting",
+      paymentMode: o.payment_mode || null, amountPaid: o.amount_paid ? +o.amount_paid : null, lines: lines, live: true
     };
   }
   function orders() { return req("GET", "/api/orders").then(function (list) { return list.map(mapOrder); }); }

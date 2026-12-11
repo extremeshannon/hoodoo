@@ -242,8 +242,16 @@
     if (needCart()) return;
     if (!infoReady() || !S.method) { location.href = infoReady() ? "checkout-shipping.html" : "checkout-info.html"; return; }
     var t = totals(), gw = SHIP.checkout && SHIP.checkout.paymentGateway;
-    $("#ck-main").innerHTML = '<section class="box"><div class="bh"><svg class="i"><use href="#lockic"/></svg>Payment</div><div class="bb">' +
-      (gw ? '<div id="pay-fields" class="state"><p>Secure card fields load here from the payment provider.</p></div>' :
+    if (LIVE && LV.session() && PAY === undefined) {
+      PAY = null; // loading
+      LV.req("GET", "/api/payments/config").then(function (c) { PAY = c && c.enabled ? c : false; renderPayment(); }, function () { PAY = false; renderPayment(); });
+      return;
+    }
+    var card = !!(LIVE && PAY && !(t.ship && t.ship.quoted));
+    gw = gw || card;
+    $("#ck-main").innerHTML = '<section class="box"><div class="bh"><svg class="i"><use href="#lockic"/></svg>Payment' + (card ? '<span style="margin-left:auto;font:500 13px var(--body);text-transform:none;color:var(--muted)">Secured by Stripe</span>' : "") + '</div><div class="bb">' +
+      (card && PAY.mode === "test" ? '<div class="paynote" style="margin-bottom:12px;border-color:#a8792a;background:rgba(242,170,31,.08)"><svg class="i" style="color:#f2b84b"><use href="#alert"/></svg><div><b>Test mode. No real charges.</b><p>Use card 4242 4242 4242 4242, any future date, any CVC and any ZIP.</p></div></div>' : "") +
+      (gw ? '<div id="pay-fields" style="min-height:120px"><div class="state" style="padding:20px"><div class="spinner" aria-hidden="true"></div><p>Loading secure card fields…</p></div></div><p class="hint">Card details go straight to Stripe. Hoodoo AK never sees or stores card numbers or security codes.</p>' :
         '<div class="paynote"><svg class="i"><use href="#alert"/></svg><div><b>Online card payment isn’t turned on yet.</b><p>Place your order now and we’ll confirm the total' + (t.ship && t.ship.quoted ? " (including shipping)" : "") + " and send payment instructions" + (S.method === "pickup" ? ", or you can pay at pickup" : "") + ".</p></div></div>" +
         '<p class="hint">When a provider is connected, its secure card fields appear here. Hoodoo AK never sees or stores card numbers or security codes.</p>') +
       "</div></section>" +
@@ -255,6 +263,7 @@
       '<label class="consent"><input type="checkbox" id="f-terms"' + (S.terms ? " checked" : "") + ' aria-describedby="f-terms-e"> I agree to the <a class="lnk" href="#" onclick="return false">terms of sale</a> <span class="ph-tag">Terms page needed</span> and confirm my custom designs and sizes are correct.</label><p class="err" id="f-terms-e"></p></div></section>' +
       '<p class="formerr" id="pay-err" role="alert"></p><div class="ckbar"><a class="btn btn-ghost" href="checkout-shipping.html"><svg class="i" style="transform:rotate(180deg)"><use href="#chevr"/></svg> Back: shipping</a><span class="grow"></span><button class="btn btn-solid" type="button" id="place"><svg class="i"><use href="#lockic"/></svg> Place order · ' + money(t.total) + "</button></div>";
     $("#f-terms").onchange = function () { S.terms = this.checked; $("#f-terms-e").textContent = ""; save(); };
+    if (card) mountCard(t.total);
     if (LIVE && !LV.session()) {
       $("#place").outerHTML = '<a class="btn btn-solid" href="portal-login.html?next=checkout-payment.html"><svg class="i"><use href="#user"/></svg> Sign in to place your order</a>';
       $("#pay-err").innerHTML = 'Orders are placed from your Hoodoo AK account. No account yet? <a class="lnk" href="contact.html?topic=order">Contact us</a> and we’ll set one up.';
@@ -278,6 +287,7 @@
       var bad = C.get().filter(lineErr); if (bad.length) { $("#pay-err").textContent = "Some cart items need attention."; return; }
       busy = true; var btn = this; btn.setAttribute("aria-disabled", "true"); btn.innerHTML = '<span class="spinner" style="width:20px;height:20px;border-width:3px;margin:0" aria-hidden="true"></span> Placing order…';
       S.idem = S.idem || (LV ? LV.uuid() : uuid()); save();   // same key on retry → server returns the same order
+      if (LIVE && card) { placeAndPay(btn, function () { busy = false; }); return; }
       if (LIVE) { placeLive(btn, function () { busy = false; }); return; }
       setTimeout(function () {
         if (preview === "fail") { busy = false; btn.removeAttribute("aria-disabled"); btn.innerHTML = "Try again"; $("#pay-err").textContent = "We couldn’t place your order. Nothing was charged. Please try again."; return; }
@@ -291,6 +301,79 @@
       }, reduce ? 50 : 900);
     };
     summary();
+  }
+
+  /* ---------- card payment (Stripe Payment Element) ---------- */
+  var PAY, stripe = null, elements = null, cardReady = false;
+  function loadStripeJs() {
+    if (window.Stripe) return Promise.resolve(window.Stripe);
+    return new Promise(function (ok, no) {
+      var s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.async = true;
+      s.onload = function () { ok(window.Stripe); }; s.onerror = function () { no(new Error("Couldn’t load the secure card form. Check your connection and try again.")); };
+      document.head.appendChild(s);
+    });
+  }
+  function mountCard(total) {
+    var host = $("#pay-fields"); cardReady = false;
+    loadStripeJs().then(function (Stripe) {
+      stripe = stripe || Stripe(PAY.publishable_key);
+      elements = stripe.elements({ mode: "payment", amount: Math.round(total * 100), currency: "usd", paymentMethodTypes: ["card"],
+        appearance: { theme: "night", variables: { colorPrimary: "#32B0D5", colorBackground: "#0f1a26", fontFamily: "system-ui, sans-serif", borderRadius: "6px" } } });
+      host.innerHTML = "";
+      var pe = elements.create("payment", { layout: "tabs", fields: { billingDetails: { name: "auto", email: "never" } } });
+      pe.on("ready", function () { cardReady = true; });
+      pe.mount(host);
+    }, function (e) { host.innerHTML = '<p class="err">' + esc(e.message) + "</p>"; });
+  }
+  function orderBody() {
+    var lines = C.get().filter(function (l) { return !l.addonOnly; }).map(function (l) {
+      var cfg = { option_selections: l.sel || {}, addon_ids: l.addons || [] };
+      if (l.design) cfg.design = l.design;
+      return { product_slug: l.product, quantity: l.qty, configuration: cfg };
+    });
+    var a = S.addr, c = S.contact;
+    var contactNote = "Contact: " + [c.first + " " + c.last, c.email, c.phone].filter(Boolean).join(" · ");
+    var designs = C.get().filter(function (l) { return l.design; }).map(function (l) { return "Design " + l.design.id + " R" + l.design.rev + ": " + (l.design.summary || ""); });
+    return {
+      lines: lines,
+      customer_note: [S.note, contactNote].concat(designs).filter(Boolean).join("\n").slice(0, 2000),
+      fulfillment: S.method === "pickup" ? { method: "pickup", phone: c.phone || null } :
+        { method: "shipping", name: (c.first + " " + c.last).trim(), line1: a.line1, line2: a.line2 || null, city: a.city, region: a.region, postal: a.postal, country: a.country, phone: c.phone || null }
+    };
+  }
+  function finishOrder(o) {
+    var order = LV.mapOrder(o); order.contact = S.contact; order.idem = S.idem;
+    if (order.method === "shipping" && !order.addr) order.addr = S.addr;
+    var prior = (function () { try { return JSON.parse(localStorage.getItem("hak-orders") || "[]"); } catch (e) { return []; } })();
+    prior = prior.filter(function (x) { return x.id !== order.id; }); prior.unshift(order);
+    try { localStorage.setItem("hak-orders", JSON.stringify(prior.slice(0, 20))); } catch (e) { }
+    C.set([]); S.lastOrder = order.id; delete S.idem; S.terms = false; save();
+    location.href = "checkout-confirmation.html?order=" + encodeURIComponent(order.id);
+  }
+  function placeAndPay(btn, unbusy) {
+    var fail = function (msg, charged) { unbusy(); btn.removeAttribute("aria-disabled"); btn.innerHTML = '<svg class="i"><use href="#refresh"/></svg> Try again'; $("#pay-err").textContent = msg + (charged ? "" : " Your card was not charged."); };
+    if (!stripe || !elements || !cardReady) { fail("The card form is still loading."); return; }
+    btn.innerHTML = '<span class="spinner" style="width:20px;height:20px;border-width:3px;margin:0" aria-hidden="true"></span> Processing payment…';
+    elements.submit().then(function (r) {
+      if (r.error) throw { message: r.error.message, card: true };
+      // Same Idempotency-Key on retry: the server returns the same order instead of making a second one.
+      return LV.req("POST", "/api/orders", orderBody(), { headers: { "Idempotency-Key": S.idem } });
+    }).then(function (o) {
+      if (o.payment_status === "paid") return o;
+      return LV.req("POST", "/api/orders/" + o.id + "/pay").then(function (p) {
+        return stripe.confirmPayment({ elements: elements, clientSecret: p.client_secret, redirect: "if_required",
+          confirmParams: { return_url: location.origin + "/checkout-confirmation.html?order=" + encodeURIComponent(o.id) + "&verify=1" } });
+      }).then(function (res) {
+        if (res.error) throw { message: res.error.message, card: true };
+        return LV.req("POST", "/api/orders/" + o.id + "/pay/verify");
+      }).then(function (o2) {
+        if (o2.payment_status === "paid" || o2.payment_status === "processing") return o2;
+        throw { message: "Stripe didn’t confirm the payment." };
+      }, function (e) { if (e && e.message && /already paid/i.test(e.message)) return LV.req("POST", "/api/orders/" + o.id + "/pay/verify"); throw e; });
+    }).then(finishOrder, function (e) {
+      if (e && e.status === 401) { location.href = "portal-login.html?next=checkout-payment.html"; return; }
+      fail((e && e.message) || "We couldn’t take the payment.");
+    });
   }
 
   function placeLive(btn, unbusy) {
@@ -326,17 +409,25 @@
 
   /* ---------- 5. confirmation ---------- */
   function renderDone() {
-    var id = new URLSearchParams(location.search).get("order") || S.lastOrder;
+    var qs = new URLSearchParams(location.search), id = qs.get("order") || S.lastOrder;
+    if (LIVE && id && qs.get("verify") && LV.session()) {
+      $("#ck-main").innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>Confirming your payment…</p></div>';
+      LV.req("POST", "/api/orders/" + encodeURIComponent(id) + "/pay/verify").then(function (o) {
+        if (o.payment_status === "paid" || o.payment_status === "processing") { S.idem = S.idem || "x"; finishOrder(o); return; }
+        $("#ck-main").innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>Payment not completed</h3><p>Your card was not charged. You can try again from checkout.</p><a class="btn btn-solid btn-sm" href="checkout-payment.html">Back to payment</a></div>';
+      }, function (e) { $("#ck-main").innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>We couldn’t confirm the payment</h3><p>' + esc(e.message) + '</p><a class="btn btn-ghost btn-sm" href="portal-orders.html">My orders</a></div>'; });
+      $("#ck-summary").innerHTML = ""; return;
+    }
     var orders = (function () { try { return JSON.parse(localStorage.getItem("hak-orders") || "[]"); } catch (e) { return []; } })();
     var o = orders.filter(function (x) { return x.id === id; })[0];
     if (!o) { $("#ck-main").innerHTML = '<div class="state"><svg class="i"><use href="#file"/></svg><h3>No order to show</h3><p>We couldn’t find that order in this browser. Signed-in customers can see every order in their account.</p><a class="btn btn-ghost btn-sm" href="portal.html">My account</a> <a class="btn btn-solid btn-sm" href="shop.html">Shop</a></div>'; $("#ck-summary").innerHTML = ""; return; }
     var d = new Date(o.created);
-    $("#ck-main").innerHTML = '<section class="box"><div class="bb conf"><svg class="i big"><use href="#badge"/></svg><div><h2>Order received</h2><p>Thanks, ' + esc(o.contact.first) + '. Your order is in. We’ll review it and confirm the total and production date.</p></div></div>' +
-      '<div class="bb"><div class="facts"><div><small>Order number</small><b>' + esc(o.number) + '</b></div><div><small>Order date</small><b>' + d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + '</b></div><div><small>Status</small><b>Submitted · payment pending</b></div><div><small>' + (o.method === "pickup" ? "Pickup" : "Delivery") + "</small><b>" + (o.method === "pickup" ? "Wasilla — we’ll call to schedule" : "Date confirmed after production") + "</b></div></div>" +
+    $("#ck-main").innerHTML = '<section class="box"><div class="bb conf"><svg class="i big"><use href="#badge"/></svg><div><h2>Order received</h2><p>Thanks, ' + esc(o.contact.first) + '. Your order is in' + (o.payment === "paid" ? " and paid. We’ll confirm the production date." : ". We’ll review it and confirm the total and production date.") + '</p></div></div>' +
+      '<div class="bb"><div class="facts"><div><small>Order number</small><b>' + esc(o.number) + '</b></div><div><small>Order date</small><b>' + d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + '</b></div><div><small>Status</small><b>' + (o.payment === "paid" ? "Paid by card" + (o.paymentMode === "test" ? " (test)" : "") : o.payment === "processing" ? "Payment processing" : "Submitted · payment pending") + '</b></div><div><small>' + (o.method === "pickup" ? "Pickup" : "Delivery") + "</small><b>" + (o.method === "pickup" ? "Wasilla — we’ll call to schedule" : "Date confirmed after production") + "</b></div></div>" +
       '<div class="paynote" style="margin-top:12px"><svg class="i"><use href="#mail"/></svg><div><b>' + ((D.mail && LIVE) ? "Confirmation email on its way." : "No email has been sent.") + "</b><p>" + ((D.mail && LIVE) ? "We’ve emailed a copy of this order to " + esc(o.contact.email) + "." : "Order emails aren’t connected yet. Print or save this page for your records; we’ll contact you at " + esc(o.contact.email) + ".") + "</p></div></div>" +
-      '<h3 class="sl" style="font-size:22px;margin:18px 0 10px">What’s next</h3><ol class="track"><li class="on"><svg class="i"><use href="#badge"/></svg>Order received</li><li><svg class="i"><use href="#file"/></svg>Total &amp; payment confirmed</li><li><svg class="i"><use href="#gear"/></svg>In production</li><li><svg class="i"><use href="#award"/></svg>Quality check</li><li><svg class="i"><use href="#' + (o.method === "pickup" ? "pin" : "truck") + '"/></svg>' + (o.method === "pickup" ? "Ready for pickup" : "Shipped") + "</li></ol>" +
+      '<h3 class="sl" style="font-size:22px;margin:18px 0 10px">What’s next</h3><ol class="track"><li class="on"><svg class="i"><use href="#badge"/></svg>Order received</li><li' + (o.payment === "paid" ? ' class="on"' : "") + '><svg class="i"><use href="#file"/></svg>' + (o.payment === "paid" ? "Paid" : "Total &amp; payment confirmed") + '</li><li><svg class="i"><use href="#gear"/></svg>In production</li><li><svg class="i"><use href="#award"/></svg>Quality check</li><li><svg class="i"><use href="#' + (o.method === "pickup" ? "pin" : "truck") + '"/></svg>' + (o.method === "pickup" ? "Ready for pickup" : "Shipped") + "</li></ol>" +
       '<div class="ckbar" style="margin-top:16px"><a class="btn btn-solid" href="shop.html"><svg class="i"><use href="#cart"/></svg> Continue shopping</a><a class="btn btn-ghost" href="portal-orders.html"><svg class="i"><use href="#user"/></svg> Track in my account</a><button class="btn btn-ghost" type="button" onclick="window.print()"><svg class="i"><use href="#download"/></svg> Print receipt</button></div></div></section>';
-    $("#ck-summary").innerHTML = '<div class="bh"><svg class="i"><use href="#cart"/></svg>Order summary</div><div class="bb"><ul class="mini">' + o.lines.map(function (l) { return '<li><img src="' + esc(l.img) + '" alt=""><span><b>' + esc(l.name) + "</b><small>" + esc(l.label) + (l.design ? "<br>Design " + esc(l.design.id) + " R" + l.design.rev : "") + "</small><small>Qty " + l.qty + "</small></span><em>" + money(l.unit * l.qty) + "</em></li>"; }).join("") + '</ul><table class="spec price-tbl"><tbody><tr><td>Subtotal</td><td>' + money(o.sub) + "</td></tr><tr><td>" + esc(o.method === "pickup" ? "Pickup" : "Shipping · " + o.ship.label) + "</td><td>" + (o.method === "pickup" ? "Free" : o.ship.quoted ? "Quoted" : money(o.ship.amount)) + '</td></tr><tr><td>Sales tax (0%)</td><td>$0.00</td></tr></tbody></table><div class="ordertotal"><span>Total</span><b>' + money(o.total) + "</b></div></div>";
+    $("#ck-summary").innerHTML = '<div class="bh"><svg class="i"><use href="#cart"/></svg>Order summary</div><div class="bb"><ul class="mini">' + o.lines.map(function (l) { return '<li><img src="' + esc(l.img) + '" alt=""><span><b>' + esc(l.name) + "</b><small>" + esc(l.label) + (l.design ? "<br>Design " + esc(l.design.id) + " R" + l.design.rev : "") + "</small><small>Qty " + l.qty + "</small></span><em>" + money(l.unit * l.qty) + "</em></li>"; }).join("") + '</ul><table class="spec price-tbl"><tbody><tr><td>Subtotal</td><td>' + money(o.sub) + "</td></tr><tr><td>" + esc(o.method === "pickup" ? "Pickup" : "Shipping · " + o.ship.label) + "</td><td>" + (o.method === "pickup" ? "Free" : o.ship.quoted ? "Quoted" : money(o.ship.amount)) + '</td></tr><tr><td>Sales tax (0%)</td><td>$0.00</td></tr></tbody></table><div class="ordertotal"><span>Total</span><b>' + money(o.total) + "</b></div>" + (o.payment === "paid" ? '<p class="hint">Paid ' + money(o.amountPaid || o.total) + " by card" + (o.paymentMode === "test" ? " in Stripe test mode (no real charge)" : "") + ".</p>" : "") + "</div>";
   }
 
   ({ cart: renderCart, info: renderInfo, shipping: renderShipping, payment: renderPayment, done: renderDone })[step]();

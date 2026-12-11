@@ -29,6 +29,13 @@ from app.mfg.report_models import MfgReportJob
 from app.mfg.work_order_models import MfgInspection, MfgWorkCenter
 
 
+def _stripe_status(db: Session) -> str:
+    """not_configured | test_mode | live (see app/payments_stripe.py)."""
+    from app.payments_stripe import status_summary
+
+    return status_summary(db)
+
+
 def _count(db: Session, model) -> int:
     return int(db.scalar(select(func.count()).select_from(model)) or 0)
 
@@ -94,7 +101,7 @@ def implementation_center(db: Session) -> dict:
             "public_storefront": bool(settings and settings.public_storefront),
             "live_payments_enabled": bool(settings and settings.live_payments_enabled),
             "email_delivery": settings.email_delivery if settings else "not_configured",
-            "stripe": "configured" if os.environ.get("STRIPE_SECRET_KEY") else "not_configured",
+            "stripe": _stripe_status(db),
             "carrier_billing": "not_configured",
             "dropbox": connections,
             "scheduled_jobs_enabled": int(db.scalar(select(func.count()).select_from(MfgReportJob).where(MfgReportJob.enabled.is_(True))) or 0),

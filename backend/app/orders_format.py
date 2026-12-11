@@ -36,4 +36,8 @@ def order_to_out(o: Order) -> OrderOut:
         customer_note=o.customer_note,
         created_at=o.created_at,
         lines=lines,
+        payment_status=getattr(o, "payment_status", None) or "unpaid",
+        payment_mode=getattr(o, "payment_mode", None),
+        amount_paid=money(o.amount_paid) if getattr(o, "amount_paid", None) is not None else None,
+        paid_at=getattr(o, "paid_at", None),
     )

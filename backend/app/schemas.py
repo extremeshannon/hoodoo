@@ -151,6 +151,10 @@ class OrderOut(BaseModel):
     customer_note: str | None
     created_at: datetime
     lines: list[OrderLineOut]
+    payment_status: str = "unpaid"
+    payment_mode: str | None = None
+    amount_paid: str | None = None
+    paid_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 

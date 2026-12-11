@@ -33,27 +33,32 @@ def _lines_text(lines: list[dict[str, Any]]) -> str:
 
 
 def queue_order_placed(bg: BackgroundTasks, order: dict[str, Any], customer_email: str, customer_name: str) -> bool:
-    """order: number, lines[{qty,name,label,total}], subtotal, shipping, total, delivery, note."""
+    """order: number, lines[{qty,name,label,total}], subtotal, shipping, total, delivery, note; optional paid (card payment
+    confirmed by Stripe) and payment_mode ('test' adds a TEST tag to the subjects)."""
     if not mail_enabled():
         return False
     link = f"{base_url()}/portal-order.html?id={order['id']}"
     totals = f"Subtotal ${order['subtotal']} · {order['delivery']} ${order['shipping']} · Total ${order['total']}"
+    paid = bool(order.get("paid"))
+    tag = "[TEST] " if order.get("payment_mode") == "test" else ""
+    pay_line = (f"Paid by card: ${order['total']}. We'll confirm the production date." if paid else
+                "We'll review it and confirm the total and production date. We'll send payment instructions.")
     text = (f"Thanks{(' ' + customer_name) if customer_name else ''}, your order {order['number']} is in.\n\n{_lines_text(order['lines'])}\n\n{totals}\n\n"
-            "We'll review it and confirm the total and production date. Online payment isn't turned on yet; we'll send payment instructions.\n\n"
+            f"{pay_line}\n\n"
             f"Track it: {link}")
     body = (f"<p>Thanks{(' ' + esc(customer_name)) if customer_name else ''}, your order <b>{esc(order['number'])}</b> is in.</p>"
             + _lines_html(order["lines"]) + f'<p style="margin-top:10px">{esc(totals)}</p>'
-            + "<p>We’ll review it and confirm the total and production date. Online payment isn’t turned on yet; we’ll send payment instructions.</p>"
+            + f"<p>{esc(pay_line)}</p>"
             + button(link, "Track your order"))
-    bg.add_task(send_mail, customer_email, f"Hoodoo AK order {order['number']} received", text, body)
+    bg.add_task(send_mail, customer_email, f"{tag}Hoodoo AK order {order['number']} received", text, body)
     shop = notify_address()
     if shop:
         staff_link = f"{base_url().replace('://www.', '://forge.')}/forge/orders/web"
-        stext = f"New web order {order['number']} from {customer_name} <{customer_email}>\n\n{_lines_text(order['lines'])}\n\n{totals}\n{order.get('note') or ''}\n\n{staff_link}"
+        stext = f"{'PAID by card. ' if paid else ''}New web order {order['number']} from {customer_name} <{customer_email}>\n\n{_lines_text(order['lines'])}\n\n{totals}\n{order.get('note') or ''}\n\n{staff_link}"
         sbody = (f"<p>New web order <b>{esc(order['number'])}</b> from {esc(customer_name)} &lt;{esc(customer_email)}&gt;.</p>" + _lines_html(order["lines"])
                  + f"<p>{esc(totals)}</p>" + (f'<p style="white-space:pre-wrap">{esc(order.get("note"))}</p>' if order.get("note") else "")
                  + button(staff_link, "Open Web Orders in Forge"))
-        bg.add_task(send_mail, shop, f"New web order {order['number']}", stext, sbody, customer_email)
+        bg.add_task(send_mail, shop, f"{tag}New web order {order['number']}{' (paid)' if paid else ''}", stext, sbody, customer_email)
     return True
 
 

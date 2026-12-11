@@ -59,6 +59,8 @@ services:
       - ./admin.html:/app/admin.html
       - ./suit.html:/app/suit.html
       - /home/ubuntu/hoodoo-secrets/hhio-mail:/run/secrets/hhio:ro
+      # Stripe keys as files (test_* now, live_* when the store opens). See backend/app/payments_stripe.py.
+      - /home/ubuntu/hoodoo-secrets/stripe:/run/secrets/stripe:ro
       - ./suit.css:/app/suit.css
       - ./dyesub.html:/app/dyesub.html
       - ./dyesub.css:/app/dyesub.css

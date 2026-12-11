@@ -167,11 +167,22 @@ def create_order(
     o = db.scalar(select(Order).where(Order.id == order.id).options(selectinload(Order.lines)))
     assert o is not None
     out = order_to_out(o)
+    from app.payments_stripe import active as card_payments
+
+    # With card payment on, the "order received" email goes out once Stripe confirms the payment (routers/payments.py).
+    # Quoted shipping (Canada / international) can't be paid online yet, so those still email now.
+    if not (card_payments(db) and not ful.get("quoted")):
+        queue_placed_email(background, o, user)
+    return out
+
+
+def queue_placed_email(background: BackgroundTasks, o: Order, user: User) -> None:
     from app.store_emails import order_number, queue_order_placed
 
+    out = order_to_out(o)
     queue_order_placed(background, {
         "id": str(o.id), "number": order_number(o.id), "subtotal": out.subtotal, "shipping": out.shipping, "total": out.total,
         "delivery": out.fulfillment_label or "Delivery", "note": o.customer_note,
+        "paid": o.payment_status == "paid", "payment_mode": o.payment_mode,
         "lines": [{"qty": l.quantity, "name": l.product_name, "label": l.label, "total": l.line_total} for l in out.lines],
     }, user.email, user.full_name or "")
-    return out

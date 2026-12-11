@@ -340,6 +340,9 @@ def web_order_dict(o) -> dict[str, Any]:
         "phone": dest.get("phone") or "",
         "subtotal": f"{o.subtotal:.2f}", "shipping": f"{(o.shipping_amount or 0):.2f}", "total": f"{(o.total if o.total is not None else o.subtotal):.2f}",
         "note": o.customer_note or "",
+        "payment_status": getattr(o, "payment_status", None) or "unpaid", "payment_mode": getattr(o, "payment_mode", None),
+        "payment_intent_id": getattr(o, "payment_intent_id", None),
+        "amount_paid": f"{o.amount_paid:.2f}" if getattr(o, "amount_paid", None) is not None else None,
         "lines": [{"name": l.product_name_snapshot, "label": l.label_snapshot, "qty": l.quantity, "unit": f"{l.unit_price:.2f}", "total": f"{l.line_total:.2f}"} for l in o.lines],
     }
 

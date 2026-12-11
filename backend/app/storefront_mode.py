@@ -82,8 +82,11 @@ def is_store_page(path: str, repo_root: Path) -> bool:
     return "/" not in name and name in storefront_pages(repo_root)
 
 
+BLOCKED_POST_PREFIXES = ("/api/orders/",)  # /api/orders/{id}/pay and /pay/verify
+
+
 def is_blocked_post(method: str, path: str) -> bool:
-    return method == "POST" and path.rstrip("/") in BLOCKED_POSTS
+    return method == "POST" and (path.rstrip("/") in BLOCKED_POSTS or path.startswith(BLOCKED_POST_PREFIXES))
 
 
 def page_html(message: str) -> str:

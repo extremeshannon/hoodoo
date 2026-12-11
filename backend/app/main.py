@@ -31,6 +31,7 @@ from app.routers import (
     dyesub,
     garment_3d,
     orders,
+    payments,
     production,
     screenprint,
     embroidery,
@@ -253,6 +254,7 @@ app.include_router(catalog.router, prefix="/api")
 app.include_router(cart.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
+app.include_router(payments.router, prefix="/api")
 app.include_router(garment_3d.router, prefix="/api")
 app.include_router(shop_quote.router, prefix="/api")
 app.include_router(shipping.router, prefix="/api")

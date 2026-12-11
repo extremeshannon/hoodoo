@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('globe') }}</div>
-  <div class="page-tt"><h1>Web Orders</h1><p>Orders customers placed on hoodooak.com. Payment isn’t taken online yet: confirm the total with the customer, then move the order along. Customers see the status in their account.</p></div>
+  <div class="page-tt"><h1>Web Orders</h1><p>Orders customers placed on hoodooak.com. Card payments go through Stripe and show as Paid here (TEST means Stripe test mode, no real money). Unpaid orders (quoted shipping, or a checkout that wasn’t finished) need the total confirmed with the customer. Customers see the status in their account.</p></div>
   <div class="page-actions"><a class="btn" href="/forge/orders">{{ icon('shopping-cart') }} Shop Orders</a></div>
 </div>
 <section class="panel" style="padding:2px 8px 8px">
@@ -17,6 +17,7 @@
       <span style="flex:1;min-width:180px"><b>{{ o.customer }}</b><br><small>{{ o.lines|length }} line{{ '' if o.lines|length == 1 else 's' }} · {{ 'Pickup' if o.method == 'pickup' else 'Ship' }}</small></span>
       <b>${{ o.total }}{% if o.quoted %}*{% endif %}</b>
       <span class="wo-st">{{ dict(WEB_STATUSES).get(o.status, o.status) }}</span>
+      {% if o.payment_status == 'paid' %}<span title="Stripe {{ o.payment_intent_id }}" style="font-weight:600;color:#3fbf7f">Paid ${{ o.amount_paid }}{% if o.payment_mode == 'test' %} · TEST{% endif %}</span>{% elif o.payment_status == 'processing' %}<span>Payment processing</span>{% else %}<span style="color:#9aa7b4">Unpaid</span>{% endif %}
       <small>{{ o.created_at[:16].replace('T',' ') }} UTC</small>
     </summary>
     <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding:12px 4px">
