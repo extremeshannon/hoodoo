@@ -1,0 +1,59 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d as fd %}
+{% block body %}
+<div class="tiles">
+  {{ tile(n, "Total Work Orders", "clipboard-list", "ink", "/forge/loft/work-orders", not status) }}
+  {{ tile(n_open, "Open", "circle-dot", "", "?status=open", status == 'open') }}
+  {{ tile(n_prog, "In Progress", "wrench", "", "?status=in_progress", status == 'in_progress') }}
+  {{ tile(n_due, "Due ≤ 7 Days", "clock", "warn", "?status=due", status == 'due') }}
+  {{ tile(n_over, "Overdue", "triangle-alert", "bad", "?status=overdue", status == 'overdue') }}
+  {{ tile(n_done, "Completed", "circle-check", "ok", "?status=completed", status == 'completed') }}
+</div>
+<div class="grid" style="grid-template-columns:1fr 340px">
+  <div class="card">
+    <form class="bar" method="get">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search work order, customer, rig, serial">
+      <button class="btn">{{ icon('search') }} Search</button><span class="sp"></span>
+      <a class="btn p" href="?new=1">{{ icon('clipboard-plus') }} New Work Order</a>
+    </form>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Work Order</th><th>Customer</th><th>Rig</th><th>Services</th><th>Priority</th><th>Due</th><th>Rigger</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for w in rows %}
+      <tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><div class="sub">{{ w.created_at.strftime('%b %-d') }}</div></td>
+        <td>{{ w.customer }}</td><td>{% if w.rig_id %}<a class="tag" href="/forge/loft/rigs/{{ w.rig_id }}">{{ w.rig_label }}</a><div class="sub mono">{{ w.harness_sn or '' }}</div>{% else %}—{% endif %}</td>
+        <td>{{ w.service_labels }}</td><td>{{ pill(w.prio[1], w.prio[0]) }}</td><td>{{ fd(w.due_date) }}</td>
+        <td>{% if w.rigger_name %}<span class="av g" style="width:26px;height:26px;font-size:11px" title="{{ w.rigger_name }}">{{ w.rigger_initials }}</span>{% else %}—{% endif %}</td>
+        <td>{{ pill(w.st[1], w.st[0]) }}</td>
+        <td>{% if w.rig_id and w.status not in ['completed','cancelled'] %}<a class="btn sm" href="/forge/loft/work-orders/{{ w.id }}/inspect">{{ icon('clipboard-check') }} Inspect</a>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="9" class="empty">No work orders{{ ' match' if q or status }}.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:16px"><h2>{{ icon('chart-pie') }} Completion</h2>
+      <div style="font-family:var(--hf);font-size:40px;font-weight:800;color:var(--ok)">{{ pct if pct is not none else '—' }}{% if pct is not none %}%{% endif %}</div>
+      <div class="note">{{ n_done }} of {{ n }} work orders completed</div>
+      <div class="meter" style="margin-top:10px"><span style="width:{{ pct or 0 }}%;background:var(--ok)"></span></div></div>
+    <details class="card form" {{ 'open' if new }}>
+      <summary class="btn p" style="width:100%;justify-content:center">{{ icon('clipboard-plus') }} New Work Order</summary>
+      <form method="post" action="/forge/loft/work-orders/new">
+        <label class="f">Rig<select name="rig_id"><option value="">No rig yet</option>
+          {% for r in rigs %}<option value="{{ r.id }}" {{ 'selected' if pre_rig == r.id }}>{{ r.label }} · {{ r.owner }}</option>{% endfor %}</select></label>
+        <label class="f">Customer <span class="note">(taken from the rig if left blank)</span><select name="customer_id"><option value="">From rig</option>
+          {% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+        <div class="f" style="font-size:12px;font-weight:600;color:var(--slate)">Services</div>
+        <div class="chk">{% for k, l in services %}<label><input type="checkbox" name="services" value="{{ k }}" {{ 'checked' if k == 'reserve' }}>{{ l }}</label>{% endfor %}</div>
+        <div class="fg" style="grid-template-columns:1fr 1fr">
+          <label class="f">Priority<select name="priority">{% for k, l, t in priorities %}<option value="{{ k }}" {{ 'selected' if k == 'med' }}>{{ l }}</option>{% endfor %}</select></label>
+          <label class="f">Due date<input type="date" name="due_date"></label>
+          <label class="f">Rigger<select name="rigger_id"><option value="">Unassigned</option>{% for g in riggers %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></label>
+          <label class="f">Price<input name="price" placeholder="$0.00" inputmode="decimal"></label>
+        </div>
+        <label class="f">Notes<textarea name="notes" rows="2"></textarea></label>
+        <button class="btn p">{{ icon('save') }} Create work order</button>
+      </form>
+    </details>
+  </div>
+</div>
+{% endblock %}

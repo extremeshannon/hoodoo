@@ -1,0 +1,49 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d as fd %}
+{% block body %}
+<div class="tiles">
+  {{ tile(n, "Total Rigs Tracked", "package", "ink", "/forge/loft/repacks", not status) }}
+  {{ tile(cnt['ok'], "In Compliance", "circle-check", "ok", "/forge/loft/repacks?status=ok", status == 'ok') }}
+  {{ tile(cnt['due30'], "Due in 30 Days", "calendar", "warn", "/forge/loft/repacks?status=due30", status == 'due30') }}
+  {{ tile(cnt['due7'], "Due in 7 Days", "clock", "warn", "/forge/loft/repacks?status=due7", status == 'due7') }}
+  {{ tile(cnt['overdue'], "Overdue", "triangle-alert", "bad", "/forge/loft/repacks?status=overdue", status == 'overdue') }}
+  {{ tile(cnt['none'], "No Record", "circle-minus", "", "/forge/loft/repacks?status=none", status == 'none') }}
+</div>
+<div class="grid" style="grid-template-columns:1fr 300px">
+  <div class="card">
+    <form class="bar" method="get">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search rig, owner, reserve, serial, rigger">
+      <button class="btn">{{ icon('search') }} Search</button>
+      <span class="sp"></span>
+      <a class="btn" href="?status={{ status }}&q={{ q|urlencode }}&export=csv">{{ icon('download') }} Export</a>
+    </form>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Rig</th><th>Owner</th><th>Reserve Canopy</th><th>Serial</th><th>Last Repack</th><th>Next Due</th><th class="num">Days</th><th>Status</th><th>Rigger</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td><td>{{ r.owner }}</td><td>{{ r.reserve_name or '—' }}</td>
+        <td class="mono">{{ r.reserve_sn or '—' }}</td><td>{{ fd(r.reserve_packed) }}</td><td>{{ fd(r.reserve_due) }}</td>
+        <td class="num">{{ r.reserve_days if r.reserve_days is not none else '—' }}</td><td>{{ pill(r.state.tone, r.state.label) }}</td><td>{{ r.reserve_rigger or '—' }}</td></tr>
+      {% else %}<tr><td colspan="9" class="empty">No rigs match.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>{{ icon('chart-pie') }} Compliance</h2>
+      <div class="n" style="font-family:var(--hf);font-size:40px;font-weight:800;color:var(--ok)">{{ pct if pct is not none else '—' }}{% if pct is not none %}%{% endif %}</div>
+      <div class="note">of tracked rigs have a reserve in date</div>
+      <div class="meter" style="margin-top:10px"><span style="width:{{ pct or 0 }}%;background:var(--ok)"></span></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>{{ icon('calendar-days') }} Repack Schedule</h2>
+      <div class="list">{% for l, c in sched %}<div><span class="grow">{{ l }}</span><b>{{ c }}</b></div>{% endfor %}</div>
+    </div>
+    <details class="card form" {{ 'open' if record }}>
+      <summary class="btn p" style="width:100%;justify-content:center">{{ icon('square-check') }} Record a Repack</summary>
+      {% set back_url = '/forge/loft/repacks' %}{% set rig = none %}
+      {% include "loft/_record_form.html" %}
+    </details>
+  </div>
+</div>
+{% endblock %}

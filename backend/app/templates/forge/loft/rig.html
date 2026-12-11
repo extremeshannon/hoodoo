@@ -1,0 +1,43 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+<div class="card" style="margin-bottom:16px">
+  <div class="hero">
+    <span class="av big" style="border-radius:12px">{{ icon('package') }}</span>
+    <div style="flex:1"><h2 style="font-size:26px;margin:0">{{ r.label }}</h2>
+      <div class="note">{% if r.is_dz_rig %}Dropzone rig{% elif r.owner_id %}Owner: <a href="/forge/loft/customers?id={{ r.owner_id }}">{{ r.owner }}</a>{% else %}No owner on file{% endif %}
+        {% if r.out_of_service %} · {{ pill('bad', 'Out of service') }}{% endif %}</div></div>
+    {{ pill(r.state.tone, r.state.label) }}
+    <a class="btn" href="?edit=1">{{ icon('pencil') }} Edit</a>
+    <a class="btn p" href="/forge/loft/work-orders?new=1&rig={{ r.id }}">{{ icon('clipboard-plus') }} Work Order</a>
+  </div>
+</div>
+<div class="grid g3">
+  <div class="card"><h2>{{ icon('shield') }} Harness / Container</h2>
+    <dl class="kv"><dt>Make</dt><dd>{{ r.container or '—' }}</dd><dt>Serial</dt><dd class="mono">{{ r.container_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.harness_dom) }}</dd></dl></div>
+  <div class="card"><h2>{{ icon('umbrella' if false else 'circle-dot') }} Reserve</h2>
+    <dl class="kv"><dt>Canopy</dt><dd>{{ r.reserve_name or '—' }}</dd><dt>Serial</dt><dd class="mono">{{ r.reserve_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.reserve_canopy_dom) }}</dd>
+      <dt>Last repack</dt><dd>{{ fd(r.reserve_packed) }}{% if r.reserve_rigger %} · {{ r.reserve_rigger }}{% endif %}</dd>
+      <dt>Next due</dt><dd><b>{{ fd(r.reserve_due) }}</b></dd></dl></div>
+  <div class="card"><h2>{{ icon('gauge') }} Main &amp; AAD</h2>
+    <dl class="kv"><dt>Main</dt><dd>{{ r.main_name or '—' }}</dd><dt>Main S/N</dt><dd class="mono">{{ r.main_sn or '—' }}</dd>
+      <dt>AAD</dt><dd>{{ r.aad_name or '—' }}</dd><dt>AAD S/N</dt><dd class="mono">{{ r.aad_sn or '—' }}</dd>
+      <dt>Battery due</dt><dd>{{ fd(r.aad_battery_change_due) }}</dd><dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd></dl></div>
+</div>
+<div class="grid g32" style="margin-top:16px">
+  <div class="card"><h2>{{ icon('book-open') }} Rigging Logbook <a class="act" href="/forge/loft/logbook?rig={{ r.id }}">Open in logbook</a></h2>
+    <div class="tw"><table class="t"><thead><tr><th>Date</th><th>Type</th><th>Work</th><th>By</th><th>Next Due</th></tr></thead><tbody>
+    {% for i in log %}<tr><td>{{ fd(i.date) }}</td><td>{{ i.kind }}</td><td>{{ i.summary }}{% if i.detail %}<div class="sub">{{ i.detail }}</div>{% endif %}</td><td>{{ i.by }}{% if i.cert %}<div class="sub">{{ i.cert }}</div>{% endif %}</td><td>{{ fd(i.due) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No logbook entries.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div>
+    <div class="card" style="margin-bottom:16px"><h2>{{ icon('clipboard-list') }} Work Orders</h2>
+      <div class="list">{% for w in wos %}<div><a class="tag grow" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><span class="sub">{{ w.service_labels }}</span>{{ pill(w.st[1], w.st[0]) }}</div>
+      {% else %}<div class="empty">None.</div>{% endfor %}</div></div>
+    <details class="card form">
+      <summary class="btn p" style="width:100%;justify-content:center">{{ icon('square-check') }} Record a Repack</summary>
+      {% set back_url = '/forge/loft/rigs/%d' % r.id %}{% set rig = r %}
+      {% include "loft/_record_form.html" %}
+    </details>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+<div class="card">
+  <form class="bar" method="get">
+    <select name="rig"><option value="0">All rigs</option>{% for id, l in rig_opts %}<option value="{{ id }}" {{ 'selected' if rig == id }}>{{ l }}</option>{% endfor %}</select>
+    <select name="kind"><option value="">All entries</option>
+      {% for k, l in [('reserve', 'Reserve repacks'), ('pack_job', 'Main pack jobs'), ('inspection', 'Inspections'), ('work', 'Rigging work')] %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ l }}</option>{% endfor %}</select>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search rig, owner, work, rigger">
+    <button class="btn">{{ icon('list-filter') }} Filter</button><span class="sp"></span>
+    <span class="note">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}</span>
+    <a class="btn" href="?rig={{ rig }}&kind={{ kind }}&q={{ q|urlencode }}&export=csv">{{ icon('download') }} Export CSV</a>
+  </form>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Date</th><th>Rig</th><th>Owner</th><th>Type</th><th>Work Performed</th><th>Rigger / Packer</th><th>Next Due</th><th></th></tr></thead>
+    <tbody>
+    {% for i in items %}
+    <tr><td class="mono">{{ fd(i.date) }}</td><td><a class="tag" href="/forge/loft/rigs/{{ i.rig_id }}">{{ i.rig or '—' }}</a></td><td>{{ i.owner }}</td>
+      <td>{{ pill({'reserve': 'info', 'pack_job': 'muted', 'inspection': 'ok', 'work': 'warn'}.get(i.rtype, 'muted'), i.kind) }}</td>
+      <td>{{ i.summary }}{% if i.detail %}<div class="sub">{{ i.detail|truncate(140) }}</div>{% endif %}</td>
+      <td>{{ i.by }}{% if i.cert %}<div class="sub">{{ i.cert }}</div>{% endif %}</td><td>{{ fd(i.due) }}</td>
+      <td>{% if i.locked %}<span title="Signed and locked" style="color:var(--slate)">{{ icon('lock') }}</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="8" class="empty">No entries.</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% if total > items|length %}<p class="note">Showing the latest {{ items|length }}. Export for the full list.</p>{% endif %}
+</div>
+{% endblock %}

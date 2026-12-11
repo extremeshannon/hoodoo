@@ -1,0 +1,96 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d as fd %}
+{% block body %}
+{% set st = d.st %}
+<div class="tiles">
+  {{ tile(d.n_open_wo, "Open Work Orders", "clipboard-list", "", "/forge/loft/work-orders") }}
+  {{ tile(st['due7'] + st['due30'], "Reserves Due ≤ 30 Days", "calendar", "warn", "/forge/loft/repacks?status=due30") }}
+  {{ tile(st['overdue'], "Reserves Overdue", "triangle-alert", "bad", "/forge/loft/repacks?status=overdue") }}
+  {{ tile(d.n_rigs, "Rigs on File", "package", "ink", "/forge/loft/customers") }}
+  {{ tile(d.n_customers, "Active Customers", "users", "", "/forge/loft/customers") }}
+  {{ tile(d.battery_due, "AAD Batteries Due ≤ 30 Days", "zap", "warn") }}
+</div>
+<div class="grid g32">
+  <div class="card">
+    <h2>{{ icon('wrench') }} Recent Rigging Jobs <a class="act" href="/forge/loft/work-orders">View all work orders</a></h2>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Work Order</th><th>Customer</th><th>Rig</th><th>Service</th><th>Rigger</th><th>Due</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for w in d.recent_wo %}
+        <tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td>{{ w.customer }}</td>
+          <td class="tag">{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td><td>{{ w.rigger_name or '—' }}</td>
+          <td>{{ fd(w.due_date) }}</td><td>{{ pill(w.st[1], w.st[0]) }}</td></tr>
+      {% else %}<tr><td colspan="7" class="empty">No work orders yet. <a href="/forge/loft/work-orders?new=1">Open the first one</a>.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('chart-pie') }} Reserve Compliance</h2>
+    {% set n = d.n_rigs or 1 %}
+    {% set a = (st['ok'] / n * 100) %}{% set b = a + ((st['due7'] + st['due30']) / n * 100) %}{% set c = b + (st['overdue'] / n * 100) %}
+    <div class="row" style="align-items:center;gap:22px">
+      <div class="donut" style="background:conic-gradient(var(--ok) 0 {{ a }}%, var(--warn) {{ a }}% {{ b }}%, var(--bad) {{ b }}% {{ c }}%, #C9D6DE {{ c }}% 100%)">
+        <b>{{ d.ok_pct if d.ok_pct is not none else '—' }}{% if d.ok_pct is not none %}%{% endif %}<small>in date</small></b></div>
+      <div class="legend">
+        <div><i style="background:var(--ok)"></i>In compliance <b>{{ st['ok'] }}</b></div>
+        <div><i style="background:var(--warn)"></i>Due within 30 days <b>{{ st['due7'] + st['due30'] }}</b></div>
+        <div><i style="background:var(--bad)"></i>Overdue <b>{{ st['overdue'] }}</b></div>
+        <div><i style="background:#C9D6DE"></i>No repack on file <b>{{ st['none'] }}</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="grid g3" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ icon('calendar') }} Upcoming Repacks <a class="act" href="/forge/loft/repacks">Repack tracker</a></h2>
+    <div class="list">
+    {% for r in d.upcoming %}
+      <div><span class="grow"><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a> <span class="sub">· {{ r.owner }}</span><div class="sub">{{ r.reserve_name or 'Reserve' }}</div></span>
+        <span class="right"><div class="mono">{{ fd(r.reserve_due) }}</div>{{ pill(r.state.tone, ('%d days late' % -r.reserve_days) if r.reserve_days < 0 else ('in %d days' % r.reserve_days)) }}</span></div>
+    {% else %}<div class="empty">Nothing due in the next 30 days.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('triangle-alert') }} Action Items</h2>
+    <div class="list">
+      {% if st['overdue'] %}<div>{{ pill('bad', st['overdue']) }}<span class="grow">reserve repacks overdue: ground these rigs</span><a href="/forge/loft/repacks?status=overdue">View</a></div>{% endif %}
+      {% if st['due7'] %}<div>{{ pill('warn', st['due7']) }}<span class="grow">reserves due within 7 days</span><a href="/forge/loft/repacks?status=due7">View</a></div>{% endif %}
+      {% if d.battery_due %}<div>{{ pill('warn', d.battery_due) }}<span class="grow">AAD batteries due within 30 days</span></div>{% endif %}
+      {% if st['none'] %}<div>{{ pill('muted', st['none']) }}<span class="grow">rigs with no reserve repack on file</span><a href="/forge/loft/repacks?status=none">View</a></div>{% endif %}
+      {% set late = d.recent_wo|selectattr('overdue')|list %}
+      {% if late %}<div>{{ pill('bad', late|length) }}<span class="grow">work orders past their due date</span><a href="/forge/loft/work-orders?status=overdue">View</a></div>{% endif %}
+      {% if not (st['overdue'] or st['due7'] or d.battery_due or st['none'] or late) %}<div class="empty">All clear.</div>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('badge-check') }} Riggers <a class="act" href="/forge/loft/riggers">Manage</a></h2>
+    <div class="list">
+    {% for g in d.riggers %}
+      {% set open_n = d.recent_wo|selectattr('rigger_id', 'equalto', g.id)|rejectattr('status', 'in', ['completed','cancelled'])|list|length %}
+      <div><span class="av g">{{ g.initials }}</span><span class="grow"><b>{{ g.name }}</b><div class="sub">{{ g.rating or 'Rigger' }}{% if g.cert_no %} · #{{ g.cert_no }}{% endif %}</div></span>{{ pill('ok', 'Active') }}</div>
+    {% else %}<div class="empty">No riggers on file.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ icon('book-open') }} Latest Logbook Entries <a class="act" href="/forge/loft/logbook">Full logbook</a></h2>
+    <div class="list">
+    {% for r in d.recent_records %}
+      <div><span class="mono" style="width:92px">{{ fd(r.pack_date) }}</span><span class="grow"><b>{{ r.kind }}</b> · <a class="tag" href="/forge/loft/rigs/{{ r.rig_id }}">{{ r.rig_label or '—' }}</a><div class="sub">{{ r.owner }} · {{ r.by_name or '' }}</div></span></div>
+    {% else %}<div class="empty">No records yet.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('zap') }} Quick Actions</h2>
+    <div class="grid g2" style="gap:10px">
+      <a class="btn p" href="/forge/loft/work-orders?new=1">{{ icon('clipboard-plus') }} New Work Order</a>
+      <a class="btn" href="/forge/loft/repacks?record=1">{{ icon('square-check') }} Record a Repack</a>
+      <a class="btn" href="/forge/loft/customers?new=1">{{ icon('user') }} Add Customer</a>
+      <a class="btn" href="/forge/loft/rigs/new">{{ icon('package-plus') }} Add Equipment</a>
+      <a class="btn" href="/forge/loft/line-sets">{{ icon('layers') }} Line Set Builder</a>
+      <a class="btn" href="/forge/loft/logbook?export=csv">{{ icon('download') }} Export Logbook</a>
+    </div>
+    <p class="note" style="margin-top:12px">Repack windows: {% for l, n in d.sched %}<b>{{ n }}</b> {{ l|lower }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+  </div>
+</div>
+{% endblock %}

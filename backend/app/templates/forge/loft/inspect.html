@@ -1,0 +1,71 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set locked = i.status == 'complete' %}
+{% macro fld(group, pre, k, label, type='text') %}<label class="f">{{ label }}<input type="{{ type }}" name="{{ pre }}_{{ k }}" value="{{ (i[group] or {}).get(k, '') }}" {{ 'disabled' if locked }}></label>{% endmacro %}
+{% macro cond(group, pre, k, label) %}<label class="f">{{ label }}<select name="{{ pre }}_{{ k }}" {{ 'disabled' if locked }}><option value="">—</option>
+  {% for c in conditions %}<option {{ 'selected' if (i[group] or {}).get(k) == c }}>{{ c }}</option>{% endfor %}</select></label>{% endmacro %}
+<div class="card" style="margin-bottom:16px">
+  <div class="hero">
+    <span class="av big" style="border-radius:12px">{{ icon('clipboard-check') }}</span>
+    <div style="flex:1"><h2 style="font-size:24px;margin:0"><a href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a> · <a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></h2>
+      <div class="note">{{ w.customer }} · {{ w.service_labels }} · {{ {'reserve': 'Reserve repack', 'pack_job': 'Main pack job', 'inspection': 'Inspection'}[i.kind] }}</div></div>
+    <div style="width:220px"><div class="note"><b>{{ done }}</b> of {{ steps|length }} steps complete</div>
+      <div class="meter" style="margin-top:6px"><span style="width:{{ (done / steps|length * 100)|round }}%"></span></div></div>
+    {{ pill('ok', 'Signed') if locked else pill('info', 'In progress') }}
+  </div>
+</div>
+<form method="post" action="/forge/loft/inspections/{{ i.id }}/save">
+<input type="hidden" name="wid" value="{{ w.id }}">
+<div class="grid" style="grid-template-columns:360px 1fr">
+  <div class="card">
+    <h2>{{ icon('list-checks') }} Inspection Checklist</h2>
+    <div class="steps">
+    {% for k, label in steps %}{% set on = (i.checklist or {}).get(k) %}
+      <label class="step {{ 'done' if on }}"><input type="checkbox" name="check" value="{{ k }}" {{ 'checked' if on }} {{ 'disabled' if locked }}>
+        <span style="flex:1">{{ loop.index }}. {{ label }}</span></label>
+    {% endfor %}
+    </div>
+  </div>
+  <div>
+    <div class="grid g2">
+      <fieldset class="card" style="margin:0"><legend>Reserve Canopy</legend><div class="fg" style="grid-template-columns:1fr 1fr">
+        <label class="f">Model<input name="res_model" value="{{ (i.reserve or {}).get('model') or r.reserve_name or '' }}" {{ 'disabled' if locked }}></label>
+        <label class="f">Serial<input name="res_sn" value="{{ (i.reserve or {}).get('sn') or r.reserve_sn or '' }}" {{ 'disabled' if locked }}></label>
+        {{ cond('reserve', 'res', 'condition', 'Condition') }}{{ fld('reserve', 'res', 'porosity', 'Porosity / fabric') }}
+        {{ fld('reserve', 'res', 'action', 'Action taken') }}{{ fld('reserve', 'res', 'seal', 'Seal / thread no.') }}</div></fieldset>
+      <fieldset class="card" style="margin:0"><legend>Main Canopy</legend><div class="fg" style="grid-template-columns:1fr 1fr">
+        <label class="f">Model<input name="main_model" value="{{ (i.main or {}).get('model') or r.main_name or '' }}" {{ 'disabled' if locked }}></label>
+        <label class="f">Serial<input name="main_sn" value="{{ (i.main or {}).get('sn') or r.main_sn or '' }}" {{ 'disabled' if locked }}></label>
+        {{ cond('main', 'main', 'condition', 'Condition') }}{{ fld('main', 'main', 'trim', 'Line trim') }}</div></fieldset>
+      <fieldset class="card" style="margin:0"><legend>Harness / Container</legend><div class="fg" style="grid-template-columns:1fr 1fr">
+        {{ cond('harness', 'h', 'condition', 'General condition') }}{{ cond('harness', 'h', 'webbing', 'Webbing') }}{{ cond('harness', 'h', 'stitching', 'Stitching') }}
+        {{ cond('harness', 'h', 'hardware', 'Hardware') }}{{ cond('harness', 'h', 'three_ring', '3-ring system') }}{{ cond('harness', 'h', 'closing_loop', 'Closing loop') }}</div></fieldset>
+      <fieldset class="card" style="margin:0"><legend>AAD</legend><div class="fg" style="grid-template-columns:1fr 1fr">
+        <label class="f">Model<input name="aad_model" value="{{ (i.aad or {}).get('model') or r.aad_name or '' }}" {{ 'disabled' if locked }}></label>
+        <label class="f">Serial<input name="aad_sn" value="{{ (i.aad or {}).get('sn') or r.aad_sn or '' }}" {{ 'disabled' if locked }}></label>
+        <label class="f">Battery change due<input type="date" name="aad_battery_due" value="{{ (i.aad or {}).get('battery_due') or (r.aad_battery_change_due.isoformat() if r.aad_battery_change_due else '') }}" {{ 'disabled' if locked }}></label>
+        <label class="f">Self-test<select name="aad_self_test" {{ 'disabled' if locked }}><option value="">—</option>{% for o in ['Pass', 'Fail', 'N/A'] %}<option {{ 'selected' if (i.aad or {}).get('self_test') == o }}>{{ o }}</option>{% endfor %}</select></label></div></fieldset>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>{{ icon('notebook-pen') }} Findings &amp; Notes</h2>
+      <textarea name="findings" rows="3" placeholder="Anything found, parts replaced, follow-up needed…" {{ 'disabled' if locked }}>{{ i.findings or '' }}</textarea>
+    </div>
+    <div class="sign" style="margin-top:16px">
+      {% if locked %}
+        <b>{{ icon('badge-check') }} Signed by {{ i.rigger_name }}</b>{% if i.rigger_cert %} · {{ i.rigger_cert }}{% endif %} on {{ i.signed_at.strftime('%b %-d, %Y') }}.
+        Loft record #{{ i.record_id }} is saved and locked.
+      {% else %}
+      <div class="row" style="align-items:flex-end">
+        <label class="f" style="flex:1;margin:0">Signing rigger<select name="rigger_id"><option value="">Select…</option>
+          {% for g in riggers %}<option value="{{ g.id }}" {{ 'selected' if i.rigger_id == g.id }}>{{ g.name }}{% if g.rating %} · {{ g.rating }}{% endif %}{% if g.cert_no %} #{{ g.cert_no }}{% endif %}</option>{% endfor %}</select></label>
+        <button class="btn" name="complete" value="0">{{ icon('save') }} Save draft</button>
+        <button class="btn ink" name="complete" value="1" onclick="return confirm('Sign and lock this inspection? It writes a locked loft record and completes the work order.')">{{ icon('badge-check') }} Sign &amp; complete</button>
+      </div>
+      <p class="note" style="margin:8px 0 0">Signing writes a locked loft record{% if i.kind == 'reserve' %} with the next reserve due date (180 days){% endif %}, updates the rigging logbook and completes {{ w.no }}.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

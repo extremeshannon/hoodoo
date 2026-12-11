@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · Here's Hopin It Opens · Hoodoo Forge</title>
+<link rel="icon" href="/forge/loft/static/mascot.png">
+<link rel="stylesheet" href="/forge/loft/static/loft.css?v=1">
+</head>
+<body>
+<div class="lf">
+  <aside class="lf-side">
+    <a class="lf-brand" href="/forge/loft" style="text-decoration:none">
+      <img src="/forge/loft/static/mascot.png" alt="Here's Hopin It Opens polar bear">
+      <span><b>HERE'S HOPIN<br>IT OPENS LLC</b><small>PARACHUTE LOFT · WASILLA, AK</small></span>
+    </a>
+    <nav class="lf-nav">
+      <div class="sec">LOFT</div>
+      {% for key, label, ic, href in NAV %}
+      <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="foot"><a href="/forge">{{ icon('arrow-left') }} Back to Hoodoo Forge</a></div>
+  </aside>
+  <main class="lf-main">
+    <header class="lf-top">
+      <h1 class="t">{{ title }}</h1>
+      <div class="div"><b>Hoodoo Forge</b> | Parachute Loft Division</div>
+      <div class="me"><span class="av">{{ U.initials }}</span><span><b style="color:var(--ink)">{{ U.name }}</b><br>{{ U.role }}</span></div>
+    </header>
+    <div class="lf-body">
+      {% if FLASH %}<div class="flash {{ FLASH[0] }}">{{ FLASH[1] }}</div>{% endif %}
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

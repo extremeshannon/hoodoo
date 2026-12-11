@@ -1,0 +1,23 @@
+{% extends "loft/base.html" %}
+{% block body %}
+<div class="grid g2" style="max-width:1100px">
+  <div class="card">
+    <h2>{{ icon('layers') }} Build a Line Set</h2>
+    <p class="note" style="margin-top:-4px">Pick the canopy, line type and size to generate a line cut sheet.</p>
+    <form method="get" action="/forge/loft/line-sets/sheet">
+      <label class="f">1 · Parachute manufacturer<select id="manufacturer_id" name="manufacturer_id" required><option value="">— Select —</option>
+        {% for m in manufacturers %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></label>
+      <label class="f">2 · Canopy model<select id="model_id" name="model_id" required disabled><option value="">— Select manufacturer first —</option></select></label>
+      <label class="f">3 · Line type<select id="line_type_id" name="line_type_id" required disabled><option value="">— Select model first —</option></select></label>
+      <label class="f">4 · Canopy size<select id="size_sqft" name="size_sqft" required disabled><option value="">— Select line type first —</option></select></label>
+      <button class="btn p" id="generate-btn" disabled>{{ icon('file-spreadsheet') }} Generate line cut sheet</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>{{ icon('info') }} About Line Sets</h2>
+    <p>Cut sheets combine the manufacturer's trim chart with the loft's general data for the chosen line type (line, LST, brake toggle, upper steering, ABR and cascade values).</p>
+    <p class="note">Charts on file: {{ manufacturers|length }} manufacturer{{ 's' if manufacturers|length != 1 }}. Charts come over from the loft's existing line set data; importing new charts comes in the next round.</p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/forge/loft/static/line-set-builder.js"></script>{% endblock %}

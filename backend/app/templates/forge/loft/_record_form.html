@@ -1,0 +1,20 @@
+{# Record a reserve repack / pack job / inspection. Needs: riggers, and either rig (fixed) or all_rigs. #}
+<form method="post" action="/forge/loft/records/new">
+  <input type="hidden" name="back" value="{{ back_url }}">
+  <div class="fg">
+    {% if rig %}<input type="hidden" name="rig_id" value="{{ rig.id }}">
+    {% else %}
+    <label class="f">Rig<select name="rig_id" required><option value="">Select a rig…</option>
+      {% for r in all_rigs %}<option value="{{ r.id }}">{{ r.label }} · {{ r.owner }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <label class="f">Record type<select name="kind">
+      <option value="reserve">Reserve repack (due in 180 days)</option><option value="pack_job">Main pack job</option><option value="inspection">Inspection</option></select></label>
+    <label class="f">Date packed<input type="date" name="pack_date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+    <label class="f">Rigger<select name="rigger_id" required><option value="">Select…</option>
+      {% for g in riggers %}<option value="{{ g.id }}">{{ g.name }}{% if g.cert_no %} · #{{ g.cert_no }}{% endif %}</option>{% endfor %}</select></label>
+  </div>
+  <label class="f">Service performed<input name="service" placeholder="e.g. Reserve repack, closing loop replaced"></label>
+  <label class="f">Notes<textarea name="notes" rows="2" placeholder="Findings, parts used, seal number…"></textarea></label>
+  <button class="btn p">{{ icon('save') }} Save &amp; lock record</button>
+  <span class="note">Signed records can't be edited afterward.</span>
+</form>

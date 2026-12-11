@@ -287,6 +287,8 @@ app.include_router(mfg.page_router)
 app.include_router(forge_router, prefix="/api")
 app.include_router(forge_command_router, prefix="/api")
 app.include_router(forge_north_api_stubs_router)
+from app.loft.pages import router as loft_router  # noqa: E402
+app.include_router(loft_router)
 app.include_router(forge_north_actions_router)
 app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)

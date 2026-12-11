@@ -1,0 +1,7 @@
+{% macro pill(tone, label) %}<span class="pill {{ tone }}">{{ label }}</span>{% endmacro %}
+{% macro tile(n, label, ic, tone='', href=None, on=False) %}
+{% if href %}<a class="tile {{ tone }} {{ 'on' if on }}" href="{{ href }}">{% else %}<div class="tile {{ tone }}">{% endif %}
+  <span class="ic">{{ icon(ic) }}</span><span><div class="n">{{ n }}</div><div class="l">{{ label }}</div></span>
+{% if href %}</a>{% else %}</div>{% endif %}
+{% endmacro %}
+{% macro d(v) %}{{ v.strftime('%b %-d, %Y') if v else '—' }}{% endmacro %}

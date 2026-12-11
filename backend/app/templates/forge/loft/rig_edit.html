@@ -1,0 +1,20 @@
+{% extends "loft/base.html" %}
+{% block body %}
+{% macro inp(name, label, type='text') %}<label class="f">{{ label }}<input type="{{ type }}" name="{{ name }}" value="{{ r[name] if r[name] is not none else '' }}"></label>{% endmacro %}
+<form class="card" method="post" action="/forge/loft/rigs/save" style="max-width:1000px">
+  {% if r.id %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
+  <fieldset><legend>Rig</legend><div class="fg">
+    {{ inp('rig_label', 'Rig tag') }}
+    <label class="f">Owner<select name="owner_id"><option value="">No owner</option>
+      {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if r.owner_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+    <label class="f">Dropzone rig<select name="is_dz_rig"><option value="0">No, customer rig</option><option value="1" {{ 'selected' if r.is_dz_rig }}>Yes, dropzone rig</option></select></label>
+  </div></fieldset>
+  <fieldset><legend>Harness / Container</legend><div class="fg">{{ inp('harness_mfr', 'Manufacturer') }}{{ inp('harness_model', 'Model') }}{{ inp('harness_sn', 'Serial') }}{{ inp('harness_dom', 'Date of manufacture', 'date') }}</div></fieldset>
+  <fieldset><legend>Reserve</legend><div class="fg">{{ inp('reserve_mfr', 'Manufacturer') }}{{ inp('reserve_model', 'Model') }}{{ inp('reserve_size_sqft', 'Size (sq ft)', 'number') }}{{ inp('reserve_sn', 'Serial') }}{{ inp('reserve_canopy_dom', 'Date of manufacture', 'date') }}</div></fieldset>
+  <fieldset><legend>Main</legend><div class="fg">{{ inp('main_mfr', 'Manufacturer') }}{{ inp('main_model', 'Model') }}{{ inp('main_size_sqft', 'Size (sq ft)', 'number') }}{{ inp('main_sn', 'Serial') }}{{ inp('main_dom', 'Date of manufacture', 'date') }}</div></fieldset>
+  <fieldset><legend>AAD</legend><div class="fg">{{ inp('aad_mfr', 'Manufacturer') }}{{ inp('aad_model', 'Model') }}{{ inp('aad_sn', 'Serial') }}{{ inp('aad_dom', 'Date of manufacture', 'date') }}{{ inp('aad_cutter_dom', 'Cutter date', 'date') }}{{ inp('aad_battery_change_due', 'Battery change due', 'date') }}</div></fieldset>
+  <label class="f">Notes<textarea name="notes" rows="2">{{ r.notes or '' }}</textarea></label>
+  <button class="btn p">{{ icon('save') }} Save equipment</button>
+  <a class="btn" href="{{ '/forge/loft/rigs/%d' % r.id if r.id else '/forge/loft/customers' }}">Cancel</a>
+</form>
+{% endblock %}

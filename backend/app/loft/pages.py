@@ -1,0 +1,385 @@
+"""Parachute Loft division of Hoodoo Forge (Here's Hopin It Opens LLC): staff pages and form posts.
+
+Pages are plain server-rendered HTML in the loft's own branded shell (templates/forge/loft). Reading needs the
+Forge view permission (mfg.view); every form post needs mfg.admin and is same-origin checked (post/redirect/get).
+"""
+from __future__ import annotations
+
+import csv
+import io
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from pathlib import Path
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.forge.north_actions import FLASH_KEY, actor
+from app.forge.north_ui import _env, icon
+from app.forge.router import reader
+from app.loft import line_sets as ls
+from app.loft import service as sv
+from app.models import User
+
+router = APIRouter(prefix="/forge/loft", include_in_schema=False)
+editor = actor("mfg.admin")
+
+NAV = [
+    ("dashboard", "Loft Dashboard", "house", "/forge/loft"),
+    ("work_orders", "Work Orders", "clipboard-list", "/forge/loft/work-orders"),
+    ("repacks", "Reserve Repacks", "calendar", "/forge/loft/repacks"),
+    ("customers", "Customers & Equipment", "users", "/forge/loft/customers"),
+    ("logbook", "Rigging Logbook", "book-open", "/forge/loft/logbook"),
+    ("line_sets", "Line Sets", "layers", "/forge/loft/line-sets"),
+    ("riggers", "Riggers & Certs", "badge-check", "/forge/loft/riggers"),
+]
+
+
+def _user(user: User) -> dict:
+    name = user.full_name or user.username or user.email.split("@")[0]
+    return {"name": name, "initials": sv.initials(name), "role": user.role.title()}
+
+
+def render(request: Request, tpl: str, active: str, user: User, **ctx) -> HTMLResponse:
+    flash = None
+    try:
+        flash = request.session.pop(FLASH_KEY, None)
+    except AssertionError:
+        pass
+    body = _env.get_template(f"loft/{tpl}.html").render(
+        request=request, icon=icon, NAV=NAV, active=active, U=_user(user), FLASH=flash, today=sv.today(), **ctx)
+    return HTMLResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def back(request: Request, url: str, msg: str, kind: str = "ok") -> RedirectResponse:
+    request.session[FLASH_KEY] = [kind, msg[:300]]
+    return RedirectResponse(url if url.startswith("/forge/loft") else "/forge/loft", status_code=303)
+
+
+def _ready(db: Session) -> None:
+    if not sv.available(db):
+        raise HTTPException(status_code=503, detail="The loft records haven't been set up in this database")
+
+
+def _int(v) -> int | None:
+    try:
+        return int(v) if str(v or "").strip() else None
+    except ValueError:
+        return None
+
+
+def _date(v) -> date | None:
+    try:
+        return date.fromisoformat(v) if v else None
+    except ValueError:
+        raise ValueError(f"'{v}' isn't a date")
+
+
+def _csv(name: str, header: list, rows: list) -> StreamingResponse:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(header)
+    w.writerows(rows)
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+                             headers={"Content-Disposition": f'attachment; filename="{name}-{sv.today()}.csv"'})
+
+
+Reader = Annotated[User, Depends(reader)]
+Editor = Annotated[User, Depends(editor)]
+DB = Annotated[Session, Depends(get_db)]
+
+
+STATIC = Path(__file__).resolve().parents[1] / "static" / "forge" / "loft"
+
+
+@router.get("/static/{name}")
+def loft_static(name: str):
+    target = (STATIC / name).resolve()
+    if target.parent != STATIC.resolve() or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------ dashboard
+@router.get("")
+def loft_dashboard(request: Request, db: DB, user: Reader):
+    _ready(db)
+    return render(request, "dashboard", "dashboard", user, title="Parachute Loft Dashboard", d=sv.dashboard(db))
+
+
+# ------------------------------------------------------------------ reserve repacks
+@router.get("/repacks")
+def repacks(request: Request, db: DB, user: Reader, status: str = "", q: str = "", export: str = "", record: int = 0):
+    _ready(db)
+    rs = sv.rigs(db)
+    from collections import Counter
+    cnt = Counter(r["state"]["key"] for r in rs)
+    rows = [r for r in rs if not status or r["state"]["key"] == status]
+    if q:
+        ql = q.lower()
+        rows = [r for r in rows if ql in " ".join(str(r.get(k) or "") for k in ("label", "owner", "reserve_name", "reserve_sn", "reserve_rigger")).lower()]
+    rows.sort(key=lambda r: (r["reserve_days"] is None, r["reserve_days"] if r["reserve_days"] is not None else 0))
+    if export == "csv":
+        return _csv("reserve-repacks", ["Rig", "Owner", "Reserve", "Serial", "Last Repack", "Next Due", "Status", "Rigger"],
+                    [[r["label"], r["owner"], r["reserve_name"], r.get("reserve_sn") or "", r["reserve_packed"] or "", r["reserve_due"] or "",
+                      r["state"]["label"], r["reserve_rigger"] or ""] for r in rows])
+    known = [r for r in rs if r["reserve_days"] is not None]
+    win = lambda a, b: sum(1 for r in known if a <= r["reserve_days"] <= b)  # noqa: E731
+    n = len(rs)
+    return render(request, "repacks", "repacks", user, title="Reserve Repack Tracking", rows=rows, n=n, cnt=cnt, status=status, q=q,
+                  pct=round((cnt["ok"] + cnt["due7"] + cnt["due30"]) / n * 100, 1) if n else None,
+                  sched=[("Today", win(0, 0)), ("Next 7 Days", win(0, 7)), ("Next 30 Days", win(0, 30)), ("Next 60 Days", win(0, 60))],
+                  riggers=sv.riggers(db), all_rigs=rs, record=record)
+
+
+@router.post("/records/new")
+async def record_new(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    back_url = f.get("back") or "/forge/loft/repacks"
+    try:
+        g = next((r for r in sv.riggers(db) if str(r["id"]) == f.get("rigger_id")), None)
+        rec = sv.add_record(db, rig_id=_int(f.get("rig_id")) or 0, kind=f.get("kind", "reserve"), pack_date=_date(f.get("pack_date")) or sv.today(),
+                            by_name=(g["name"] if g else f.get("by_name", "")), by_cert=(" ".join(x for x in (g.get("rating"), g.get("cert_no")) if x) if g else f.get("by_cert", "")),
+                            service=f.get("service", ""), notes=f.get("notes", ""), user_name=_user(user)["name"])
+    except ValueError as e:
+        return back(request, back_url, str(e), "err")
+    return back(request, back_url, f"Record #{rec} saved and locked.")
+
+
+# ------------------------------------------------------------------ customers & equipment
+@router.get("/customers")
+def customers(request: Request, db: DB, user: Reader, id: int = 0, q: str = "", tab: str = "equipment", new: int = 0):
+    _ready(db)
+    cs = sv.customers(db)
+    if q:
+        ql = q.lower()
+        cs = [c for c in cs if ql in " ".join(str(c.get(k) or "") for k in ("name", "email", "phone", "cno")).lower()]
+    sel = sv.customer(db, id) if id else (None if new else (cs[0] if cs else None))
+    ctx = {}
+    if sel:
+        own = sv.rigs(db, owner_id=sel["id"])
+        ctx = {"own": own, "hist": sv.records(db, owner_id=sel["id"], limit=50), "wos": sv.work_orders(db, customer_id=sel["id"]),
+               "c_ok": sum(1 for r in own if r["state"]["key"] == "ok"), "c_soon": sum(1 for r in own if r["state"]["key"] in ("due7", "due30")),
+               "c_over": sum(1 for r in own if r["state"]["key"] == "overdue")}
+    all_rigs = sv.rigs(db)
+    return render(request, "customers", "customers", user, title="Customers & Equipment Records", cs=cs, sel=sel, q=q, tab=tab, new=new,
+                  n_active=sum(1 for c in cs if c["is_active"]), n_equipment=len(all_rigs),
+                  n_ok=sum(1 for r in all_rigs if r["state"]["key"] in ("ok", "due7", "due30")),
+                  n_due90=sum(1 for r in all_rigs if r["reserve_days"] is not None and r["reserve_days"] <= 90),
+                  n_over=sum(1 for r in all_rigs if r["state"]["key"] == "overdue"),
+                  n_oos=sum(1 for r in all_rigs if r.get("out_of_service")), **ctx)
+
+
+@router.post("/customers/save")
+async def customer_save(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    cid = _int(f.get("id"))
+    try:
+        cid = sv.save_customer(db, cid, f.get("name", ""), f.get("email", ""), f.get("phone", ""), f.get("address", ""), f.get("notes", ""))
+    except ValueError as e:
+        return back(request, f"/forge/loft/customers?{'id=%d' % cid if cid else 'new=1'}", str(e), "err")
+    return back(request, f"/forge/loft/customers?id={cid}", "Customer saved.")
+
+
+# ------------------------------------------------------------------ rigs
+@router.get("/rigs/new")
+def rig_new(request: Request, db: DB, user: Reader, owner: int = 0):
+    _ready(db)
+    return render(request, "rig_edit", "customers", user, title="Add Equipment", r={"owner_id": owner or None}, customers=sv.customers(db), fields=sv.RIG_FIELDS)
+
+
+@router.get("/rigs/{rig_id}")
+def rig_profile(request: Request, rig_id: int, db: DB, user: Reader, edit: int = 0):
+    _ready(db)
+    r = sv.rig(db, rig_id)
+    if not r:
+        raise HTTPException(status_code=404)
+    if edit:
+        return render(request, "rig_edit", "customers", user, title=f"Edit {r['label']}", r=r, customers=sv.customers(db), fields=sv.RIG_FIELDS)
+    return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100),
+                  wos=sv.work_orders(db, rig_id=rig_id), riggers=sv.riggers(db))
+
+
+@router.post("/rigs/save")
+async def rig_save(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    rid = _int(f.get("id"))
+    try:
+        rid = sv.save_rig(db, rid, f, _int(f.get("owner_id")), f.get("is_dz_rig") == "1")
+    except ValueError as e:
+        return back(request, f"/forge/loft/rigs/{rid}?edit=1" if rid else "/forge/loft/rigs/new", str(e), "err")
+    return back(request, f"/forge/loft/rigs/{rid}", "Equipment saved.")
+
+
+# ------------------------------------------------------------------ work orders
+@router.get("/work-orders")
+def work_orders(request: Request, db: DB, user: Reader, status: str = "", q: str = "", new: int = 0, rig: int = 0):
+    _ready(db)
+    allw = sv.work_orders(db)
+    rows = sv.work_orders(db, status=status) if status else allw
+    if q:
+        ql = q.lower()
+        rows = [w for w in rows if ql in " ".join(str(w.get(k) or "") for k in ("no", "customer", "rig_label", "service_labels", "rigger_name", "harness_sn")).lower()]
+    done = sum(1 for w in allw if w["status"] == "completed")
+    return render(request, "work_orders", "work_orders", user, title="Rigging Work Orders", rows=rows, status=status, q=q, new=new, pre_rig=rig,
+                  n=len(allw), n_done=done, pct=round(done / len(allw) * 100, 1) if allw else None,
+                  n_prog=sum(1 for w in allw if w["status"] == "in_progress"), n_open=sum(1 for w in allw if w["status"] == "open"),
+                  n_due=sum(1 for w in allw if w["due_soon"]), n_over=sum(1 for w in allw if w["overdue"]),
+                  rigs=sv.rigs(db), customers=sv.customers(db), riggers=sv.riggers(db), services=sv.SERVICES, priorities=sv.PRIORITIES)
+
+
+@router.post("/work-orders/new")
+async def wo_new(request: Request, db: DB, user: Editor):
+    form = await request.form()
+    f = dict(form)
+    try:
+        price = f.get("price", "").replace("$", "").strip()
+        wid = sv.create_work_order(db, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=form.getlist("services"),
+                                   priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
+                                   notes=f.get("notes", ""), price_cents=int(round(float(price) * 100)) if price else None, user_name=_user(user)["name"])
+    except ValueError as e:
+        return back(request, "/forge/loft/work-orders?new=1", str(e), "err")
+    return back(request, f"/forge/loft/work-orders/{wid}", f"{sv.wo_no(wid)} created.")
+
+
+@router.get("/work-orders/{wid}")
+def wo_detail(request: Request, wid: int, db: DB, user: Reader):
+    _ready(db)
+    w = sv.work_order(db, wid)
+    if not w:
+        raise HTTPException(status_code=404)
+    insp = None
+    if w["rig_id"]:
+        from sqlalchemy import text
+        insp = db.execute(text("SELECT * FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1"), {"w": wid}).mappings().first()
+    return render(request, "work_order", "work_orders", user, title=w["no"], w=w, r=sv.rig(db, w["rig_id"]) if w["rig_id"] else None,
+                  insp=insp, statuses=sv.STATUSES)
+
+
+@router.post("/work-orders/{wid}/status")
+async def wo_status(request: Request, wid: int, db: DB, user: Editor):
+    f = dict(await request.form())
+    try:
+        sv.set_wo_status(db, wid, f.get("status", ""))
+    except ValueError as e:
+        return back(request, f"/forge/loft/work-orders/{wid}", str(e), "err")
+    return back(request, f"/forge/loft/work-orders/{wid}", "Status updated.")
+
+
+# ------------------------------------------------------------------ inspection & packing workflow
+@router.get("/work-orders/{wid}/inspect")
+def inspect(request: Request, wid: int, db: DB, user: Reader, tab: str = "checklist"):
+    _ready(db)
+    w = sv.work_order(db, wid)
+    if not w:
+        raise HTTPException(status_code=404)
+    if not w["rig_id"]:
+        return back(request, f"/forge/loft/work-orders/{wid}", "Link a rig to this work order before inspecting.", "err")
+    i = sv.inspection_for(db, wid)
+    r = sv.rig(db, w["rig_id"])
+    cl = i["checklist"] or {}
+    steps = [(k, l) for k, l in sv.CHECKLIST if not (i["kind"] != "reserve" and k == "reserve_pack") and not (i["kind"] == "reserve" and k == "main_pack")]
+    done = sum(1 for k, _ in steps if cl.get(k))
+    return render(request, "inspect", "work_orders", user, title="Inspection & Packing Workflow", w=w, r=r, i=i, steps=steps, done=done,
+                  riggers=sv.riggers(db), conditions=sv.CONDITIONS, tab=tab)
+
+
+@router.post("/inspections/{iid}/save")
+async def inspection_save(request: Request, iid: int, db: DB, user: Editor):
+    form = await request.form()
+    f = dict(form)
+    wid = _int(f.get("wid")) or 0
+    pick = lambda pre, keys: {k: (f.get(f"{pre}_{k}") or "").strip() for k in keys}  # noqa: E731
+    data = {"checklist": {k: True for k in form.getlist("check")},
+            "main": pick("main", ["model", "sn", "dom", "condition", "trim", "porosity"]),
+            "reserve": pick("res", ["model", "sn", "dom", "condition", "porosity", "action", "seal"]),
+            "harness": pick("h", ["condition", "webbing", "stitching", "hardware", "three_ring", "closing_loop"]),
+            "aad": pick("aad", ["model", "sn", "battery_due", "self_test"]),
+            "findings": f.get("findings", ""), "rigger_id": _int(f.get("rigger_id"))}
+    try:
+        sv.save_inspection(db, iid, data)
+        if f.get("complete") == "1":
+            rec = sv.complete_inspection(db, iid, _user(user)["name"])
+            return back(request, f"/forge/loft/work-orders/{wid}", f"Inspection signed. Loft record #{rec} saved and the work order is complete.")
+    except ValueError as e:
+        return back(request, f"/forge/loft/work-orders/{wid}/inspect", str(e), "err")
+    return back(request, f"/forge/loft/work-orders/{wid}/inspect", "Draft saved.")
+
+
+# ------------------------------------------------------------------ logbook & riggers
+@router.get("/logbook")
+def logbook(request: Request, db: DB, user: Reader, rig: int = 0, kind: str = "", q: str = "", export: str = ""):
+    _ready(db)
+    items = sv.logbook(db, rig_id=rig or None, limit=1000)
+    if kind:
+        items = [i for i in items if i["rtype"] == kind]
+    if q:
+        ql = q.lower()
+        items = [i for i in items if ql in f"{i['rig']} {i['owner']} {i['summary']} {i['by']}".lower()]
+    if export == "csv":
+        return _csv("rigging-logbook", ["Date", "Rig", "Owner", "Type", "Work", "Details", "By", "Certificate", "Next Due"],
+                    [[i["date"] or "", i["rig"], i["owner"], i["kind"], i["summary"], i["detail"], i["by"], i["cert"], i["due"] or ""] for i in items])
+    return render(request, "logbook", "logbook", user, title="Rigging Logbook", items=items[:400], total=len(items), rig=rig, kind=kind, q=q,
+                  rig_opts=[(r["id"], r["label"]) for r in sv.rigs(db)])
+
+
+@router.get("/riggers")
+def riggers(request: Request, db: DB, user: Reader):
+    _ready(db)
+    rows = sv.riggers(db, active_only=False)
+    from sqlalchemy import text
+    counts = {r[0]: r[1] for r in db.execute(text("SELECT by_name, COUNT(*) FROM loft.records GROUP BY 1")).all()}
+    for g in rows:
+        g["n_records"] = counts.get(g["name"], 0)
+    return render(request, "riggers", "riggers", user, title="Riggers & Certifications", rows=rows)
+
+
+@router.post("/riggers/save")
+async def rigger_save(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    from sqlalchemy import text
+    name = (f.get("name") or "").strip()
+    if not name:
+        return back(request, "/forge/loft/riggers", "A name is required.", "err")
+    p = {"n": name, "c": f.get("cert_no", "").strip() or None, "r": f.get("rating", "").strip() or None, "e": f.get("email", "").strip() or None,
+         "a": f.get("is_active") == "1"}
+    if _int(f.get("id")):
+        db.execute(text("UPDATE loft.riggers SET name=:n, cert_no=:c, rating=:r, email=:e, is_active=:a WHERE id=:id"), {**p, "id": _int(f.get("id"))})
+    else:
+        db.execute(text("INSERT INTO loft.riggers (dropzone_id, name, cert_no, rating, email, is_active, created_at) VALUES (1, :n, :c, :r, :e, true, now())"), p)
+    db.commit()
+    return back(request, "/forge/loft/riggers", "Rigger saved.")
+
+
+# ------------------------------------------------------------------ line sets
+@router.get("/line-sets")
+def line_set_builder(request: Request, db: DB, user: Reader):
+    _ready(db)
+    return render(request, "line_sets", "line_sets", user, title="Line Set Builder",
+                  manufacturers=ls.list_canopy_manufacturers(canopy_kinds=["reserve", "main"], dropzone_id=1))
+
+
+@router.get("/line-sets/api/models")
+def ls_models(user: Reader, manufacturer_id: int = Query(...)):
+    return {"ok": True, "models": ls.list_canopy_models(manufacturer_id=manufacturer_id, canopy_kinds=["reserve", "main"])}
+
+
+@router.get("/line-sets/api/line-types")
+def ls_line_types(user: Reader, model_id: int = Query(...)):
+    return {"ok": True, "line_types": ls.list_allowed_line_types_for_model(model_id=model_id)}
+
+
+@router.get("/line-sets/api/sizes")
+def ls_sizes(user: Reader, model_id: int = Query(...), line_type_id: int | None = Query(None)):
+    if line_type_id:
+        return {"ok": True, "sizes": ls.list_builder_size_options(model_id=model_id, line_type_id=line_type_id)}
+    return {"ok": True, "sizes": [{"value": s, "label": f"{s} sq ft"} for s in ls.list_canopy_sizes(model_id=model_id)]}
+
+
+@router.get("/line-sets/sheet")
+def ls_sheet(request: Request, db: DB, user: Reader, model_id: int = Query(...), line_type_id: int = Query(...), size_sqft: int = Query(...)):
+    _ready(db)
+    sheet = ls.get_line_set_sheet(model_id=model_id, line_type_id=line_type_id, size_sqft=size_sqft, dropzone_id=1)
+    return render(request, "line_sheet", "line_sets", user, title="Line Cut Sheet", sheet=sheet, size_sqft=size_sqft)

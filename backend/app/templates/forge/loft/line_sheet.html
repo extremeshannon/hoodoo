@@ -1,0 +1,39 @@
+{% extends "loft/base.html" %}
+{% block body %}
+<div class="bar noprint"><a class="btn" href="/forge/loft/line-sets">{{ icon('arrow-left') }} Builder</a><span class="sp"></span><button class="btn p" onclick="window.print()">{{ icon('printer') }} Print</button></div>
+{% if not sheet or not sheet.has_data %}
+  <div class="card empty">No trim chart on file for this combination.</div>
+{% else %}
+<div class="card" style="margin-bottom:16px">
+  <div class="hero">
+    <img src="/forge/loft/static/mascot.png" alt="" style="width:46px">
+    <div style="flex:1"><h2 style="font-size:24px;margin:0">Line Cut Sheet · {{ sheet.model.manufacturer_name }} {{ sheet.model.family_name }}</h2>
+      <div class="note">{{ sheet.line_type.code }}{% if sheet.line_type.label %} ({{ sheet.line_type.label }}){% endif %} · {{ size_sqft }} sq ft · units {{ sheet.measurement_unit|upper }}
+        {% if sheet.chart_title %} · {{ sheet.chart_title }}{% endif %}{% if sheet.trim_chart_date %} · dated {{ sheet.trim_chart_date }}{% endif %}{% if sheet.doc_version %} · v{{ sheet.doc_version }}{% endif %}</div></div>
+    <div class="note right">Here's Hopin It Opens LLC<br>Parachute Loft · Wasilla, AK</div>
+  </div>
+</div>
+{% set cs = sheet.constants|selectattr('line_type_code', 'equalto', sheet.line_type.code)|list %}
+{% if cs %}
+<div class="card" style="margin-bottom:16px"><h2>{{ icon('table') }} General Data · {{ sheet.line_type.code }}</h2>
+  <div class="tw"><table class="t"><thead><tr><th class="num">Line</th><th class="num">Non-cascade</th><th class="num">LST</th><th class="num">BK-TOG</th><th class="num">UST A</th><th class="num">UST B</th><th class="num">ABR</th><th class="num">Cascade tap diff</th><th class="num">Cascade trap</th></tr></thead>
+  <tbody>{% for c in cs %}<tr>{% for k in ['line','non_cascade_line','lst','bk_tog','ust_a','ust_b','abr','cascade_tap_diff','cascade_trap'] %}<td class="num">{{ c[k] if c[k] is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% if sheet.cut_sections %}
+<div class="grid g2">
+{% for section, rows in sheet.cut_sections.items() %}
+<div class="card"><h2>{{ icon('scissors') }} {{ section }}</h2>
+  <div class="tw"><table class="t"><thead><tr><th>Line</th><th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th><th class="num">4th</th><th class="num">5th</th><th class="num">6th</th><th class="num">Qty</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td class="tag">{{ r.line_name }}</td>{% for k in ['seg_1','seg_2','seg_3','seg_4','seg_5','seg_6','qty'] %}<td class="num">{{ r[k] if r[k] is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card" style="margin-bottom:16px"><p class="note" style="margin:0"><b>Trim chart reference only.</b> This chart lists trim measurements, not cut-to-length segment tables.</p></div>
+{% endif %}
+{% if sheet.trim_table %}
+<div class="card" style="margin-top:16px"><h2>{{ icon('ruler') }} Trim Chart ({{ sheet.measurement_unit|upper }})</h2>
+  <div class="tw"><table class="t"><thead><tr><th>Line</th>{% for col in sheet.trim_sizes %}<th class="num" {% if col.key == sheet.highlight_size %}style="background:var(--glacier);color:var(--ink)"{% endif %}>{{ col.label }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in sheet.trim_table %}<tr><td class="tag">{{ row.line_id }}</td>{% for col in sheet.trim_sizes %}<td class="num" {% if col.key == sheet.highlight_size %}style="background:var(--ice);font-weight:700"{% endif %}>{{ row['size_' ~ col.key] if row['size_' ~ col.key] is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endif %}
+{% endblock %}

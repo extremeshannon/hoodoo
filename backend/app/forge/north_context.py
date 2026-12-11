@@ -27,6 +27,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("quality", "Quality", "shield-check", "/forge/quality"),
     ("customers", "Customers", "users", "/forge/customers"),
     ("equipment", "Equipment", "cog", "/forge/equipment"),
+    ("loft", "Parachute Loft", "package-open", "/forge/loft"),
     ("documents", "Documents", "file-text", "/forge/documents"),
     ("financials", "Financials", "dollar-sign", "/forge/financials"),
     ("reports", "Reports", "chart-no-axes-column-increasing", "/forge/reports"),

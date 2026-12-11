@@ -1,0 +1,86 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d as fd %}
+{% block body %}
+<div class="tiles">
+  {{ tile(n_active, "Active Customers", "users", "ink") }}
+  {{ tile(n_equipment, "Equipment Records", "package") }}
+  {{ tile(n_ok, "In Compliance", "circle-check", "ok") }}
+  {{ tile(n_due90, "Due ≤ 90 Days", "calendar", "warn") }}
+  {{ tile(n_over, "Overdue", "triangle-alert", "bad") }}
+  {{ tile(n_oos, "Out of Service", "ban") }}
+</div>
+<div class="grid" style="grid-template-columns:minmax(380px,1fr) 1.45fr">
+  <div class="card">
+    <h2>{{ icon('users') }} Customer Directory <a class="act" href="?new=1">+ Add customer</a></h2>
+    <form class="bar" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name, email, phone" style="flex:1"><button class="btn">{{ icon('search') }}</button></form>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Customer</th><th class="num">Rigs</th><th>Next Due</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for c in cs %}
+      <tr class="{{ 'sel' if sel and sel.id == c.id }}"><td><a href="?id={{ c.id }}{% if q %}&q={{ q|urlencode }}{% endif %}" style="display:flex;gap:9px;align-items:center;color:var(--ink)"><span class="av g">{{ c.initials }}</span><span><b>{{ c.name }}</b><div class="sub">{{ c.cno }}{% if c.email %} · {{ c.email }}{% endif %}</div></span></a></td>
+        <td class="num">{{ c.n_rigs }}</td><td>{{ fd(c.next_due) }}</td><td>{{ pill(c.state.tone, c.state.label) }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">No customers{{ ' match' if q }}.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+  <div>
+  {% if new or (sel and tab == 'edit') %}
+    {% set c = sel if not new else {} %}
+    <div class="card">
+      <h2>{{ icon('user') }} {{ 'Add Customer' if new else 'Edit ' ~ c.name }}</h2>
+      <form method="post" action="/forge/loft/customers/save">
+        {% if not new %}<input type="hidden" name="id" value="{{ c.id }}">{% endif %}
+        <div class="fg">
+          <label class="f">Name<input name="name" value="{{ c.name or '' }}" required></label>
+          <label class="f">Email<input type="email" name="email" value="{{ c.email or '' }}"></label>
+          <label class="f">Phone<input name="phone" value="{{ c.phone or '' }}"></label>
+        </div>
+        <label class="f">Address<textarea name="address" rows="2">{{ c.address or '' }}</textarea></label>
+        <label class="f">Notes<textarea name="notes" rows="3">{{ c.notes or '' }}</textarea></label>
+        <button class="btn p">{{ icon('save') }} Save customer</button>
+        <a class="btn" href="/forge/loft/customers{{ '?id=%d' % c.id if not new else '' }}">Cancel</a>
+      </form>
+    </div>
+  {% elif sel %}
+    <div class="card" style="margin-bottom:16px">
+      <div class="hero">
+        <span class="av g big">{{ sel.initials }}</span>
+        <div style="flex:1"><h2 style="margin:0;font-size:24px">{{ sel.name }}</h2>
+          <div class="note">{{ sel.cno }}{% if sel.skyforge_user_id %} · SkyForge member{% endif %}</div></div>
+        <a class="btn" href="?id={{ sel.id }}&tab=edit">{{ icon('pencil') }} Edit</a>
+        <a class="btn p" href="/forge/loft/work-orders?new=1">{{ icon('clipboard-plus') }} Work Order</a>
+      </div>
+      <div class="grid g3" style="margin-top:14px;gap:10px">
+        <dl class="kv"><dt>{{ icon('mail') }}</dt><dd>{{ sel.email or '—' }}</dd><dt>{{ icon('phone') }}</dt><dd>{{ sel.phone or '—' }}</dd></dl>
+        <dl class="kv"><dt>{{ icon('map-pin') }}</dt><dd>{{ sel.address or '—' }}</dd></dl>
+        <div class="row" style="gap:8px;justify-content:flex-end">{{ pill('ok', '%d in date' % c_ok) }}{{ pill('warn', '%d due soon' % c_soon) }}{{ pill('bad', '%d overdue' % c_over) }}</div>
+      </div>
+      {% if sel.notes %}<p class="note" style="margin:12px 0 0">{{ sel.notes }}</p>{% endif %}
+    </div>
+    <div class="card">
+      <div class="tabs">
+        {% for k, l in [('equipment', 'Equipment (%d)' % own|length), ('history', 'Service History'), ('work', 'Work Orders (%d)' % wos|length)] %}
+        <a class="{{ 'on' if tab == k }}" href="?id={{ sel.id }}&tab={{ k }}">{{ l }}</a>{% endfor %}
+      </div>
+      {% if tab == 'history' %}
+        <div class="tw"><table class="t"><thead><tr><th>Date</th><th>Rig</th><th>Service</th><th>Rigger</th><th>Next Due</th></tr></thead><tbody>
+        {% for r in hist %}<tr><td>{{ fd(r.pack_date) }}</td><td class="tag">{{ r.rig_label or '—' }}</td><td>{{ r.service_performed or r.kind }}</td><td>{{ r.by_name or '—' }}</td><td>{{ fd(r.due_date) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No service history.</td></tr>{% endfor %}</tbody></table></div>
+      {% elif tab == 'work' %}
+        <div class="tw"><table class="t"><thead><tr><th>Work Order</th><th>Rig</th><th>Services</th><th>Due</th><th>Status</th></tr></thead><tbody>
+        {% for w in wos %}<tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td class="tag">{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td><td>{{ fd(w.due_date) }}</td><td>{{ pill(w.st[1], w.st[0]) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No work orders.</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}
+        <div class="bar"><span class="sp"></span><a class="btn sm" href="/forge/loft/rigs/new?owner={{ sel.id }}">{{ icon('plus') }} Add equipment</a></div>
+        <div class="tw"><table class="t"><thead><tr><th>Rig</th><th>Container</th><th>Reserve</th><th>AAD</th><th>Reserve Due</th><th>Status</th></tr></thead><tbody>
+        {% for r in own %}<tr><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td>
+          <td>{{ r.container or '—' }}<div class="sub mono">{{ r.container_sn or '' }}</div></td><td>{{ r.reserve_name or '—' }}<div class="sub mono">{{ r.reserve_sn or '' }}</div></td>
+          <td>{{ r.aad_name or '—' }}</td><td>{{ fd(r.reserve_due) }}</td><td>{{ pill(r.state.tone, r.state.label) }}</td></tr>
+        {% else %}<tr><td colspan="6" class="empty">No equipment on file for this customer.</td></tr>{% endfor %}</tbody></table></div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card empty">Pick a customer to see their equipment and history.</div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}
