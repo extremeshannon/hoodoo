@@ -307,3 +307,40 @@ def inbox_account(cid: int, action: str, db: DB, user: Editor):
         raise HTTPException(status_code=404)
     hs.confirm_link(db, cid, action == "confirm")
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ customers & logbook
+@router.get("/customers")
+def customers(db: DB, user: Reader, q: str = ""):
+    _ready(db)
+    cs = sv.customers(db)
+    if q:
+        ql = q.lower()
+        cs = [c for c in cs if ql in " ".join(str(c.get(k) or "") for k in ("name", "email", "phone", "cno")).lower()]
+    keys = ("id", "name", "email", "phone", "is_active", "cno", "n_rigs", "n_open", "next_due", "state", "initials", "portal_status")
+    return out([{k: c.get(k) for k in keys} for c in cs])
+
+
+@router.get("/customers/{cid}")
+def customer(cid: int, db: DB, user: Reader):
+    _ready(db)
+    c = sv.customer(db, cid)
+    if not c:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    keys = ("id", "name", "email", "phone", "address", "notes", "is_active", "cno", "portal_status")
+    return out({"customer": {k: c.get(k) for k in keys}, "rigs": [_rig_brief(r) for r in sv.rigs(db, owner_id=cid)],
+                "work_orders": [_wo_brief(w) for w in sv.work_orders(db, customer_id=cid)],
+                "records": [{k: r.get(k) for k in ("id", "pack_date", "due_date", "kind", "record_type", "rig_label", "by_name", "service_performed")}
+                            for r in sv.records(db, owner_id=cid, limit=50)]})
+
+
+@router.get("/logbook")
+def logbook(db: DB, user: Reader, q: str = "", kind: str = "", limit: int = 200):
+    _ready(db)
+    items = sv.logbook(db, limit=min(max(limit, 1), 1000))
+    if kind:
+        items = [i for i in items if i["rtype"] == kind]
+    if q:
+        ql = q.lower()
+        items = [i for i in items if ql in f"{i['rig']} {i['owner']} {i['summary']} {i['by']}".lower()]
+    return out(items[:limit])
