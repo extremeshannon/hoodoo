@@ -26,6 +26,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_orders_payment_intent_id", table_name="orders")
-    for col in ("paid_at", "amount_paid", "payment_intent_id", "payment_mode", "payment_status"):
-        op.drop_column("orders", col)
+    # Additive migration: the payment columns are left in place on downgrade (old code ignores them).
+    pass
