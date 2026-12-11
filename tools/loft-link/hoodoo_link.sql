@@ -16,7 +16,12 @@ GRANT INSERT ON loft.records TO skyforge_link;
 GRANT UPDATE (pack_jobs_since_inspection, jumps_since_inspection, last_inspection_at, out_of_service, out_of_service_reason,
   out_of_service_at, out_of_service_by_user_id, container_photo_path, main_photo_path, scan_code, updated_at) ON loft.rigs TO skyforge_link;
 
-CREATE VIEW loft.sf_next_record_id AS SELECT nextval('loft.records_id_seq')::integer AS id;
+DO $$
+DECLARE seq text := pg_get_serial_sequence('loft.records', 'id');
+BEGIN
+  EXECUTE format('CREATE VIEW loft.sf_next_record_id AS SELECT nextval(%L::regclass)::integer AS id', seq);
+  EXECUTE format('GRANT USAGE ON SEQUENCE %s TO skyforge_link', seq);
+END $$;
 GRANT SELECT ON loft.sf_next_record_id TO skyforge_link;
 
 ALTER TABLE loft.rigs ENABLE ROW LEVEL SECURITY;
