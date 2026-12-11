@@ -34,6 +34,7 @@ NAV = [
     ("logbook", "Rigging Logbook", "book-open", "/forge/loft/logbook"),
     ("line_sets", "Line Sets", "layers", "/forge/loft/line-sets"),
     ("riggers", "Riggers & Certs", "badge-check", "/forge/loft/riggers"),
+    ("website", "Website Inbox", "globe", "/forge/loft/website"),
 ]
 
 
@@ -389,3 +390,44 @@ def ls_sheet(request: Request, db: DB, user: Reader, model_id: int = Query(...),
     _ready(db)
     sheet = ls.get_line_set_sheet(model_id=model_id, line_type_id=line_type_id, size_sqft=size_sqft, dropzone_id=1)
     return render(request, "line_sheet", "line_sets", user, title="Line Cut Sheet", sheet=sheet, size_sqft=size_sqft)
+
+
+# ------------------------------------------------------------------ website inbox (heres-hopin-it-opens.com)
+@router.get("/website")
+def website(request: Request, db: DB, user: Reader):
+    _ready(db)
+    from app.hhio import service as hs
+    return render(request, "website", "website", user, title="Website Inbox", box=hs.inbox(db))
+
+
+@router.post("/website/requests/{qid}/{action}")
+async def website_request(request: Request, qid: int, action: str, db: DB, user: Editor):
+    from app.hhio import service as hs
+    try:
+        if action == "accept":
+            wid = hs.accept_request(db, qid, _user(user)["name"])
+            return back(request, f"/forge/loft/work-orders/{wid}", f"Request #{qid} booked as {sv.wo_no(wid)}. Add the rig and a due date if needed.")
+        if action == "decline":
+            hs.decline_request(db, qid, _user(user)["name"])
+            return back(request, "/forge/loft/website", f"Request #{qid} closed.")
+    except ValueError as e:
+        db.rollback()
+        return back(request, "/forge/loft/website", str(e), "err")
+    raise HTTPException(status_code=404)
+
+
+@router.post("/website/messages/{mid}/read")
+async def website_read(request: Request, mid: int, db: DB, user: Editor):
+    from app.hhio import service as hs
+    hs.mark_read(db, mid)
+    return back(request, "/forge/loft/website#messages", "Marked as read.")
+
+
+@router.post("/website/accounts/{cid}/{action}")
+async def website_account(request: Request, cid: int, action: str, db: DB, user: Editor):
+    from app.hhio import service as hs
+    if action not in ("confirm", "reject"):
+        raise HTTPException(status_code=404)
+    hs.confirm_link(db, cid, action == "confirm")
+    return back(request, "/forge/loft/website#accounts",
+                "Account connected: the customer now sees their gear online." if action == "confirm" else "Not connected. The login keeps its own new customer record.")

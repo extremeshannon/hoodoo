@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Request sent · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+{% call m.hero("Gear request #" ~ rid, "Thanks, we've got it", "We'll call or email you to confirm the work and set a drop-off time.") %}
+<div class="row">
+  <a class="btn lg" href="{{ u('/register') }}">{{ icon('user') }} Create an Account</a>
+  <a class="btn ghost lg" href="{{ u() }}">Back to Home</a>
+</div>
+<p style="margin-top:18px;color:#DDE9F0">With an account you can follow your gear's due dates and service history online.</p>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create Your Loft Account · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+<section class="hero"><div class="wrap">
+  <img class="chute" src="{{ B }}/static/chute.svg" alt="" style="top:auto;bottom:60px">
+  <div class="auth">
+    <div>
+      <p class="eyebrow">Get started with HHIO</p>
+      <h1 class="h1" style="font-size:clamp(36px,4.6vw,60px);text-transform:none">Create Your Loft Account</h1>
+      <p class="lead">See your gear, track services, request repacks and stay on top of due dates, all in one place.</p>
+      <ul class="perks">
+        <li><span class="ic">{{ icon('calendar-days') }}</span><div><b>Track &amp; Schedule Services</b><span>Repacks, inspections, AADs and more</span></div></li>
+        <li><span class="ic">{{ icon('box') }}</span><div><b>See Your Equipment</b><span>Your rigs, canopies and AADs on file with the loft</span></div></li>
+        <li><span class="ic">{{ icon('bell') }}</span><div><b>Know What's Due</b><span>Reserve repack and AAD battery dates at a glance</span></div></li>
+        <li><span class="ic">{{ icon('file-text') }}</span><div><b>Your Service History</b><span>Every repack and inspection we've recorded</span></div></li>
+      </ul>
+    </div>
+    <div class="card glow" style="background:rgba(8,22,33,.92)">
+      <div class="steps"><div class="on"><i>1</i>Create Account</div><div><i>2</i>Send Gear Request</div><div><i>3</i>Drop Off</div></div>
+      <h2 class="h2 l" style="font-style:italic;margin-bottom:4px">Create Your Account</h2>
+      <p style="color:var(--mut);margin:0 0 20px">Takes about a minute. Already shop at HoodooAK? That login works here too.</p>
+      {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
+      <form class="form" method="post" action="{{ u('/register') }}" autocomplete="on">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="sr"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="two">
+          <div class="f"><label for="first">First Name <i>*</i></label><input id="first" name="first" required maxlength="80" autocomplete="given-name" value="{{ v.first }}" placeholder="Enter first name"></div>
+          <div class="f"><label for="last">Last Name <i>*</i></label><input id="last" name="last" required maxlength="80" autocomplete="family-name" value="{{ v.last }}" placeholder="Enter last name"></div>
+        </div>
+        <div class="f"><label for="email">Email Address <i>*</i></label><input id="email" name="email" type="email" required maxlength="254" autocomplete="email" value="{{ v.email }}" placeholder="you@example.com">
+          <div class="hint">Use the email the loft has for you, so we can connect your gear records.</div></div>
+        <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" value="{{ v.phone }}" placeholder="(907) 555-1234"></div>
+        <div class="f"><label for="password">Password <i>*</i></label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="Create a password">
+          <div class="hint">At least 12 characters. A short phrase is easy to remember.</div></div>
+        <button class="btn lg" type="submit">Continue {{ icon('arrow-right') }}</button>
+        <p class="center" style="margin:16px 0 0">Already have an account? <a href="{{ u('/login') }}"><b>Log In</b></a></p>
+      </form>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="next">
+    <h3>What Happens Next?</h3>
+    <div>{{ icon('user') }}<p style="margin:0"><b>1. Create Your Account</b><span>Set up your secure HHIO login.</span></p></div>
+    <div>{{ icon('clipboard-check') }}<p style="margin:0"><b>2. We Connect Your Gear</b><span>If the loft already has your rigs, we'll link them to your account.</span></p></div>
+    <div>{{ icon('calendar-days') }}<p style="margin:0"><b>3. Schedule Services</b><span>Request repacks, inspections or other loft work.</span></p></div>
+  </div>
+</div>
+{% endblock %}

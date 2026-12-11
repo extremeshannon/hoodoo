@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Contact · Here's Hopin It Opens Parachute Loft{% endblock %}
+{% block hero %}
+{% call m.hero("Get in touch", "Contact Us", "Have a question, need a service, or ready to schedule your gear? We're here to help.") %}{% endcall %}
+{% endblock %}
+{% block body %}
+<section class="sec">
+  <div class="wrap">
+    <div class="grid" style="grid-template-columns:1.25fr 1fr;gap:26px" id="cgrid">
+      <div class="card glow">
+        <h2 style="display:flex;gap:14px;align-items:center;margin:0 0 20px;font:800 30px/1 HH,sans-serif">{{ icon('mail') }} Send Us a Message</h2>
+        {% if sent %}<div class="msg ok">Thanks! Your message is in. We'll get back to you by email or phone.</div>{% endif %}
+        {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
+        <form class="form" method="post" action="{{ u('/contact') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="sr"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="two">
+            <div class="f"><label for="first">First Name <i>*</i></label><input id="first" name="first" required maxlength="80" value="{{ v.first }}" placeholder="Your first name"></div>
+            <div class="f"><label for="last">Last Name <i>*</i></label><input id="last" name="last" required maxlength="80" value="{{ v.last }}" placeholder="Your last name"></div>
+          </div>
+          <div class="two">
+            <div class="f"><label for="email">Email <i>*</i></label><input id="email" name="email" type="email" required maxlength="254" value="{{ v.email or (user.email if user else '') }}" placeholder="you@example.com"></div>
+            <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" value="{{ v.phone }}" placeholder="(907) 555-1234"></div>
+          </div>
+          <div class="f"><label for="subject">Subject <i>*</i></label>
+            <select id="subject" name="subject" required><option value="">Select a topic…</option>
+              {% for s in subjects %}<option {{ 'selected' if v.subject == s }}>{{ s }}</option>{% endfor %}</select></div>
+          <div class="f"><label for="message">Message <i>*</i></label><textarea id="message" name="message" required maxlength="2000" placeholder="How can we help you?">{{ v.message }}</textarea></div>
+          <button class="btn lg" type="submit">{{ icon('send') }} Send Message</button>
+        </form>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:22px">
+          <h2 style="display:flex;gap:12px;align-items:center;margin:0 0 8px;font:800 26px/1 HH,sans-serif">{{ icon('map-pin') }} Contact Information</h2>
+          <ul class="cinfo">
+            <li>{{ icon('phone') }}<div><b>Call or text</b><span>{{ PHONE }}</span></div><a class="btn line sm" href="tel:{{ PHONE_TEL }}">{{ icon('phone-call') }} Call</a></li>
+            <li>{{ icon('mail') }}<div><b>Email</b><span>{{ EMAIL }}</span></div><a class="btn line sm" href="mailto:{{ EMAIL }}">{{ icon('send') }} Email</a></li>
+            <li>{{ icon('map-pin') }}<div><b>Mailing address</b><span>Here's Hopin It Opens LLC<br>{{ ADDRESS[0] }}<br>{{ ADDRESS[1] }}</span></div></li>
+            <li>{{ icon('clock') }}<div><b>Drop-offs</b><span>By appointment. Call, email or send a gear request to set a time.</span></div></li>
+          </ul>
+        </div>
+        <div class="card tiles" style="display:grid;gap:18px">
+          <a href="{{ u('/request') }}">{{ icon('calendar-days') }}<div><b>Schedule a Service</b><span>Book a repack, inspection or repair.</span></div>{{ icon('chevron-right', 'go') }}</a>
+          <a href="{{ u('/pricing') }}">{{ icon('layers') }}<div><b>View Our Services</b><span>Everything we offer, with prices.</span></div>{{ icon('chevron-right', 'go') }}</a>
+          <a href="{{ u('/resources') }}">{{ icon('circle-help') }}<div><b>Check Our FAQs</b><span>Quick answers to common questions.</span></div>{{ icon('chevron-right', 'go') }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>@media(max-width:900px){#cgrid{grid-template-columns:1fr!important}}</style>
+{% endblock %}

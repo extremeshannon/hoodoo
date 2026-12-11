@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Pricing · Here's Hopin It Opens Parachute Loft{% endblock %}
+{% block hero %}
+{% call m.hero("Pricing", "Parachute Loft Services", "Straightforward prices for rigging, inspections, repacks and AAD work.") %}{% endcall %}
+{% endblock %}
+{% macro item(key, label, note='') %}<li><span>{{ label }}{% if note %}<em>{{ note }}</em>{% endif %}</span><b>{{ money(RC[key]) }}</b></li>{% endmacro %}
+{% block body %}
+<section class="sec">
+  <div class="wrap">
+    <div class="price-grid">
+      <div class="card glow pcat">
+        <span class="badge" style="float:right">Most requested</span>
+        <h3>{{ m.chute() }} Reserve &amp; Inspections</h3>
+        <p class="d">Reserves must be inspected and repacked every 180 days.</p>
+        <ul class="plist">
+          {{ item('res_sport', 'Reserve inspection & repack, sport / student') }}
+          {{ item('res_tandem', 'Reserve inspection & repack, tandem') }}
+          {{ item('insp_hc', 'Inspection, harness / container') }}
+          {{ item('insp_main', 'Inspect main') }}
+        </ul>
+        <p style="margin:18px 0 0"><a class="btn" style="width:100%" href="{{ u('/request?service=res_sport') }}">{{ icon('calendar') }} Schedule a Repack</a></p>
+      </div>
+      <div class="card pcat">
+        <h3>{{ icon('layers') }} Packing &amp; Assembly</h3>
+        <p class="d">Main packs, assembly and the occasional knot.</p>
+        <ul class="plist">
+          {{ item('pack_sport', 'Pack main, sport / student') }}
+          {{ item('pack_tandem', 'Pack main, tandem') }}
+          {{ item('asm_sport', 'Reserve or main assemble, sport') }}
+          {{ item('asm_tandem', 'Reserve or main assemble, tandem') }}
+          {{ item('untangle', 'Untangle main or reserve') }}
+        </ul>
+        <p style="margin:18px 0 0"><a class="btn line" style="width:100%" href="{{ u('/request?service=pack_sport') }}">{{ icon('send') }} Request Packing</a></p>
+      </div>
+      <div class="card pcat">
+        <h3>{{ icon('cpu') }} AAD, Line Sets &amp; Care</h3>
+        <p class="d">AAD installs, new line sets and container cleaning.</p>
+        <ul class="plist">
+          {{ item('aad_open', 'Open / close reserve container + install AAD') }}
+          {{ item('aad_swap', 'Install or remove AAD') }}
+          {{ item('lines_sport', 'Install line set, sport', 'plus the cost of the line set') }}
+          {{ item('lines_tandem', 'Install line set, tandem', 'plus the cost of the line set') }}
+          {{ item('wash', 'Wash container', 'does not include reserve disassembly / assembly or AAD removal / install') }}
+        </ul>
+        <p style="margin:18px 0 0"><a class="btn line" style="width:100%" href="{{ u('/request?service=aad_open') }}">{{ icon('send') }} Request AAD or Line Work</a></p>
+      </div>
+    </div>
+    <p class="note">Other services are available. Please contact us directly for pricing.</p>
+    <div class="band" style="margin-top:34px">
+      <div style="display:flex;gap:18px;align-items:center">{{ icon('circle-help', 'big') }}<div><h3>Not sure which service you need?</h3><p>Tell us about your gear and we'll recommend what it needs.</p></div></div>
+      <div class="row"><a class="btn" href="{{ u('/contact') }}">{{ icon('mail') }} Contact Us</a><a class="btn ghost" href="tel:{{ PHONE_TEL }}">{{ icon('phone') }} {{ PHONE }}</a></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

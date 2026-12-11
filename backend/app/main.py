@@ -289,6 +289,8 @@ app.include_router(forge_command_router, prefix="/api")
 app.include_router(forge_north_api_stubs_router)
 from app.loft.pages import router as loft_router  # noqa: E402
 app.include_router(loft_router)
+from app.hhio.site import HHIOHostMiddleware, router as hhio_router  # noqa: E402
+app.include_router(hhio_router)
 app.include_router(forge_north_actions_router)
 app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)
@@ -418,3 +420,5 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Added last so it runs first: heres-hopin-it-opens.com requests are served from /hhio (app/hhio/site.py).
+app.add_middleware(HHIOHostMiddleware)

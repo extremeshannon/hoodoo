@@ -1,0 +1,329 @@
+"""heres-hopin-it-opens.com: the parachute loft's public website and customer portal, served by Hoodoo.
+
+Requests for the HHIO hostnames are moved under /hhio by HHIOHostMiddleware, so the site lives at the domain root
+there and can never reach the shop, Forge or API routes. Anyone else asking for /hhio directly gets a 404 unless
+they are signed in as Hoodoo staff (a preview before the domain points here).
+"""
+from __future__ import annotations
+
+import logging
+import os
+import secrets
+from datetime import date
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.hhio import service as hs
+from app.loft import service as sv
+from app.mailer import esc, mail_enabled, send_mail
+from app.models import User
+from app.security import verify_password
+
+logger = logging.getLogger("hoodoo.hhio")
+
+APP_DIR = Path(__file__).resolve().parents[1]
+STATIC = APP_DIR / "static" / "hhio"
+FONTS = APP_DIR / "static" / "forge" / "north" / "fonts"
+SPRITE = APP_DIR / "static" / "forge" / "north" / "icons" / "sprite.svg"
+
+PHONE, PHONE_TEL = "907.202.5634", "+19072025634"
+EMAIL = "shannon@heres-hopin-it-opens.com"
+ADDRESS = ("7362 W Parks Hwy PMB213", "Wasilla, AK 99623")
+SHOP_URL = "https://hoodooak.com"
+
+
+def _hosts() -> frozenset[str]:
+    raw = os.getenv("HHIO_SITE_HOSTS", "heres-hopin-it-opens.com,www.heres-hopin-it-opens.com")
+    return frozenset(h.strip().lower() for h in raw.split(",") if h.strip())
+
+
+class HHIOHostMiddleware:
+    """Serve the HHIO site at the root of its own domain by moving those requests under /hhio."""
+
+    def __init__(self, app):
+        self.app = app
+        self.hosts = _hosts()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = ""
+            for k, v in scope.get("headers") or []:
+                if k == b"host":
+                    host = v.decode("latin-1").split(":")[0].strip().lower().rstrip(".")
+                    break
+            if host in self.hosts:
+                path = scope.get("path") or "/"
+                new = "/hhio" + ("" if path == "/" else path)
+                scope = dict(scope, path=new, raw_path=new.encode(), hhio_host=True)
+        await self.app(scope, receive, send)
+
+
+router = APIRouter(prefix="/hhio", include_in_schema=False)
+DB = Annotated[Session, Depends(get_db)]
+
+_env = Environment(loader=FileSystemLoader(str(APP_DIR / "templates" / "hhio")), autoescape=select_autoescape(["html"]))
+
+
+def _session_user(request: Request, db: Session) -> User | None:
+    s = request.session
+    uid = s.get("uid")
+    if not uid:
+        return None
+    try:
+        u = db.get(User, __import__("uuid").UUID(str(uid)))
+    except ValueError:
+        return None
+    if not u or not u.is_active or int(s.get("cv", 0) or 0) != int(u.credential_version or 0):
+        s.pop("uid", None)
+        return None
+    return u
+
+
+def gate(request: Request, db: DB) -> User | None:
+    """The site's own domain is public. Direct /hhio requests are a staff-only preview."""
+    user = _session_user(request, db)
+    if not request.scope.get("hhio_host") and not (user and user.role in ("staff", "admin")):
+        raise HTTPException(status_code=404)
+    return user
+
+
+Viewer = Annotated[User | None, Depends(gate)]
+
+
+def _base(request: Request) -> str:
+    return "" if request.scope.get("hhio_host") else "/hhio"
+
+
+def _csrf(request: Request) -> str:
+    tok = request.session.get("hhio_csrf")
+    if not tok:
+        tok = request.session["hhio_csrf"] = secrets.token_urlsafe(24)
+    return tok
+
+
+async def _form(request: Request) -> dict:
+    form = await request.form()
+    if not secrets.compare_digest(str(form.get("csrf") or ""), str(request.session.get("hhio_csrf") or "-")):
+        raise HTTPException(status_code=400, detail="This form expired. Go back, reload the page and try again.")
+    if form.get("website"):  # honeypot field that people never see
+        raise HTTPException(status_code=400, detail="Could not send that form.")
+    return form
+
+
+def _limit(request: Request, bucket: str, n: int) -> None:
+    from app.routers.storefront import _limit as limit
+    limit(request, "hhio-" + bucket, n)
+
+
+def icon(name: str, cls: str = "") -> Markup:
+    return Markup(f'<svg class="i {cls}" aria-hidden="true"><use href="{{B}}/static/icons/sprite.svg#{name}"/></svg>')
+
+
+def render(request: Request, tpl: str, user: User | None, page: str = "", status: int = 200, **ctx) -> HTMLResponse:
+    b = _base(request)
+    ctx.setdefault("v", {})
+    flash = request.session.pop("hhio_flash", None)
+    html = _env.get_template(f"{tpl}.html").render(
+        request=request, B=b, u=lambda p="": b + p if b or p else "/", icon=lambda n, c="": Markup(str(icon(n, c)).replace("{B}", b)),
+        user=user, page=page, csrf=_csrf(request), FLASH=flash, PHONE=PHONE, PHONE_TEL=PHONE_TEL, EMAIL=EMAIL, ADDRESS=ADDRESS,
+        SHOP_URL=SHOP_URL, RATES=sv.RATES, RC=hs.RATE_CENTS, money=hs.money, preview=not request.scope.get("hhio_host"), year=date.today().year, **ctx)
+    return HTMLResponse(html, status_code=status, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
+
+
+def go(request: Request, path: str, msg: str | None = None, kind: str = "ok") -> RedirectResponse:
+    if msg:
+        request.session["hhio_flash"] = [kind, msg[:300]]
+    return RedirectResponse((_base(request) + path) or "/", status_code=303)
+
+
+def _notify(subject: str, lines: list[str], reply_to: str, background: BackgroundTasks) -> None:
+    if not mail_enabled():
+        return
+    to = os.getenv("HHIO_NOTIFY_EMAIL", EMAIL)
+    body = "".join(f"<p>{esc(l)}</p>" for l in lines)
+    background.add_task(send_mail, to, subject, "\n".join(lines), body, reply_to)
+
+
+# ------------------------------------------------------------------ static
+@router.get("/static/{name}")
+def hhio_static(name: str):
+    target = (STATIC / name).resolve()
+    if target.parent != STATIC.resolve() or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/static/fonts/{name}")
+def hhio_font(name: str):
+    target = (FONTS / name).resolve()
+    if target.parent != FONTS.resolve() or not name.endswith(".woff2") or not target.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get("/static/icons/sprite.svg")
+def hhio_sprite():
+    return FileResponse(SPRITE, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/favicon.ico")
+def hhio_favicon():
+    return FileResponse(STATIC / "mascot.png", media_type="image/png")
+
+
+@router.get("/robots.txt")
+def hhio_robots(request: Request):
+    body = "User-agent: *\nDisallow: /account\nDisallow: /login\n" if request.scope.get("hhio_host") else "User-agent: *\nDisallow: /\n"
+    return HTMLResponse(body, media_type="text/plain")
+
+
+# ------------------------------------------------------------------ public pages
+@router.get("")
+def home(request: Request, user: Viewer):
+    return render(request, "home", user, "home")
+
+
+@router.get("/pricing")
+def pricing(request: Request, user: Viewer):
+    return render(request, "pricing", user, "pricing")
+
+
+@router.get("/about")
+def about(request: Request, user: Viewer):
+    return render(request, "about", user, "about")
+
+
+@router.get("/resources")
+def resources(request: Request, user: Viewer):
+    return render(request, "resources", user, "resources")
+
+
+@router.get("/contact")
+def contact(request: Request, user: Viewer, sent: int = 0):
+    return render(request, "contact", user, "contact", subjects=hs.SUBJECTS, sent=bool(sent))
+
+
+@router.post("/contact")
+async def contact_post(request: Request, db: DB, user: Viewer, background: BackgroundTasks):
+    form = await _form(request)
+    _limit(request, "contact", 6)
+    vals = {k: str(form.get(k) or "") for k in ("first", "last", "email", "phone", "subject", "message")}
+    try:
+        hs.create_message(db, name=f"{vals['first']} {vals['last']}".strip(), email=vals["email"], phone=vals["phone"],
+                          subject=vals["subject"], message=vals["message"])
+    except ValueError as e:
+        return render(request, "contact", user, "contact", subjects=hs.SUBJECTS, error=str(e), v=vals, status=400)
+    _notify(f"Website message: {vals['subject']}", [f"From {vals['first']} {vals['last']} <{vals['email']}> {vals['phone']}", vals["message"]],
+            vals["email"], background)
+    return go(request, "/contact?sent=1")
+
+
+# ------------------------------------------------------------------ gear requests (anyone)
+@router.get("/request")
+def request_form(request: Request, db: DB, user: Viewer, service: str = ""):
+    mine = hs.my_loft(db, user) if user else None
+    return render(request, "request", user, "request", mine=mine, pre=[service] if service else [])
+
+
+@router.post("/request")
+async def request_post(request: Request, db: DB, user: Viewer, background: BackgroundTasks):
+    form = await _form(request)
+    _limit(request, "request", 6)
+    services = [str(s) for s in form.getlist("services")]
+    vals = {k: str(form.get(k) or "") for k in ("name", "email", "phone", "gear", "message", "preferred", "rig_id")}
+    if user:
+        vals["name"] = vals["name"] or (user.full_name or "")
+        vals["email"] = vals["email"] or user.email
+    try:
+        preferred = date.fromisoformat(vals["preferred"]) if vals["preferred"] else None
+        rid = hs.create_request(db, user=user, name=vals["name"], email=vals["email"], phone=vals["phone"],
+                                rig_id=int(vals["rig_id"]) if vals["rig_id"].isdigit() else None, gear=vals["gear"],
+                                services=services, preferred=preferred, message=vals["message"])
+    except ValueError as e:
+        mine = hs.my_loft(db, user) if user else None
+        return render(request, "request", user, "request", mine=mine, pre=services, v=vals, error=str(e), status=400)
+    _notify(f"Website gear request #{rid}", [f"From {vals['name']} <{vals['email']}> {vals['phone']}",
+            "Services: " + (", ".join(hs.RATE_NAMES.get(s, s) for s in services) or "see message"),
+            "Gear: " + vals["gear"], vals["message"]], vals["email"], background)
+    if user:
+        return go(request, "/account", f"Request #{rid} sent. We'll call or email you to set a drop-off time.")
+    return render(request, "request_sent", user, "request", rid=rid)
+
+
+# ------------------------------------------------------------------ accounts
+@router.get("/login")
+def login(request: Request, user: Viewer):
+    if user and user.role == "customer":
+        return go(request, "/account")
+    return render(request, "login", user, "login")
+
+
+@router.post("/login")
+async def login_post(request: Request, db: DB, user: Viewer):
+    form = await _form(request)
+    _limit(request, "login", 10)
+    email = str(form.get("email") or "").strip().lower()
+    from sqlalchemy import or_, select
+    u = db.scalar(select(User).where(or_(User.email == email, User.username == email))) if email else None
+    if not u or not verify_password(str(form.get("password") or ""), u.hashed_password) or not u.is_active:
+        return render(request, "login", user, "login", error="That email and password don't match.", email=email, status=401)
+    request.session["uid"] = str(u.id)
+    request.session["role"] = u.role
+    request.session["cv"] = u.credential_version
+    return go(request, "/account")
+
+
+@router.post("/logout")
+async def logout(request: Request, user: Viewer):
+    await _form(request)
+    for k in ("uid", "role", "cv"):
+        request.session.pop(k, None)
+    return go(request, "", "You're logged out.")
+
+
+@router.get("/register")
+def register(request: Request, user: Viewer):
+    if user and user.role == "customer":
+        return go(request, "/account")
+    return render(request, "register", user, "register")
+
+
+@router.post("/register")
+async def register_post(request: Request, db: DB, user: Viewer):
+    form = await _form(request)
+    _limit(request, "register", 5)
+    vals = {k: str(form.get(k) or "") for k in ("first", "last", "email", "phone")}
+    pw = str(form.get("password") or "")
+    err = None
+    if not vals["first"].strip() or not vals["last"].strip():
+        err = "Please enter your first and last name."
+    elif "@" not in vals["email"] or "." not in vals["email"].split("@")[-1] or len(vals["email"]) > 254:
+        err = "Please enter a valid email address."
+    elif len(pw) < 12 or len(pw) > 128:
+        err = "Use a password of at least 12 characters."
+    if not err:
+        try:
+            new = hs.register(db, first=vals["first"], last=vals["last"], email=vals["email"], phone=vals["phone"], password=pw)
+        except ValueError as e:
+            db.rollback()
+            err = str(e)
+    if err:
+        return render(request, "register", user, "register", error=err, v=vals, status=400)
+    request.session["uid"] = str(new.id)
+    request.session["role"] = new.role
+    request.session["cv"] = new.credential_version
+    return go(request, "/account", "Welcome! Your loft account is ready.")
+
+
+@router.get("/account")
+def account(request: Request, db: DB, user: Viewer):
+    if not user:
+        return go(request, "/login")
+    return render(request, "account", user, "account", me=hs.my_loft(db, user), today=sv.today())

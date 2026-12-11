@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}About · Here's Hopin It Opens Parachute Loft{% endblock %}
+{% block hero %}
+{% call m.hero("About HHIO", "Our Story", "A parachute loft in the heart of Alaska, keeping jumpers safe, serviceable and in the air.") %}{% endcall %}
+{% endblock %}
+{% block body %}
+<section class="sec">
+  <div class="wrap">
+    <div class="split">
+      <div class="photo"><img src="{{ B }}/static/mascot.png" alt="The Here's Hopin It Opens polar bear"></div>
+      <div>
+        <p class="eyebrow">Our story</p>
+        <h2 class="h2 l" style="font-style:italic">Built by Jumpers, for Jumpers</h2>
+        <p>Here's Hopin It Opens LLC is a parachute loft in Wasilla, Alaska. We look after the gear that Alaska's skydivers trust with their lives: reserve inspections and repacks, main packing, AAD work, line sets and repairs.</p>
+        <p>Every job is inspected, written up and signed off, and your records stay with your rig. With a free loft account you can see your gear, when your reserve is due and everything we've done on it.</p>
+        <p style="margin-top:22px"><a class="btn" href="{{ u('/request') }}">{{ icon('send') }} Send a Gear Request</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec" style="padding-top:0">
+  <div class="wrap">
+    <div class="card mission">
+      {{ icon('mountain') }}
+      <div style="border-left:1px solid var(--line);border-right:1px solid var(--line);padding:0 34px"><p class="eyebrow" style="font-size:14px">Our mission</p><h3>Safety. Service.<br>Time in the Air.</h3></div>
+      <p style="margin:0;font-size:18px;color:#DCE8EF">To keep jumpers safe, compliant and confident through careful parachute maintenance, reliable service and a commitment to high rigging standards.</p>
+    </div>
+    <h2 class="h2 rule" style="font-size:20px;letter-spacing:.3em;margin:54px 0 30px;color:var(--acc);font-family:HHC,sans-serif">OUR VALUES</h2>
+    <div class="vals">
+      <div>{{ icon('shield-check') }}<b>Safety First</b><span>Rigging, inspection and service that meets or exceeds the standard.</span></div>
+      <div>{{ icon('users') }}<b>Community</b><span>Supporting Alaska's skydiving community and the people who keep it going.</span></div>
+      <div>{{ icon('award') }}<b>Craft</b><span>Careful, documented work from people who jump too.</span></div>
+      <div>{{ icon('mountain') }}<b>Alaska Proud</b><span>A locally owned loft, built for Alaska's conditions.</span></div>
+    </div>
+  </div>
+</section>
+<section class="hero sm" style="border-top:1px solid var(--line);border-bottom:0"><div class="wrap center">
+  <h2 class="h2" style="font-style:italic">Let's Keep You in the Air</h2>
+  <p class="sub" style="color:#DDE9F0">Questions about our services or your gear? We're here to help.</p>
+  <div class="cta-row" style="margin-top:0"><a class="btn lg" href="{{ u('/contact') }}">{{ icon('mail') }} Contact Us</a><a class="btn ghost lg" href="{{ u('/pricing') }}">{{ icon('settings') }} View Services</a></div>
+</div></section>
+{% endblock %}

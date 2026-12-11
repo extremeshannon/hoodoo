@@ -1,0 +1,48 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% block body %}
+<div class="tiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px">
+  {{ tile(box.n_new, "New gear requests", "send", "warn" if box.n_new else "", "#requests") }}
+  {{ tile(box.n_unread, "Unread messages", "mail", "warn" if box.n_unread else "", "#messages") }}
+  {{ tile(box.pending|length, "Accounts to confirm", "user-round", "warn" if box.pending else "", "#accounts") }}
+</div>
+
+{% if box.pending %}
+<div class="card" id="accounts" style="margin-bottom:18px"><h2>{{ icon('user-round') }} Accounts to Confirm</h2>
+  <p class="note" style="margin-top:0">These people signed up on heres-hopin-it-opens.com with the email of an existing loft customer. Confirm only if it's really them: they will see that customer's rigs and history.</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Signed up as</th><th>Loft customer</th><th class="num">Rigs</th><th>Signed up</th><th></th></tr></thead>
+    <tbody>{% for c in box.pending %}
+    <tr><td><b>{{ c.login_name }}</b><br><span class="mono">{{ c.login_email }}</span></td>
+      <td><a href="/forge/loft/customers?c={{ c.id }}">{{ c.name }}</a><br><span class="mono">{{ c.email or '' }} {{ c.phone or '' }}</span></td>
+      <td class="num">{{ c.n_rigs }}</td><td>{{ d(ak(c.login_created)) }}</td>
+      <td style="white-space:nowrap"><form method="post" action="/forge/loft/website/accounts/{{ c.id }}/confirm" style="display:inline"><button class="btn p sm">{{ icon('check') }} It's them</button></form>
+        <form method="post" action="/forge/loft/website/accounts/{{ c.id }}/reject" style="display:inline"><button class="btn sm">Not them</button></form></td></tr>
+    {% endfor %}</tbody></table></div></div>
+{% endif %}
+
+<div class="card" id="requests" style="margin-bottom:18px"><h2>{{ icon('send') }} Gear Requests</h2>
+  <div class="tw"><table class="t">
+    <thead><tr><th>#</th><th>Received</th><th>From</th><th>Gear</th><th>Services</th><th class="num">Est.</th><th>Drop-off</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for q in box.requests %}
+    <tr><td>{{ q.id }}</td><td>{{ d(ak(q.created_at)) }}</td>
+      <td><b>{{ q.name }}</b>{% if q.cust_name %} {{ pill('ok' if q.portal_status == 'linked' else 'muted', 'Customer') }}{% endif %}<br><span class="mono">{{ q.email }}{% if q.phone %} · {{ q.phone }}{% endif %}</span></td>
+      <td>{% if q.rig_label %}<b>{{ q.rig_label }}</b><br>{% endif %}{{ q.gear or '' }}</td>
+      <td>{{ q.label }}{% if q.message %}<br><span class="note">“{{ q.message }}”</span>{% endif %}</td>
+      <td class="num">{{ '$%d' % (q.total // 100) if q.total else '—' }}</td><td>{{ d(q.preferred_date) }}</td>
+      <td>{% if q.status == 'new' %}{{ pill('warn', 'New') }}{% elif q.status == 'accepted' %}<a href="/forge/loft/work-orders/{{ q.work_order_id }}">{{ pill('ok', 'Booked') }}</a>{% else %}{{ pill('muted', 'Closed') }}{% endif %}</td>
+      <td style="white-space:nowrap">{% if q.status == 'new' %}
+        <form method="post" action="/forge/loft/website/requests/{{ q.id }}/accept" style="display:inline"><button class="btn p sm">{{ icon('clipboard-plus') }} Make work order</button></form>
+        <form method="post" action="/forge/loft/website/requests/{{ q.id }}/decline" style="display:inline" onsubmit="return confirm('Close this request without a work order?')"><button class="btn sm">Close</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="9" class="empty">No gear requests yet.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="card" id="messages"><h2>{{ icon('mail') }} Contact Messages</h2>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Received</th><th>From</th><th>Subject</th><th>Message</th><th></th></tr></thead>
+    <tbody>{% for msg in box.messages %}
+    <tr style="{{ 'opacity:.6' if msg.read_at }}"><td>{{ d(ak(msg.created_at)) }}</td>
+      <td><b>{{ msg.name }}</b><br><a class="mono" href="mailto:{{ msg.email }}">{{ msg.email }}</a>{% if msg.phone %}<br><span class="mono">{{ msg.phone }}</span>{% endif %}</td>
+      <td>{{ msg.subject }}</td><td style="max-width:520px;white-space:pre-wrap">{{ msg.message }}</td>
+      <td>{% if not msg.read_at %}<form method="post" action="/forge/loft/website/messages/{{ msg.id }}/read"><button class="btn sm">{{ icon('check') }} Read</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No messages yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Send a Gear Request · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+{% call m.hero("Gear request", "Send a Gear Request", "Tell us what your rig needs. We'll call or email to confirm the work and set a drop-off time.") %}{% endcall %}
+{% endblock %}
+{% block body %}
+{% set picked = v.get('services') or pre %}
+<section class="sec">
+  <div class="wrap" style="max-width:980px">
+    <div class="card glow">
+      {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
+      <form class="form" method="post" action="{{ u('/request') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="sr"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        {% if user %}
+          <div class="msg info">Sending as <b>{{ user.full_name or user.email }}</b> ({{ user.email }}).</div>
+          <input type="hidden" name="name" value="{{ user.full_name or '' }}"><input type="hidden" name="email" value="{{ user.email }}">
+          <div class="two">
+            <div class="f"><label for="phone">Best phone</label><input id="phone" name="phone" type="tel" maxlength="40" value="{{ v.phone or (mine.customer.phone if mine and mine.customer else '') }}"></div>
+            <div class="f"><label for="rig_id">Which rig?</label>
+              <select id="rig_id" name="rig_id"><option value="">Other gear (describe below)</option>
+                {% for r in (mine.rigs if mine else []) %}<option value="{{ r.id }}" {{ 'selected' if v.rig_id == r.id|string }}>{{ r.label }}{% if r.container %} · {{ r.container }}{% endif %}</option>{% endfor %}</select></div>
+          </div>
+        {% else %}
+          <div class="two">
+            <div class="f"><label for="name">Your name <i>*</i></label><input id="name" name="name" required maxlength="160" value="{{ v.name }}"></div>
+            <div class="f"><label for="email">Email <i>*</i></label><input id="email" name="email" type="email" required maxlength="254" value="{{ v.email }}"></div>
+          </div>
+          <div class="f"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" value="{{ v.phone }}" placeholder="(907) 555-1234"></div>
+        {% endif %}
+        <div class="f"><label for="gear">Your gear</label><textarea id="gear" name="gear" maxlength="2000" style="min-height:80px" placeholder="Container, main, reserve and AAD (make, model, size), if you know them">{{ v.gear }}</textarea></div>
+        <div class="f"><label>What do you need?</label>
+          <div class="opts">
+            {% for key, label, cents in RATES %}
+            <label class="opt"><input type="checkbox" name="services" value="{{ key }}" {{ 'checked' if key in picked }}> <span>{{ label }}</span><b>{{ money(cents) }}</b></label>
+            {% endfor %}
+          </div>
+          <div class="hint">Prices are the loft's standard rates. We'll confirm the total before we start. Line sets are plus the cost of the lines.</div></div>
+        <div class="two">
+          <div class="f"><label for="preferred">Preferred drop-off date</label><input id="preferred" name="preferred" type="date" value="{{ v.preferred }}"></div>
+          <div class="f" style="display:flex;align-items:flex-end;color:var(--mut);font-size:14.5px">Need it back by a certain day? Say so below.</div>
+        </div>
+        <div class="f"><label for="message">Anything else?</label><textarea id="message" name="message" maxlength="4000" placeholder="Jump plans, deadlines, questions…">{{ v.message }}</textarea></div>
+        <button class="btn lg" type="submit">{{ icon('send') }} Send Request</button>
+        {% if not user %}<p class="center" style="margin:14px 0 0;color:var(--mut)">Have an account? <a href="{{ u('/login') }}">Log in</a> to pick a rig from your records.</p>{% endif %}
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

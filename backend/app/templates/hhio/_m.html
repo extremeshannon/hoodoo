@@ -1,0 +1,11 @@
+{% macro chute() %}<svg class="pc" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20C6 9 42 9 44 20c-3-2-6-2-8 0-2.5-2-6-2-8 0-2.5-2-5.5-2-8 0-2.5-2-6-2-8 0-2-2-5-2-8 0z"/><path d="M4 20l18 18M12 20l10 18M20 20l3 18M28 20l-3 18M36 20l-10 18M44 20 26 38"/><rect x="21" y="37" width="6" height="5" rx="1"/></svg>{% endmacro %}
+{% macro hero(eyebrow, title, lead, sm=True) %}
+<section class="hero{{ ' sm' if sm }}"><div class="wrap">
+  <img class="chute" src="{{ B }}/static/chute.svg" alt="">
+  <p class="eyebrow">{{ eyebrow }}</p>
+  <h1 class="h1">{{ title }}</h1>
+  <span class="bar"></span>
+  {% if lead %}<p class="lead">{{ lead }}</p>{% endif %}
+  {{ caller() if caller }}
+</div></section>
+{% endmacro %}

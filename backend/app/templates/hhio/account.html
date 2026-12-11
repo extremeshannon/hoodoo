@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}My Loft · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+{% call m.hero("My Loft", "Hi, " ~ ((user.full_name or user.email).split(' ')[0]), "Your gear, due dates and service history with Here's Hopin It Opens.") %}
+<div class="row"><a class="btn" href="{{ u('/request') }}">{{ icon('send') }} Send a Gear Request</a><a class="btn ghost" href="{{ u('/pricing') }}">{{ icon('tag') }} Prices</a></div>
+{% endcall %}
+{% endblock %}
+{% macro due(days, d) %}{% if days is none %}<span class="pill muted">No record</span>{% elif days < 0 %}<span class="pill bad">Overdue since {{ d.strftime('%b %-d, %Y') }}</span>{% elif days <= 30 %}<span class="pill warn">Due {{ d.strftime('%b %-d, %Y') }} · {{ days }} days</span>{% else %}<span class="pill ok">Due {{ d.strftime('%b %-d, %Y') }}</span>{% endif %}{% endmacro %}
+{% block body %}
+<section class="sec">
+  <div class="wrap">
+  {% if user.role != 'customer' %}
+    <div class="msg info">You're signed in as Hoodoo staff. Customer gear and records are managed in Hoodoo Forge › Parachute Loft.</div>
+  {% elif not me.linked %}
+    <div class="card glow" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      {{ icon('clock', 'big') }}
+      <div style="flex:1;min-width:260px"><h2 style="margin:0 0 4px;font:800 26px/1.1 HH,sans-serif">We're connecting your gear records</h2>
+        <p style="margin:0;color:var(--mut)">The loft already has records under your email. To keep them private, we confirm it's you before they show here. You can send gear requests in the meantime.</p></div>
+      <a class="btn" href="{{ u('/request') }}">{{ icon('send') }} Send a Gear Request</a>
+    </div>
+  {% else %}
+    <div class="stats">
+      <div class="card stat"><b>{{ me.rigs|length }}</b><span>Rig{{ '' if me.rigs|length == 1 else 's' }} on file</span></div>
+      <div class="card stat">{% if me.next_due %}<b style="font-size:26px">{{ me.next_due.reserve_due.strftime('%b %-d, %Y') }}</b><span>Next reserve due · {{ me.next_due.label }}</span>{% else %}<b>—</b><span>No reserve repacks on file yet</span>{% endif %}</div>
+      <div class="card stat"><b>{{ me.orders|selectattr('status', 'in', ['open', 'scheduled', 'in_progress'])|list|length }}</b><span>Jobs in the loft</span></div>
+    </div>
+    <h2 class="h2 l" style="font-size:30px">Your Gear</h2>
+    {% if me.rigs %}
+    <div class="grid g2" style="margin-bottom:34px">
+      {% for r in me.rigs %}
+      <div class="card rigc">
+        <h3>{{ r.label }}</h3>
+        <div class="kv">
+          <span>Container</span><div>{{ r.container or '—' }}{% if r.container_sn %} · SN {{ r.container_sn }}{% endif %}</div>
+          <span>Main</span><div>{{ r.main_name or '—' }}</div>
+          <span>Reserve</span><div>{{ r.reserve_name or '—' }}</div>
+          <span>AAD</span><div>{{ r.aad_name or '—' }}</div>
+          <span>Reserve repack</span><div>{{ due(r.reserve_days, r.reserve_due) }}{% if r.reserve_packed %}<br><small style="color:var(--dim)">Last packed {{ r.reserve_packed.strftime('%b %-d, %Y') }}{% if r.reserve_rigger %} by {{ r.reserve_rigger }}{% endif %}</small>{% endif %}</div>
+          {% if r.aad_battery_change_due %}<span>AAD battery</span><div>{{ due(r.aad_days, r.aad_battery_change_due) }}</div>{% endif %}
+        </div>
+        <a class="btn line sm" href="{{ u('/request') }}?service=res_sport">{{ icon('calendar') }} Book a repack</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="card empty" style="margin-bottom:34px">No rigs on file yet. Send a gear request and the loft will add your rig when it comes in.</div>{% endif %}
+
+    {% if me.orders %}
+    <h2 class="h2 l" style="font-size:30px">Loft Jobs</h2>
+    <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
+      <table class="t"><tr><th>Job</th><th>Rig</th><th>Services</th><th>Status</th><th>Date</th></tr>
+      {% for w in me.orders %}<tr><td>{{ w.no }}</td><td>{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td>
+        <td><span class="pill {{ w.st[1] if w.st[1] != 'bad' else 'warn' }}">{{ 'Scheduled' if w.overdue else w.st[0] }}</span></td>
+        <td>{{ (w.completed_at or w.created_at).strftime('%b %-d, %Y') }}</td></tr>{% endfor %}
+      </table>
+    </div>
+    {% endif %}
+
+    <h2 class="h2 l" style="font-size:30px">Service History</h2>
+    <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
+      {% if me.history %}
+      <table class="t"><tr><th>Date</th><th>Rig</th><th>Service</th><th>Rigger</th><th>Next due</th></tr>
+      {% for h in me.history %}<tr><td>{{ h.pack_date.strftime('%b %-d, %Y') if h.pack_date else '—' }}</td><td>{{ h.rig_label or '—' }}</td>
+        <td>{{ h.service_performed or h.kind }}</td><td>{{ h.by_name or '—' }}</td><td>{{ h.due_date.strftime('%b %-d, %Y') if h.due_date else '—' }}</td></tr>{% endfor %}
+      </table>
+      {% else %}<p class="empty">No service records yet.</p>{% endif %}
+    </div>
+  {% endif %}
+
+  {% if me and me.requests %}
+    <h2 class="h2 l" style="font-size:30px">Your Requests</h2>
+    <div class="card" style="padding:8px 14px;overflow-x:auto">
+      <table class="t"><tr><th>#</th><th>Sent</th><th>Services</th><th>Status</th></tr>
+      {% for q in me.requests %}<tr><td>{{ q.id }}</td><td>{{ q.created_at.strftime('%b %-d, %Y') }}</td><td>{{ q.label }}</td>
+        <td><span class="pill {{ {'new': 'info', 'accepted': 'ok', 'declined': 'muted'}[q.status] }}">{{ {'new': 'Received', 'accepted': 'Booked', 'declined': 'Closed'}[q.status] }}</span></td></tr>{% endfor %}
+      </table>
+    </div>
+  {% endif %}
+  </div>
+</section>
+{% endblock %}

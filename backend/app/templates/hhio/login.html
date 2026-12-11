@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Log In · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+<section class="hero"><div class="wrap">
+  <img class="chute" src="{{ B }}/static/chute.svg" alt="">
+  <div style="max-width:470px">
+    <p class="eyebrow">My Loft</p>
+    <div class="card glow" style="background:rgba(8,22,33,.92)">
+      <h1 class="h2 l" style="font-style:italic;margin-bottom:4px">Log In</h1>
+      <p style="color:var(--mut);margin:0 0 20px">See your gear, due dates and service history.</p>
+      {% if user and user.role != 'customer' %}<div class="msg info">You're signed in as Hoodoo staff. Loft records are in <b>Hoodoo Forge › Parachute Loft</b>.</div>{% endif %}
+      {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
+      <form class="form" method="post" action="{{ u('/login') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" value="{{ email }}"></div>
+        <div class="f"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn lg" type="submit">Log In {{ icon('arrow-right') }}</button>
+      </form>
+      <p style="margin:16px 0 0;color:var(--mut);font-size:14.5px">Forgot your password? Call {{ PHONE }} or email <a href="mailto:{{ EMAIL }}">{{ EMAIL }}</a> and we'll reset it.</p>
+      <p style="margin:10px 0 0">New here? <a href="{{ u('/register') }}"><b>Create an account</b></a></p>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
