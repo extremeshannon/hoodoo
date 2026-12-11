@@ -16,7 +16,7 @@
   <div class="card">
     <h2>{{ icon('info') }} About Line Sets</h2>
     <p>Cut sheets combine the manufacturer's trim chart with the loft's general data for the chosen line type (line, LST, brake toggle, upper steering, ABR and cascade values).</p>
-    <p class="note">Charts on file: {{ manufacturers|length }} manufacturer{{ 's' if manufacturers|length != 1 }}. Charts come over from the loft's existing line set data; importing new charts comes in the next round.</p>
+    <p class="note">{{ manufacturers|length }} manufacturers are in the canopy catalog. Cut sheets are available where the loft has a trim chart on file; importing new charts comes in the next round.</p>
   </div>
 </div>
 {% endblock %}

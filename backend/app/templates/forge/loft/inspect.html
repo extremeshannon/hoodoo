@@ -53,7 +53,7 @@
     </div>
     <div class="sign" style="margin-top:16px">
       {% if locked %}
-        <b>{{ icon('badge-check') }} Signed by {{ i.rigger_name }}</b>{% if i.rigger_cert %} · {{ i.rigger_cert }}{% endif %} on {{ i.signed_at.strftime('%b %-d, %Y') }}.
+        <b>{{ icon('badge-check') }} Signed by {{ i.rigger_name }}</b>{% if i.rigger_cert %} · {{ i.rigger_cert }}{% endif %} on {{ ak(i.signed_at).strftime('%b %-d, %Y') }}.
         Loft record #{{ i.record_id }} is saved and locked.
       {% else %}
       <div class="row" style="align-items:flex-end">

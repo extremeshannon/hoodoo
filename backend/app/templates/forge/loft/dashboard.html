@@ -41,7 +41,7 @@
 </div>
 <div class="grid g3" style="margin-top:16px">
   <div class="card">
-    <h2>{{ icon('calendar') }} Upcoming Repacks <a class="act" href="/forge/loft/repacks">Repack tracker</a></h2>
+    <h2>{{ icon("calendar") }} Repacks Due &amp; Overdue <a class="act" href="/forge/loft/repacks">Repack tracker</a></h2>
     <div class="list">
     {% for r in d.upcoming %}
       <div><span class="grow"><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a> <span class="sub">· {{ r.owner }}</span><div class="sub">{{ r.reserve_name or 'Reserve' }}</div></span>

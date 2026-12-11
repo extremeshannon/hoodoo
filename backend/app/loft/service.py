@@ -288,7 +288,7 @@ def add_record(db: Session, *, rig_id: int, kind: str, pack_date: date, by_name:
     """), {"cust": r.get("customer_id"), "rig": rig_id, "pd": pack_date, "due": due, "k": kind, "on": owner, "op": r.get("owner_phone"),
            "svc": service.strip() or dict(SERVICES)[kind], "bn": by_name.strip(), "bc": by_cert.strip()[:20] or None,
            "notes": (notes.strip() + f"\n(Entered in Hoodoo Forge by {user_name})").strip(),
-           "pjc": 1 if kind == "pack_job" else None, "gs": json.dumps(_gear_snapshot(r))}).scalar()
+           "pjc": 1, "gs": json.dumps(_gear_snapshot(r))}).scalar()
     if kind == "pack_job":
         db.execute(text("UPDATE loft.rigs SET pack_jobs_since_inspection = COALESCE(pack_jobs_since_inspection,0) + 1, updated_at = now() WHERE id = :id"), {"id": rig_id})
     else:

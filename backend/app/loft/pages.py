@@ -49,7 +49,7 @@ def render(request: Request, tpl: str, active: str, user: User, **ctx) -> HTMLRe
     except AssertionError:
         pass
     body = _env.get_template(f"loft/{tpl}.html").render(
-        request=request, icon=icon, NAV=NAV, active=active, U=_user(user), FLASH=flash, today=sv.today(), **ctx)
+        request=request, icon=icon, ak=lambda dt: dt.astimezone(sv.AK) if dt else None, NAV=NAV, active=active, U=_user(user), FLASH=flash, today=sv.today(), **ctx)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 

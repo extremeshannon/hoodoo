@@ -52,7 +52,7 @@
       <div class="grid g3" style="margin-top:14px;gap:10px">
         <dl class="kv"><dt>{{ icon('mail') }}</dt><dd>{{ sel.email or '—' }}</dd><dt>{{ icon('phone') }}</dt><dd>{{ sel.phone or '—' }}</dd></dl>
         <dl class="kv"><dt>{{ icon('map-pin') }}</dt><dd>{{ sel.address or '—' }}</dd></dl>
-        <div class="row" style="gap:8px;justify-content:flex-end">{{ pill('ok', '%d in date' % c_ok) }}{{ pill('warn', '%d due soon' % c_soon) }}{{ pill('bad', '%d overdue' % c_over) }}</div>
+        <div class="row" style="gap:8px;justify-content:flex-end;align-items:flex-start">{{ pill('ok', '%d in date' % c_ok) }}{{ pill('warn', '%d due soon' % c_soon) }}{{ pill('bad', '%d overdue' % c_over) }}</div>
       </div>
       {% if sel.notes %}<p class="note" style="margin:12px 0 0">{{ sel.notes }}</p>{% endif %}
     </div>

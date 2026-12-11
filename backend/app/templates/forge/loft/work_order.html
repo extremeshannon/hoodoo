@@ -5,7 +5,7 @@
   <div class="hero">
     <span class="av big" style="border-radius:12px">{{ icon('clipboard-list') }}</span>
     <div style="flex:1"><h2 style="font-size:26px;margin:0">{{ w.no }} <span style="font-size:18px;color:var(--slate)">· {{ w.service_labels }}</span></h2>
-      <div class="note">Opened {{ w.created_at.strftime('%b %-d, %Y') }}{% if w.created_by %} by {{ w.created_by }}{% endif %}</div></div>
+      <div class="note">Opened {{ ak(w.created_at).strftime('%b %-d, %Y') }}{% if w.created_by %} by {{ w.created_by }}{% endif %}</div></div>
     {{ pill(w.prio[1], w.prio[0] ~ ' priority') }} {{ pill(w.st[1], w.st[0]) }}
     {% if w.rig_id and w.status not in ['completed','cancelled'] %}<a class="btn p" href="/forge/loft/work-orders/{{ w.id }}/inspect">{{ icon('clipboard-check') }} {{ 'Continue' if insp else 'Start' }} Inspection &amp; Packing</a>{% endif %}
   </div>
@@ -24,7 +24,7 @@
     <form method="post" action="/forge/loft/work-orders/{{ w.id }}/status" class="bar">
       <select name="status" style="flex:1">{% for k, l, t in statuses %}<option value="{{ k }}" {{ 'selected' if k == w.status }}>{{ l }}</option>{% endfor %}</select>
       <button class="btn">Update</button></form>
-    {% if insp %}<p class="note">Inspection {{ 'signed by %s on %s' % (insp.rigger_name, insp.signed_at.strftime('%b %-d, %Y')) if insp.status == 'complete' else 'in progress (draft saved)' }}.
+    {% if insp %}<p class="note">Inspection {{ 'signed by %s on %s' % (insp.rigger_name, ak(insp.signed_at).strftime('%b %-d, %Y')) if insp.status == 'complete' else 'in progress (draft saved)' }}.
       {% if insp.record_id %}Loft record #{{ insp.record_id }}.{% endif %}</p>{% endif %}
   </div>
 </div>

@@ -21,7 +21,7 @@
       <thead><tr><th>Work Order</th><th>Customer</th><th>Rig</th><th>Services</th><th>Priority</th><th>Due</th><th>Rigger</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for w in rows %}
-      <tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><div class="sub">{{ w.created_at.strftime('%b %-d') }}</div></td>
+      <tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><div class="sub">{{ ak(w.created_at).strftime('%b %-d') }}</div></td>
         <td>{{ w.customer }}</td><td>{% if w.rig_id %}<a class="tag" href="/forge/loft/rigs/{{ w.rig_id }}">{{ w.rig_label }}</a><div class="sub mono">{{ w.harness_sn or '' }}</div>{% else %}—{% endif %}</td>
         <td>{{ w.service_labels }}</td><td>{{ pill(w.prio[1], w.prio[0]) }}</td><td>{{ fd(w.due_date) }}</td>
         <td>{% if w.rigger_name %}<span class="av g" style="width:26px;height:26px;font-size:11px" title="{{ w.rigger_name }}">{{ w.rigger_initials }}</span>{% else %}—{% endif %}</td>
