@@ -6,16 +6,14 @@
   <a class="btn lg" href="#services">{{ icon('wrench') }} Our Services {{ icon('arrow-right') }}</a>
   <a class="btn ghost lg" href="{{ u('/pricing') }}">{{ icon('tag') }} View Pricing</a>
 </div>
-{% endcall %}
-{% endblock %}
-{% block body %}
-<div class="wrap">
-  <div class="trust">
+  <div class="trust in-hero">
     <div>{{ icon('shield-check') }}<p style="margin:0"><b>Safety &amp; Compliance</b><span>Reserve work signed off by a certificated rigger and logged on your data card.</span></p></div>
     <div>{{ icon('mountain') }}<p style="margin:0"><b>Alaska Ready</b><span>A local loft in Wasilla, in the Mat-Su Valley. Drop-offs by appointment.</span></p></div>
     <div>{{ icon('clipboard-check') }}<p style="margin:0"><b>Your Records Online</b><span>Create an account to see your rigs, repack due dates and service history.</span></p></div>
   </div>
-</div>
+{% endcall %}
+{% endblock %}
+{% block body %}
 <section class="sec alt ridge" id="services">
   <div class="wrap">
     <h2 class="h2 rule">Our Services</h2>
