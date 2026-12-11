@@ -163,7 +163,12 @@ def save_rig(db: Session, rig_id: int | None, form: dict, owner_id: int | None, 
     vals = {f: _clean(f, form.get(f)) for f in RIG_FIELDS}
     if not vals["rig_label"]:
         raise ValueError("A rig tag is required")
-    vals.update({"owner_id": owner_id, "is_dz_rig": is_dz})
+    # SkyForge sees a rig when it is a dropzone rig or its owner is a SkyForge member (customer_id = SkyForge user id).
+    if owner_id:
+        member = db.execute(text("SELECT skyforge_user_id FROM loft.customers WHERE id = :o"), {"o": owner_id}).scalar()
+    else:  # no loft customer picked: keep whatever SkyForge member the rig already belongs to
+        member = db.execute(text("SELECT customer_id FROM loft.rigs WHERE id = :id"), {"id": rig_id}).scalar() if rig_id else None
+    vals.update({"owner_id": owner_id, "is_dz_rig": is_dz, "customer_id": None if is_dz else member})
     if rig_id:
         sets = ", ".join(f"{k} = :{k}" for k in vals)
         db.execute(text(f"UPDATE loft.rigs SET {sets}, updated_at = now() WHERE id = :id"), {**vals, "id": rig_id})
