@@ -22,7 +22,7 @@
   {% else %}
     <div class="stats">
       <div class="card stat"><b>{{ me.rigs|length }}</b><span>Rig{{ '' if me.rigs|length == 1 else 's' }} on file</span></div>
-      <div class="card stat">{% if me.next_due %}<b style="font-size:26px">{{ me.next_due.reserve_due.strftime('%b %-d, %Y') }}</b><span>Next reserve due · {{ me.next_due.label }}</span>{% else %}<b>—</b><span>No reserve repacks on file yet</span>{% endif %}</div>
+      <div class="card stat">{% if me.next_due %}<b style="font-size:26px">{{ me.next_due.reserve_due.strftime('%b %-d, %Y') }}</b><span>{{ 'Reserve overdue since' if me.next_due.reserve_days < 0 else 'Next reserve due' }} · {{ me.next_due.label }}</span>{% else %}<b>—</b><span>No reserve repacks on file yet</span>{% endif %}</div>
       <div class="card stat"><b>{{ me.orders|selectattr('status', 'in', ['open', 'scheduled', 'in_progress'])|list|length }}</b><span>Jobs in the loft</span></div>
     </div>
     <h2 class="h2 l" style="font-size:30px">Your Gear</h2>
