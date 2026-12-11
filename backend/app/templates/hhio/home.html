@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% import "_m.html" as m with context %}
 {% block hero %}
-{% call m.hero("Alaska's parachute loft", "Parachute Loft", "Reserve repacks, inspections, AAD service, line sets and rigging repairs for skydivers, from our loft in Wasilla, Alaska.", sm=False) %}
-<div class="row">
+{% call m.hero("Alaska's Trusted", "Parachute Loft", "Reserve repacks, inspections, packing, AAD installs and line sets for skydivers, from our loft in Wasilla, Alaska.", sm=False) %}
+<div class="row hero-btns">
   <a class="btn lg" href="#services">{{ icon('wrench') }} Our Services {{ icon('arrow-right') }}</a>
-  <a class="btn ghost lg" href="{{ u('/pricing') }}">{{ icon('tag') }} View Pricing {{ icon('arrow-right') }}</a>
+  <a class="btn ghost lg" href="{{ u('/pricing') }}">{{ icon('tag') }} View Pricing</a>
 </div>
 {% endcall %}
 {% endblock %}
@@ -12,23 +12,23 @@
 <div class="wrap">
   <div class="trust">
     <div>{{ icon('shield-check') }}<p style="margin:0"><b>Safety &amp; Compliance</b><span>Reserve work signed off by a certificated rigger and logged on your data card.</span></p></div>
-    <div>{{ icon('mountain') }}<p style="margin:0"><b>Alaska Ready</b><span>A local loft in the Mat-Su Valley that knows Alaska jumping and Alaska weather.</span></p></div>
+    <div>{{ icon('mountain') }}<p style="margin:0"><b>Alaska Ready</b><span>A local loft in Wasilla, in the Mat-Su Valley. Drop-offs by appointment.</span></p></div>
     <div>{{ icon('clipboard-check') }}<p style="margin:0"><b>Your Records Online</b><span>Create an account to see your rigs, repack due dates and service history.</span></p></div>
   </div>
 </div>
-<section class="sec alt" id="services">
+<section class="sec alt ridge" id="services">
   <div class="wrap">
     <h2 class="h2 rule">Our Services</h2>
     <p class="sub">Everything your rig needs between jumps, done carefully and written down.</p>
     <div class="grid g5">
       <a class="card svc" href="{{ u('/request?service=insp_hc') }}">{{ m.chute() }}<b>Inspections</b><span>Harness, container and main canopy inspections.</span></a>
-      <a class="card svc" href="{{ u('/request?service=res_sport') }}">{{ icon('refresh-cw') }}<b>Reserve Repacks</b><span>Inspect and repack on the 180-day cycle, with data card entry.</span></a>
-      <a class="card svc" href="{{ u('/request') }}">{{ icon('wrench') }}<b>Rigging &amp; Repairs</b><span>Assembly, untangles, line sets and container washing.</span></a>
-      <a class="card svc" href="{{ u('/request?service=aad_open') }}">{{ icon('cpu') }}<b>AAD Service</b><span>AAD installs and removals, with battery and service dates tracked.</span></a>
-      <a class="card svc" href="{{ SHOP_URL }}" target="_blank" rel="noopener">{{ icon('package') }}<b>Gear &amp; Accessories</b><span>Shop jumpsuits and gear from our sister company, HoodooAK.</span></a>
+      <a class="card svc" href="{{ u('/request?service=res_sport') }}">{{ icon('refresh-cw') }}<b>Reserve Repacks</b><span>Inspect and repack on the 180-day cycle, logged on your data card.</span></a>
+      <a class="card svc" href="{{ u('/request?service=pack_sport') }}">{{ icon('layers') }}<b>Packing &amp; Assembly</b><span>Main packs, main and reserve assembly, and untangles.</span></a>
+      <a class="card svc" href="{{ u('/request?service=aad_open') }}">{{ icon('cpu') }}<b>AAD Service</b><span>AAD installs and removals, with service dates tracked.</span></a>
+      <a class="card svc" href="{{ u('/request?service=lines_sport') }}">{{ icon('wrench') }}<b>Line Sets &amp; Care</b><span>New line set installs and container washing.</span></a>
     </div>
     <div class="cta-row">
-      <a class="btn lg" href="{{ u('/request') }}">{{ icon('send') }} Get Started: Send a Gear Request</a>
+      <a class="btn lg" href="{{ u('/request') }}">{{ icon('send') }} Get Started – Send a Gear Request</a>
       <a class="btn ghost lg" href="{{ u('/pricing') }}">{{ icon('tag') }} View Pricing</a>
     </div>
   </div>

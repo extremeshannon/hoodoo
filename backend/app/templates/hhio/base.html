@@ -5,7 +5,7 @@
 <title>{% block title %}Here's Hopin It Opens LLC · Parachute Loft · Wasilla, Alaska{% endblock %}</title>
 <meta name="description" content="{% block desc %}Parachute loft in Wasilla, Alaska: reserve repacks, inspections, AAD service, line sets and rigging for skydivers.{% endblock %}">
 <link rel="icon" href="{{ B }}/static/mascot.png">
-<link rel="stylesheet" href="{{ B }}/static/hhio.css?v=2">
+<link rel="stylesheet" href="{{ B }}/static/hhio.css?v=3">
 </head>
 <body>
 {% if preview %}<div class="preview">Preview for Hoodoo staff. Customers will see this site at heres-hopin-it-opens.com.</div>{% endif %}
@@ -18,12 +18,30 @@
     <button class="menu-t" type="button" aria-label="Menu" onclick="document.querySelector('.nav').classList.toggle('open')">{{ icon('menu') }}</button>
     <nav class="nav">
       <a href="{{ u() }}" class="{{ 'on' if page == 'home' }}">Home</a>
-      <a href="{{ u('/#services') }}">Services</a>
+      <div class="dd">
+        <a href="{{ u('/#services') }}" aria-haspopup="true">Services {{ icon('chevron-down') }}</a>
+        <div class="menu">
+          <a href="{{ u('/request?service=insp_hc') }}">Inspections</a>
+          <a href="{{ u('/request?service=res_sport') }}">Reserve Repacks</a>
+          <a href="{{ u('/request?service=pack_sport') }}">Packing &amp; Assembly</a>
+          <a href="{{ u('/request?service=aad_open') }}">AAD Service</a>
+          <a href="{{ u('/request?service=lines_sport') }}">Line Sets &amp; Care</a>
+          <a href="{{ u('/request') }}"><b>Send a Gear Request</b></a>
+        </div>
+      </div>
       <a href="{{ u('/pricing') }}" class="{{ 'on' if page == 'pricing' }}">Pricing</a>
       <a href="{{ u('/about') }}" class="{{ 'on' if page == 'about' }}">About</a>
-      <a href="{{ u('/resources') }}" class="{{ 'on' if page == 'resources' }}">Resources</a>
+      <div class="dd">
+        <a href="{{ u('/resources') }}" class="{{ 'on' if page in ('resources', 'account', 'login', 'register') }}" aria-haspopup="true">Resources {{ icon('chevron-down') }}</a>
+        <div class="menu">
+          <a href="{{ u('/resources') }}">FAQ &amp; Resources</a>
+          {% if user %}<a href="{{ u('/account') }}">My Loft account</a>{% else %}<a href="{{ u('/login') }}">Log in to My Loft</a><a href="{{ u('/register') }}">Create a loft account</a>{% endif %}
+          <a href="https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105" target="_blank" rel="noopener">FAA Part 105 ↗</a>
+          <a href="https://www.uspa.org/sim" target="_blank" rel="noopener">USPA SIM ↗</a>
+          <a href="{{ SHOP_URL }}" target="_blank" rel="noopener">Shop at HoodooAK ↗</a>
+        </div>
+      </div>
       <a href="{{ u('/contact') }}" class="{{ 'on' if page == 'contact' }}">Contact</a>
-      {% if user %}<a href="{{ u('/account') }}" class="{{ 'on' if page == 'account' }}">My Loft</a>{% else %}<a href="{{ u('/login') }}" class="{{ 'on' if page in ('login', 'register') }}">Log In</a>{% endif %}
     </nav>
     <div class="acts">
       <a class="btn line sm hide-m" href="tel:{{ PHONE_TEL }}">{{ icon('phone') }} {{ PHONE }}</a>
