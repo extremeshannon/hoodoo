@@ -1,6 +1,6 @@
 {% extends "loft/base.html" %}
 {% block body %}
-{% macro inp(name, label, type='text') %}<label class="f">{{ label }}<input type="{{ type }}" name="{{ name }}" value="{{ r[name] if r[name] is not none else '' }}"></label>{% endmacro %}
+{% macro inp(name, label, type='text') %}<label class="f">{{ label }}<input type="{{ type }}" maxlength="80" name="{{ name }}" value="{{ r[name] if r[name] is not none else '' }}"></label>{% endmacro %}
 <form class="card" method="post" action="/forge/loft/rigs/save" style="max-width:1000px">
   {% if r.id %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
   <fieldset><legend>Rig</legend><div class="fg">

@@ -72,6 +72,13 @@ def initials(name: str | None) -> str:
     return ((parts[0][0] + (parts[-1][0] if len(parts) > 1 else "")) if parts else "?").upper()
 
 
+def cert_of(g: dict | None) -> str:
+    """What prints in a record's certificate box (20 characters): the certificate number, else the rating."""
+    if not g:
+        return ""
+    return (g.get("cert_no") or g.get("rating") or "")[:20]
+
+
 def repack_state(days: int | None) -> dict:
     if days is None:
         return {"key": "none", "label": "No Record", "tone": "muted"}
@@ -279,7 +286,7 @@ def add_record(db: Session, *, rig_id: int, kind: str, pack_date: date, by_name:
                by_name, by_cert, notes, pack_job_count, is_locked, dropzone_id, gear_snapshot, created_at, updated_at)
         VALUES (:cust, :rig, :pd, :due, :k, :on, :op, :svc, :bn, :bc, :notes, :pjc, true, 1, CAST(:gs AS jsonb), now(), now()) RETURNING id
     """), {"cust": r.get("customer_id"), "rig": rig_id, "pd": pack_date, "due": due, "k": kind, "on": owner, "op": r.get("owner_phone"),
-           "svc": service.strip() or dict(SERVICES)[kind], "bn": by_name.strip(), "bc": by_cert.strip() or None,
+           "svc": service.strip() or dict(SERVICES)[kind], "bn": by_name.strip(), "bc": by_cert.strip()[:20] or None,
            "notes": (notes.strip() + f"\n(Entered in Hoodoo Forge by {user_name})").strip(),
            "pjc": 1 if kind == "pack_job" else None, "gs": json.dumps(_gear_snapshot(r))}).scalar()
     if kind == "pack_job":
@@ -410,7 +417,7 @@ def complete_inspection(db: Session, iid: int, user_name: str) -> int:
     w = work_order(db, i["work_order_id"]) if i["work_order_id"] else None
     findings = (i["findings"] or "").strip()
     rec = add_record(db, rig_id=i["rig_id"], kind=i["kind"], pack_date=today(), by_name=g["name"],
-                     by_cert=" ".join(x for x in (g.get("rating"), g.get("cert_no")) if x),
+                     by_cert=cert_of(g),
                      service=(w["service_labels"] if w else dict(SERVICES)[i["kind"]]), notes=findings, user_name=user_name, commit=False)
     aad = i["aad"] or {}
     if aad.get("battery_due"):
@@ -419,7 +426,7 @@ def complete_inspection(db: Session, iid: int, user_name: str) -> int:
         except ValueError:
             pass
     db.execute(text("""UPDATE loft.inspections SET status = 'complete', rigger_name = :n, rigger_cert = :c, signed_at = now(), record_id = :rec, updated_at = now()
-                       WHERE id = :id"""), {"n": g["name"], "c": " ".join(x for x in (g.get("rating"), g.get("cert_no")) if x) or None, "rec": rec, "id": iid})
+                       WHERE id = :id"""), {"n": g["name"], "c": cert_of(g) or None, "rec": rec, "id": iid})
     if i["work_order_id"]:
         db.execute(text("UPDATE loft.work_orders SET status = 'completed', completed_at = now(), updated_at = now() WHERE id = :id"), {"id": i["work_order_id"]})
     db.commit()

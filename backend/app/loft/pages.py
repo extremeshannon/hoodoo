@@ -141,7 +141,7 @@ async def record_new(request: Request, db: DB, user: Editor):
     try:
         g = next((r for r in sv.riggers(db) if str(r["id"]) == f.get("rigger_id")), None)
         rec = sv.add_record(db, rig_id=_int(f.get("rig_id")) or 0, kind=f.get("kind", "reserve"), pack_date=_date(f.get("pack_date")) or sv.today(),
-                            by_name=(g["name"] if g else f.get("by_name", "")), by_cert=(" ".join(x for x in (g.get("rating"), g.get("cert_no")) if x) if g else f.get("by_cert", "")),
+                            by_name=(g["name"] if g else f.get("by_name", "")), by_cert=(sv.cert_of(g) if g else f.get("by_cert", "")),
                             service=f.get("service", ""), notes=f.get("notes", ""), user_name=_user(user)["name"])
     except ValueError as e:
         return back(request, back_url, str(e), "err")

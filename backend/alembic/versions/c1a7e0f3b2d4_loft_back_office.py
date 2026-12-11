@@ -87,11 +87,17 @@ def upgrade() -> None:
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       );
 
+      IF to_regclass('loft.skyforge_people') IS NOT NULL THEN
+        ALTER TABLE loft.skyforge_people ADD COLUMN IF NOT EXISTS full_name VARCHAR(255);
+        ALTER TABLE loft.skyforge_people ADD COLUMN IF NOT EXISTS username VARCHAR(80);
+      END IF;
+
       -- One-time backfill: a loft customer for every SkyForge owner, then for named owners on pack records.
       IF NOT EXISTS (SELECT 1 FROM loft.customers) THEN
         IF to_regclass('loft.skyforge_people') IS NOT NULL THEN
           INSERT INTO loft.customers (name, email, skyforge_user_id)
-          SELECT COALESCE(NULLIF(TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')), ''), email, 'Customer ' || skyforge_user_id),
+          SELECT COALESCE(NULLIF(TRIM(full_name), ''), NULLIF(TRIM(COALESCE(first_name, '') || ' ' || COALESCE(last_name, '')), ''),
+                          NULLIF(email, ''), NULLIF(username, ''), 'Customer ' || skyforge_user_id),
                  NULLIF(email, ''), skyforge_user_id
           FROM loft.skyforge_people
           WHERE skyforge_user_id IN (SELECT customer_id FROM loft.rigs UNION SELECT customer_id FROM loft.records UNION SELECT customer_id FROM loft.invoices);
