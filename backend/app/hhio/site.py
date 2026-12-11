@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.hhio import service as hs
 from app.loft import service as sv
-from app.mailer import esc, mail_enabled, send_mail
+from app.hhio import mail as hm
 from app.models import User
 from app.security import verify_password
 
@@ -143,12 +143,13 @@ def go(request: Request, path: str, msg: str | None = None, kind: str = "ok") ->
     return RedirectResponse((_base(request) + path) or "/", status_code=303)
 
 
-def _notify(subject: str, lines: list[str], reply_to: str, background: BackgroundTasks) -> None:
-    if not mail_enabled():
-        return
-    to = os.getenv("HHIO_NOTIFY_EMAIL", EMAIL)
-    body = "".join(f"<p>{esc(l)}</p>" for l in lines)
-    background.add_task(send_mail, to, subject, "\n".join(lines), body, reply_to)
+INBOX_URL = os.getenv("HHIO_INBOX_URL", "https://forge.hoodooak.com/forge/loft/website")
+
+
+def _notify(subject: str, rows: list[tuple[str, str]], reply_to: str | None, background: BackgroundTasks) -> None:
+    """Email the loft mailbox in the background. Without the mailbox password on the server this does nothing."""
+    if hm.enabled():
+        background.add_task(hm.send_alert, subject, rows, reply_to or None, INBOX_URL)
 
 
 # ------------------------------------------------------------------ static
@@ -220,8 +221,8 @@ async def contact_post(request: Request, db: DB, user: Viewer, background: Backg
                           subject=vals["subject"], message=vals["message"])
     except ValueError as e:
         return render(request, "contact", user, "contact", subjects=hs.SUBJECTS, error=str(e), v=vals, status=400)
-    _notify(f"Website message: {vals['subject']}", [f"From {vals['first']} {vals['last']} <{vals['email']}> {vals['phone']}", vals["message"]],
-            vals["email"], background)
+    _notify(f"Website message: {vals['subject']}", [("From", f"{vals['first']} {vals['last']}".strip()), ("Email", vals["email"]),
+            ("Phone", vals["phone"]), ("Subject", vals["subject"]), ("Message", vals["message"])], vals["email"], background)
     return go(request, "/contact?sent=1")
 
 
@@ -249,9 +250,9 @@ async def request_post(request: Request, db: DB, user: Viewer, background: Backg
     except ValueError as e:
         mine = hs.my_loft(db, user) if user else None
         return render(request, "request", user, "request", mine=mine, pre=services, v=vals, error=str(e), status=400)
-    _notify(f"Website gear request #{rid}", [f"From {vals['name']} <{vals['email']}> {vals['phone']}",
-            "Services: " + (", ".join(hs.RATE_NAMES.get(s, s) for s in services) or "see message"),
-            "Gear: " + vals["gear"], vals["message"]], vals["email"], background)
+    _notify(f"New gear request #{rid} from {vals['name'] or vals['email']}", [("From", vals["name"]), ("Email", vals["email"]),
+            ("Phone", vals["phone"]), ("Services", ", ".join(hs.RATE_NAMES.get(s, s) for s in services) or "see message"),
+            ("Gear", vals["gear"]), ("Preferred date", vals["preferred"]), ("Message", vals["message"])], vals["email"], background)
     if user:
         return go(request, "/account", f"Request #{rid} sent. We'll call or email you to set a drop-off time.")
     return render(request, "request_sent", user, "request", rid=rid)
@@ -296,7 +297,7 @@ def register(request: Request, user: Viewer):
 
 
 @router.post("/register")
-async def register_post(request: Request, db: DB, user: Viewer):
+async def register_post(request: Request, db: DB, user: Viewer, background: BackgroundTasks):
     form = await _form(request)
     _limit(request, "register", 5)
     vals = {k: str(form.get(k) or "") for k in ("first", "last", "email", "phone")}
@@ -316,6 +317,11 @@ async def register_post(request: Request, db: DB, user: Viewer):
             err = str(e)
     if err:
         return render(request, "register", user, "register", error=err, v=vals, status=400)
+    cust = hs.customer_for(db, new.id)
+    if cust and cust.get("portal_status") == "pending":
+        _notify(f"Website account to confirm: {new.full_name}", [("Name", new.full_name or ""), ("Email", new.email),
+                ("Phone", vals["phone"]), ("Matches loft customer", cust.get("name") or ""),
+                ("What to do", "Open the Website Inbox and click \"It's them\" or \"Not them\".")], None, background)
     request.session["uid"] = str(new.id)
     request.session["role"] = new.role
     request.session["cv"] = new.credential_version
