@@ -1,14 +1,14 @@
 {
   "id": "ASC-MX-003",
-  "title": "Student Parachute System – 25-Jump Inspection",
+  "title": "Student/Fleet Parachute System – 25-Jump Inspection",
   "kind": "checklist",
   "section": "25-jump",
   "organization": "Alaska Skydive Center",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
-  "applicable_equipment": "Alaska Skydive Center student parachute systems (all makes/models in the student fleet).",
-  "purpose": "Routine dropzone inspection of a student rig every 25 jumps.",
+  "applicable_equipment": "All Alaska Skydive Center student and fleet (rental) parachute systems. Student-specific items apply when the rig is in student configuration.",
+  "purpose": "Routine dropzone inspection of a student or fleet rig every 25 jumps. One checklist for both (owner decision 2026-12-12).",
   "interval": "Every 25 jumps (proposed owner policy, not a verified manufacturer requirement).",
   "qualifications": "To be confirmed by owner.",
   "references": [
@@ -75,6 +75,13 @@
           "note": "",
           "flags": [],
           "id": "ASC-MX-003-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Rig configuration in use: student or fleet",
+          "note": "Added in rev 002 for the Student/Fleet merge.",
+          "flags": [],
+          "id": "ASC-MX-003-A-006",
           "status": "active"
         }
       ]
@@ -201,6 +208,13 @@
           "flags": [],
           "id": "ASC-MX-003-B-017",
           "status": "active"
+        },
+        {
+          "text": "Webbing keepers",
+          "note": "Carried over from ASC-MX-004-B-009 in rev 002.",
+          "flags": [],
+          "id": "ASC-MX-003-B-018",
+          "status": "active"
         }
       ]
     },
@@ -289,7 +303,7 @@
     },
     {
       "key": "D",
-      "title": "Student-specific equipment",
+      "title": "Student-specific equipment (student configuration only)",
       "items": [
         {
           "text": "Instructor-assist deployment system, where equipped",
@@ -763,7 +777,7 @@
           "status": "active"
         },
         {
-          "text": "Appropriate student AAD configuration",
+          "text": "Appropriate AAD configuration (student or experienced mode, per rig assignment)",
           "note": "",
           "flags": [],
           "id": "ASC-MX-003-H-013",
@@ -849,6 +863,13 @@
       "date": "2026-12-12",
       "by": "Owner direction; published by Claude",
       "summary": "Owner-directed changes: Removed total equipment jumps and manual jump-count entry (now tracked in equipment/component records via gear room packing). Removed AD/SB compliance review (now in the loft compliance system, reviewed at reserve inspection and repack). First publication in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner request (Shannon); published by Claude",
+      "summary": "Merged ASC-MX-004 (Rental) into this checklist and renamed it 'Student/Fleet Parachute System – 25-Jump Inspection' (was 'Student Parachute System – 25-Jump Inspection'). Section D renamed to apply to student configuration only. Added ASC-MX-003-A-006 (rig configuration) and ASC-MX-003-B-018 (webbing keepers, from ASC-MX-004-B-009). Changed ASC-MX-003-H-013 from 'Appropriate student AAD configuration' to 'Appropriate AAD configuration (student or experienced mode, per rig assignment)'. ASC-MX-004 retired. Reason: owner decision that student and fleet rigs use the same checklist.",
       "approval": "Pending owner review"
     }
   ],

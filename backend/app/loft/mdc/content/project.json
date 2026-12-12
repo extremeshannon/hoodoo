@@ -6,7 +6,7 @@
   "dropzone": "Alaska Skydive Center (ASC)",
   "aviation_platform": "SkyForge",
   "status": "Requirements development and review",
-  "revision": "002",
+  "revision": "003",
   "restriction": "Development documentation only. The operational maintenance system (checklists in use, jump-count changes, manifest changes, grounding/holds, record migration, automated requirements, production rigging workflow) is NOT built or activated until the owner explicitly authorizes implementation.",
   "open_decisions": [
     {
@@ -91,6 +91,17 @@
         "New checklist HHIO-RG-013 in Reserve Packing."
       ],
       "affected": "HHIO-RG-013 (new)",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-12",
+      "summary": "Student and Rental 25-jump checklists merged into one 'Student/Fleet' checklist (owner decision).",
+      "changes": [
+        "ASC-MX-003 rev 002: renamed Student/Fleet Parachute System – 25-Jump Inspection; now covers fleet (rental) rigs.",
+        "ASC-MX-004 rev 002: retired; items kept as removed items."
+      ],
+      "affected": "ASC-MX-003 (A-006, B-018 added; H-013 changed; section D retitled), ASC-MX-004 (retired)",
       "approval": "Pending owner review"
     }
   ]

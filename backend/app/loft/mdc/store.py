@@ -196,7 +196,7 @@ def summary(db: Session) -> dict:
         totals.update(c)
     lib = adsb()["entries"]
     verified = sum(1 for e in lib if e["research_status"].startswith("Verified"))
-    checklists = [d for d in ds if d["kind"] == "checklist"]
+    checklists = [d for d in ds if d["kind"] == "checklist" and not d.get("retired")]
     approved = [d for d in ds if per_doc[d["id"]]["approval"].get("decision") == "Approved"]
     return {"docs": ds, "checklists": checklists, "per_doc": per_doc, "totals": totals, "n_items": sum(p["n"] for p in per_doc.values()),
             "reviews": rv, "approvals": ap, "status": st, "n_approved": len(approved),
