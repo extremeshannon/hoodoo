@@ -48,7 +48,16 @@ services:
       PUBLIC_BASE_URL: http://localhost:8004
       MFG_STORAGE_ROOT: /var/lib/hoodoo/mfg
       MFG_OWNER_EMAIL: admin@hoodooak.com
+      # Shared sign-in (Forge ID, ~/projects/forge-id). off | shadow | on.
+      FORGEID_MODE: ${FORGEID_MODE:-shadow}
+      FORGEID_URL: http://forgeid:8090
+      FORGEID_CLIENT_ID: hoodoo
+      FORGEID_SECRET_FILE: /run/secrets/forgeid_client
+    networks:
+      - default
+      - forgeid_net
     volumes:
+      - /home/ubuntu/secrets/forgeid-clients/hoodoo:/run/secrets/forgeid_client:ro
       - ./backend/app:/app/app
       - ./backend/alembic:/app/alembic
       - ./data:/app/data
@@ -143,3 +152,6 @@ volumes:
 networks:
   default:
     name: hoodoo_internal
+  forgeid_net:
+    external: true
+    name: forgeid_net
