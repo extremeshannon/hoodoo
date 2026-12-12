@@ -7,8 +7,10 @@ holds or inspections.
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
+import string
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -123,7 +125,7 @@ def available(db: Session) -> bool:
 def reviews(db: Session, doc_id: str | None = None, limit: int | None = None) -> list[dict]:
     if not available(db):
         return []
-    q = "SELECT * FROM mdc_reviews" + (" WHERE doc_id = :d" if doc_id else "") + " ORDER BY created_at DESC, id DESC"
+    q = "SELECT * FROM mdc_reviews" + (" WHERE doc_id = :d" if doc_id else " WHERE doc_id <> 'MDC-TODO'") + " ORDER BY created_at DESC, id DESC"
     if limit:
         q += f" LIMIT {int(limit)}"
     return [dict(r._mapping) for r in db.execute(text(q), {"d": doc_id})]
@@ -178,7 +180,7 @@ def add_approval(db: Session, *, doc_id: str, revision: str, decision: str, note
 
 
 def summary(db: Session) -> dict:
-    ds = docs()
+    ds = merged_docs(db)
     rv = reviews(db)
     st = current_status(rv)
     ap = approvals(db)
@@ -186,8 +188,9 @@ def summary(db: Session) -> dict:
     totals = Counter()
     for d in ds:
         c = Counter()
+        fs = fresh_status([r for r in rv if r["doc_id"] == d["id"]], d)
         for _, it in items(d):
-            c[st[it["id"]]["status"] if it["id"] in st else "Pending review"] += 1
+            c[fs[it["id"]]["status"] if it["id"] in fs else "Pending review"] += 1
         n = item_count(d)
         reviewed = n - c["Pending review"]
         per_doc[d["id"]] = {"n": n, "c": c, "reviewed": reviewed, "pct": round(reviewed * 100 / n) if n else 0,
@@ -225,7 +228,7 @@ def search(db: Session, q: str) -> list[dict]:
     if len(q) < 2:
         return []
     hits = []
-    for d in docs():
+    for d in merged_docs(db):
         if q in d["id"].lower() or q in d["title"].lower():
             hits.append({"kind": "Document", "ref": d["id"], "text": d["title"], "href": f"/loft/mdc/doc/{d['id']}"})
         for field in ("purpose", "applicable_equipment", "interval", "qualifications"):
@@ -307,3 +310,123 @@ def md_to_html(md: str) -> str:
     if in_list:
         out.append("</ul>")
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------- owner additions (items, sections, to-dos)
+ADDED_FLAG = "Owner-proposed addition"
+TODO_DOC = "MDC-TODO"
+
+
+def additions_ready(db: Session) -> bool:
+    return bool(db.execute(text("SELECT to_regclass('public.mdc_additions')")).scalar())
+
+
+def additions(db: Session, doc_id: str | None = None, kind: str | None = None) -> list[dict]:
+    if not additions_ready(db):
+        return []
+    q, w = "SELECT * FROM mdc_additions", []
+    if doc_id:
+        w.append("doc_id = :d")
+    if kind:
+        w.append("kind = :k")
+    q += (" WHERE " + " AND ".join(w) if w else "") + " ORDER BY id"
+    return [dict(r._mapping) for r in db.execute(text(q), {"d": doc_id, "k": kind})]
+
+
+def merged(d: dict, adds: list[dict]) -> dict:
+    """The document as stored in git plus the owner's additions not yet folded into a revision."""
+    rows = [a for a in adds if a["doc_id"] == d["id"] and a["kind"] in ("item", "section")]
+    if not rows:
+        return d
+    d = copy.deepcopy(d)
+    have = {s["key"] for s in d["sections"]} | {it["id"] for _, it in items(d)} | {r["id"] for r in d.get("removed_items", [])}
+    for a in rows:
+        if a["ref"] in have or (a["kind"] == "section" and a["section_key"] in have):
+            continue  # already folded into a revision
+        meta = {"by": a["user_name"], "at": a["created_at"], "rev": a["doc_revision"]}
+        if a["kind"] == "section":
+            d["sections"].append({"key": a["section_key"], "title": a["text"], "items": [], "added": meta})
+            have.add(a["section_key"])
+            continue
+        sec = next((s for s in d["sections"] if s["key"] == a["section_key"]), None)
+        if sec is None:
+            continue
+        it = {"text": a["text"], "note": a["note"] or "", "flags": [ADDED_FLAG], "id": a["ref"], "status": "active", "added": meta}
+        pos = next((i + 1 for i, x in enumerate(sec["items"]) if x["id"] == a["after_ref"]), len(sec["items"]))
+        sec["items"].insert(pos, it)
+        have.add(a["ref"])
+    d["pending_additions"] = [a for a in rows]
+    return d
+
+
+def merged_docs(db: Session) -> list[dict]:
+    adds = additions(db)
+    return [merged(d, adds) for d in docs()]
+
+
+def _used(d: dict, adds: list[dict]):
+    """Every section key and item id this document has ever used (current, removed, archived, additions)."""
+    versions = [d] + list(archived(d["id"]).values())
+    keys, ids = set(), set()
+    for v in versions:
+        for s in v["sections"]:
+            keys.add(s["key"])
+            ids.update(it["id"] for it in s["items"])
+        ids.update(r["id"] for r in v.get("removed_items", []))
+    for a in adds:
+        if a["doc_id"] == d["id"]:
+            ids.add(a["ref"])
+            if a["section_key"]:
+                keys.add(a["section_key"])
+    return keys, ids
+
+
+def next_item_id(d: dict, adds: list[dict], key: str) -> str:
+    _, ids = _used(d, adds)
+    pre = f"{d['id']}-{key}-"
+    nums = [int(i[len(pre):]) for i in ids if i.startswith(pre) and i[len(pre):].isdigit()]
+    return f"{pre}{max(nums, default=0) + 1:03d}"
+
+
+def next_section_key(d: dict, adds: list[dict]) -> str | None:
+    keys, _ = _used(d, adds)
+    for c in string.ascii_uppercase:
+        if c not in keys and all(c > k for k in keys if len(k) == 1):
+            return c
+    return None
+
+
+def add_addition(db: Session, *, kind: str, ref: str, doc_id: str | None, section_key: str | None, after_ref: str | None,
+                 text_: str, note: str, revision: str | None, user_id, user_name: str) -> None:
+    db.execute(text("""INSERT INTO mdc_additions (kind, ref, doc_id, section_key, after_ref, text, note, doc_revision, user_id, user_name)
+                       VALUES (:k, :r, :d, :s, :a, :t, :n, :rev, :u, :un)"""),
+               {"k": kind, "r": ref, "d": doc_id, "s": section_key, "a": after_ref, "t": text_, "n": note or None,
+                "rev": revision, "u": str(user_id) if user_id is not None else None, "un": user_name})
+    db.commit()
+
+
+def todos(db: Session, doc_id: str | None = None) -> list[dict]:
+    rows = additions(db, kind="todo")
+    if doc_id:
+        rows = [r for r in rows if r["doc_id"] == doc_id]
+    st = current_status(reviews(db, TODO_DOC))
+    for r in rows:
+        s = st.get(r["ref"])
+        r["done"] = bool(s and s["status"] == "Done")
+        r["done_row"] = s if r["done"] else None
+    return sorted(rows, key=lambda r: (r["done"], r["id"]))
+
+
+def next_todo_ref(db: Session) -> str:
+    n = [int(r["ref"].rsplit("-", 1)[1]) for r in additions(db, kind="todo") if r["ref"].rsplit("-", 1)[1].isdigit()]
+    return f"{TODO_DOC}-{max(n, default=0) + 1:03d}"
+
+
+def fresh_status(rows: list[dict], d: dict) -> dict[str, dict]:
+    """Latest status per target, ignoring statuses given to an earlier wording of an item changed in this revision."""
+    revs = archived(d["id"])
+    changed = set()
+    if revs:
+        prev = revs[sorted(revs)[-1]]
+        changed = {c["id"] for c in compare(prev, d) if c["change"] != "Removed"}
+    return current_status([r for r in rows if r["target"] not in changed or r["doc_revision"] == d["revision"]])

@@ -1,5 +1,5 @@
 {% extends "loft/mdc/_layout.html" %}
-{% from "loft/mdc/_macros.html" import doctable, when, apppill %}
+{% from "loft/mdc/_macros.html" import doctable, when, apppill, todolist with context %}
 {% block mdc %}
 <div class="card mdc-hero">
   <div><div class="eyebrow">Hoodoo Forge · Here's Hopin' It Opens · Parachute Loft</div>
@@ -35,6 +35,16 @@
       <div><span class="grow">Operational build authorized</span><span class="pill bad">No</span></div>
     </div>
   </div>
+</div>
+<div class="card" id="todos" style="margin-top:16px">
+  <h2>{{ icon('square-check') }} To-do List</h2>
+  {{ todolist(TODOS) }}
+  {% if can_review and ADD_READY %}
+  <form method="post" action="/loft/mdc/add/todo" class="noprint mdc-addtodo">
+    <input name="text" placeholder="Something we need to do…" maxlength="1000" required>
+    <select name="doc_id"><option value="">Whole project</option>{% for d in DOCS %}{% if not d.retired %}<option value="{{ d.id }}">{{ d.id }} · {{ d.title }}</option>{% endif %}{% endfor %}</select>
+    <button class="btn p">{{ icon('plus') }} Add to-do</button>
+  </form>{% endif %}
 </div>
 <div class="grid g2" style="margin-top:16px">
   <div class="card">

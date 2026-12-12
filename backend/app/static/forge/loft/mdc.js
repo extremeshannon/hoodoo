@@ -54,4 +54,26 @@
     });
     inp.value = "";
   }));
+  // owner additions: add item / add section dialogs
+  const openD = (d) => (d.showModal ? d.showModal() : d.setAttribute("open", ""));
+  const closeD = (d) => (d.close ? d.close() : d.removeAttribute("open"));
+  const ai = $("#mdc-add-item"), as = $("#mdc-add-sec");
+  [ai, as].forEach((d) => { if (d) d.querySelector("[data-close]").addEventListener("click", () => closeD(d)); });
+  $$("[data-add-item]").forEach((b) => b.addEventListener("click", () => {
+    if (!ai) return;
+    const f = ai.querySelector("form"), key = b.dataset.addItem;
+    f.reset(); f.elements["section_key"].value = key;
+    ai.querySelector("[data-sec-label]").textContent = b.dataset.secTitle || key;
+    const sel = f.elements["after_ref"];
+    sel.length = 1;
+    const sec = b.closest("details");
+    $$(".mdc-items>li", sec).forEach((li) => {
+      const t = li.querySelector(".txt") ? li.querySelector(".txt").firstChild.textContent.trim() : "";
+      const o = document.createElement("option");
+      o.value = li.id; o.textContent = "After " + li.id.split("-").slice(-2).join("-") + " · " + t.slice(0, 60);
+      sel.append(o);
+    });
+    openD(ai);
+  }));
+  $$("[data-add-section]").forEach((b) => b.addEventListener("click", () => { if (as) { as.querySelector("form").reset(); openD(as); } }));
 })();

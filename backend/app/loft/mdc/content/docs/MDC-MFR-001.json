@@ -4,7 +4,7 @@
   "kind": "requirements",
   "section": "manufacturers",
   "organization": "HHIO / ASC (Hoodoo Forge)",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "",
@@ -190,6 +190,27 @@
           "flags": [],
           "id": "MDC-MFR-001-C-001",
           "status": "active"
+        },
+        {
+          "text": "Selecting a container/harness (or other component) links the matching manufacturer manual",
+          "note": "Owner request (HHIO-RG-013-F-001).",
+          "flags": [],
+          "id": "MDC-MFR-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer manuals are stored in Dropbox and linked from the library",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "A scheduled check (agent) looks for newer manual revisions on manufacturer websites and flags them for review",
+          "note": "Proposal only; how it runs is to be decided.",
+          "flags": [],
+          "id": "MDC-MFR-001-C-004",
+          "status": "active"
         }
       ]
     }
@@ -200,6 +221,13 @@
       "date": "2026-12-12",
       "by": "Owner spec; published by Claude",
       "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner comment on HHIO-RG-013-F-001: manuals stored in Dropbox and linked by selected make/model; automated check for newer revisions.",
       "approval": "Pending owner review"
     }
   ]

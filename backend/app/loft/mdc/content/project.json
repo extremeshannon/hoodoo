@@ -6,7 +6,7 @@
   "dropzone": "Alaska Skydive Center (ASC)",
   "aviation_platform": "SkyForge",
   "status": "Requirements development and review",
-  "revision": "003",
+  "revision": "004",
   "restriction": "Development documentation only. The operational maintenance system (checklists in use, jump-count changes, manifest changes, grounding/holds, record migration, automated requirements, production rigging workflow) is NOT built or activated until the owner explicitly authorizes implementation.",
   "open_decisions": [
     {
@@ -102,6 +102,20 @@
         "ASC-MX-004 rev 002: retired; items kept as removed items."
       ],
       "affected": "ASC-MX-003 (A-006, B-018 added; H-013 changed; section D retitled), ASC-MX-004 (retired)",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "004",
+      "date": "2026-12-12",
+      "summary": "Owner review of HHIO-RG-013 applied; 180-day repack interval for all reserves; owner can now add items, sections and to-dos on the site.",
+      "changes": [
+        "HHIO-RG-013 rev 002: A-003 and D-010 removed; B-002, C-010, F-001, F-002 changed.",
+        "HHIO-RG-005 and HHIO-RG-006 rev 002: interval 180 days (configurable later).",
+        "MDC-CMP-001 rev 002: D-004..D-006 added (automatic AD/SB check by make/model).",
+        "MDC-MFR-001 rev 002: C-002..C-004 added (linked manuals in Dropbox, newer-revision check).",
+        "Site: Add item / Add section / Add to-do for the owner (saved as owner-proposed additions)."
+      ],
+      "affected": "HHIO-RG-013, HHIO-RG-005, HHIO-RG-006, MDC-CMP-001, MDC-MFR-001",
       "approval": "Pending owner review"
     }
   ]

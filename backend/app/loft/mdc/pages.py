@@ -43,7 +43,7 @@ def _name(u: User) -> str:
 def overview(request: Request, db: DB, user: Reader):
     s = st.summary(db)
     return page(request, "overview", user, "overview", "Maintenance Development Center", db, S=s, P=st.project(),
-                LIB=st.adsb(), MF=st.manufacturers())
+                LIB=st.adsb(), MF=st.manufacturers(), TODOS=st.todos(db), DOCS=s["docs"], ADD_READY=st.additions_ready(db))
 
 
 @router.get("/section/{slug}")
@@ -65,18 +65,20 @@ def doc_page(request: Request, doc_id: str, db: DB, user: Reader, print: int = 0
     d = st.doc(doc_id)
     if not d:
         raise HTTPException(status_code=404)
+    d = st.merged(d, st.additions(db, doc_id))
     rv = st.reviews(db, doc_id)
     ap = st.approvals(db, doc_id)
-    return page(request, "doc", user, d["section"], f"{d['id']} · {d['title']}", db, D=d, CUR=st.current_status(rv),
+    return page(request, "doc", user, d["section"], f"{d['id']} · {d['title']}", db, D=d, CUR=st.fresh_status(rv, d),
                 TH=st.threads(rv), AP=ap, APS=st.approval_state(ap, d), ARCH=sorted(st.archived(doc_id)), PRINT=bool(print),
-                N=st.item_count(d))
+                N=st.item_count(d), TODOS=st.todos(db, doc_id), ADD_READY=st.additions_ready(db))
 
 
 @router.get("/doc/{doc_id}/markdown")
-def doc_md(doc_id: str, user: Reader):
+def doc_md(doc_id: str, db: DB, user: Reader):
     d = st.doc(doc_id)
     if not d:
         raise HTTPException(status_code=404)
+    d = st.merged(d, st.additions(db, doc_id))
     return PlainTextResponse(st.to_markdown(d), media_type="text/markdown; charset=utf-8",
                              headers={"Content-Disposition": f'inline; filename="{doc_id}-rev{d["revision"]}.md"'})
 
@@ -117,7 +119,7 @@ def manufacturers(request: Request, db: DB, user: Reader):
 
 def revisions(request: Request, db: DB, user: Reader):
     return page(request, "revisions", user, "revisions", "Revision History", db, P=st.project(), DOCS=st.docs(),
-                RV=st.reviews(db, limit=300), AP=st.approvals(db))
+                RV=st.reviews(db, limit=300), AP=st.approvals(db), ADDS=[a for a in st.additions(db) if a["kind"] != "todo"])
 
 
 def approvals_page(request: Request, db: DB, user: Reader):
@@ -133,6 +135,8 @@ def post_review(request: Request, db: DB, user: Editor, target: Annotated[str, F
     target = target.strip()
     m = re.fullmatch(r"([A-Z]+-[A-Z]+-\d{3})(?:-([A-Z]+)(?:-(\d{3}|R\d{2}))?)?", target)
     d = st.doc(m.group(1)) if m else None
+    if d:
+        d = st.merged(d, st.additions(db, d["id"]))
     if not d:
         return back(request, BASE, "Unknown document or item.", "err")
     if m.group(3):
@@ -170,3 +174,81 @@ def post_approval(request: Request, db: DB, user: Editor, doc_id: Annotated[str,
     st.add_approval(db, doc_id=doc_id, revision=d["revision"], decision=decision, note=(note or "").strip()[:2000],
                     user_id=user.id, user_name=_name(user))
     return back(request, f"{BASE}/doc/{doc_id}", f"{decision}: {doc_id} rev {d['revision']}. This does not authorize operational use.")
+
+
+# ---------------------------------------------------------------- owner additions (append-only)
+def _clean(v: str, n: int) -> str:
+    return re.sub(r"\s+", " ", (v or "")).strip()[:n]
+
+
+@router.post("/add/item")
+def add_item(request: Request, db: DB, user: Editor, doc_id: Annotated[str, Form()], section_key: Annotated[str, Form()],
+             text: Annotated[str, Form()], note: Annotated[str, Form()] = "", after_ref: Annotated[str, Form()] = ""):
+    d = st.doc(doc_id)
+    if not d or not st.additions_ready(db):
+        return back(request, BASE, "Unknown document, or additions aren't set up yet.", "err")
+    adds = st.additions(db, doc_id)
+    md = st.merged(d, adds)
+    text, note = _clean(text, 1000), (note or "").strip()[:2000]
+    if not text:
+        return back(request, f"{BASE}/doc/{doc_id}", "Write the checklist line first.", "err")
+    sec = next((s for s in md["sections"] if s["key"] == section_key), None)
+    if not sec:
+        return back(request, f"{BASE}/doc/{doc_id}", "Unknown section.", "err")
+    after = after_ref if any(it["id"] == after_ref for it in sec["items"]) else None
+    ref = st.next_item_id(d, adds, section_key)
+    st.add_addition(db, kind="item", ref=ref, doc_id=doc_id, section_key=section_key, after_ref=after, text_=text, note=note,
+                    revision=d["revision"], user_id=user.id, user_name=_name(user))
+    return back(request, f"{BASE}/doc/{doc_id}#{ref}", f"Added {ref}. It goes into the next revision as an owner-proposed addition.")
+
+
+@router.post("/add/section")
+def add_section(request: Request, db: DB, user: Editor, doc_id: Annotated[str, Form()], title: Annotated[str, Form()],
+                first_item: Annotated[str, Form()] = ""):
+    d = st.doc(doc_id)
+    if not d or not st.additions_ready(db):
+        return back(request, BASE, "Unknown document, or additions aren't set up yet.", "err")
+    adds = st.additions(db, doc_id)
+    title = _clean(title, 200)
+    if not title:
+        return back(request, f"{BASE}/doc/{doc_id}", "Give the new section a title.", "err")
+    key = st.next_section_key(d, adds)
+    if not key:
+        return back(request, f"{BASE}/doc/{doc_id}", "This document has no section letters left.", "err")
+    st.add_addition(db, kind="section", ref=f"{doc_id}-{key}", doc_id=doc_id, section_key=key, after_ref=None, text_=title, note="",
+                    revision=d["revision"], user_id=user.id, user_name=_name(user))
+    first = _clean(first_item, 1000)
+    if first:
+        adds = st.additions(db, doc_id)
+        ref = st.next_item_id(d, adds, key)
+        st.add_addition(db, kind="item", ref=ref, doc_id=doc_id, section_key=key, after_ref=None, text_=first, note="",
+                        revision=d["revision"], user_id=user.id, user_name=_name(user))
+    return back(request, f"{BASE}/doc/{doc_id}#{doc_id}-{key}", f"Added section {key}. {title}.")
+
+
+@router.post("/add/todo")
+def add_todo(request: Request, db: DB, user: Editor, text: Annotated[str, Form()], doc_id: Annotated[str, Form()] = "",
+             note: Annotated[str, Form()] = "", back_to: Annotated[str, Form()] = ""):
+    if not st.additions_ready(db):
+        return back(request, BASE, "To-dos aren't set up yet.", "err")
+    d = st.doc(doc_id) if doc_id else None
+    text = _clean(text, 1000)
+    url = f"{BASE}/doc/{d['id']}#todos" if d and back_to == "doc" else f"{BASE}#todos"
+    if not text:
+        return back(request, url, "Write the to-do first.", "err")
+    ref = st.next_todo_ref(db)
+    st.add_addition(db, kind="todo", ref=ref, doc_id=d["id"] if d else None, section_key=None, after_ref=None, text_=text,
+                    note=(note or "").strip()[:2000], revision=d["revision"] if d else None, user_id=user.id, user_name=_name(user))
+    return back(request, url, f"Added to-do {ref}.")
+
+
+@router.post("/todo/status")
+def todo_status(request: Request, db: DB, user: Editor, ref: Annotated[str, Form()], status: Annotated[str, Form()],
+                back_to: Annotated[str, Form()] = ""):
+    row = next((r for r in st.additions(db, kind="todo") if r["ref"] == ref), None)
+    if not row or status not in ("Done", "Open"):
+        return back(request, BASE, "Unknown to-do.", "err")
+    st.add_review(db, doc_id=st.TODO_DOC, target=ref, target_kind="todo", status=status, comment="", kind="feedback",
+                  revision="-", user_id=user.id, user_name=_name(user))
+    url = f"{BASE}/doc/{row['doc_id']}#todos" if back_to == "doc" and row["doc_id"] else f"{BASE}#todos"
+    return back(request, url, f"{ref} marked {status.lower()}.")

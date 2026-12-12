@@ -4,12 +4,12 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Sport (single-harness, dual-parachute) systems.",
   "purpose": "Controlled reserve packing workflow from intake verification to seal and data card.",
-  "interval": "Each reserve repack (interval per 14 CFR 105.43 and manufacturer requirements; to be verified).",
+  "interval": "180 days (owner decision; same for all reserve and emergency parachutes; matches the FAA 180-day repack requirement in 14 CFR 105.43 and 91.307). Planned as a configurable HHIO setting so other countries' intervals can be used later.",
   "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
   "references": [
     {
@@ -219,6 +219,13 @@
       "date": "2026-12-12",
       "by": "Owner spec; published by Claude",
       "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner decision: repack interval 180 days for all reserve parachutes (configurable HHIO setting later).",
       "approval": "Pending owner review"
     }
   ]

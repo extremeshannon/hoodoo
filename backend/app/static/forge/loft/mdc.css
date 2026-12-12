@@ -82,3 +82,12 @@
   .mdc-item{grid-template-columns:150px 1fr auto}
   .mdc a{color:#000}
 }
+
+/* owner additions + to-dos */
+body.mdc .mdc-addtodo { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+body.mdc .mdc-addtodo input[name=text] { flex: 1 1 260px; min-width: 0; }
+body.mdc .mdc-addtodo select { flex: 0 1 260px; min-width: 0; }
+body.mdc .mdc-todos > div { align-items: flex-start; }
+body.mdc .mdc-todos > div.done { opacity: .65; }
+body.mdc .mdc-todos form { margin: 0; }
+@media (max-width: 820px) { body.mdc .mdc-addtodo > * { flex: 1 1 100%; } }

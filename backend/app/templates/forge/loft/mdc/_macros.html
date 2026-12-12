@@ -14,3 +14,10 @@
 {% endfor %}
 </tbody></table></div>
 {% endmacro %}
+{% macro todolist(T, back_to='') %}
+<div class="list mdc-todos">{% for t in T %}<div class="{{ 'done' if t.done }}" id="{{ t.ref }}"><span class="tag">{{ t.ref }}</span>
+<span class="grow">{% if t.done %}<s>{{ t.text }}</s>{% else %}{{ t.text }}{% endif %}{% if t.note %}<div class="sub">{{ t.note }}</div>{% endif %}
+<div class="sub">{% if t.doc_id and back_to != 'doc' %}<a href="/loft/mdc/doc/{{ t.doc_id }}#todos">{{ t.doc_id }}</a> · {% endif %}{{ t.user_name }} · {{ when(t.created_at) }}{% if t.done %} · done by {{ t.done_row.user_name }}, {{ when(t.done_row.created_at) }}{% endif %}</div></span>
+{% if can_review %}<form method="post" action="/loft/mdc/todo/status" class="noprint"><input type="hidden" name="ref" value="{{ t.ref }}"><input type="hidden" name="back_to" value="{{ back_to }}"><input type="hidden" name="status" value="{{ 'Open' if t.done else 'Done' }}"><button class="btn sm">{{ 'Reopen' if t.done else 'Done' }}</button></form>{% endif %}
+</div>{% else %}<div class="empty">No to-dos yet.</div>{% endfor %}</div>
+{% endmacro %}

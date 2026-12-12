@@ -1,5 +1,5 @@
 {% extends "loft/mdc/_layout.html" %}
-{% from "loft/mdc/_macros.html" import devpill, apppill, when %}
+{% from "loft/mdc/_macros.html" import devpill, apppill, when, todolist with context %}
 {% macro thread(t) %}{% if TH.get(t) %}<div class="mdc-thread">{% for r in TH[t] %}<div class="c {{ r.kind }}"><b>{{ r.user_name }}</b> <span class="sub">{{ when(r.created_at) }} · rev {{ r.doc_revision }}{% if r.kind == 'proposed_change' %} · <b>proposed change</b>{% endif %}{% if r.status %} · set “{{ r.status }}”{% endif %}</span><div>{{ r.comment }}</div></div>{% endfor %}</div>{% endif %}{% endmacro %}
 {% macro revbtn(t, label='Review') %}{% if can_review and db_ready %}<button type="button" class="btn sm noprint" data-review="{{ t }}">{{ icon('square-pen') }} {{ label }}</button>{% endif %}{% endmacro %}
 {% block mdc %}
@@ -46,7 +46,7 @@
 
 {% for s in D.sections %}{% set sid = D.id ~ '-' ~ s.key %}
 <details class="card mdc-sec" open id="{{ sid }}">
-  <summary><span class="tag">{{ s.key }}</span> {{ s.title }} <span class="sub">({{ s['items']|length }} items)</span>
+  <summary><span class="tag">{{ s.key }}</span> {{ s.title }} <span class="sub">({{ s['items']|length }} items)</span>{% if s.added %} <span class="pill ok">Added by {{ s.added.by }}</span>{% endif %}
     <span class="sp"></span>{{ devpill(CUR.get(sid), TONE) }}</summary>
   <div class="row noprint" style="gap:8px;margin:2px 0 8px">{{ revbtn(sid, 'Section feedback') }}</div>
   {{ thread(sid) }}
@@ -56,15 +56,28 @@
       <div class="mdc-item">
         <a class="iid" href="#{{ it.id }}">{{ it.id }}</a>
         <div class="txt">{{ it.text }}{% if it.note %}<div class="sub">{{ it.note }}</div>{% endif %}
-          {% if it.flags %}<div class="flags">{% for f in it.flags %}<span class="pill {{ 'info' if 'verification' in f or 'research' in f else ('warn' if 'policy' in f else 'muted') }}">{{ f }}</span>{% endfor %}</div>{% endif %}</div>
+          {% if it.flags %}<div class="flags">{% for f in it.flags %}<span class="pill {{ 'ok' if f == 'Owner-proposed addition' else ('info' if 'verification' in f or 'research' in f else ('warn' if 'policy' in f else 'muted')) }}">{{ f }}</span>{% endfor %}{% if it.added %} <span class="sub">by {{ it.added.by }}, {{ when(it.added.at) }}</span>{% endif %}</div>{% endif %}</div>
         <div class="st">{{ devpill(row, TONE) }}{{ revbtn(it.id) }}</div>
       </div>
       {{ thread(it.id) }}
     </li>
   {% endfor %}
   </ol>
+  {% if can_review and ADD_READY %}<div class="row noprint" style="gap:8px;margin:6px 0 2px"><button type="button" class="btn sm" data-add-item="{{ s.key }}" data-sec-title="{{ s.key }}. {{ s.title }}">{{ icon('plus') }} Add item to {{ s.key }}</button></div>{% endif %}
 </details>
 {% endfor %}
+{% if can_review and ADD_READY %}<div class="row noprint" style="gap:8px;margin:10px 0"><button type="button" class="btn" data-add-section>{{ icon('plus') }} Add section</button><span class="note">New items and sections get permanent numbers and go into the next revision as owner-proposed additions (drafts).</span></div>{% endif %}
+
+<div class="card" id="todos" style="margin-top:16px">
+  <h2>{{ icon('square-check') }} To-dos for {{ D.id }}</h2>
+  {{ todolist(TODOS, 'doc') }}
+  {% if can_review and ADD_READY %}
+  <form method="post" action="/loft/mdc/add/todo" class="noprint mdc-addtodo">
+    <input type="hidden" name="doc_id" value="{{ D.id }}"><input type="hidden" name="back_to" value="doc">
+    <input name="text" placeholder="Something we need to do for this document…" maxlength="1000" required>
+    <button class="btn p">{{ icon('plus') }} Add to-do</button>
+  </form>{% endif %}
+</div>
 
 {% if D.removed_items %}
 <div class="card" style="margin-top:16px"><h2>{{ icon('circle-minus') }} Removed Items (kept for history)</h2>
@@ -92,6 +105,8 @@
   <div class="card">
     <h2>{{ icon('history') }} Revision History</h2>
     <div class="list">{% for h in D.history|reverse %}<div><span class="tag">Rev {{ h.rev }}</span><span class="grow">{{ h.summary }}<div class="sub">{{ h.date }} · {{ h.by }} · {{ h.approval }}</div></span></div>{% endfor %}</div>
+    {% if D.pending_additions %}<h3 class="mdc-h3">Owner additions waiting for the next revision</h3>
+    <div class="list">{% for a in D.pending_additions %}<div><a class="tag" href="#{{ a.ref }}">{{ a.ref }}</a><span class="grow">{{ 'New section: ' if a.kind == 'section' }}{{ a.text }}<div class="sub">{{ a.user_name }} · {{ when(a.created_at) }} · added to rev {{ a.doc_revision }}</div></span></div>{% endfor %}</div>{% endif %}
     {% if ARCH %}<p class="note">Archived revisions: {% for r in ARCH %}rev {{ r }}{{ ', ' if not loop.last }}{% endfor %}. <a href="/loft/mdc/doc/{{ D.id }}/compare">Compare with current</a>.</p>{% endif %}
   </div>
 </div>
@@ -107,6 +122,29 @@
     <label class="f">Comment<textarea name="comment" rows="4" placeholder="e.g. Reword to … / Add … / Verify against UPT Man013 …"></textarea></label>
     <p class="note">Saved as a new entry; earlier entries are never overwritten. This is a development review status, not an inspection result.</p>
     <div class="bar"><button class="btn p">{{ icon('save') }} Save</button><button type="button" class="btn" data-close>Cancel</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% if can_review and ADD_READY %}
+<dialog id="mdc-add-item" class="mdc-dlg">
+  <form method="post" action="/loft/mdc/add/item">
+    <h2>Add checklist item <span class="tag" data-sec-label></span></h2>
+    <input type="hidden" name="doc_id" value="{{ D.id }}"><input type="hidden" name="section_key">
+    <label class="f">Checklist line<textarea name="text" rows="2" maxlength="1000" required placeholder="e.g. Reserve static line (RSL) lanyard and shackle"></textarea></label>
+    <label class="f">Note (optional)<textarea name="note" rows="2" placeholder="Why it's needed, reference, wording notes…"></textarea></label>
+    <label class="f">Position<select name="after_ref"><option value="">At the end of the section</option></select></label>
+    <p class="note">It gets the next permanent number in this section and is marked as an owner-proposed addition until it's folded into a revision. It is not approved by being added.</p>
+    <div class="bar"><button class="btn p">{{ icon('plus') }} Add item</button><button type="button" class="btn" data-close>Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="mdc-add-sec" class="mdc-dlg">
+  <form method="post" action="/loft/mdc/add/section">
+    <h2>Add section to {{ D.id }}</h2>
+    <input type="hidden" name="doc_id" value="{{ D.id }}">
+    <label class="f">Section title<input name="title" maxlength="200" required placeholder="e.g. Reserve static line"></label>
+    <label class="f">First item (optional)<textarea name="first_item" rows="2" maxlength="1000"></textarea></label>
+    <p class="note">The section gets the next unused letter. Add more items with “Add item” after it's created.</p>
+    <div class="bar"><button class="btn p">{{ icon('plus') }} Add section</button><button type="button" class="btn" data-close>Cancel</button></div>
   </form>
 </dialog>
 {% endif %}

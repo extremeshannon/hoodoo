@@ -4,7 +4,7 @@
   "kind": "requirements",
   "section": "adsb",
   "organization": "HHIO / ASC (Hoodoo Forge)",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "",
@@ -161,6 +161,27 @@
           "flags": [],
           "id": "MDC-CMP-001-D-003",
           "status": "active"
+        },
+        {
+          "text": "When a component is selected, the system lists every AD/SB in the library that applies to its manufacturer and model",
+          "note": "Owner request (HHIO-RG-013-B-004/C-010). Needs applicability filled in the AD/SB library first.",
+          "flags": [],
+          "id": "MDC-CMP-001-D-004",
+          "status": "active"
+        },
+        {
+          "text": "A one-time AD/SB that has been signed off for the component stays signed off; only recurring items come due again",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-D-005",
+          "status": "active"
+        },
+        {
+          "text": "If no AD/SB applies, or all are complied with, the checklist shows \"AD/SB up to date\"",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-D-006",
+          "status": "active"
         }
       ]
     }
@@ -171,6 +192,13 @@
       "date": "2026-12-12",
       "by": "Owner spec; published by Claude",
       "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner comments on HHIO-RG-013 (B-004, C-010): automatic AD/SB check by make and model; one-time items stay signed off; 'up to date' when none apply.",
       "approval": "Pending owner review"
     }
   ]

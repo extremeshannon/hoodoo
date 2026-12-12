@@ -4,12 +4,12 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Pilot emergency parachutes (single-harness emergency parachute assemblies worn by pilots and aircraft occupants), including the ASC jump-pilot rigs and customer pilot emergency parachutes. Separate templates per manufacturer/model as needed.",
   "purpose": "Controlled inspection and repack workflow for pilot emergency parachutes, from intake to seal, data card and release.",
-  "interval": "Each repack. Repack interval and any service/age limits per 14 CFR 91.307 and the manufacturer (to be verified; none are published here).",
+  "interval": "180 days (owner decision; same for all reserve and emergency parachutes; matches the FAA 180-day repack requirement in 14 CFR 105.43 and 91.307). Planned as a configurable HHIO setting so other countries' intervals can be used later.",
   "qualifications": "FAA-certificated senior or master parachute rigger with the appropriate type rating (back, seat and/or chest, per the assembly), per 14 CFR Part 65 Subpart F (to be verified).",
   "references": [
     {
@@ -49,6 +49,13 @@
       "by": "Owner request; published by Claude",
       "summary": "Initial working draft published in the Maintenance Development Center.",
       "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review: removed A-003 and D-010; B-002 set to a 180-day repack interval (configurable later); C-010, F-001, F-002 reworded per owner comments.",
+      "approval": "Pending owner review"
     }
   ],
   "sections": [
@@ -68,13 +75,6 @@
           "note": "",
           "flags": [],
           "id": "HHIO-RG-013-A-002",
-          "status": "active"
-        },
-        {
-          "text": "Aircraft or operator the parachute is used with, where applicable",
-          "note": "",
-          "flags": [],
-          "id": "HHIO-RG-013-A-003",
           "status": "active"
         },
         {
@@ -156,11 +156,9 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer repack interval and any additional inspection requirements",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "Repack interval: 180 days",
+          "note": "Owner decision: same for all reserve parachutes. Planned as a configurable HHIO setting (other countries differ); default 180 days.",
+          "flags": [],
           "id": "HHIO-RG-013-B-002",
           "status": "active"
         },
@@ -248,11 +246,9 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-specific harness/container inspection requirements",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "AD/SB check for this harness/container (system-generated list)",
+          "note": "Proposed: the system lists the ADs/SBs that apply to this make and model. A one-time item already signed off stays signed off; recurring items come due again. If none apply, the system shows \"AD/SB up to date\". See MDC-CMP-001.",
+          "flags": [],
           "id": "HHIO-RG-013-C-010",
           "status": "active"
         }
@@ -324,15 +320,6 @@
           "flags": [],
           "id": "HHIO-RG-013-D-009",
           "status": "active"
-        },
-        {
-          "text": "Manufacturer-required measurements and tests",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
-          "id": "HHIO-RG-013-D-010",
-          "status": "active"
         }
       ]
     },
@@ -363,8 +350,8 @@
       "title": "Packing",
       "items": [
         {
-          "text": "Applicable manufacturer packing instructions",
-          "note": "",
+          "text": "Manufacturer packing instructions for the selected container/harness (linked manual)",
+          "note": "Proposed: selecting the container/harness links the matching manual, stored in Dropbox; a future check flags newer manual revisions. See MDC-MFR-001.",
           "flags": [
             "Manufacturer verification required"
           ],
@@ -372,11 +359,9 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-specific packing verification points",
+          "text": "Packed in accordance with the manufacturer's instructions",
           "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "flags": [],
           "id": "HHIO-RG-013-F-002",
           "status": "active"
         }
@@ -479,6 +464,20 @@
           "status": "active"
         }
       ]
+    }
+  ],
+  "removed_items": [
+    {
+      "id": "HHIO-RG-013-A-003",
+      "text": "Aircraft or operator the parachute is used with, where applicable",
+      "removed_in": "002",
+      "reason": "Owner marked Remove (review 2026-12-12)."
+    },
+    {
+      "id": "HHIO-RG-013-D-010",
+      "text": "Manufacturer-required measurements and tests",
+      "removed_in": "002",
+      "reason": "Owner marked Remove (review 2026-12-12)."
     }
   ]
 }

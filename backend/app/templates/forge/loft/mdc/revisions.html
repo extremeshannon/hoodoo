@@ -9,6 +9,12 @@
 <div class="tw"><table class="t"><thead><tr><th>Document</th><th>Rev</th><th>Date</th><th>By</th><th>Summary</th><th>Approval</th></tr></thead><tbody>
 {% for d in DOCS %}{% for h in d.history|reverse %}<tr><td><a class="tag" href="/loft/mdc/doc/{{ d.id }}">{{ d.id }}</a></td><td>{{ h.rev }}</td><td class="mono">{{ h.date }}</td><td>{{ h.by }}</td><td>{{ h.summary }}</td><td>{{ h.approval }}</td></tr>{% endfor %}{% endfor %}
 </tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('plus') }} Owner Additions (items and sections)</h2>
+<p class="note">Added on the site by the owner. Each keeps its permanent number and is folded into the document's next revision.</p>
+<div class="tw"><table class="t"><thead><tr><th>When</th><th>Number</th><th>Type</th><th>Text</th><th>Added to rev</th><th>By</th></tr></thead><tbody>
+{% for a in ADDS|reverse %}<tr><td class="mono">{{ when(a.created_at) }}</td><td><a class="tag" href="/loft/mdc/doc/{{ a.doc_id }}#{{ a.ref }}">{{ a.ref }}</a></td><td>{{ 'Section' if a.kind == 'section' else 'Item' }}</td><td>{{ a.text }}</td><td>{{ a.doc_revision }}</td><td>{{ a.user_name }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No additions yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
 <div class="card" style="margin-top:16px"><h2>{{ icon('message-square-text') }} Owner Feedback &amp; Proposed Changes Log</h2>
 <div class="tw"><table class="t"><thead><tr><th>When</th><th>Target</th><th>Type</th><th>Status set</th><th>Comment</th><th>By</th></tr></thead><tbody>
 {% for r in RV %}<tr><td class="mono">{{ when(r.created_at) }}</td><td><a class="tag" href="/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></td><td>{{ 'Proposed change' if r.kind == 'proposed_change' else 'Feedback' }}</td><td>{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span>{% endif %}</td><td>{{ r.comment or '' }}</td><td>{{ r.user_name }}</td></tr>

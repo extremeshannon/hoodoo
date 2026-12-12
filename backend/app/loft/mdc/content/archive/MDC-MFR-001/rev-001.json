@@ -1,0 +1,206 @@
+{
+  "id": "MDC-MFR-001",
+  "title": "Manufacturer Document and Manual Library — Requirements",
+  "kind": "requirements",
+  "section": "manufacturers",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Development register for manufacturer manuals and reference documents, so each checklist item can be traced to a manufacturer reference or a documented dropzone maintenance policy.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Document types",
+      "items": [
+        {
+          "text": "Owner manuals",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Rigger manuals",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Packing instructions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Maintenance manuals",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Inspection instructions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Component replacement instructions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Line-trim charts",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Technical drawings",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Service bulletins",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Airworthiness Directives",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Safety notices",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Approved repair instructions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Compatibility documentation",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-A-013",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Fields for each reference",
+      "items": [
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Applicable model",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Document number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Revision",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Publication date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Official source",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Verification date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Current or superseded status",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-008",
+          "status": "active"
+        },
+        {
+          "text": "Applicable checklist items",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-B-009",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Traceability",
+      "items": [
+        {
+          "text": "Each checklist item eventually traceable to its manufacturer reference or documented dropzone maintenance policy",
+          "note": "",
+          "flags": [],
+          "id": "MDC-MFR-001-C-001",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}
