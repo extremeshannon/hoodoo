@@ -9,7 +9,14 @@
         {% if r.out_of_service %} · {{ pill('bad', 'Out of service') }}{% endif %}</div></div>
     {{ pill(r.state.tone, r.state.label) }}
     <a class="btn" href="?edit=1">{{ icon('pencil') }} Edit</a>
+    {% if r.inactive %}
+    <form method="post" action="/forge/loft/rigs/{{ r.id }}/active" style="margin:0"><input type="hidden" name="active" value="1">
+      <button class="btn p">{{ icon('rotate-ccw') }} Reactivate</button></form>
+    {% else %}
+    <form method="post" action="/forge/loft/rigs/{{ r.id }}/active" style="margin:0" onsubmit="return confirm('Mark {{ r.label|e }} inactive? It keeps all its records but leaves the repack schedule, lists and pickers until reactivated.')">
+      <input type="hidden" name="active" value="0"><button class="btn">{{ icon('circle-pause') }} Mark inactive</button></form>
     <a class="btn p" href="/forge/loft/work-orders?new=1&rig={{ r.id }}">{{ icon('clipboard-plus') }} Work Order</a>
+    {% endif %}
   </div>
 </div>
 <div class="grid g3">
@@ -33,11 +40,15 @@
     <div class="card" style="margin-bottom:16px"><h2>{{ icon('clipboard-list') }} Work Orders</h2>
       <div class="list">{% for w in wos %}<div><a class="tag grow" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><span class="sub">{{ w.service_labels }}</span>{{ pill(w.st[1], w.st[0]) }}</div>
       {% else %}<div class="empty">None.</div>{% endfor %}</div></div>
+    {% if r.inactive %}
+    <div class="card note">{{ icon('circle-pause') }} This rig is inactive: it's off the repack schedule and can't take new records or work orders. Reactivate it to record work.</div>
+    {% else %}
     <details class="card form">
       <summary class="btn p" style="width:100%;justify-content:center">{{ icon('square-check') }} Record a Repack</summary>
       {% set back_url = '/forge/loft/rigs/%d' % r.id %}{% set rig = r %}
       {% include "loft/_record_form.html" %}
     </details>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

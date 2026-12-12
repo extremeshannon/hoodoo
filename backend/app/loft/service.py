@@ -79,6 +79,9 @@ def cert_of(g: dict | None) -> str:
     return (g.get("cert_no") or g.get("rating") or "")[:20]
 
 
+INACTIVE_STATE = {"key": "inactive", "label": "Inactive", "tone": "muted"}
+
+
 def repack_state(days: int | None) -> dict:
     if days is None:
         return {"key": "none", "label": "No Record", "tone": "muted"}
@@ -121,13 +124,17 @@ def _rig_out(r: dict, t: date) -> dict:
     r["aad_name"] = " ".join(x for x in (r.get("aad_mfr"), r.get("aad_model")) if x) or (r.get("aad") or "")
     due = r.get("reserve_due")
     r["reserve_days"] = (due - t).days if due else None
-    r["state"] = repack_state(r["reserve_days"])
+    r["inactive"] = not r.get("is_active", True)
+    # An inactive rig keeps its history but is out of the repack schedule: it never shows as due or overdue.
+    r["state"] = INACTIVE_STATE if r["inactive"] else repack_state(r["reserve_days"])
     return r
 
 
-def rigs(db: Session, *, owner_id: int | None = None, active_only: bool = True) -> list[dict]:
+def rigs(db: Session, *, owner_id: int | None = None, active_only: bool = True, inactive_only: bool = False) -> list[dict]:
     where, p = [], {}
-    if active_only:
+    if inactive_only:
+        where.append("r.is_active = false")
+    elif active_only:
         where.append("r.is_active = true")
     if owner_id:
         where.append("r.owner_id = :o"); p["o"] = owner_id
@@ -180,11 +187,31 @@ def save_rig(db: Session, rig_id: int | None, form: dict, owner_id: int | None, 
     return rig_id
 
 
+def set_rig_active(db: Session, rig_id: int, active: bool) -> dict:
+    """Mark a rig Active or Inactive. Inactive rigs keep every record but drop out of lists, the repack schedule,
+    dashboard counts, pickers and the customer portal, and can't take new records or work orders."""
+    r = rig(db, rig_id)
+    if not r:
+        raise ValueError("Rig not found")
+    db.execute(text("UPDATE loft.rigs SET is_active = :a, updated_at = now() WHERE id = :id"), {"a": active, "id": rig_id})
+    db.commit()
+    return r
+
+
+def _refuse_inactive_rig(r: dict) -> None:
+    if r.get("inactive") or r.get("is_active") is False:
+        raise ValueError(f"{r.get('label') or r.get('rig_label') or 'This rig'} is inactive. Reactivate it first.")
+
+
 # ------------------------------------------------------------------ customers
-def customers(db: Session) -> list[dict]:
-    rows = _rows(db, """SELECT c.*, (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND r.is_active) AS n_rigs,
+def customers(db: Session, *, include_inactive: bool = False, keep_id: int | None = None) -> list[dict]:
+    """Loft customers, active ones only unless include_inactive. keep_id keeps one inactive customer in the list
+    (e.g. the current owner in a rig's owner picker, so saving the rig doesn't drop its owner)."""
+    where = "" if include_inactive else "WHERE c.is_active OR c.id = :keep"
+    rows = _rows(db, f"""SELECT c.*, (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND r.is_active) AS n_rigs,
+                               (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND NOT r.is_active) AS n_inactive_rigs,
                                (SELECT COUNT(*) FROM loft.work_orders w WHERE w.customer_id = c.id AND w.status NOT IN ('completed','cancelled')) AS n_open
-                        FROM loft.customers c ORDER BY c.name""")
+                        FROM loft.customers c {where} ORDER BY c.name""", {"keep": keep_id or 0})
     by_owner: dict[int, list] = {}
     for r in rigs(db):
         if r.get("owner_id"):
@@ -194,19 +221,36 @@ def customers(db: Session) -> list[dict]:
         dues = [r["reserve_due"] for r in own if r["reserve_due"]]
         c["next_due"] = min(dues) if dues else None
         worst = min((r["reserve_days"] for r in own if r["reserve_days"] is not None), default=None)
-        c["state"] = ({"label": "Overdue", "tone": "bad"} if worst is not None and worst < 0 else
+        c["state"] = ({"label": "Inactive", "tone": "muted"} if not c["is_active"] else
+                      {"label": "Overdue", "tone": "bad"} if worst is not None and worst < 0 else
                       {"label": "Due Soon", "tone": "warn"} if worst is not None and worst <= 30 else
-                      {"label": "Active", "tone": "ok"} if c["is_active"] else {"label": "Inactive", "tone": "muted"})
+                      {"label": "Active", "tone": "ok"})
         c["initials"] = initials(c["name"])
         c["cno"] = f"C-{c['id']:04d}"
     return rows
 
 
 def customer(db: Session, cid: int) -> dict | None:
-    c = _one(db, "SELECT * FROM loft.customers WHERE id = :id", {"id": cid})
+    c = _one(db, """SELECT c.*, (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND r.is_active) AS n_rigs,
+                           (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND NOT r.is_active) AS n_inactive_rigs
+                    FROM loft.customers c WHERE c.id = :id""", {"id": cid})
     if c:
         c["initials"], c["cno"] = initials(c["name"]), f"C-{c['id']:04d}"
     return c
+
+
+def set_customer_active(db: Session, cid: int, active: bool, *, rigs_too: bool = False) -> int:
+    """Mark a customer Active or Inactive. Their rigs change too only when rigs_too is set (the page asks).
+    Returns how many rigs changed."""
+    if not customer(db, cid):
+        raise ValueError("Customer not found")
+    db.execute(text("UPDATE loft.customers SET is_active = :a, updated_at = now() WHERE id = :id"), {"a": active, "id": cid})
+    n = 0
+    if rigs_too:
+        n = db.execute(text("UPDATE loft.rigs SET is_active = :a, updated_at = now() WHERE owner_id = :id AND is_active <> :a"),
+                       {"a": active, "id": cid}).rowcount or 0
+    db.commit()
+    return n
 
 
 def save_customer(db: Session, cid: int | None, name: str, email: str, phone: str, address: str, notes: str) -> int:
@@ -278,6 +322,7 @@ def add_record(db: Session, *, rig_id: int, kind: str, pack_date: date, by_name:
     r = rig(db, rig_id)
     if not r:
         raise ValueError("Rig not found")
+    _refuse_inactive_rig(r)
     if kind not in ("reserve", "pack_job", "inspection"):
         raise ValueError("Unknown record type")
     if pack_date > today():
@@ -356,9 +401,15 @@ def create_work_order(db: Session, *, customer_id: int | None, rig_id: int | Non
         raise ValueError("Pick at least one service")
     if not rig_id and not customer_id:
         raise ValueError("Pick a rig or a customer")
-    if rig_id and not customer_id:
+    if rig_id:
         r = rig(db, rig_id)
-        customer_id = r.get("owner_id") if r else None
+        if not r:
+            raise ValueError("Rig not found")
+        _refuse_inactive_rig(r)
+        if not customer_id:
+            customer_id = r.get("owner_id")
+    if customer_id and db.execute(text("SELECT is_active FROM loft.customers WHERE id = :c"), {"c": customer_id}).scalar() is False:
+        raise ValueError("That customer is inactive. Reactivate them first.")
     wid = db.execute(text("""INSERT INTO loft.work_orders (customer_id, rig_id, services, priority, status, due_date, rigger_id, notes, price_cents, created_by)
         VALUES (:c, :r, :s, :p, :st, :d, :g, :n, :pc, :u) RETURNING id"""),
         {"c": customer_id, "r": rig_id, "s": ",".join(services), "p": priority if priority in ("low", "med", "high") else "med",

@@ -25,19 +25,25 @@
   function show(view, api, setStatus) {
     var catalog = { shop_roles: [], manufacturing_roles: [], accounts: [] };
     var editing = null;
+    var showInactive = false;
 
     view.innerHTML = ""
       + "<h2>Accounts</h2>"
-      + "<p class='mfg-muted'>Create logins, set a new password, and change shop or manufacturing access. Turning a login off blocks sign-in. Accounts are not deleted, so past orders stay attached. The shop does not email the password.</p>"
+      + "<p class='mfg-muted'>Create logins, set a new password, and change shop or manufacturing access. Setting a login to Inactive blocks sign-in; set it back to Active to reactivate it. Accounts are not deleted, so past orders stay attached. The shop does not email the password.</p>"
       + "<h3>New login</h3>"
       + "<form id='acct-create' class='mfg-row'></form>"
       + "<h3>Logins</h3>"
+      + "<label class='mfg-switch'>Show inactive<input id='acct-show-inactive' type='checkbox'></label>"
       + "<div id='acct-list'><p class='mfg-muted'>Loading.</p></div>"
       + "<div id='acct-edit'></div>";
 
     var createForm = view.querySelector("#acct-create");
     var listHost = view.querySelector("#acct-list");
     var editHost = view.querySelector("#acct-edit");
+    view.querySelector("#acct-show-inactive").addEventListener("change", function (event) {
+      showInactive = event.target.checked;
+      paintList();
+    });
 
     function shopOptions(selected) {
       return catalog.shop_roles.map(function (role) {
@@ -96,7 +102,7 @@
       document.getElementById("acct-save").onsubmit = function (event) {
         event.preventDefault();
         var form = event.target;
-        if (!form.is_active.checked && !window.confirm("Turn off this login? They will not be able to sign in.")) return;
+        if (!form.is_active.checked && row.is_active && !window.confirm("Make this login inactive? They will not be able to sign in until it is set back to Active.")) return;
         var data = {
           username: form.username.value,
           email: form.email.value,
@@ -125,22 +131,25 @@
 
     function paintList() {
       var host = listHost;
-      if (!catalog.accounts.length) {
-        host.innerHTML = "<p class='mfg-muted'>No logins yet.</p>";
+      var nInactive = catalog.accounts.filter(function (row) { return !row.is_active; }).length;
+      var rows = catalog.accounts.filter(function (row) { return showInactive || row.is_active; });
+      if (!rows.length) {
+        host.innerHTML = "<p class='mfg-muted'>" + (catalog.accounts.length ? "No active logins." : "No logins yet.") + "</p>";
         return;
       }
       var names = {};
       catalog.manufacturing_roles.forEach(function (role) { names[role.code] = role.name; });
       host.innerHTML = "<table class='mfg-table'><thead><tr><th>Login</th><th>Shop role</th><th>Manufacturing</th><th>Status</th><th></th></tr></thead><tbody>"
-        + catalog.accounts.map(function (row) {
+        + rows.map(function (row) {
           var access = (row.manufacturing_roles || []).map(function (code) { return names[code] || code; }).join(", ");
           return "<tr><td>" + esc(row.username || "—") + "<br><span class='mfg-muted'>" + esc(row.email) + (row.full_name ? " · " + esc(row.full_name) : "") + "</span></td>"
             + "<td>" + esc(row.role) + "</td>"
             + "<td>" + esc(access || "None") + "</td>"
-            + "<td>" + (row.is_active ? "Active" : "Off") + "</td>"
+            + "<td>" + (row.is_active ? "Active" : "<span class='mfg-muted'>Inactive</span>") + "</td>"
             + "<td><button type='button' class='mfg-text-link' data-id='" + esc(row.id) + "'>Change</button></td></tr>";
         }).join("")
-        + "</tbody></table>";
+        + "</tbody></table>"
+        + (!showInactive && nInactive ? "<p class='mfg-muted'>" + nInactive + " inactive login" + (nInactive === 1 ? " is" : "s are") + " hidden. Tick Show inactive to see or reactivate them.</p>" : "");
       host.querySelectorAll("button[data-id]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           editing = btn.getAttribute("data-id");

@@ -13,6 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from pathlib import Path
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -112,12 +113,14 @@ def loft_dashboard(request: Request, db: DB, user: Reader):
 
 # ------------------------------------------------------------------ reserve repacks
 @router.get("/repacks")
-def repacks(request: Request, db: DB, user: Reader, status: str = "", q: str = "", export: str = "", record: int = 0):
+def repacks(request: Request, db: DB, user: Reader, status: str = "", q: str = "", export: str = "", record: int = 0,
+            show_inactive: int = 0):
     _ready(db)
-    rs = sv.rigs(db)
+    rs = sv.rigs(db)  # active rigs: the counts and schedule never include inactive ones
     from collections import Counter
     cnt = Counter(r["state"]["key"] for r in rs)
-    rows = [r for r in rs if not status or r["state"]["key"] == status]
+    inactive = sv.rigs(db, inactive_only=True)
+    rows = [r for r in rs + (inactive if show_inactive else []) if not status or r["state"]["key"] == status]
     if q:
         ql = q.lower()
         rows = [r for r in rows if ql in " ".join(str(r.get(k) or "") for k in ("label", "owner", "reserve_name", "reserve_sn", "reserve_rigger")).lower()]
@@ -130,6 +133,7 @@ def repacks(request: Request, db: DB, user: Reader, status: str = "", q: str = "
     win = lambda a, b: sum(1 for r in known if a <= r["reserve_days"] <= b)  # noqa: E731
     n = len(rs)
     return render(request, "repacks", "repacks", user, title="Reserve Repack Tracking", rows=rows, n=n, cnt=cnt, status=status, q=q,
+                  show_inactive=show_inactive, n_inactive=len(inactive),
                   pct=round((cnt["ok"] + cnt["due7"] + cnt["due30"]) / n * 100, 1) if n else None,
                   sched=[("Today", win(0, 0)), ("Next 7 Days", win(0, 7)), ("Next 30 Days", win(0, 30)), ("Next 60 Days", win(0, 60))],
                   riggers=sv.riggers(db), all_rigs=rs, record=record)
@@ -151,21 +155,25 @@ async def record_new(request: Request, db: DB, user: Editor):
 
 # ------------------------------------------------------------------ customers & equipment
 @router.get("/customers")
-def customers(request: Request, db: DB, user: Reader, id: int = 0, q: str = "", tab: str = "equipment", new: int = 0):
+def customers(request: Request, db: DB, user: Reader, id: int = 0, q: str = "", tab: str = "equipment", new: int = 0,
+              show_inactive: int = 0):
     _ready(db)
-    cs = sv.customers(db)
+    cs = sv.customers(db, include_inactive=bool(show_inactive))
     if q:
         ql = q.lower()
         cs = [c for c in cs if ql in " ".join(str(c.get(k) or "") for k in ("name", "email", "phone", "cno")).lower()]
     sel = sv.customer(db, id) if id else (None if new else (cs[0] if cs else None))
     ctx = {}
     if sel:
-        own = sv.rigs(db, owner_id=sel["id"])
+        # An inactive customer's page always shows their (usually inactive) rigs; otherwise inactive rigs need the filter.
+        own = sv.rigs(db, owner_id=sel["id"], active_only=not (show_inactive or not sel["is_active"]))
         ctx = {"own": own, "hist": sv.records(db, owner_id=sel["id"], limit=50), "wos": sv.work_orders(db, customer_id=sel["id"]),
                "c_ok": sum(1 for r in own if r["state"]["key"] == "ok"), "c_soon": sum(1 for r in own if r["state"]["key"] in ("due7", "due30")),
                "c_over": sum(1 for r in own if r["state"]["key"] == "overdue")}
     all_rigs = sv.rigs(db)
+    n_inactive = db.execute(text("SELECT COUNT(*) FROM loft.customers WHERE NOT is_active")).scalar() or 0
     return render(request, "customers", "customers", user, title="Customers & Equipment Records", cs=cs, sel=sel, q=q, tab=tab, new=new,
+                  show_inactive=show_inactive, n_inactive_customers=n_inactive,
                   n_active=sum(1 for c in cs if c["is_active"]), n_equipment=len(all_rigs),
                   n_ok=sum(1 for r in all_rigs if r["state"]["key"] in ("ok", "due7", "due30")),
                   n_due90=sum(1 for r in all_rigs if r["reserve_days"] is not None and r["reserve_days"] <= 90),
@@ -184,11 +192,27 @@ async def customer_save(request: Request, db: DB, user: Editor):
     return back(request, f"/forge/loft/customers?id={cid}", "Customer saved.")
 
 
+@router.post("/customers/{cid}/active")
+async def customer_active(request: Request, cid: int, db: DB, user: Editor):
+    """Mark a customer Active/Inactive. Their rigs follow only when the 'also rigs' box was ticked."""
+    f = dict(await request.form())
+    active = f.get("active") == "1"
+    try:
+        n = sv.set_customer_active(db, cid, active, rigs_too=f.get("rigs") == "1")
+    except ValueError as e:
+        return back(request, f"/forge/loft/customers?id={cid}", str(e), "err")
+    msg = "Customer reactivated." if active else "Customer marked inactive. Their history is kept."
+    if n:
+        msg += f" {n} rig{'s' if n != 1 else ''} {'reactivated' if active else 'marked inactive'} too."
+    return back(request, f"/forge/loft/customers?id={cid}" + ("" if active else "&show_inactive=1"), msg)
+
+
 # ------------------------------------------------------------------ rigs
 @router.get("/rigs/new")
 def rig_new(request: Request, db: DB, user: Reader, owner: int = 0):
     _ready(db)
-    return render(request, "rig_edit", "customers", user, title="Add Equipment", r={"owner_id": owner or None}, customers=sv.customers(db), fields=sv.RIG_FIELDS)
+    return render(request, "rig_edit", "customers", user, title="Add Equipment", r={"owner_id": owner or None},
+                  customers=sv.customers(db, keep_id=owner or None), fields=sv.RIG_FIELDS)
 
 
 @router.get("/rigs/{rig_id}")
@@ -198,7 +222,8 @@ def rig_profile(request: Request, rig_id: int, db: DB, user: Reader, edit: int =
     if not r:
         raise HTTPException(status_code=404)
     if edit:
-        return render(request, "rig_edit", "customers", user, title=f"Edit {r['label']}", r=r, customers=sv.customers(db), fields=sv.RIG_FIELDS)
+        return render(request, "rig_edit", "customers", user, title=f"Edit {r['label']}", r=r,
+                      customers=sv.customers(db, keep_id=r.get("owner_id")), fields=sv.RIG_FIELDS)
     return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100),
                   wos=sv.work_orders(db, rig_id=rig_id), riggers=sv.riggers(db))
 
@@ -212,6 +237,18 @@ async def rig_save(request: Request, db: DB, user: Editor):
     except ValueError as e:
         return back(request, f"/forge/loft/rigs/{rid}?edit=1" if rid else "/forge/loft/rigs/new", str(e), "err")
     return back(request, f"/forge/loft/rigs/{rid}", "Equipment saved.")
+
+
+@router.post("/rigs/{rig_id}/active")
+async def rig_active(request: Request, rig_id: int, db: DB, user: Editor):
+    f = dict(await request.form())
+    active = f.get("active") == "1"
+    try:
+        r = sv.set_rig_active(db, rig_id, active)
+    except ValueError as e:
+        return back(request, f"/forge/loft/rigs/{rig_id}", str(e), "err")
+    return back(request, f"/forge/loft/rigs/{rig_id}",
+                f"{r['label']} reactivated." if active else f"{r['label']} marked inactive. Its records are kept; it's off the repack schedule.")
 
 
 # ------------------------------------------------------------------ work orders

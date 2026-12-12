@@ -12,14 +12,15 @@
 <div class="grid" style="grid-template-columns:minmax(380px,1fr) 1.45fr">
   <div class="card">
     <h2>{{ icon('users') }} Customer Directory <a class="act" href="?new=1">+ Add customer</a></h2>
-    <form class="bar" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name, email, phone" style="flex:1"><button class="btn">{{ icon('search') }}</button></form>
+    <form class="bar" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name, email, phone" style="flex:1"><button class="btn">{{ icon('search') }}</button>
+      <label class="note" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" name="show_inactive" value="1" {{ 'checked' if show_inactive }} onchange="this.form.submit()"> Show inactive{% if n_inactive_customers %} ({{ n_inactive_customers }}){% endif %}</label></form>
     <div class="tw"><table class="t">
       <thead><tr><th>Customer</th><th class="num">Rigs</th><th>Next Due</th><th>Status</th></tr></thead>
       <tbody>
       {% for c in cs %}
-      <tr class="{{ 'sel' if sel and sel.id == c.id }}"><td><a href="?id={{ c.id }}{% if q %}&q={{ q|urlencode }}{% endif %}" style="display:flex;gap:9px;align-items:center;color:var(--ink)"><span class="av g">{{ c.initials }}</span><span><b>{{ c.name }}</b><div class="sub">{{ c.cno }}{% if c.email %} · {{ c.email }}{% endif %}</div></span></a></td>
+      <tr class="{{ 'sel' if sel and sel.id == c.id }}"><td><a href="?id={{ c.id }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if show_inactive %}&show_inactive=1{% endif %}" style="display:flex;gap:9px;align-items:center;color:var(--ink){% if not c.is_active %};opacity:.6{% endif %}"><span class="av g">{{ c.initials }}</span><span><b>{{ c.name }}</b><div class="sub">{{ c.cno }}{% if c.email %} · {{ c.email }}{% endif %}</div></span></a></td>
         <td class="num">{{ c.n_rigs }}</td><td>{{ fd(c.next_due) }}</td><td>{{ pill(c.state.tone, c.state.label) }}</td></tr>
-      {% else %}<tr><td colspan="4" class="empty">No customers{{ ' match' if q }}.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="4" class="empty">No {{ 'active ' if not show_inactive }}customers{{ ' match' if q }}.</td></tr>{% endfor %}
       </tbody></table></div>
   </div>
   <div>
@@ -45,9 +46,25 @@
       <div class="hero">
         <span class="av g big">{{ sel.initials }}</span>
         <div style="flex:1"><h2 style="margin:0;font-size:24px">{{ sel.name }}</h2>
-          <div class="note">{{ sel.cno }}{% if sel.skyforge_user_id %} · SkyForge member{% endif %}</div></div>
+          <div class="note">{{ sel.cno }}{% if sel.skyforge_user_id %} · SkyForge member{% endif %}{% if not sel.is_active %} · {{ pill('muted', 'Inactive') }}{% endif %}</div></div>
         <a class="btn" href="?id={{ sel.id }}&tab=edit">{{ icon('pencil') }} Edit</a>
+        {% if sel.is_active %}
+        <details class="pop"><summary class="btn">{{ icon('circle-pause') }} Mark inactive</summary>
+          <form method="post" action="/forge/loft/customers/{{ sel.id }}/active" class="card" style="position:absolute;z-index:5;max-width:340px;margin-top:6px">
+            <input type="hidden" name="active" value="0">
+            <p class="note" style="margin-top:0">{{ sel.name }} drops out of the customer list, pickers and reminders. Their records and history are kept and you can reactivate them any time.</p>
+            {% if sel.n_rigs %}<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" name="rigs" value="1"> <span>Also mark their {{ sel.n_rigs }} active rig{{ 's' if sel.n_rigs != 1 }} inactive</span></label>{% endif %}
+            <button class="btn p">Mark inactive</button>
+          </form></details>
         <a class="btn p" href="/forge/loft/work-orders?new=1">{{ icon('clipboard-plus') }} Work Order</a>
+        {% else %}
+        <details class="pop"><summary class="btn p">{{ icon('rotate-ccw') }} Reactivate</summary>
+          <form method="post" action="/forge/loft/customers/{{ sel.id }}/active" class="card" style="position:absolute;z-index:5;max-width:340px;margin-top:6px">
+            <input type="hidden" name="active" value="1">
+            {% if sel.n_inactive_rigs %}<label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 8px"><input type="checkbox" name="rigs" value="1"> <span>Also reactivate their {{ sel.n_inactive_rigs }} inactive rig{{ 's' if sel.n_inactive_rigs != 1 }}</span></label>{% endif %}
+            <button class="btn p">Reactivate {{ sel.name }}</button>
+          </form></details>
+        {% endif %}
       </div>
       <div class="grid g3" style="margin-top:14px;gap:10px">
         <dl class="kv"><dt>{{ icon('mail') }}</dt><dd>{{ sel.email or '—' }}</dd><dt>{{ icon('phone') }}</dt><dd>{{ sel.phone or '—' }}</dd></dl>
@@ -70,9 +87,9 @@
         {% for w in wos %}<tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td class="tag">{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td><td>{{ fd(w.due_date) }}</td><td>{{ pill(w.st[1], w.st[0]) }}</td></tr>
         {% else %}<tr><td colspan="5" class="empty">No work orders.</td></tr>{% endfor %}</tbody></table></div>
       {% else %}
-        <div class="bar"><span class="sp"></span><a class="btn sm" href="/forge/loft/rigs/new?owner={{ sel.id }}">{{ icon('plus') }} Add equipment</a></div>
+        <div class="bar">{% if sel.is_active and sel.n_inactive_rigs %}<a class="note" href="?id={{ sel.id }}&tab=equipment{{ '' if show_inactive else '&show_inactive=1' }}">{{ 'Hide' if show_inactive else 'Show' }} {{ sel.n_inactive_rigs }} inactive rig{{ 's' if sel.n_inactive_rigs != 1 }}</a>{% endif %}<span class="sp"></span><a class="btn sm" href="/forge/loft/rigs/new?owner={{ sel.id }}">{{ icon('plus') }} Add equipment</a></div>
         <div class="tw"><table class="t"><thead><tr><th>Rig</th><th>Container</th><th>Reserve</th><th>AAD</th><th>Reserve Due</th><th>Status</th></tr></thead><tbody>
-        {% for r in own %}<tr><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td>
+        {% for r in own %}<tr{% if r.inactive %} style="opacity:.6"{% endif %}><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td>
           <td>{{ r.container or '—' }}<div class="sub mono">{{ r.container_sn or '' }}</div></td><td>{{ r.reserve_name or '—' }}<div class="sub mono">{{ r.reserve_sn or '' }}</div></td>
           <td>{{ r.aad_name or '—' }}</td><td>{{ fd(r.reserve_due) }}</td><td>{{ pill(r.state.tone, r.state.label) }}</td></tr>
         {% else %}<tr><td colspan="6" class="empty">No equipment on file for this customer.</td></tr>{% endfor %}</tbody></table></div>

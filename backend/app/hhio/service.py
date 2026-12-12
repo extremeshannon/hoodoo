@@ -95,7 +95,7 @@ def create_request(db: Session, *, user: User | None, name: str, email: str, pho
         raise ValueError("Pick a service or tell us what you need")
     cust = customer_for(db, user.id) if user else None
     linked = bool(cust and cust["portal_status"] == "linked")
-    if rig_id and not (linked and sv._one(db, "SELECT id FROM loft.rigs WHERE id = :r AND owner_id = :o", {"r": rig_id, "o": cust["id"]})):
+    if rig_id and not (linked and sv._one(db, "SELECT id FROM loft.rigs WHERE id = :r AND owner_id = :o AND is_active", {"r": rig_id, "o": cust["id"]})):
         rig_id = None
     rid = db.execute(text("""INSERT INTO loft.service_requests
             (portal_user_id, customer_id, rig_id, name, email, phone, gear, services, preferred_date, message)

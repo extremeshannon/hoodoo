@@ -112,7 +112,7 @@ def login_mfa(body: MfaTokenIn, request: Request, db: Session = Depends(get_db))
 
 def _issue(request: Request, user: User) -> Token:
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is inactive. Ask an admin to reactivate it.")
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
     request.session["cv"] = user.credential_version

@@ -59,7 +59,8 @@ def out(x):
 
 def _rig_brief(r: dict) -> dict:
     keys = ("id", "label", "owner", "owner_id", "is_dz_rig", "container", "container_sn", "reserve_name", "reserve_sn", "main_name", "aad_name",
-            "reserve_packed", "reserve_due", "reserve_days", "reserve_rigger", "last_pack_job", "state", "out_of_service", "aad_battery_change_due")
+            "reserve_packed", "reserve_due", "reserve_days", "reserve_rigger", "last_pack_job", "state", "out_of_service", "aad_battery_change_due",
+            "is_active")
     return {k: r.get(k) for k in keys}
 
 
@@ -109,9 +110,9 @@ def dashboard(db: DB, user: Reader):
 
 # ------------------------------------------------------------------ rigs
 @router.get("/rigs")
-def rigs(db: DB, user: Reader, q: str = "", status: str = ""):
+def rigs(db: DB, user: Reader, q: str = "", status: str = "", include_inactive: bool = False):
     _ready(db)
-    rows = sv.rigs(db)
+    rows = sv.rigs(db, active_only=not include_inactive)
     if status:
         rows = [r for r in rows if r["state"]["key"] == status]
     if q:
@@ -311,9 +312,9 @@ def inbox_account(cid: int, action: str, db: DB, user: Editor):
 
 # ------------------------------------------------------------------ customers & logbook
 @router.get("/customers")
-def customers(db: DB, user: Reader, q: str = ""):
+def customers(db: DB, user: Reader, q: str = "", include_inactive: bool = False):
     _ready(db)
-    cs = sv.customers(db)
+    cs = sv.customers(db, include_inactive=include_inactive)
     if q:
         ql = q.lower()
         cs = [c for c in cs if ql in " ".join(str(c.get(k) or "") for k in ("name", "email", "phone", "cno")).lower()]
@@ -327,8 +328,9 @@ def customer(cid: int, db: DB, user: Reader):
     c = sv.customer(db, cid)
     if not c:
         raise HTTPException(status_code=404, detail="Customer not found")
-    keys = ("id", "name", "email", "phone", "address", "notes", "is_active", "cno", "portal_status")
-    return out({"customer": {k: c.get(k) for k in keys}, "rigs": [_rig_brief(r) for r in sv.rigs(db, owner_id=cid)],
+    keys = ("id", "name", "email", "phone", "address", "notes", "is_active", "cno", "portal_status", "n_rigs", "n_inactive_rigs")
+    rigs = sv.rigs(db, owner_id=cid, active_only=bool(c["is_active"]))
+    return out({"customer": {k: c.get(k) for k in keys}, "rigs": [_rig_brief(r) for r in rigs],
                 "work_orders": [_wo_brief(w) for w in sv.work_orders(db, customer_id=cid)],
                 "records": [{k: r.get(k) for k in ("id", "pack_date", "due_date", "kind", "record_type", "rig_label", "by_name", "service_performed")}
                             for r in sv.records(db, owner_id=cid, limit=50)]})
@@ -344,3 +346,27 @@ def logbook(db: DB, user: Reader, q: str = "", kind: str = "", limit: int = 200)
         ql = q.lower()
         items = [i for i in items if ql in f"{i['rig']} {i['owner']} {i['summary']} {i['by']}".lower()]
     return out(items[:limit])
+
+
+# ------------------------------------------------------------------ active / inactive
+class ActiveBody(BaseModel):
+    active: bool
+    rigs_too: bool = False  # customers only: also change their rigs (the app must ask first)
+
+
+@router.post("/customers/{cid}/active")
+def customer_active(cid: int, body: ActiveBody, db: DB, user: Editor):
+    try:
+        n = sv.set_customer_active(db, cid, body.active, rigs_too=body.rigs_too)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return {"ok": True, "rigs_changed": n}
+
+
+@router.post("/rigs/{rig_id}/active")
+def rig_active(rig_id: int, body: ActiveBody, db: DB, user: Editor):
+    try:
+        sv.set_rig_active(db, rig_id, body.active)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return {"ok": True}

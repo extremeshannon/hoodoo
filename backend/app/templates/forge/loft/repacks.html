@@ -15,14 +15,15 @@
       {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
       <input type="search" name="q" value="{{ q }}" placeholder="Search rig, owner, reserve, serial, rigger">
       <button class="btn">{{ icon('search') }} Search</button>
+      {% if n_inactive %}<label class="note" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" name="show_inactive" value="1" {{ 'checked' if show_inactive }} onchange="this.form.submit()"> Show inactive ({{ n_inactive }})</label>{% endif %}
       <span class="sp"></span>
-      <a class="btn" href="?status={{ status }}&q={{ q|urlencode }}&export=csv">{{ icon('download') }} Export</a>
+      <a class="btn" href="?status={{ status }}&q={{ q|urlencode }}{% if show_inactive %}&show_inactive=1{% endif %}&export=csv">{{ icon('download') }} Export</a>
     </form>
     <div class="tw"><table class="t">
       <thead><tr><th>Rig</th><th>Owner</th><th>Reserve Canopy</th><th>Serial</th><th>Last Repack</th><th>Next Due</th><th class="num">Days</th><th>Status</th><th>Rigger</th></tr></thead>
       <tbody>
       {% for r in rows %}
-      <tr><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td><td>{{ r.owner }}</td><td>{{ r.reserve_name or '—' }}</td>
+      <tr{% if r.inactive %} style="opacity:.6"{% endif %}><td><a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></td><td>{{ r.owner }}</td><td>{{ r.reserve_name or '—' }}</td>
         <td class="mono">{{ r.reserve_sn or '—' }}</td><td>{{ fd(r.reserve_packed) }}</td><td>{{ fd(r.reserve_due) }}</td>
         <td class="num">{{ r.reserve_days if r.reserve_days is not none else '—' }}</td><td>{{ pill(r.state.tone, r.state.label) }}</td><td>{{ r.reserve_rigger or '—' }}</td></tr>
       {% else %}<tr><td colspan="9" class="empty">No rigs match.</td></tr>{% endfor %}
