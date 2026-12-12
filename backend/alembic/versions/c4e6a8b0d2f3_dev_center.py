@@ -41,7 +41,7 @@ def upgrade() -> None:
         from_status VARCHAR(30),
         to_status VARCHAR(30),
         decision VARCHAR(30),
-        user_id INTEGER,
+        user_id VARCHAR(64),
         user_name VARCHAR(120),
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );

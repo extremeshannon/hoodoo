@@ -86,7 +86,7 @@ def _event(db: Session, item_id: int, kind: str, user_id, user_name: str, body: 
     db.execute(text("""INSERT INTO dev_events (item_id, kind, body, from_status, to_status, decision, user_id, user_name)
                        VALUES (:i, :k, :b, :f, :t, :d, :u, :un)"""),
                {"i": item_id, "k": kind, "b": (body or "").strip()[:8000] or None, "f": from_status, "t": to_status,
-                "d": decision, "u": user_id, "un": user_name})
+                "d": decision, "u": str(user_id) if user_id is not None else None, "un": user_name})
 
 
 def create(db: Session, side: str, *, title: str, area: str = "", summary: str = "", done_text: str = "",
