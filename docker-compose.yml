@@ -48,8 +48,8 @@ services:
       PUBLIC_BASE_URL: http://localhost:8004
       MFG_STORAGE_ROOT: /var/lib/hoodoo/mfg
       MFG_OWNER_EMAIL: admin@hoodooak.com
-      # Shared sign-in (Forge ID, ~/projects/forge-id). off | shadow | on.
-      FORGEID_MODE: ${FORGEID_MODE:-shadow}
+      # Shared sign-in (Forge ID, ~/projects/forge-id). off | shadow | on. On since 2026-12-12 (LFT-13, FRG-8).
+      FORGEID_MODE: ${FORGEID_MODE:-on}
       FORGEID_URL: http://forgeid:8090
       FORGEID_CLIENT_ID: hoodoo
       FORGEID_SECRET_FILE: /run/secrets/forgeid_client
