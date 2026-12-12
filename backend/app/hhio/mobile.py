@@ -148,3 +148,33 @@ def message(body: MessageIn, request: Request, db: DB, background: BackgroundTas
     site._notify(f"Website message: {body.subject or 'Something else'}", [("From", body.name), ("Email", body.email),
                  ("Phone", body.phone), ("Message", body.message), ("Sent from", "the HHIO phone app")], body.email, background)
     return {"id": mid}
+
+
+class DeleteIn(BaseModel):
+    confirm: bool = False
+
+
+@router.post("/account/delete")
+def delete_account(body: DeleteIn, user: Me, db: DB, background: BackgroundTasks):
+    """App Store rule: an app that makes accounts must let people delete them. The login is turned off and its name and
+    email are removed; the loft keeps its rig and service records (FAA record-keeping) under the loft customer."""
+    if not body.confirm:
+        raise HTTPException(422, "Confirm to delete the account.")
+    if user.role != "customer":
+        raise HTTPException(403, "Staff accounts can't be deleted from the app.")
+    import uuid
+
+    from sqlalchemy import text
+
+    old_name, old_email = user.full_name or "", user.email
+    db.execute(text("UPDATE loft.customers SET portal_user_id = NULL, portal_status = NULL, updated_at = now() WHERE portal_user_id = :u"),
+               {"u": str(user.id)})
+    user.is_active = False
+    user.credential_version = int(user.credential_version or 0) + 1
+    user.email = f"deleted-{uuid.uuid4().hex[:12]}@deleted.invalid"
+    user.username = None
+    user.full_name = "Deleted account"
+    db.commit()
+    site._notify(f"Website account deleted: {old_name}", [("Name", old_name), ("Email", old_email),
+                 ("Deleted in", "the HHIO phone app")], None, background)
+    return {"deleted": True}
