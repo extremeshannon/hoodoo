@@ -1,0 +1,150 @@
+{
+  "id": "HHIO-RG-012",
+  "title": "Equipment Assembly and Compatibility",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Any assembled parachute system.",
+  "purpose": "Verify that the assembled combination of components is approved and compatible.",
+  "interval": "At assembly or any component change.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Harness/container identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Main canopy identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Reserve canopy identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-A-003",
+          "status": "active"
+        },
+        {
+          "text": "AAD identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-A-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Compatibility",
+      "items": [
+        {
+          "text": "Riser compatibility",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Deployment system compatibility",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer limitations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-012-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Approved component combinations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-012-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Applicable instructions",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-012-B-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Verification",
+      "items": [
+        {
+          "text": "Configuration verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Documentation",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Rigger authorization",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-012-C-003",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

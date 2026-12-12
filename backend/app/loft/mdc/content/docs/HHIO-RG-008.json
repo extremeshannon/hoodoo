@@ -1,0 +1,149 @@
+{
+  "id": "HHIO-RG-008",
+  "title": "Main Canopy Line Trim Inspection",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Main canopies and line sets.",
+  "purpose": "Measure and record line trim against the manufacturer's trim chart.",
+  "interval": "As requested or required.",
+  "qualifications": "Rigger or qualified loft staff (to be confirmed).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library).",
+    "Relates to the existing Line Sets builder in the loft back office, which can eventually feed measurement records."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Canopy identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Line-set identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Line material",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Installation history",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-A-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Measurement",
+      "items": [
+        {
+          "text": "Applicable manufacturer line-trim chart",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-008-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Measurement records",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer tolerances",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-008-B-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Condition",
+      "items": [
+        {
+          "text": "Line condition",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Steering line condition",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-C-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Findings",
+      "items": [
+        {
+          "text": "Findings",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Corrective actions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Replacement history",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-008-D-003",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

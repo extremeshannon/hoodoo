@@ -1,0 +1,208 @@
+{
+  "id": "ASC-MX-006",
+  "title": "Unscheduled Equipment Inspection",
+  "kind": "checklist",
+  "section": "additional-dz",
+  "organization": "Alaska Skydive Center",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Any ASC dropzone-owned rig, component or passenger harness after a triggering event.",
+  "purpose": "Inspection required after an event that may have damaged or affected equipment, before it is returned to service.",
+  "interval": "Event-driven.",
+  "qualifications": "To be confirmed by owner; reserve-related work requires an appropriately rated FAA rigger.",
+  "references": [
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    }
+  ],
+  "notes": [
+    "Working draft pending owner approval and manufacturer verification. Section topics are the owner's; items marked 'Proposed by Claude' are starting suggestions for review."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Triggering events",
+      "items": [
+        {
+          "text": "Abnormal openings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Cutaways",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Reserve deployments",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Water landings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Equipment contamination",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Excessive loading",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Equipment damage",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Suspected equipment malfunction",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Unauthorized modifications",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Other events requiring inspection",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-006-A-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Inspection scope",
+      "items": [
+        {
+          "text": "Identify the event, date, jump and personnel involved",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Remove equipment from service until the inspection is completed",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Inspect affected components using the applicable 25-jump or loft inspection checklist",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Refer reserve deployments and reserve-related events to an appropriately rated rigger",
+          "note": "Reserve repack/inspection is loft work (HHIO).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Apply manufacturer instructions for the specific event (e.g., water landing, contamination)",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "ASC-MX-006-B-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Disposition",
+      "items": [
+        {
+          "text": "Discrepancies documented and corrective actions recorded",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs attached",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Return-to-service authorization recorded",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-006-C-003",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "id": "HHIO-RG-007",
+  "title": "Main Canopy Inspection",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Main canopies (sport, student, rental, tandem).",
+  "purpose": "Loft inspection of a main canopy.",
+  "interval": "As requested or required.",
+  "qualifications": "Rigger or qualified loft staff (to be confirmed).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "FAA Parachute Rigger Handbook (FAA-H-8083-17, current revision to be confirmed)",
+      "publisher": "FAA",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
+      "verification": "Current revision not yet confirmed"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Canopy identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-A-001",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Canopy",
+      "items": [
+        {
+          "text": "Fabric",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Internal structure",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Seams",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Reinforcement",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Lines and hardware",
+      "items": [
+        {
+          "text": "Suspension lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Control lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Slider",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Connector links",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-C-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "History and findings",
+      "items": [
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific condition requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-007-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Findings",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-007-D-004",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

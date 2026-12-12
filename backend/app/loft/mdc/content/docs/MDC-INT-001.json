@@ -1,0 +1,122 @@
+{
+  "id": "MDC-INT-001",
+  "title": "Hoodoo Forge and SkyForge Integration — Current State and Proposed Direction",
+  "kind": "requirements",
+  "section": "integration",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "What exists today between Hoodoo Forge (loft records) and SkyForge (dropzone operations), and how the future system should connect them.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Existing today (observed 2026-12-12, unchanged by this project)",
+      "items": [
+        {
+          "text": "Hoodoo Forge holds the loft records (loft schema: rigs, records, rig logbook, riggers, customers, work orders, inspections)",
+          "note": "Loft back office at /forge/loft.",
+          "flags": [],
+          "id": "MDC-INT-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "SkyForge reads the Hoodoo loft tables live through postgres_fdw (dropzone rigs + member rigs; SkyForge writes only pack jobs, jump counts and holds)",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "SkyForge app: packers log pack jobs; only admin and Inspector roles sign off the 25-jump check; pilot rigs are excluded (student/tandem/rental only)",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Customers and rigs can be marked Inactive",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Rig details are edited only in Hoodoo Forge; jumpers cannot edit their rigs in SkyForge",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-A-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Proposed direction (for approval)",
+      "items": [
+        {
+          "text": "Approved structured checklist definitions from this Development Center become the source for the operational checklists",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "SkyForge manifest and Hoodoo Forge gear room share or reconcile a jump-event identifier",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Equipment holds raised in Hoodoo Forge are visible to SkyForge manifest",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "No operational change is made until the owner authorizes implementation",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Documentation and storage",
+      "items": [
+        {
+          "text": "Repository is the authoritative versioned source; Dropbox holds copies/exports",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "No confidential customer or operational equipment information in a public repository",
+          "note": "",
+          "flags": [],
+          "id": "MDC-INT-001-C-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

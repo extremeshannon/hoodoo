@@ -1,0 +1,147 @@
+{
+  "id": "MDC-IMP-001",
+  "title": "Implementation Plan — Future Production System",
+  "kind": "requirements",
+  "section": "implementation",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Proposed sequence for building the operational system after explicit owner authorization. Nothing here is authorized yet.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Construction of the operational system starts only after the owner explicitly authorizes implementation."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Prerequisites",
+      "items": [
+        {
+          "text": "Owner approval of each checklist revision to be used",
+          "note": "",
+          "flags": [],
+          "id": "MDC-IMP-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer references verified for every item marked 'Manufacturer verification required'",
+          "note": "",
+          "flags": [],
+          "id": "MDC-IMP-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "AD/SB library coverage acceptable for the ASC fleet and common loft equipment",
+          "note": "",
+          "flags": [],
+          "id": "MDC-IMP-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Owner decisions recorded for all open questions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-IMP-001-A-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Proposed phases",
+      "items": [
+        {
+          "text": "Phase 1: equipment and component records (extend loft.rigs; components with history that follows them)",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Phase 2: photography (capture/upload, originals + thumbnails, categories, metadata)",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Phase 3: operational inspections built from approved checklist definitions (results separate from development statuses)",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Phase 4: gear room packing + jump-event reconciliation with SkyForge manifest",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Phase 5: compliance workflow at reserve repack (MDC-CMP-001)",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Phase 6: equipment status rules and manifest holds (MDC-OPS-001)",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-B-006",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Controls",
+      "items": [
+        {
+          "text": "Each phase previewed on the test database before production",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Existing records migrated only with owner approval and a verified backup",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "MDC-IMP-001-C-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

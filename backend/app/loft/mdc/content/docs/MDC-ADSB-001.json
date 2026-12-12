@@ -1,0 +1,357 @@
+{
+  "id": "MDC-ADSB-001",
+  "title": "Manufacturer AD and Service Bulletin Library — Requirements",
+  "kind": "requirements",
+  "section": "adsb",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Requirements for the manufacturer compliance library covering current and legacy parachute equipment.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Do not automatically classify every manufacturer bulletin as an FAA-mandated requirement. Record the actual regulatory and manufacturer basis for each notice.",
+    "Do not fabricate bulletin numbers, applicability, dates or compliance requirements. Documents that need verification are clearly marked.",
+    "Do not mark the library complete merely because a manufacturer has been added. Coverage is tracked by manufacturer and product family."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Document types covered",
+      "items": [
+        {
+          "text": "FAA Airworthiness Directives",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer service bulletins",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Mandatory service instructions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Safety notices",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Technical bulletins",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Product recalls",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer inspection requirements",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer replacement requirements",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Superseded documents",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Relevant international regulatory notices",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-A-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Required fields for each compliance document",
+      "items": [
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer aliases",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Document type",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Official document number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Document title",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Revision",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Issue date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Effective date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-008",
+          "status": "active"
+        },
+        {
+          "text": "Affected equipment category",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-009",
+          "status": "active"
+        },
+        {
+          "text": "Affected models",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-010",
+          "status": "active"
+        },
+        {
+          "text": "Affected serial numbers",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-011",
+          "status": "active"
+        },
+        {
+          "text": "Affected manufacture dates",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-012",
+          "status": "active"
+        },
+        {
+          "text": "Applicability conditions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-013",
+          "status": "active"
+        },
+        {
+          "text": "Required action",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-014",
+          "status": "active"
+        },
+        {
+          "text": "Compliance deadline",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-015",
+          "status": "active"
+        },
+        {
+          "text": "Compliance interval",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-016",
+          "status": "active"
+        },
+        {
+          "text": "One-time or recurring requirement",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-017",
+          "status": "active"
+        },
+        {
+          "text": "Regulatory status",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-018",
+          "status": "active"
+        },
+        {
+          "text": "Regulatory basis",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-019",
+          "status": "active"
+        },
+        {
+          "text": "Superseded document",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-020",
+          "status": "active"
+        },
+        {
+          "text": "Superseding document",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-021",
+          "status": "active"
+        },
+        {
+          "text": "Official source URL",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-022",
+          "status": "active"
+        },
+        {
+          "text": "Original PDF",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-023",
+          "status": "active"
+        },
+        {
+          "text": "Last verification date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-024",
+          "status": "active"
+        },
+        {
+          "text": "Research status",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-025",
+          "status": "active"
+        },
+        {
+          "text": "Reviewer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-026",
+          "status": "active"
+        },
+        {
+          "text": "Approval status",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-B-027",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Research requirements",
+      "items": [
+        {
+          "text": "Use official manufacturer and regulatory sources wherever possible",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Download original documents where permitted",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Retain source URLs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Verify document revisions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Clearly identify documents that require additional verification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Track research coverage by manufacturer and product family",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Research manufacturer ownership changes, aliases, discontinued products and successor companies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-ADSB-001-C-007",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

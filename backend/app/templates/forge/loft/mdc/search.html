@@ -1,0 +1,9 @@
+{% extends "loft/mdc/_layout.html" %}
+{% block mdc %}
+<div class="card"><h2>{{ icon('search') }} Search results {% if Q %}for “{{ Q }}”{% endif %} <span class="act">{{ HITS|length }}{% if HITS|length == 300 %}+{% endif %} found</span></h2>
+{% if not Q or Q|length < 2 %}<p class="empty">Type at least 2 characters.</p>{% endif %}
+<div class="tw"><table class="t"><thead><tr><th>Type</th><th>Reference</th><th>Text</th></tr></thead><tbody>
+{% for h in HITS %}<tr><td><span class="pill muted">{{ h.kind }}</span></td><td><a class="tag" href="{{ h.href }}">{{ h.ref }}</a></td><td><a href="{{ h.href }}" style="color:inherit">{{ h.text }}</a></td></tr>
+{% else %}{% if Q and Q|length >= 2 %}<tr><td colspan="3" class="empty">Nothing matched.</td></tr>{% endif %}{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

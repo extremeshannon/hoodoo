@@ -1,0 +1,289 @@
+{
+  "id": "MDC-CM-001",
+  "title": "Independent Component Management — Proposed Requirements",
+  "kind": "requirements",
+  "section": "components",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Every major component has its own record whose history follows it between rigs.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Tracked components",
+      "items": [
+        {
+          "text": "Harness/container",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Main canopy",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Reserve canopy",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "AAD",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Passenger harness",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Main risers",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Main suspension line set",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Main pilot chute",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Main deployment bag",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Main bridle",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Tandem drogue",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Drogue bridle",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Drogue centerline",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Other replaceable components",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-A-014",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Identification rule",
+      "items": [
+        {
+          "text": "Components without manufacturer serial numbers receive an internal unique identifier when appropriate",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-B-001",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Component record fields",
+      "items": [
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Model",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number or internal identifier",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Acquisition date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Installation date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Installation history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Removal history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Current equipment assignment",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-009",
+          "status": "active"
+        },
+        {
+          "text": "Total applicable usage",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-010",
+          "status": "active"
+        },
+        {
+          "text": "Service history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-011",
+          "status": "active"
+        },
+        {
+          "text": "Replacement history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-012",
+          "status": "active"
+        },
+        {
+          "text": "Inspection history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-013",
+          "status": "active"
+        },
+        {
+          "text": "Repair history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-014",
+          "status": "active"
+        },
+        {
+          "text": "Compliance history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-015",
+          "status": "active"
+        },
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-016",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer documents",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-C-017",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Transfers",
+      "items": [
+        {
+          "text": "When a component is transferred between rigs, its historical records follow the component",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Component history is not reset because it has been installed in a different rig",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CM-001-D-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

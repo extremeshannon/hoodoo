@@ -1,0 +1,15 @@
+<div class="card mdc-preview" style="margin-top:16px">
+  <h2>{{ icon('camera') }} Photo Capture — Interface Preview <span class="pill warn" style="margin-left:6px">PREVIEW ONLY</span></h2>
+  <p class="note">This shows how capture and upload will work on desktop, iPhone and iPad. <b>Nothing is uploaded or saved.</b> Photos you pick stay on this device and disappear when you leave the page.</p>
+  <div class="fg">
+    <label class="f">Equipment (example)<select disabled><option>ASC Tandem 1 — UPT Sigma (example)</option></select></label>
+    <label class="f">Component<select><option>Complete rig — primary photo</option><option>Harness/container — front</option><option>Harness/container — rear</option><option>Reserve — data panel</option><option>AAD — serial number</option><option>Main canopy — data panel</option><option>Passenger harness — attachment hardware</option><option>Drogue — centerline</option></select></label>
+    <label class="f">Category<select><option>Identification</option><option>Condition</option><option>Discrepancy</option><option>Before repair</option><option>After repair</option></select></label>
+  </div>
+  <div class="bar">
+    <label class="btn p">{{ icon('camera') }} Take photo<input type="file" accept="image/*" capture="environment" hidden data-mdc-preview></label>
+    <label class="btn">{{ icon('image-plus') }} Choose photos<input type="file" accept="image/*" multiple hidden data-mdc-preview></label>
+    <span class="note">On iPhone/iPad "Take photo" opens the camera; "Choose photos" opens the photo library or Files. On desktop both open a file picker.</span>
+  </div>
+  <div class="mdc-thumbs" id="mdc-thumbs"><div class="empty">No preview photos selected.</div></div>
+</div>

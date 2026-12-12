@@ -1,0 +1,244 @@
+{
+  "id": "HHIO-RG-003",
+  "title": "Reserve Canopy Inspection",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Reserve canopies (sport and tandem).",
+  "purpose": "Loft inspection of the reserve canopy at reserve inspection and repack.",
+  "interval": "Each reserve inspection/repack.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "FAA Parachute Rigger Handbook (FAA-H-8083-17, current revision to be confirmed)",
+      "publisher": "FAA",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
+      "verification": "Current revision not yet confirmed"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Size",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Data panel",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-A-006",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Canopy structure",
+      "items": [
+        {
+          "text": "Upper surface",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Lower surface",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Internal ribs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Crossports",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Reinforcement tapes",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Structural seams",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Line attachment points",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-B-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Lines and slider",
+      "items": [
+        {
+          "text": "Suspension lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Steering lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Slider",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Slider grommets",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Connector links",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-C-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "History, tests and findings",
+      "items": [
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Contamination",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-required measurements and tests",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-003-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific service limitations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-003-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Findings and corrective actions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-003-D-006",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

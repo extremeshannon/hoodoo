@@ -1,0 +1,9 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import doctable %}
+{% block mdc %}
+<div class="card"><h2>{{ icon(SEC[2]) }} {{ SEC[1] }}</h2><p class="note" style="margin:0">{{ SEC[3] }}.</p></div>
+{% set cl = DOCS|selectattr('kind', 'equalto', 'checklist')|list %}{% set rq = DOCS|rejectattr('kind', 'equalto', 'checklist')|list %}
+{% if cl %}<div class="card" style="margin-top:16px"><h2>{{ icon('clipboard-check') }} Checklists</h2>{{ doctable(cl, S, TONE) }}</div>{% endif %}
+{% if rq %}<div class="card" style="margin-top:16px"><h2>{{ icon('file-text') }} Requirements</h2>{{ doctable(rq, S, TONE) }}</div>{% endif %}
+{% if sec == 'photography' %}{% include "loft/mdc/_photo_preview.html" %}{% endif %}
+{% endblock %}

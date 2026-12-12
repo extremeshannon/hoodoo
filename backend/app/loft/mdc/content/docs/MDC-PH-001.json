@@ -1,0 +1,625 @@
+{
+  "id": "MDC-PH-001",
+  "title": "Equipment and Component Photography — Requirements",
+  "kind": "requirements",
+  "section": "photography",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Photography is a required part of the equipment system: every ASC rig has a primary photograph and every major component has its own gallery.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Camera and upload controls on this page are PREVIEWS ONLY. Photos chosen in the preview stay on your device; nothing is uploaded or stored.",
+    "Do not open an otherwise serviceable sealed reserve solely to obtain missing internal photographs. Capture those at the next appropriate reserve inspection and repack.",
+    "OCR results for labels, serial numbers and manufacture dates must be verified by a human before being accepted into equipment records."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Required functionality",
+      "items": [
+        {
+          "text": "Take photographs directly using the device camera",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Upload existing photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Select photographs from the device photo library",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Multiple photograph uploads",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Desktop file uploads",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "iPhone camera capture",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "iPad camera capture",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Photograph previews",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Photograph descriptions",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Photograph categories",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Photograph history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Before and after repair photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Full-resolution original retention",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Thumbnail generation",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-A-014",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Complete rig",
+      "items": [
+        {
+          "text": "Primary identification photograph",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Front view",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Rear view",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Additional identification photographs as required",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Harness/container",
+      "items": [
+        {
+          "text": "Front",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Rear",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer label",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Existing modifications",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-C-008",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Reserve parachute",
+      "items": [
+        {
+          "text": "Complete canopy",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer data panel",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Damage or discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Additional inspection photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-D-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "AAD",
+      "items": [
+        {
+          "text": "Complete device",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-004",
+          "status": "active"
+        },
+        {
+          "text": "Processing unit",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-005",
+          "status": "active"
+        },
+        {
+          "text": "Control head",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-006",
+          "status": "active"
+        },
+        {
+          "text": "Cutter",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-007",
+          "status": "active"
+        },
+        {
+          "text": "Service markings",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-008",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-E-009",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "F",
+      "title": "Main canopy",
+      "items": [
+        {
+          "text": "Complete canopy",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer data panel",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-004",
+          "status": "active"
+        },
+        {
+          "text": "Line-set condition",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-005",
+          "status": "active"
+        },
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-006",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-F-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "G",
+      "title": "Passenger harness",
+      "items": [
+        {
+          "text": "Front",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-001",
+          "status": "active"
+        },
+        {
+          "text": "Rear",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-002",
+          "status": "active"
+        },
+        {
+          "text": "Identification label",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-003",
+          "status": "active"
+        },
+        {
+          "text": "Attachment hardware",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-004",
+          "status": "active"
+        },
+        {
+          "text": "Structural condition",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-005",
+          "status": "active"
+        },
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-G-006",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "H",
+      "title": "Tandem drogue and associated components",
+      "items": [
+        {
+          "text": "Complete drogue",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-001",
+          "status": "active"
+        },
+        {
+          "text": "Drogue bridle",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-002",
+          "status": "active"
+        },
+        {
+          "text": "Drogue disk",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-003",
+          "status": "active"
+        },
+        {
+          "text": "Centerline",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-004",
+          "status": "active"
+        },
+        {
+          "text": "Relevant identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-005",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-H-006",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "I",
+      "title": "Photograph metadata",
+      "items": [
+        {
+          "text": "Photograph ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-001",
+          "status": "active"
+        },
+        {
+          "text": "Equipment ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-002",
+          "status": "active"
+        },
+        {
+          "text": "Component ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-003",
+          "status": "active"
+        },
+        {
+          "text": "Work order ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-004",
+          "status": "active"
+        },
+        {
+          "text": "Inspection ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-005",
+          "status": "active"
+        },
+        {
+          "text": "Date and time",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-006",
+          "status": "active"
+        },
+        {
+          "text": "Photographer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-007",
+          "status": "active"
+        },
+        {
+          "text": "Photograph category",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-008",
+          "status": "active"
+        },
+        {
+          "text": "Description",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-009",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancy reference",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-010",
+          "status": "active"
+        },
+        {
+          "text": "Original filename",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-011",
+          "status": "active"
+        },
+        {
+          "text": "Storage location",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-012",
+          "status": "active"
+        },
+        {
+          "text": "Before/after designation",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-I-013",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "J",
+      "title": "OCR (consider)",
+      "items": [
+        {
+          "text": "OCR for manufacturer identification labels, serial numbers and manufacture dates",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-PH-001-J-001",
+          "status": "active"
+        },
+        {
+          "text": "OCR results verified by a human before acceptance",
+          "note": "",
+          "flags": [],
+          "id": "MDC-PH-001-J-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

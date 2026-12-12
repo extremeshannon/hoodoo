@@ -1,0 +1,7 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import doctable %}
+{% block mdc %}
+<div class="card"><h2>{{ icon('award') }} Owner Approval Register</h2>
+<div class="mdc-notes"><p>{{ icon('info') }} A document is approved only when the owner records an approval for its current revision. Approval does not authorize operational implementation.</p></div>
+{{ doctable(S.docs, S, TONE) }}</div>
+{% endblock %}

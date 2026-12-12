@@ -1,0 +1,279 @@
+{
+  "id": "MDC-EQ-001",
+  "title": "Equipment Management — Proposed Requirements",
+  "kind": "requirements",
+  "section": "equipment",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Proposed permanent equipment records for every dropzone rig and loft-managed item.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Do not require manual entry of total jumps during routine inspections.",
+    "Existing system today: loft rigs live in the Hoodoo Forge loft schema (loft.rigs) and SkyForge reads them through postgres_fdw. Nothing here changes those records during development."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Equipment categories",
+      "items": [
+        {
+          "text": "Tandem rigs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Tandem passenger harnesses",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Student rigs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Rental rigs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Customer-owned rigs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Loft-owned equipment",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Individual components",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-A-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "General rules",
+      "items": [
+        {
+          "text": "Every dropzone rig has its own permanent equipment record",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Each complete rig has a required primary photograph",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-B-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Equipment record fields",
+      "items": [
+        {
+          "text": "Equipment ID",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Equipment category",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Equipment name",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Owner",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Assigned location",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Model",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-009",
+          "status": "active"
+        },
+        {
+          "text": "Acquisition date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-010",
+          "status": "active"
+        },
+        {
+          "text": "Primary equipment photograph",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-011",
+          "status": "active"
+        },
+        {
+          "text": "Additional photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-012",
+          "status": "active"
+        },
+        {
+          "text": "Total equipment jumps",
+          "note": "Updated from gear room packing / jump activity, not manual inspection entry.",
+          "flags": [],
+          "id": "MDC-EQ-001-C-013",
+          "status": "active"
+        },
+        {
+          "text": "Jumps since inspection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-014",
+          "status": "active"
+        },
+        {
+          "text": "Previous inspection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-015",
+          "status": "active"
+        },
+        {
+          "text": "Next inspection requirement",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-016",
+          "status": "active"
+        },
+        {
+          "text": "Current equipment status",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-017",
+          "status": "active"
+        },
+        {
+          "text": "Installed components",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-018",
+          "status": "active"
+        },
+        {
+          "text": "Maintenance history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-019",
+          "status": "active"
+        },
+        {
+          "text": "Inspection history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-020",
+          "status": "active"
+        },
+        {
+          "text": "Work order history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-021",
+          "status": "active"
+        },
+        {
+          "text": "Compliance history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-022",
+          "status": "active"
+        },
+        {
+          "text": "Equipment documents",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-023",
+          "status": "active"
+        },
+        {
+          "text": "QR identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-EQ-001-C-024",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

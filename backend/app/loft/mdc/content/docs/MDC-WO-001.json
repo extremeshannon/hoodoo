@@ -1,0 +1,285 @@
+{
+  "id": "MDC-WO-001",
+  "title": "Loft Work Order Workflow — Proposed",
+  "kind": "requirements",
+  "section": "work-orders",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Proposed end-to-end loft workflow for dropzone-owned and customer-owned equipment.",
+  "interval": "",
+  "qualifications": "",
+  "references": [
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "Existing today: the loft back office already has Work Orders, Reserve Repacks, Customers & Equipment, Rigging Logbook and inspection pages. The future workflow should extend these, not duplicate them.",
+    "Future compliance with FAA parachute rigger certification, privileges, limitations, performance standards and recordkeeping (14 CFR Parts 65 and 105) must be documented. Regulatory references are to be verified before approval."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Workflow steps",
+      "items": [
+        {
+          "text": "Customer intake",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Equipment identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Incoming photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Work authorization",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Harness/container inspection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Reserve canopy inspection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "AAD inspection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer compliance review",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancy identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Repair authorization",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Corrective maintenance",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Component compatibility verification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Reserve packing",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Final quality control",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-014",
+          "status": "active"
+        },
+        {
+          "text": "Packing data card",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-015",
+          "status": "active"
+        },
+        {
+          "text": "Rigger authorization",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-016",
+          "status": "active"
+        },
+        {
+          "text": "Final equipment photographs",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-017",
+          "status": "active"
+        },
+        {
+          "text": "Equipment release",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-018",
+          "status": "active"
+        },
+        {
+          "text": "Customer notification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-019",
+          "status": "active"
+        },
+        {
+          "text": "Invoicing",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-020",
+          "status": "active"
+        },
+        {
+          "text": "Permanent record retention",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-A-021",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Scope",
+      "items": [
+        {
+          "text": "Support dropzone-owned equipment",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Support customer-owned equipment",
+          "note": "",
+          "flags": [],
+          "id": "MDC-WO-001-B-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Regulatory (verify before approval)",
+      "items": [
+        {
+          "text": "Rigger certificate required — 14 CFR 65.111",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Rigger privileges and type ratings — 14 CFR 65.121, 65.125",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Facilities and equipment — 14 CFR 65.127",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Performance standards — 14 CFR 65.129",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Records — 14 CFR 65.131",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Seal — 14 CFR 65.133",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Reserve packing intervals and equipment use — 14 CFR 105.43, 105.45",
+          "note": "",
+          "flags": [
+            "Additional research required"
+          ],
+          "id": "MDC-WO-001-C-007",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

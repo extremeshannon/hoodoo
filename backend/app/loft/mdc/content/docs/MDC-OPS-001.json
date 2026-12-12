@@ -1,0 +1,117 @@
+{
+  "id": "MDC-OPS-001",
+  "title": "Future Equipment Status and Manifest Integration — Proposed Rules",
+  "kind": "requirements",
+  "section": "integration",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Proposed operational policies for later approval. NOT active during development.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "These are proposed owner policies. The student, rental and independent passenger harness 25-jump intervals are owner maintenance policies and must be distinguished from verified manufacturer requirements.",
+    "Do not activate during the development phase."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Proposed status rules",
+      "items": [
+        {
+          "text": "0–19 jumps since inspection: available if otherwise serviceable",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "20–24 jumps: maintenance warning",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "25 jumps: prevent additional jump assignment until inspection",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Failed inspection: equipment hold",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Expired reserve repack: equipment hold",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Overdue mandatory AAD requirement: equipment hold",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Outstanding mandatory compliance requirement: equipment hold",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Unresolved safety discrepancy: equipment hold",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Authorized maintenance release: restore availability when requirements are satisfied",
+          "note": "",
+          "flags": [
+            "Proposed owner policy"
+          ],
+          "id": "MDC-OPS-001-A-009",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

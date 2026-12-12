@@ -1,0 +1,16 @@
+{% extends "loft/mdc/_layout.html" %}
+{% block mdc %}
+<div class="card">
+  <h2>{{ icon('arrow-left-right') }} {{ D.id }} — Compare Revisions</h2>
+  <form class="bar" method="get">
+    <label class="note">From</label><select name="a">{% for k in KEYS %}<option {{ 'selected' if k == A }}>{{ k }}</option>{% endfor %}</select>
+    <label class="note">To</label><select name="b">{% for k in KEYS %}<option {{ 'selected' if k == B }}>{{ k }}</option>{% endfor %}</select>
+    <button class="btn sm p">Compare</button><a class="btn sm" href="/forge/loft/mdc/doc/{{ D.id }}">Back to document</a>
+  </form>
+  {% if OLD.reconstructed %}<div class="mdc-notes"><p>{{ icon('info') }} Rev {{ A }}: {{ OLD.reconstructed }}</p></div>{% endif %}
+  <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Change</th><th>Section</th><th>Rev {{ A }}</th><th>Rev {{ B }}</th></tr></thead><tbody>
+  {% for c in CH %}<tr><td class="tag">{{ c.id }}</td><td><span class="pill {{ {'Added':'ok','Removed':'bad','Changed':'warn'}[c.change] }}">{{ c.change }}</span></td><td>{{ c.section }}</td><td>{% if c.old %}<del>{{ c.old }}</del>{% endif %}</td><td>{% if c.new %}<ins>{{ c.new }}</ins>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No item differences between rev {{ A }} and rev {{ B }}.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

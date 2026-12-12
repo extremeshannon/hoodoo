@@ -1,0 +1,12 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import doctable %}
+{% block mdc %}
+<div class="card"><h2>{{ icon('factory') }} Manufacturer Library — Development</h2>
+<div class="mdc-notes"><p>{{ icon('info') }} {{ MF.note }}</p></div>
+{{ doctable(DOCS, S, TONE) }}</div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('chart-no-axes-column-increasing') }} Research Coverage by Manufacturer</h2>
+<div class="tw"><table class="t"><thead><tr><th>Manufacturer</th><th>Aliases / products</th><th>Product families</th><th class="num">AD/SB indexed</th><th>Coverage</th><th>Manuals</th><th>Ownership / successors</th></tr></thead><tbody>
+{% for m in MF.manufacturers %}<tr><td><b>{{ m.name }}</b></td><td>{{ m.aliases or '—' }}</td><td>{{ m.categories|join(', ') }}</td><td class="num"><a href="/forge/loft/mdc/search?q={{ m.name.split()[0] }}">{{ m.documents_indexed }}</a></td>
+<td><span class="pill {{ 'warn' if m.documents_indexed else 'muted' }}">{{ m.coverage }}</span></td><td>{{ m.manuals }}</td><td class="sub">{{ m.ownership_notes }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

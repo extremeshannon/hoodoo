@@ -1,0 +1,206 @@
+{
+  "id": "HHIO-RG-004",
+  "title": "AAD Inspection and Installation",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Automatic activation devices (CYPRES, Vigil, MarS m2 and others).",
+  "purpose": "Verify AAD service status, condition and approved installation.",
+  "interval": "Each reserve inspection/repack and at installation.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Device configuration",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-A-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Service status",
+      "items": [
+        {
+          "text": "Service history",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer service requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-004-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer service-life limitations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-004-B-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Components",
+      "items": [
+        {
+          "text": "Control head",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Processing unit",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Cutter",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Cables",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Connectors",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-C-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Installation",
+      "items": [
+        {
+          "text": "Installation compatibility",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-approved installation requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-004-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Applicable functional verification",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-004-D-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "Records",
+      "items": [
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Findings and corrective actions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-004-E-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

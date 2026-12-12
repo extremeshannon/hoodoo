@@ -1,0 +1,660 @@
+{
+  "id": "ASC-MX-002",
+  "title": "UPT Sigma Passenger Harness – 25-Jump Inspection",
+  "kind": "checklist",
+  "section": "25-jump",
+  "organization": "Alaska Skydive Center",
+  "revision": "000",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "UPT Sigma tandem passenger (student) harnesses owned by Alaska Skydive Center. Each harness has its own equipment record, photographs, maintenance history and inspection interval and is not permanently tied to one tandem rig.",
+  "purpose": "Routine inspection of an independent tandem passenger harness every 25 jumps on that harness.",
+  "interval": "Every 25 jumps on the harness (proposed owner policy). Harness usage is tracked independently of the tandem rig it was used with.",
+  "qualifications": "To be confirmed by owner (as ASC-MX-001).",
+  "references": [
+    {
+      "title": "UPT Sigma II Tandem Owner's Manual, Man013 Rev 4",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/wp-content/uploads/2026/03/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf",
+      "verification": "Source URL located 2026-12-12; content not yet reviewed against items"
+    },
+    {
+      "title": "UPT product service bulletins index",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/product-service-bulletins",
+      "verification": "Index reviewed 2026-12-12 (42 entries)"
+    },
+    {
+      "title": "UPT PSB 20132005, Retractable Y-Strap Modification to Tandem Student Harness (05-20-2013)",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/wp-content/uploads/2018/09/PSB_2013205.pdf",
+      "verification": "Listed on UPT bulletin index 2026-12-12; applicability not yet reviewed"
+    }
+  ],
+  "notes": [
+    "Total equipment jumps and component jump counts are NOT entered on this checklist. They live in the equipment and component records and are updated from gear room packing and associated jump activity. The future system may display jumps since the previous inspection automatically.",
+    "AD/SB compliance is NOT reviewed on this checklist. It is managed in the loft compliance system and reviewed at reserve inspection and repack, or earlier when a notice requires it. An outstanding mandatory safety requirement must still be able to prevent equipment use in the future operational system.",
+    "Development approval statuses on this page are review markers only. They are not operational inspection results."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Inspection identification",
+      "items": [
+        {
+          "text": "Harness identification",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Inspection date",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Inspector",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Previous unresolved discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Harness configuration",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-A-005",
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R01",
+          "text": "Total jumps on the rig",
+          "note": "Rev 001: Moved to equipment record (gear room packing/jump activity).",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R02",
+          "text": "Total jumps on individual components",
+          "note": "Rev 001: Moved to component records.",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R03",
+          "text": "Manual jump-count entry",
+          "note": "Rev 001: Removed; counts come from gear room packing and jump activity.",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R04",
+          "text": "AD compliance review",
+          "note": "Rev 001: Moved to the loft compliance system (MDC-CMP-001).",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R05",
+          "text": "Service bulletin compliance review",
+          "note": "Rev 001: Moved to the loft compliance system (MDC-CMP-001).",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-002-A-R06",
+          "text": "Repeated manufacturer compliance research",
+          "note": "Rev 001: Moved to the AD/SB Library.",
+          "flags": [],
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Harness webbing",
+      "items": [
+        {
+          "text": "Left main lift web",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Right main lift web",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Left shoulder webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Right shoulder webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Chest strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Left leg strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Right leg strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Waist and hip webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-008",
+          "status": "active"
+        },
+        {
+          "text": "Back strap assembly",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-009",
+          "status": "active"
+        },
+        {
+          "text": "Lateral webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-010",
+          "status": "active"
+        },
+        {
+          "text": "Y-strap assembly",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-011",
+          "status": "active"
+        },
+        {
+          "text": "Webbing running ends",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-012",
+          "status": "active"
+        },
+        {
+          "text": "Abrasion",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-013",
+          "status": "active"
+        },
+        {
+          "text": "Fraying",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-014",
+          "status": "active"
+        },
+        {
+          "text": "Cuts",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-015",
+          "status": "active"
+        },
+        {
+          "text": "Broken fibers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-016",
+          "status": "active"
+        },
+        {
+          "text": "Heat damage",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-017",
+          "status": "active"
+        },
+        {
+          "text": "Chemical contamination",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-B-018",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Structural stitching",
+      "items": [
+        {
+          "text": "Upper attachment stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Lower attachment stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Shoulder junctions",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Leg strap junctions",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Chest strap attachment",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Back strap junctions",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Waist strap junctions",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Y-strap attachment stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Structural stitch patterns",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-009",
+          "status": "active"
+        },
+        {
+          "text": "Evidence of unauthorized repairs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-C-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Attachment hardware",
+      "items": [
+        {
+          "text": "Left upper attachment snap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Right upper attachment snap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Left lower attachment hardware",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Right lower attachment hardware",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Snap gate condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Gate spring function",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Positive closure",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-007",
+          "status": "active"
+        },
+        {
+          "text": "Retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-008",
+          "status": "active"
+        },
+        {
+          "text": "Corrosion",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-009",
+          "status": "active"
+        },
+        {
+          "text": "Cracks",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-010",
+          "status": "active"
+        },
+        {
+          "text": "Deformation",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-011",
+          "status": "active"
+        },
+        {
+          "text": "Burrs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-012",
+          "status": "active"
+        },
+        {
+          "text": "Sharp edges",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-D-013",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "Adjustment hardware",
+      "items": [
+        {
+          "text": "Left shoulder adjuster",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Right shoulder adjuster",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-002",
+          "status": "active"
+        },
+        {
+          "text": "Chest strap adjuster",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-003",
+          "status": "active"
+        },
+        {
+          "text": "Left leg strap adjuster",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-004",
+          "status": "active"
+        },
+        {
+          "text": "Right leg strap adjuster",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-005",
+          "status": "active"
+        },
+        {
+          "text": "Waist and hip adjusters",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-006",
+          "status": "active"
+        },
+        {
+          "text": "Back strap adjusters",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-007",
+          "status": "active"
+        },
+        {
+          "text": "Y-strap adjuster, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-008",
+          "status": "active"
+        },
+        {
+          "text": "Correct webbing routing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-009",
+          "status": "active"
+        },
+        {
+          "text": "Adjustment function",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-010",
+          "status": "active"
+        },
+        {
+          "text": "Retention function",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-E-011",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "F",
+      "title": "Padding and accessories",
+      "items": [
+        {
+          "text": "Shoulder padding",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-001",
+          "status": "active"
+        },
+        {
+          "text": "Leg strap padding",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-002",
+          "status": "active"
+        },
+        {
+          "text": "Padding attachment stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-003",
+          "status": "active"
+        },
+        {
+          "text": "Elastic keepers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-004",
+          "status": "active"
+        },
+        {
+          "text": "Stationary webbing keepers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-005",
+          "status": "active"
+        },
+        {
+          "text": "Protective hardware covers, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-006",
+          "status": "active"
+        },
+        {
+          "text": "Retractable Y-strap components, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-F-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "G",
+      "title": "Final inspection",
+      "items": [
+        {
+          "text": "Correct harness configuration",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-001",
+          "status": "active"
+        },
+        {
+          "text": "Attachment hardware functionality",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-002",
+          "status": "active"
+        },
+        {
+          "text": "Adjustment range and retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-003",
+          "status": "active"
+        },
+        {
+          "text": "Y-strap configuration",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-004",
+          "status": "active"
+        },
+        {
+          "text": "Identification labels",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-005",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies documented",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-006",
+          "status": "active"
+        },
+        {
+          "text": "Corrective actions documented",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-007",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-008",
+          "status": "active"
+        },
+        {
+          "text": "Inspector authorization",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-009",
+          "status": "active"
+        },
+        {
+          "text": "Equipment disposition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-002-G-010",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "000",
+      "date": "2026-12 (pre-site)",
+      "by": "Owner + ChatGPT",
+      "summary": "Initial working draft developed outside the site.",
+      "approval": "Not approved"
+    },
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner direction; published by Claude",
+      "summary": "Owner-directed changes: Removed total equipment jumps and manual jump-count entry (now tracked in equipment/component records via gear room packing). Removed AD/SB compliance review (now in the loft compliance system, reviewed at reserve inspection and repack). First publication in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ],
+  "reconstructed": "Reconstructed on 2026-12-12 from the owner's Revision 001 change list. The original rev 000 text was developed outside this site; item wording for removed items is the owner's description, not the original text."
+}

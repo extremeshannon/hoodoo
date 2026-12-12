@@ -1,0 +1,22 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import when %}
+{% block mdc %}
+<div class="card"><h2>{{ icon('history') }} Project Revisions</h2>
+{% for r in P.revisions|reverse %}<div class="mdc-rev"><h3 class="mdc-h3">Revision {{ r.rev }} <span class="sub">{{ r.date }} · {{ r.approval }}</span></h3><p>{{ r.summary }}</p>
+<ul class="mdc-ul">{% for c in r.changes %}<li>{{ c }}</li>{% endfor %}</ul>{% if r.affected %}<p class="note">Affected: {{ r.affected }}</p>{% endif %}</div>{% endfor %}
+</div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('file-text') }} Document Revisions</h2>
+<div class="tw"><table class="t"><thead><tr><th>Document</th><th>Rev</th><th>Date</th><th>By</th><th>Summary</th><th>Approval</th></tr></thead><tbody>
+{% for d in DOCS %}{% for h in d.history|reverse %}<tr><td><a class="tag" href="/forge/loft/mdc/doc/{{ d.id }}">{{ d.id }}</a></td><td>{{ h.rev }}</td><td class="mono">{{ h.date }}</td><td>{{ h.by }}</td><td>{{ h.summary }}</td><td>{{ h.approval }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('message-square-text') }} Owner Feedback &amp; Proposed Changes Log</h2>
+<div class="tw"><table class="t"><thead><tr><th>When</th><th>Target</th><th>Type</th><th>Status set</th><th>Comment</th><th>By</th></tr></thead><tbody>
+{% for r in RV %}<tr><td class="mono">{{ when(r.created_at) }}</td><td><a class="tag" href="/forge/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></td><td>{{ 'Proposed change' if r.kind == 'proposed_change' else 'Feedback' }}</td><td>{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span>{% endif %}</td><td>{{ r.comment or '' }}</td><td>{{ r.user_name }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No feedback recorded yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('award') }} Approval Events</h2>
+<div class="tw"><table class="t"><thead><tr><th>When</th><th>Document</th><th>Rev</th><th>Decision</th><th>Note</th><th>By</th></tr></thead><tbody>
+{% for a in AP %}<tr><td class="mono">{{ when(a.created_at) }}</td><td class="tag">{{ a.doc_id }}</td><td>{{ a.doc_revision }}</td><td>{{ a.decision }}</td><td>{{ a.note or '' }}</td><td>{{ a.user_name }}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">No approvals recorded.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,261 @@
+{
+  "updated": "2026-12-12",
+  "note": "Initial research scope from the owner's spec. This list is a starting point, not the final manufacturer inventory. Aliases shown are product/brand names commonly associated with the maker and still need verification.",
+  "manufacturers": [
+    {
+      "name": "United Parachute Technologies",
+      "aliases": "UPT; Vector, Sigma, Micron",
+      "categories": [
+        "Harness/container",
+        "Tandem systems"
+      ],
+      "documents_indexed": 16,
+      "coverage": "Started: 16 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Sun Path Products",
+      "aliases": "Javelin",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 6,
+      "coverage": "Started: 6 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Mirage Systems",
+      "aliases": "",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 1,
+      "coverage": "Started: 1 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Rigging Innovations",
+      "aliases": "Talon, Voodoo",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 1,
+      "coverage": "Started: 1 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Aerodyne",
+      "aliases": "Aerodyne Research; ICON",
+      "categories": [
+        "Harness/container",
+        "Reserve canopies",
+        "Main canopies"
+      ],
+      "documents_indexed": 4,
+      "coverage": "Started: 4 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Velocity Sports Equipment",
+      "aliases": "Infinity",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 1,
+      "coverage": "Started: 1 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Sunrise Manufacturing",
+      "aliases": "Wings",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 2,
+      "coverage": "Started: 2 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Firebird",
+      "aliases": "Firebird GmbH; Firebird USA",
+      "categories": [
+        "Harness/container",
+        "Reserve canopies",
+        "Tandem systems"
+      ],
+      "documents_indexed": 2,
+      "coverage": "Started: 2 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Strong Enterprises",
+      "aliases": "Dual Hawk",
+      "categories": [
+        "Harness/container",
+        "Reserve canopies",
+        "Tandem systems"
+      ],
+      "documents_indexed": 4,
+      "coverage": "Started: 4 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Jump Shack",
+      "aliases": "Racer",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Peregrine Manufacturing",
+      "aliases": "",
+      "categories": [
+        "Harness/container"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Parachute Systems",
+      "aliases": "",
+      "categories": [
+        "Harness/container",
+        "Reserve canopies",
+        "Tandem systems"
+      ],
+      "documents_indexed": 19,
+      "coverage": "Started: 19 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Performance Designs",
+      "aliases": "PD",
+      "categories": [
+        "Reserve canopies",
+        "Main canopies"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Precision Aerodynamics",
+      "aliases": "Precision",
+      "categories": [
+        "Reserve canopies",
+        "Main canopies"
+      ],
+      "documents_indexed": 1,
+      "coverage": "Started: 1 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Icarus",
+      "aliases": "Icarus Canopies / NZ Aerosports relationship to research",
+      "categories": [
+        "Reserve canopies",
+        "Main canopies"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Flight Concepts",
+      "aliases": "",
+      "categories": [
+        "Reserve canopies",
+        "Main canopies"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "NZ Aerosports",
+      "aliases": "",
+      "categories": [
+        "Main canopies"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Atair",
+      "aliases": "",
+      "categories": [
+        "Main canopies"
+      ],
+      "documents_indexed": 0,
+      "coverage": "Not started",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Fluid Wings",
+      "aliases": "",
+      "categories": [
+        "Main canopies"
+      ],
+      "documents_indexed": 1,
+      "coverage": "Started: 1 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Airtec",
+      "aliases": "CYPRES",
+      "categories": [
+        "AAD"
+      ],
+      "documents_indexed": 6,
+      "coverage": "Started: 6 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "Advanced Aerospace Designs",
+      "aliases": "Vigil",
+      "categories": [
+        "AAD"
+      ],
+      "documents_indexed": 5,
+      "coverage": "Started: 5 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    },
+    {
+      "name": "MarS",
+      "aliases": "m2",
+      "categories": [
+        "AAD"
+      ],
+      "documents_indexed": 4,
+      "coverage": "Started: 4 document(s) indexed; not complete",
+      "ownership_notes": "Ownership changes, successors and discontinued products: to research",
+      "manuals": "Not yet catalogued"
+    }
+  ]
+}

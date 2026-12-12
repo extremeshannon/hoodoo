@@ -1,0 +1,177 @@
+{
+  "id": "MDC-CMP-001",
+  "title": "AD/SB Compliance During Reserve Repack — Proposed Workflow",
+  "kind": "requirements",
+  "section": "adsb",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "How the future reserve inspection and repack workflow identifies and records compliance for the installed components. Separate from the routine 25-jump checklists.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification and review",
+      "items": [
+        {
+          "text": "The workflow automatically identifies compliance documents associated with the installed components",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "The rigger reviews each relevant document individually",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "A newly issued mandatory notice is evaluated when applicable, not automatically deferred until the next repack",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-A-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Dispositions",
+      "items": [
+        {
+          "text": "Complied with during current work order",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Previously complied with",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Not applicable — N/A",
+          "note": "N/A is an explicit selectable disposition.",
+          "flags": [],
+          "id": "MDC-CMP-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Compliance due",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Recurring compliance required",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Unable to verify",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Equipment hold required",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-B-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "N/A reasons (required)",
+      "items": [
+        {
+          "text": "Model not affected",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Serial number outside affected range",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date outside affected range",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Configuration not affected",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Other documented reason",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-C-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Record rules",
+      "items": [
+        {
+          "text": "Retain the previous compliance record",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-D-001",
+          "status": "active"
+        },
+        {
+          "text": "One-time compliance remains associated with the individual component",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Recurring requirements retain their next compliance due date or usage threshold",
+          "note": "",
+          "flags": [],
+          "id": "MDC-CMP-001-D-003",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

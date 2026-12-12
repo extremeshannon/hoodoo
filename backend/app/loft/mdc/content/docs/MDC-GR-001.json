@@ -1,0 +1,202 @@
+{
+  "id": "MDC-GR-001",
+  "title": "Gear Room Packing and Jump Tracking — Proposed Requirements",
+  "kind": "requirements",
+  "section": "gear-room",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Gear room packing as the primary operational workflow for recording packing activity and updating equipment usage.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Existing today (do not change during development): the SkyForge app already logs pack jobs; admin and Inspector roles sign off the 25-jump check; pilot rigs are excluded. See Integration."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Packing workflow",
+      "items": [
+        {
+          "text": "Rig selection",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "QR code scanning",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Packer identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Packing date and time",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Associated completed jump",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Tandem packing",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Student rig packing",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Rental rig packing",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Repack without a jump",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancy reporting",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Equipment removal from service",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Component usage tracking",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Packing history",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Packing compensation integration, if applicable",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-A-014",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Jump-count requirements",
+      "items": [
+        {
+          "text": "Track applicable usage for the complete rig and installed components",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "For tandem jumps, independently track the passenger harness used",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Do not assume every component experiences the same type of usage",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Reserve deployments and other component-specific events are distinguishable from ordinary rig jumps",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Prevent duplicate jump counts",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "A packing event without a completed jump does not automatically increment the jump counter",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-006",
+          "status": "active"
+        },
+        {
+          "text": "If manifest already recorded the same jump, gear room packing does not count it a second time",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Corrections are auditable",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-008",
+          "status": "active"
+        },
+        {
+          "text": "SkyForge manifest and Hoodoo Forge gear room use a shared or reconciled jump-event identifier",
+          "note": "",
+          "flags": [],
+          "id": "MDC-GR-001-B-009",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

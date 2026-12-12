@@ -36,6 +36,7 @@ NAV = [
     ("line_sets", "Line Sets", "layers", "/forge/loft/line-sets"),
     ("riggers", "Riggers & Certs", "badge-check", "/forge/loft/riggers"),
     ("website", "Website Inbox", "globe", "/forge/loft/website"),
+    ("mdc", "Maintenance Dev Center", "clipboard-pen", "/forge/loft/mdc"),
 ]
 
 

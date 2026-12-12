@@ -1,0 +1,113 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import devpill, apppill, when %}
+{% macro thread(t) %}{% if TH.get(t) %}<div class="mdc-thread">{% for r in TH[t] %}<div class="c {{ r.kind }}"><b>{{ r.user_name }}</b> <span class="sub">{{ when(r.created_at) }} · rev {{ r.doc_revision }}{% if r.kind == 'proposed_change' %} · <b>proposed change</b>{% endif %}{% if r.status %} · set “{{ r.status }}”{% endif %}</span><div>{{ r.comment }}</div></div>{% endfor %}</div>{% endif %}{% endmacro %}
+{% macro revbtn(t, label='Review') %}{% if can_review and db_ready %}<button type="button" class="btn sm noprint" data-review="{{ t }}">{{ icon('square-pen') }} {{ label }}</button>{% endif %}{% endmacro %}
+{% block mdc %}
+<div class="card mdc-dochead">
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1;min-width:240px">
+      <div class="eyebrow">{{ D.organization }} · {{ 'Controlled checklist' if D.kind == 'checklist' else 'Requirements document' }}</div>
+      <h2 class="big"><span class="tag">{{ D.id }}</span> {{ D.title }}</h2>
+      <div class="row" style="gap:8px;margin-top:6px">
+        <span class="pill ink">Revision {{ D.revision }}</span><span class="pill info">{{ D.status }}</span>{{ apppill(APS) }}
+        <span class="pill muted">{{ N }} items</span>
+      </div>
+    </div>
+    <div class="bar noprint" style="margin:0">
+      <button type="button" class="btn sm" data-expand>{{ icon('chevron-down') }} Expand all</button>
+      <button type="button" class="btn sm" data-collapse>{{ icon('chevron-up') }} Collapse all</button>
+      <button type="button" class="btn sm" onclick="window.print()">{{ icon('printer') }} Print</button>
+      <a class="btn sm" href="/forge/loft/mdc/doc/{{ D.id }}/markdown">{{ icon('download') }} Markdown</a>
+      {% if ARCH %}<a class="btn sm" href="/forge/loft/mdc/doc/{{ D.id }}/compare">{{ icon('arrow-left-right') }} Compare revisions</a>{% endif %}
+    </div>
+  </div>
+  <dl class="kv" style="margin-top:12px">
+    <dt>Document number</dt><dd>{{ D.id }}</dd>
+    <dt>Title</dt><dd>{{ D.title }}</dd>
+    <dt>Revision</dt><dd>{{ D.revision }}</dd>
+    <dt>Development status</dt><dd>{{ D.status }}</dd>
+    {% if D.applicable_equipment %}<dt>Applicable equipment</dt><dd>{{ D.applicable_equipment }}</dd>{% endif %}
+    {% if D.purpose %}<dt>Purpose</dt><dd>{{ D.purpose }}</dd>{% endif %}
+    {% if D.interval %}<dt>Inspection interval</dt><dd>{{ D.interval }}</dd>{% endif %}
+    {% if D.qualifications %}<dt>Inspection qualifications</dt><dd>{{ D.qualifications }}</dd>{% endif %}
+  </dl>
+  {% if D.references %}<h3 class="mdc-h3">Applicable manufacturer &amp; regulatory references</h3>
+  <ul class="mdc-ul">{% for r in D.references %}<li>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }} {{ icon('external-link') }}</a>{% else %}{{ r.title }}{% endif %} <span class="sub">— {{ r.publisher }}. {{ r.verification }}.</span></li>{% endfor %}</ul>{% endif %}
+  {% if D.notes %}<div class="mdc-notes">{% for n in D.notes %}<p>{{ icon('info') }} {{ n }}</p>{% endfor %}</div>{% endif %}
+  <div class="row noprint" style="gap:8px;margin-top:10px">{{ revbtn(D.id, 'Comment on whole document') }}</div>
+  {{ thread(D.id) }}
+</div>
+
+<div class="bar noprint mdc-filter">
+  <label class="note">Show items:</label>
+  <select data-filter><option value="">All statuses</option>{% for s in STATUSES %}<option>{{ s }}</option>{% endfor %}<option value="__flag">Flagged for manufacturer verification</option></select>
+  <span class="sp"></span><span class="note" data-count></span>
+</div>
+
+{% for s in D.sections %}{% set sid = D.id ~ '-' ~ s.key %}
+<details class="card mdc-sec" open id="{{ sid }}">
+  <summary><span class="tag">{{ s.key }}</span> {{ s.title }} <span class="sub">({{ s['items']|length }} items)</span>
+    <span class="sp"></span>{{ devpill(CUR.get(sid), TONE) }}</summary>
+  <div class="row noprint" style="gap:8px;margin:2px 0 8px">{{ revbtn(sid, 'Section feedback') }}</div>
+  {{ thread(sid) }}
+  <ol class="mdc-items">
+  {% for it in s['items'] %}{% set row = CUR.get(it.id) %}
+    <li id="{{ it.id }}" data-status="{{ row.status if row else 'Pending review' }}" data-flag="{{ 1 if 'Manufacturer verification required' in it.flags else 0 }}">
+      <div class="mdc-item">
+        <a class="iid" href="#{{ it.id }}">{{ it.id }}</a>
+        <div class="txt">{{ it.text }}{% if it.note %}<div class="sub">{{ it.note }}</div>{% endif %}
+          {% if it.flags %}<div class="flags">{% for f in it.flags %}<span class="pill {{ 'info' if 'verification' in f or 'research' in f else ('warn' if 'policy' in f else 'muted') }}">{{ f }}</span>{% endfor %}</div>{% endif %}</div>
+        <div class="st">{{ devpill(row, TONE) }}{{ revbtn(it.id) }}</div>
+      </div>
+      {{ thread(it.id) }}
+    </li>
+  {% endfor %}
+  </ol>
+</details>
+{% endfor %}
+
+{% if D.removed_items %}
+<div class="card" style="margin-top:16px"><h2>{{ icon('circle-minus') }} Removed Items (kept for history)</h2>
+<div class="tw"><table class="t"><thead><tr><th>Item</th><th>Requirement</th><th>Removed in</th><th>Reason</th></tr></thead><tbody>
+{% for r in D.removed_items %}<tr id="{{ r.id }}"><td class="tag">{{ r.id }}</td><td><s>{{ r.text }}</s></td><td>Rev {{ r.removed_in }}</td><td>{{ r.reason }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ icon('award') }} Checklist Approval</h2>
+    <p class="note">Approval records that the owner accepts <b>revision {{ D.revision }}</b> as written. <b>Checklist approval does not authorize operational implementation.</b> A new revision needs a new approval.</p>
+    <p>Current: {{ apppill(APS) }}{% if APS %} <span class="sub">by {{ APS.user_name }}, {{ when(APS.created_at) }}{% if APS.note %} — “{{ APS.note }}”{% endif %}</span>{% endif %}</p>
+    {% if can_approve and db_ready %}
+    <form method="post" action="/forge/loft/mdc/approve" class="noprint">
+      <input type="hidden" name="doc_id" value="{{ D.id }}">
+      <label class="f">Decision<select name="decision"><option>Changes requested</option><option>Approved</option><option>Approval withdrawn</option></select></label>
+      <label class="f">Note (optional)<textarea name="note" rows="2"></textarea></label>
+      <label class="chk"><label><input type="checkbox" name="confirm" value="yes"> I approve revision {{ D.revision }} of {{ D.id }} as development documentation. This does not authorize operational use.</label></label>
+      <button class="btn ink">{{ icon('award') }} Record decision</button>
+    </form>
+    {% elif not can_approve %}<p class="note">Only the owner's admin account can record approvals.</p>{% endif %}
+    {% if AP %}<h3 class="mdc-h3">Approval log</h3><div class="list">{% for a in AP %}<div><span class="grow"><b>{{ a.decision }}</b> · rev {{ a.doc_revision }}<div class="sub">{{ a.user_name }} · {{ when(a.created_at) }}{% if a.note %} · {{ a.note }}{% endif %}</div></span></div>{% endfor %}</div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>{{ icon('history') }} Revision History</h2>
+    <div class="list">{% for h in D.history|reverse %}<div><span class="tag">Rev {{ h.rev }}</span><span class="grow">{{ h.summary }}<div class="sub">{{ h.date }} · {{ h.by }} · {{ h.approval }}</div></span></div>{% endfor %}</div>
+    {% if ARCH %}<p class="note">Archived revisions: {% for r in ARCH %}rev {{ r }}{{ ', ' if not loop.last }}{% endfor %}. <a href="/forge/loft/mdc/doc/{{ D.id }}/compare">Compare with current</a>.</p>{% endif %}
+  </div>
+</div>
+
+{% if can_review and db_ready %}
+<dialog id="mdc-dlg" class="mdc-dlg">
+  <form method="post" action="/forge/loft/mdc/review">
+    <h2>Review <span class="tag" data-target-label></span></h2>
+    <p class="sub" data-target-text></p>
+    <input type="hidden" name="target">
+    <label class="f">Development review status<select name="status"><option value="">(no change)</option>{% for s in STATUSES %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label class="f">Type<select name="kind"><option value="feedback">Owner feedback / comment</option><option value="proposed_change">Proposed change</option></select></label>
+    <label class="f">Comment<textarea name="comment" rows="4" placeholder="e.g. Reword to … / Add … / Verify against UPT Man013 …"></textarea></label>
+    <p class="note">Saved as a new entry; earlier entries are never overwritten. This is a development review status, not an inspection result.</p>
+    <div class="bar"><button class="btn p">{{ icon('save') }} Save</button><button type="button" class="btn" data-close>Cancel</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

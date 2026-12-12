@@ -1,0 +1,181 @@
+{
+  "id": "HHIO-RG-011",
+  "title": "Passenger Harness Comprehensive Inspection",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Tandem passenger harnesses (manufacturer-specific templates; UPT Sigma first).",
+  "purpose": "Comprehensive manufacturer-specific loft inspection of a passenger harness, separate from the routine 25-jump inspection (ASC-MX-002).",
+  "interval": "To be defined from manufacturer requirements and owner policy.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "UPT Sigma II Tandem Owner's Manual, Man013 Rev 4",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/wp-content/uploads/2026/03/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf",
+      "verification": "Source URL located 2026-12-12; content not yet reviewed against items"
+    },
+    {
+      "title": "UPT product service bulletins index",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/product-service-bulletins",
+      "verification": "Index reviewed 2026-12-12 (42 entries)"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library).",
+    "Detailed items will be developed from the current manufacturer documentation. Starting sections below are proposals."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification and history",
+      "items": [
+        {
+          "text": "Harness identification, manufacturer, model, serial number, manufacture date",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Repair and modification history review",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Service bulletin applicability review",
+          "note": "Per MDC-CMP-001.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-A-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Structure",
+      "items": [
+        {
+          "text": "All webbing, full length, including running ends",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-B-001",
+          "status": "active"
+        },
+        {
+          "text": "All structural stitch patterns and junctions",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific structural inspection requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-011-B-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Hardware",
+      "items": [
+        {
+          "text": "All attachment and adjustment hardware: function, closure, corrosion, cracks, deformation",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer hardware rejection criteria",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-011-C-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Configuration",
+      "items": [
+        {
+          "text": "Y-strap / retractable components configuration",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Labels and identification",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-D-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "Findings and release",
+      "items": [
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Findings, corrective actions and disposition",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-011-E-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

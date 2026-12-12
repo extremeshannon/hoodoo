@@ -1,0 +1,276 @@
+{
+  "id": "HHIO-RG-002",
+  "title": "Harness/Container Inspection",
+  "kind": "checklist",
+  "section": "loft",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Sport and tandem harness/container systems.",
+  "purpose": "Comprehensive loft inspection of the harness/container during reserve inspection and repack or other loft work.",
+  "interval": "Each reserve inspection/repack and as required.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "FAA Parachute Rigger Handbook (FAA-H-8083-17, current revision to be confirmed)",
+      "publisher": "FAA",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
+      "verification": "Current revision not yet confirmed"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Manufacturer identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacture date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-A-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Harness",
+      "items": [
+        {
+          "text": "Harness webbing",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Structural stitching",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Harness junctions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Adjustment hardware",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Attachment hardware",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-B-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Container",
+      "items": [
+        {
+          "text": "Container fabric",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Seams and binding",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Grommets",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Flap stiffeners",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Cable housings",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-C-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Release and reserve systems",
+      "items": [
+        {
+          "text": "Ripcords",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Main release system",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Reserve closing system",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Reserve pilot chute",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Reserve freebag",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Reserve bridle",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-006",
+          "status": "active"
+        },
+        {
+          "text": "RSL",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-007",
+          "status": "active"
+        },
+        {
+          "text": "MARD system",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-008",
+          "status": "active"
+        },
+        {
+          "text": "AAD installation provisions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-D-009",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "History and findings",
+      "items": [
+        {
+          "text": "Existing modifications",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Existing repairs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-E-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific inspection requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-002-E-003",
+          "status": "active"
+        },
+        {
+          "text": "Photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-E-004",
+          "status": "active"
+        },
+        {
+          "text": "Findings and corrective actions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-002-E-005",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

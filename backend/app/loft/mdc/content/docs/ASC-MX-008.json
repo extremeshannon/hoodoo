@@ -1,0 +1,143 @@
+{
+  "id": "ASC-MX-008",
+  "title": "New Equipment Acceptance",
+  "kind": "checklist",
+  "section": "additional-dz",
+  "organization": "Alaska Skydive Center",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "New and used equipment entering the ASC fleet.",
+  "purpose": "Controlled intake of equipment before first use, establishing its permanent equipment and component records.",
+  "interval": "On acquisition.",
+  "qualifications": "To be confirmed by owner; reserve/AAD verification by an appropriately rated rigger.",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "Working draft pending owner approval and manufacturer verification. Section topics are the owner's; items marked 'Proposed by Claude' are starting suggestions for review."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Intake",
+      "items": [
+        {
+          "text": "New equipment intake",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Used equipment intake",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-A-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Identification",
+      "items": [
+        {
+          "text": "Manufacturer identification",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Serial numbers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Equipment documentation",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Equipment photographs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Condition and compatibility",
+      "items": [
+        {
+          "text": "Compatibility",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Component condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer compliance",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-C-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Records and release",
+      "items": [
+        {
+          "text": "Initial maintenance history",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Initial equipment release",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-008-D-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

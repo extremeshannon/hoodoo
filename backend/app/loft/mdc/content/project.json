@@ -1,0 +1,87 @@
+{
+  "title": "HHIO Parachute Loft — Equipment Maintenance, Inspection, Rigging and Compliance Development Center",
+  "owner": "Shannon Jardine",
+  "platform": "Hoodoo Forge",
+  "division": "Here's Hopin' It Opens (HHIO)",
+  "dropzone": "Alaska Skydive Center (ASC)",
+  "aviation_platform": "SkyForge",
+  "status": "Requirements development and review",
+  "revision": "001",
+  "restriction": "Development documentation only. The operational maintenance system (checklists in use, jump-count changes, manifest changes, grounding/holds, record migration, automated requirements, production rigging workflow) is NOT built or activated until the owner explicitly authorizes implementation.",
+  "open_decisions": [
+    {
+      "id": "D-001",
+      "q": "Who is qualified to perform the ASC 25-jump inspections (FAA rigger only, or designated tandem instructors/inspectors)?",
+      "affects": "ASC-MX-001..004"
+    },
+    {
+      "id": "D-002",
+      "q": "Who may approve checklists on this site? Currently only Hoodoo Forge admin accounts can record an approval.",
+      "affects": "Approvals"
+    },
+    {
+      "id": "D-003",
+      "q": "Should this section stay inside the existing loft layout (dark Deep Ink sidebar, light content cards), or move to a fully dark content area?",
+      "affects": "Design"
+    },
+    {
+      "id": "D-004",
+      "q": "Which tandem systems need HHIO-RG-006 templates besides UPT Sigma?",
+      "affects": "HHIO-RG-006"
+    },
+    {
+      "id": "D-005",
+      "q": "Daily inspection (ASC-MX-005): who performs it, and must it be recorded per rig or once per day for the fleet?",
+      "affects": "ASC-MX-005"
+    },
+    {
+      "id": "D-006",
+      "q": "The Hoodoo repository on GitHub (extremeshannon/hoodoo) is PUBLIC. The checklist content here is generic (no customer or equipment data), but owner feedback is stored only in the database. Should the repository be made private?",
+      "affects": "Storage"
+    }
+  ],
+  "outstanding": [
+    "Review each checklist item and set its development status.",
+    "Verify manufacturer references for every item flagged 'Manufacturer verification required'.",
+    "Download and review each indexed AD/SB document; fill applicability and required action.",
+    "Confirm current revisions of the FAA Parachute Rigger Handbook and AC 105-2.",
+    "Catalogue manufacturer manuals for the ASC fleet (needs the fleet make/model list)."
+  ],
+  "revisions": [
+    {
+      "rev": "000",
+      "date": "2026-12 (pre-site)",
+      "summary": "Initial drafts developed with ChatGPT outside the site.",
+      "changes": [
+        "Initial tandem system inspection draft.",
+        "Initial passenger harness inspection draft.",
+        "Initial student rig inspection draft.",
+        "Initial rental rig inspection draft.",
+        "Initial equipment photography requirements.",
+        "Initial loft maintenance workflow."
+      ],
+      "approval": "Not approved"
+    },
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "summary": "Owner-directed changes; first publication in the Development Center.",
+      "changes": [
+        "Remove total equipment jumps from routine 25-jump checklists.",
+        "Remove component jump-count entry from routine inspections.",
+        "Move jump-count tracking to gear room packing and associated jump activity.",
+        "Remove AD/SB review from routine 25-jump checklists.",
+        "Establish a centralized manufacturer compliance library.",
+        "Include explicit N/A compliance dispositions.",
+        "Review manufacturer compliance during reserve inspection and repack.",
+        "Require a primary photograph for every dropzone rig.",
+        "Support camera capture and photograph uploads.",
+        "Establish independent component photographs.",
+        "Move development documentation under HHIO within Hoodoo Forge.",
+        "Delay operational implementation until explicitly authorized."
+      ],
+      "affected": "ASC-MX-001, ASC-MX-002, ASC-MX-003, ASC-MX-004 (items ...-A-R01 to -A-R06 removed); MDC-ADSB-001, MDC-CMP-001, MDC-PH-001, MDC-EQ-001, MDC-CM-001 created",
+      "approval": "Pending owner review"
+    }
+  ]
+}

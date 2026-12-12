@@ -1,0 +1,21 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block head %}<link rel="stylesheet" href="/forge/loft/static/mdc.css?v=1"><meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block bodyclass %}mdc{% if PRINT %} mdc-print{% endif %}{% endblock %}
+{% block sidetoggle %}<button type="button" class="mdc-menu" aria-label="Menu" onclick="this.closest('.lf-side').classList.toggle('open')">{{ icon('menu') }} Menu</button>{% endblock %}
+{% block body %}
+<div class="mdc-notice" role="note">{{ icon('triangle-alert') }} <b>DEVELOPMENT DOCUMENTATION — NOT APPROVED FOR OPERATIONAL USE</b></div>
+<div class="mdc-crumb noprint"><a href="/forge">Hoodoo Forge</a> › <span>Here's Hopin' It Opens</span> › <a href="/forge/loft">Parachute Loft</a> › <a href="/forge/loft/mdc">Maintenance Development Center</a></div>
+<nav class="mdc-nav noprint" aria-label="Development sections">
+  {% for slug, label, ic, purpose in MDC_SECTIONS %}
+  <a href="{{ '/forge/loft/mdc' if slug == 'overview' else '/forge/loft/mdc/section/' ~ slug }}" class="{{ 'on' if slug == sec }}" title="{{ purpose }}">{{ icon(ic) }}<span>{{ label }}</span></a>
+  {% endfor %}
+</nav>
+<form class="mdc-search noprint" action="/forge/loft/mdc/search" method="get" role="search">
+  {{ icon('search') }}<input type="search" name="q" value="{{ Q or '' }}" placeholder="Search checklists, item IDs (e.g. ASC-MX-001-B-004), AD/SBs, feedback…" aria-label="Search development docs">
+  <button class="btn sm p">Search</button><a class="btn sm" href="/forge/loft/mdc/how-to-update">{{ icon('circle-help') }} How updates work</a>
+</form>
+{% if not db_ready %}<div class="flash err">Review storage (feedback/approvals) isn't set up in this database yet. Documents are readable; feedback can't be saved.</div>{% endif %}
+{% block mdc %}{% endblock %}
+{% endblock %}
+{% block scripts %}<script src="/forge/loft/static/mdc.js?v=1" defer></script>{% endblock %}

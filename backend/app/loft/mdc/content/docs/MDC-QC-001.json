@@ -1,0 +1,180 @@
+{
+  "id": "MDC-QC-001",
+  "title": "Proposed Operational Inspection Controls",
+  "kind": "requirements",
+  "section": "quality-control",
+  "organization": "HHIO / ASC (Hoodoo Forge)",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "",
+  "purpose": "Documents the future operational inspection interface. Not active.",
+  "interval": "",
+  "qualifications": "",
+  "references": [],
+  "notes": [
+    "Development approval statuses (on this site) are separate from operational inspection results (future system)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Item results (future)",
+      "items": [
+        {
+          "text": "Not inspected",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Pass",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Fail",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-A-003",
+          "status": "active"
+        },
+        {
+          "text": "N/A",
+          "note": "Requires a documented reason.",
+          "flags": [],
+          "id": "MDC-QC-001-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Serviceable — monitor condition",
+          "note": "Must not be used to bypass manufacturer rejection criteria.",
+          "flags": [],
+          "id": "MDC-QC-001-A-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Item controls (future)",
+      "items": [
+        {
+          "text": "Inspection notes",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Measurements",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer reference",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Take photograph",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Upload photograph",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancy creation",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Corrective action",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Parts replacement",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-008",
+          "status": "active"
+        },
+        {
+          "text": "Inspector identification",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-009",
+          "status": "active"
+        },
+        {
+          "text": "Completion date",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-B-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Rules (future)",
+      "items": [
+        {
+          "text": "A failed inspection item creates an equipment hold when required",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-C-001",
+          "status": "active"
+        },
+        {
+          "text": "The original failure remains in the inspection history after corrective action",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-C-002",
+          "status": "active"
+        },
+        {
+          "text": "A monitor-condition disposition is not used to bypass manufacturer rejection criteria",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-C-003",
+          "status": "active"
+        },
+        {
+          "text": "A documented reason is required for N/A",
+          "note": "",
+          "flags": [],
+          "id": "MDC-QC-001-C-004",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

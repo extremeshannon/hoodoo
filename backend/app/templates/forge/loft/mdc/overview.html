@@ -1,0 +1,66 @@
+{% extends "loft/mdc/_layout.html" %}
+{% from "loft/mdc/_macros.html" import doctable, when, apppill %}
+{% block mdc %}
+<div class="card mdc-hero">
+  <div><div class="eyebrow">Hoodoo Forge · Here's Hopin' It Opens · Parachute Loft</div>
+  <h2 class="big">{{ P.title }}</h2>
+  <dl class="kv"><dt>Owner</dt><dd>{{ P.owner }}</dd><dt>Division</dt><dd>{{ P.division }}</dd><dt>Dropzone</dt><dd>{{ P.dropzone }}</dd><dt>Aviation platform</dt><dd>{{ P.aviation_platform }}</dd><dt>Project status</dt><dd>{{ P.status }} · Revision {{ P.revision }}</dd></dl></div>
+  <div class="mdc-restrict">{{ icon('ban') }}<div><b>Operational system not built.</b> {{ P.restriction }}</div></div>
+</div>
+<div class="tiles">
+  <a class="tile" href="#register"><span class="ic">{{ icon('clipboard-check') }}</span><span><div class="n">{{ S.checklists|length }}</div><div class="l">Controlled checklists</div></span></a>
+  <div class="tile"><span class="ic">{{ icon('list-checks') }}</span><span><div class="n">{{ S.n_items }}</div><div class="l">Numbered items (all docs)</div></span></div>
+  <div class="tile {{ 'warn' if S.totals['Change requested'] }}"><span class="ic">{{ icon('message-square-text') }}</span><span><div class="n">{{ S.n_items - S.totals['Pending review'] }}</div><div class="l">Items reviewed by owner</div></span></div>
+  <a class="tile ok" href="/forge/loft/mdc/section/approvals"><span class="ic">{{ icon('award') }}</span><span><div class="n">{{ S.n_checklists_approved }}/{{ S.checklists|length }}</div><div class="l">Checklists approved</div></span></a>
+  <a class="tile" href="/forge/loft/mdc/section/adsb"><span class="ic">{{ icon('shield-check') }}</span><span><div class="n">{{ S.adsb_verified }}/{{ S.adsb_total }}</div><div class="l">AD/SB entries verified</div></span></a>
+  <div class="tile warn"><span class="ic">{{ icon('factory') }}</span><span><div class="n">{{ S.mfr_flags }}</div><div class="l">Items needing mfr verification</div></span></div>
+</div>
+<div class="grid g32">
+  <div class="card" id="register">
+    <h2>{{ icon('clipboard-list') }} Checklist Register &amp; Approval Status</h2>
+    {{ doctable(S.checklists, S, TONE) }}
+  </div>
+  <div class="card">
+    <h2>{{ icon('gauge') }} Development Status</h2>
+    <div class="legend">
+      {% for s in STATUSES %}<div><span class="pill {{ TONE[s] }}">{{ s }}</span> <b>{{ S.totals[s] }}</b></div>{% endfor %}
+    </div>
+    <h2 style="margin-top:18px">{{ icon('target') }} Implementation Readiness</h2>
+    <div class="list">
+      <div><span class="grow">Checklists approved by owner</span><b>{{ S.n_checklists_approved }}/{{ S.checklists|length }}</b></div>
+      <div><span class="grow">Items still pending review</span><b>{{ S.totals['Pending review'] }}</b></div>
+      <div><span class="grow">Items flagged for manufacturer verification</span><b>{{ S.mfr_flags }}</b></div>
+      <div><span class="grow">AD/SB entries fully verified</span><b>{{ S.adsb_verified }}/{{ S.adsb_total }}</b></div>
+      <div><span class="grow">Open owner decisions</span><b>{{ P.open_decisions|length }}</b></div>
+      <div><span class="grow">Operational build authorized</span><span class="pill bad">No</span></div>
+    </div>
+  </div>
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ icon('circle-help') }} Open Decisions</h2>
+    <div class="list">{% for q in P.open_decisions %}<div><span class="tag">{{ q.id }}</span><span class="grow">{{ q.q }}<div class="sub">Affects: {{ q.affects }}</div></span></div>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('list') }} Outstanding Requirements</h2>
+    <ul class="mdc-ul">{% for o in P.outstanding %}<li>{{ o }}</li>{% endfor %}</ul>
+    <h2 style="margin-top:14px">{{ icon('factory') }} Manufacturer Research Status</h2>
+    {% set started = MF.manufacturers|selectattr('documents_indexed')|list %}
+    <p class="note">{{ started|length }} of {{ MF.manufacturers|length }} manufacturers have at least one document indexed. {{ S.adsb_verified }} of {{ S.adsb_total }} AD/SB entries are verified against the source text. The library is <b>not complete</b>. <a href="/forge/loft/mdc/section/manufacturers">Coverage by manufacturer</a></p>
+  </div>
+</div>
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <h2>{{ icon('history') }} Revision History <a class="act" href="/forge/loft/mdc/section/revisions">All changes</a></h2>
+    <div class="list">{% for r in P.revisions|reverse %}<div><span class="tag">Rev {{ r.rev }}</span><span class="grow">{{ r.summary }}<div class="sub">{{ r.date }} · {{ r.approval }}</div></span></div>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h2>{{ icon('message-square') }} Recent Changes &amp; Owner Feedback</h2>
+    <div class="list">
+    {% for r in S.reviews[:8] %}<div><span class="tag"><a href="/forge/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></span><span class="grow">{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span> {% endif %}{{ r.comment or '' }}<div class="sub">{{ r.user_name }} · {{ when(r.created_at) }}{% if r.kind == 'proposed_change' %} · proposed change{% endif %}</div></span></div>
+    {% else %}<div class="empty">No owner feedback yet. Open any checklist and use <b>Review</b> on an item, a section or the whole document.</div>{% endfor %}
+    {% for a in S.approvals[:4] %}<div><span class="tag">{{ a.doc_id }}</span><span class="grow">{{ a.decision }} (rev {{ a.doc_revision }})<div class="sub">{{ a.user_name }} · {{ when(a.created_at) }}</div></span></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

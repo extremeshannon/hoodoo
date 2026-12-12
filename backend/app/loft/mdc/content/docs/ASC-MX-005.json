@@ -1,0 +1,154 @@
+{
+  "id": "ASC-MX-005",
+  "title": "Daily Equipment Inspection",
+  "kind": "checklist",
+  "section": "additional-dz",
+  "organization": "Alaska Skydive Center",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "All ASC dropzone-owned rigs and tandem passenger harnesses in service that day.",
+  "purpose": "Beginning-of-day readiness check before equipment is made available for manifest.",
+  "interval": "Daily, before first use (proposed owner policy).",
+  "qualifications": "To be confirmed by owner.",
+  "references": [
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "Working draft pending owner approval and manufacturer verification. Section topics are the owner's; items marked 'Proposed by Claude' are starting suggestions for review.",
+    "Do not disturb a sealed reserve solely to perform this routine inspection."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Readiness and identification",
+      "items": [
+        {
+          "text": "Beginning-of-day equipment readiness",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Equipment identification",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-A-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "External condition",
+      "items": [
+        {
+          "text": "External harness/container condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Handles and retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Accessible closing systems",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Main deployment equipment",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Passenger harness condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-B-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Reserve and AAD status",
+      "items": [
+        {
+          "text": "Reserve packing currency",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-C-001",
+          "status": "active"
+        },
+        {
+          "text": "AAD readiness",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-C-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Availability and reporting",
+      "items": [
+        {
+          "text": "Equipment availability",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancy reporting",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Removal from service",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-005-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Record who performed the daily check and when",
+          "note": "Supports the audit trail; not in owner draft.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-005-D-004",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

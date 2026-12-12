@@ -1,0 +1,140 @@
+{
+  "id": "HHIO-RG-010",
+  "title": "Final Quality Control and Release",
+  "kind": "checklist",
+  "section": "quality-control",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "All loft work orders.",
+  "purpose": "Final verification that all required work is complete before equipment is released.",
+  "interval": "Each work order release.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library)."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Verification",
+      "items": [
+        {
+          "text": "Work order verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Required inspections completed",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Corrective actions completed",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Compliance requirements satisfied",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-required checks completed",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-010-A-005",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Documentation",
+      "items": [
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Documentation",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Packing data card, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Seal, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Release",
+      "items": [
+        {
+          "text": "Rigger authorization",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Final equipment disposition",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Customer release",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-010-C-003",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}

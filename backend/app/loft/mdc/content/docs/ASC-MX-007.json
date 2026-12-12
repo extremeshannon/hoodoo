@@ -1,0 +1,119 @@
+{
+  "id": "ASC-MX-007",
+  "title": "Seasonal Equipment Inspection",
+  "kind": "checklist",
+  "section": "additional-dz",
+  "organization": "Alaska Skydive Center",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "All ASC dropzone-owned equipment at season start and season end.",
+  "purpose": "Beginning- and end-of-season inspection, storage and maintenance planning.",
+  "interval": "Twice yearly: beginning of season and end of season (proposed owner policy).",
+  "qualifications": "To be confirmed by owner.",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    }
+  ],
+  "notes": [
+    "Working draft pending owner approval and manufacturer verification. Section topics are the owner's; items marked 'Proposed by Claude' are starting suggestions for review."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Beginning of season",
+      "items": [
+        {
+          "text": "Beginning-of-season equipment inspection",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Component condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Upcoming service requirements",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-A-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "End of season",
+      "items": [
+        {
+          "text": "End-of-season equipment inspection",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Storage condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Environmental exposure",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Equipment preservation",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Planning",
+      "items": [
+        {
+          "text": "Maintenance planning",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-007-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Reserve repack and AAD service dates falling within the coming season listed",
+          "note": "",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "ASC-MX-007-C-002",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ]
+}
