@@ -378,7 +378,10 @@ def riggers(request: Request, db: DB, user: Reader):
     counts = {r[0]: r[1] for r in db.execute(text("SELECT by_name, COUNT(*) FROM loft.records GROUP BY 1")).all()}
     for g in rows:
         g["n_records"] = counts.get(g["name"], 0)
-    return render(request, "riggers", "riggers", user, title="Riggers & Certifications", rows=rows)
+    return render(request, "riggers", "riggers", user, title="Riggers & Certifications", rows=rows, ratings=RIGGER_RATINGS)
+
+
+RIGGER_RATINGS = ("Master Rigger", "Senior Rigger", "Main Parachute")
 
 
 @router.post("/riggers/save")
@@ -388,7 +391,10 @@ async def rigger_save(request: Request, db: DB, user: Editor):
     name = (f.get("name") or "").strip()
     if not name:
         return back(request, "/forge/loft/riggers", "A name is required.", "err")
-    p = {"n": name, "c": f.get("cert_no", "").strip() or None, "r": f.get("rating", "").strip() or None, "e": f.get("email", "").strip() or None,
+    rating = (f.get("rating") or "").strip() or None
+    if rating and rating not in RIGGER_RATINGS:
+        return back(request, "/forge/loft/riggers", "Pick a rating from the list.", "err")
+    p = {"n": name, "c": f.get("cert_no", "").strip() or None, "r": rating, "e": f.get("email", "").strip() or None,
          "a": f.get("is_active") == "1"}
     if _int(f.get("id")):
         db.execute(text("UPDATE loft.riggers SET name=:n, cert_no=:c, rating=:r, email=:e, is_active=:a WHERE id=:id"), {**p, "id": _int(f.get("id"))})
