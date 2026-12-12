@@ -248,10 +248,14 @@ def update_work_order(db: Session, wid: int, *, customer_id, rig_id, services: l
 
 
 # ------------------------------------------------------------------ invoices
+INVOICE_PREFIX = "HHIO-"
+INVOICE_START = 20001  # Shannon 2026-12-12: loft invoices are HHIO-2XXXX (HHIO-20001, HHIO-20002, ...)
+
+
 def next_number(db: Session) -> str:
-    n = db.execute(text(r"""SELECT COALESCE(MAX(CAST(substring(invoice_number from '^INV-(\d+)$') AS int)), 0)
-                            FROM loft.invoices WHERE dropzone_id = 1""")).scalar() or 0
-    return f"INV-{n + 1:05d}"
+    n = db.execute(text(r"""SELECT MAX(CAST(substring(invoice_number from '^HHIO-(\d+)$') AS int))
+                            FROM loft.invoices WHERE dropzone_id = 1""")).scalar()
+    return f"{INVOICE_PREFIX}{max((n or 0) + 1, INVOICE_START)}"
 
 
 def ready_to_invoice(db: Session, customer_id: int | None = None) -> list[dict]:
