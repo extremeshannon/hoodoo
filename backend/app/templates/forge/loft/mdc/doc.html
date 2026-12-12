@@ -48,7 +48,7 @@
 <details class="card mdc-sec" open id="{{ sid }}">
   <summary><span class="tag">{{ s.key }}</span> {{ s.title }} <span class="sub">({{ s['items']|length }} items)</span>{% if s.added %} <span class="pill ok">Added by {{ s.added.by }}</span>{% endif %}
     <span class="sp"></span>{{ devpill(CUR.get(sid), TONE) }}</summary>
-  <div class="row noprint" style="gap:8px;margin:2px 0 8px">{{ revbtn(sid, 'Section feedback') }}</div>
+  <div class="row noprint mdc-right" style="gap:8px;margin:2px 0 8px">{{ revbtn(sid, 'Section feedback') }}</div>
   {{ thread(sid) }}
   <ol class="mdc-items">
   {% for it in s['items'] %}{% set row = CUR.get(it.id) %}
@@ -63,10 +63,10 @@
     </li>
   {% endfor %}
   </ol>
-  {% if can_review and ADD_READY %}<div class="row noprint" style="gap:8px;margin:6px 0 2px"><button type="button" class="btn sm" data-add-item="{{ s.key }}" data-sec-title="{{ s.key }}. {{ s.title }}">{{ icon('plus') }} Add item to {{ s.key }}</button></div>{% endif %}
+  {% if can_review and ADD_READY %}<div class="row noprint mdc-right" style="gap:8px;margin:6px 0 2px"><button type="button" class="btn sm" data-add-item="{{ s.key }}" data-sec-title="{{ s.key }}. {{ s.title }}">{{ icon('plus') }} Add item to {{ s.key }}</button></div>{% endif %}
 </details>
 {% endfor %}
-{% if can_review and ADD_READY %}<div class="row noprint" style="gap:8px;margin:10px 0"><button type="button" class="btn" data-add-section>{{ icon('plus') }} Add section</button><span class="note">New items and sections get permanent numbers and go into the next revision as owner-proposed additions (drafts).</span></div>{% endif %}
+{% if can_review and ADD_READY %}<div class="row noprint mdc-right" style="gap:8px;margin:10px 0"><span class="note">New items and sections get permanent numbers and go into the next revision as owner-proposed additions (drafts).</span><button type="button" class="btn" data-add-section>{{ icon('plus') }} Add section</button></div>{% endif %}
 
 <div class="card" id="todos" style="margin-top:16px">
   <h2>{{ icon('square-check') }} To-dos for {{ D.id }}</h2>
