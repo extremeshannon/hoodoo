@@ -560,7 +560,7 @@ def _bl_ready(db: Session) -> None:
 def financials(request: Request, db: DB, user: Reader, tab: str = "overview", status: str = ""):
     _bl_ready(db)
     fin = bl.financials(db)
-    return render(request, "financials", "financials", user, title="Invoices & Financials", tab=tab, status=status, fin=fin,
+    return render(request, "financials", "financials", user, title="Invoices & Financials", tab=tab, status=status, fin=fin, customers=sv.customers(db),
                   invs=bl.invoices(db, status=status) if tab == "invoices" else [], st=bl.settings(db), money=bl.money,
                   inv_statuses=bl.INV_STATUSES, methods=dict(bl.PAY_METHODS))
 

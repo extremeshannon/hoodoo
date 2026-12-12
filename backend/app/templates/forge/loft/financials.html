@@ -41,6 +41,8 @@
         <label class="f">Tax name<input name="tax_label" value="{{ st.tax_label }}"></label>
         <label class="f">Tax rate %<input name="tax_pct" value="{{ st.tax_pct }}" inputmode="decimal"></label>
       </div>
+      <label class="f">Dropzone rigs are billed to<select name="dz_customer_id"><option value="">Nobody (pick a customer on each work order)</option>
+        {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if st.dz_customer_id == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
       <p class="note">Tax rate 0 = no tax line on invoices. Changes apply to new and draft invoices, never to sent ones.</p>
       <button class="btn p">{{ icon('save') }} Save settings</button>
     </form>

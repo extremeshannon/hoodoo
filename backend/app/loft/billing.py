@@ -51,7 +51,7 @@ CAT = {k: (l, c, s) for k, l, c, s in CATALOG}
 INV_STATUSES = [("draft", "Draft", "muted"), ("open", "Sent · Unpaid", "warn"), ("partial", "Part Paid", "info"),
                 ("paid", "Paid", "ok"), ("void", "Void", "muted")]
 PAY_METHODS = [("cash", "Cash"), ("check", "Check"), ("card", "Card (in person)"), ("transfer", "Bank transfer"), ("other", "Other")]
-DEFAULTS = {"terms": "Due on receipt", "terms_days": "0", "tax_pct": "0", "tax_label": "Sales tax"}
+DEFAULTS = {"terms": "Due on receipt", "terms_days": "0", "tax_pct": "0", "tax_label": "Sales tax", "dz_customer_id": ""}
 
 
 def money(c: int | None) -> str:
@@ -91,6 +91,8 @@ def save_settings(db: Session, vals: dict) -> None:
                     raise ValueError("Tax rate must be a number, like 0 or 2.5")
                 if not Decimal("0") <= Decimal(v) <= Decimal("30"):
                     raise ValueError("Tax rate must be between 0 and 30%")
+            if k == "dz_customer_id" and v and not v.isdigit():
+                raise ValueError("Pick the dropzone customer from the list")
             if k == "terms_days":
                 v = str(max(0, min(120, int(v or 0)))) if v.isdigit() or not v else "0"
             db.execute(text("""INSERT INTO loft.settings (key, value) VALUES (:k, :v)
@@ -214,7 +216,7 @@ def update_work_order(db: Session, wid: int, *, customer_id, rig_id, services: l
             raise ValueError("Rig not found")
         sv._refuse_inactive_rig(r)
         if not customer_id:
-            customer_id = r.get("owner_id")
+            customer_id = r.get("owner_id") or (sv.dz_customer_id(db) if r.get("is_dz_rig") else None)
     if not rig_id and not customer_id:
         raise ValueError("Pick a rig or a customer")
     if w.get("invoice_id") and customer_id != w["customer_id"]:

@@ -412,7 +412,7 @@ def create_work_order(db: Session, *, customer_id: int | None, rig_id: int | Non
             raise ValueError("Rig not found")
         _refuse_inactive_rig(r)
         if not customer_id:
-            customer_id = r.get("owner_id")
+            customer_id = r.get("owner_id") or (dz_customer_id(db) if r.get("is_dz_rig") else None)
     if customer_id and db.execute(text("SELECT is_active FROM loft.customers WHERE id = :c"), {"c": customer_id}).scalar() is False:
         raise ValueError("That customer is inactive. Reactivate them first.")
     wid = db.execute(text("""INSERT INTO loft.work_orders (customer_id, rig_id, services, priority, status, due_date, rigger_id, notes, price_cents, created_by)
@@ -421,6 +421,14 @@ def create_work_order(db: Session, *, customer_id: int | None, rig_id: int | Non
          "st": "scheduled" if due else "open", "d": due, "g": rigger_id, "n": notes.strip() or None, "pc": price_cents, "u": user_name}).scalar()
     db.commit()
     return wid
+
+
+def dz_customer_id(db: Session) -> int | None:
+    """The loft customer that dropzone-owned rigs are billed to (Loft Financials > Settings), if set."""
+    if not db.execute(text("SELECT to_regclass('loft.settings')")).scalar():
+        return None
+    v = db.execute(text("SELECT value FROM loft.settings WHERE key = 'dz_customer_id'")).scalar()
+    return int(v) if v and str(v).isdigit() else None
 
 
 def set_wo_status(db: Session, wid: int, status: str) -> None:

@@ -74,6 +74,8 @@ def my_loft(db: Session, user: User) -> dict:
         return out
     t = sv.today()
     rigs = sv.rigs(db, owner_id=c["id"])
+    if c["id"] == sv.dz_customer_id(db):  # the dropzone's own login also sees its dropzone-owned rigs
+        rigs += [r for r in sv.rigs(db) if r.get("is_dz_rig") and not r.get("owner_id")]
     for r in rigs:
         b = r.get("aad_battery_change_due")
         r["aad_days"] = (b - t).days if b else None
