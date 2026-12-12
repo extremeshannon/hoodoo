@@ -87,7 +87,7 @@ def my_loft(db: Session, user: User) -> dict:
 
 # ------------------------------------------------------------------ requests & messages
 def create_request(db: Session, *, user: User | None, name: str, email: str, phone: str, rig_id: int | None, gear: str,
-                   services: list[str], preferred: date | None, message: str) -> int:
+                   services: list[str], preferred: date | None, message: str, spam_reason: str | None = None) -> int:
     services = [s for s in services if s in RATE_NAMES]
     if not name.strip() or not email.strip():
         raise ValueError("Your name and email are needed so we can reply")
@@ -98,24 +98,24 @@ def create_request(db: Session, *, user: User | None, name: str, email: str, pho
     if rig_id and not (linked and sv._one(db, "SELECT id FROM loft.rigs WHERE id = :r AND owner_id = :o AND is_active", {"r": rig_id, "o": cust["id"]})):
         rig_id = None
     rid = db.execute(text("""INSERT INTO loft.service_requests
-            (portal_user_id, customer_id, rig_id, name, email, phone, gear, services, preferred_date, message)
-            VALUES (:u, :c, :r, :n, :e, :p, :g, :s, :d, :m) RETURNING id"""),
+            (portal_user_id, customer_id, rig_id, name, email, phone, gear, services, preferred_date, message, spam_reason)
+            VALUES (:u, :c, :r, :n, :e, :p, :g, :s, :d, :m, :sp) RETURNING id"""),
         {"u": str(user.id) if user else None, "c": cust["id"] if linked else None, "r": rig_id, "n": name.strip()[:160],
          "e": email.strip().lower()[:320], "p": phone.strip()[:40] or None, "g": gear.strip()[:2000] or None,
-         "s": ",".join(services), "d": preferred, "m": message.strip()[:4000] or None}).scalar()
+         "s": ",".join(services), "d": preferred, "m": message.strip()[:4000] or None, "sp": spam_reason}).scalar()
     db.commit()
     return rid
 
 
-def create_message(db: Session, *, name: str, email: str, phone: str, subject: str, message: str) -> int:
+def create_message(db: Session, *, name: str, email: str, phone: str, subject: str, message: str, spam_reason: str | None = None) -> int:
     if not name.strip() or not email.strip() or not message.strip():
         raise ValueError("Name, email and a message are needed")
     if subject not in SUBJECTS:
         subject = "Something else"
-    mid = db.execute(text("""INSERT INTO loft.web_messages (name, email, phone, subject, message)
-                             VALUES (:n, :e, :p, :s, :m) RETURNING id"""),
+    mid = db.execute(text("""INSERT INTO loft.web_messages (name, email, phone, subject, message, spam_reason)
+                             VALUES (:n, :e, :p, :s, :m, :sp) RETURNING id"""),
                      {"n": name.strip()[:160], "e": email.strip().lower()[:320], "p": phone.strip()[:40] or None,
-                      "s": subject, "m": message.strip()[:4000]}).scalar()
+                      "s": subject, "m": message.strip()[:4000], "sp": spam_reason}).scalar()
     db.commit()
     return mid
 
@@ -132,23 +132,30 @@ def request_total(r: dict) -> int:
 def inbox(db: Session) -> dict:
     reqs = sv._rows(db, """SELECT q.*, r.rig_label, c.name AS cust_name, c.portal_status FROM loft.service_requests q
                            LEFT JOIN loft.rigs r ON r.id = q.rig_id LEFT JOIN loft.customers c ON c.id = q.customer_id
+                           WHERE q.spam_reason IS NULL
                            ORDER BY (q.status = 'new') DESC, q.id DESC LIMIT 100""")
     for r in reqs:
         r["label"], r["total"] = request_label(r), request_total(r)
-    msgs = sv._rows(db, "SELECT * FROM loft.web_messages ORDER BY (read_at IS NULL) DESC, id DESC LIMIT 100")
+    msgs = sv._rows(db, "SELECT * FROM loft.web_messages WHERE spam_reason IS NULL ORDER BY (read_at IS NULL) DESC, id DESC LIMIT 100")
+    spam = sv._rows(db, """SELECT 'message' AS kind, id, name, email, phone, subject, message, NULL AS gear, spam_reason, created_at
+                           FROM loft.web_messages WHERE spam_reason IS NOT NULL
+                           UNION ALL
+                           SELECT 'request', id, name, email, phone, 'Gear request', message, gear, spam_reason, created_at
+                           FROM loft.service_requests WHERE spam_reason IS NOT NULL
+                           ORDER BY created_at DESC LIMIT 100""")
     pending = sv._rows(db, """SELECT c.*, u.email AS login_email, u.full_name AS login_name, u.created_at AS login_created,
                                      (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND r.is_active) AS n_rigs
                               FROM loft.customers c JOIN public.users u ON u.id = c.portal_user_id
                               WHERE c.portal_status = 'pending' ORDER BY u.created_at""")
-    return {"requests": reqs, "messages": msgs, "pending": pending,
+    return {"requests": reqs, "messages": msgs, "pending": pending, "spam": spam,
             "n_new": sum(1 for r in reqs if r["status"] == "new"), "n_unread": sum(1 for m in msgs if not m["read_at"])}
 
 
 def counts(db: Session) -> int:
     if not db.execute(text("SELECT to_regclass('loft.service_requests')")).scalar():
         return 0
-    return int(db.execute(text("""SELECT (SELECT COUNT(*) FROM loft.service_requests WHERE status = 'new')
-                                       + (SELECT COUNT(*) FROM loft.web_messages WHERE read_at IS NULL)
+    return int(db.execute(text("""SELECT (SELECT COUNT(*) FROM loft.service_requests WHERE status = 'new' AND spam_reason IS NULL)
+                                       + (SELECT COUNT(*) FROM loft.web_messages WHERE read_at IS NULL AND spam_reason IS NULL)
                                        + (SELECT COUNT(*) FROM loft.customers WHERE portal_status = 'pending')""")).scalar() or 0)
 
 
@@ -180,6 +187,16 @@ def accept_request(db: Session, qid: int, user_name: str) -> int:
 def decline_request(db: Session, qid: int, user_name: str) -> None:
     db.execute(text("""UPDATE loft.service_requests SET status = 'declined', handled_by = :u, handled_at = now()
                        WHERE id = :id AND status = 'new'"""), {"u": user_name, "id": qid})
+    db.commit()
+
+
+def set_spam(db: Session, kind: str, item_id: int, spam: bool, who: str) -> None:
+    """Move a website message or gear request into the Spam folder, or back out of it. Nothing is deleted."""
+    table = {"message": "loft.web_messages", "request": "loft.service_requests"}.get(kind)
+    if not table:
+        raise ValueError("Unknown item")
+    reason = f"Marked as spam by {who}"[:300] if spam else None
+    db.execute(text(f"UPDATE {table} SET spam_reason = :r WHERE id = :id"), {"r": reason, "id": item_id})
     db.commit()
 
 

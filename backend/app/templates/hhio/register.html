@@ -20,7 +20,7 @@
       <p style="color:var(--mut);margin:0 0 20px">Takes about a minute. Already shop at HoodooAK? That login works here too.</p>
       {% if error %}<div class="msg bad">{{ error }}</div>{% endif %}
       <form class="form" method="post" action="{{ u('/register') }}" autocomplete="on">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ft" value="{{ ft }}">
         <div class="sr"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="two">
           <div class="f"><label for="first">First Name <i>*</i></label><input id="first" name="first" required maxlength="80" autocomplete="given-name" value="{{ v.first }}" placeholder="Enter first name"></div>

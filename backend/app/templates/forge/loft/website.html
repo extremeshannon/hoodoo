@@ -33,7 +33,8 @@
       <td>{% if q.status == 'new' %}{{ pill('warn', 'New') }}{% elif q.status == 'accepted' %}<a href="/loft/work-orders/{{ q.work_order_id }}">{{ pill('ok', 'Booked') }}</a>{% else %}{{ pill('muted', 'Closed') }}{% endif %}</td>
       <td style="white-space:nowrap">{% if q.status == 'new' %}
         <form method="post" action="/loft/website/requests/{{ q.id }}/accept" style="display:inline"><button class="btn p sm">{{ icon('clipboard-plus') }} Make work order</button></form>
-        <form method="post" action="/loft/website/requests/{{ q.id }}/decline" style="display:inline" onsubmit="return confirm('Close this request without a work order?')"><button class="btn sm">Close</button></form>{% endif %}</td></tr>
+        <form method="post" action="/loft/website/requests/{{ q.id }}/decline" style="display:inline" onsubmit="return confirm('Close this request without a work order?')"><button class="btn sm">Close</button></form>
+        <form method="post" action="/loft/website/spam/request/{{ q.id }}/spam" style="display:inline"><button class="btn sm" title="Move to Spam">Spam</button></form>{% endif %}</td></tr>
     {% else %}<tr><td colspan="9" class="empty">No gear requests yet.</td></tr>{% endfor %}</tbody></table></div></div>
 
 <div class="card" id="messages"><h2>{{ icon('mail') }} Contact Messages</h2>
@@ -43,6 +44,20 @@
     <tr style="{{ 'opacity:.6' if msg.read_at }}"><td>{{ d(ak(msg.created_at)) }}</td>
       <td><b>{{ msg.name }}</b><br><a class="mono" href="mailto:{{ msg.email }}">{{ msg.email }}</a>{% if msg.phone %}<br><span class="mono">{{ msg.phone }}</span>{% endif %}</td>
       <td>{{ msg.subject }}</td><td style="max-width:520px;white-space:pre-wrap">{{ msg.message }}</td>
-      <td>{% if not msg.read_at %}<form method="post" action="/loft/website/messages/{{ msg.id }}/read"><button class="btn sm">{{ icon('check') }} Read</button></form>{% endif %}</td></tr>
+      <td style="white-space:nowrap">{% if not msg.read_at %}<form method="post" action="/loft/website/messages/{{ msg.id }}/read" style="display:inline"><button class="btn sm">{{ icon('check') }} Read</button></form>{% endif %}
+        <form method="post" action="/loft/website/spam/message/{{ msg.id }}/spam" style="display:inline"><button class="btn sm" title="Move to Spam">Spam</button></form></td></tr>
     {% else %}<tr><td colspan="5" class="empty">No messages yet.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<div class="card" id="spam" style="margin-top:18px"><h2>{{ icon('shield') }} Spam ({{ box.spam|length }})</h2>
+  <p class="note">The website holds messages that look like sales pitches, link spam or robots here instead of the inbox. No email alert is sent for them and nothing is deleted. If a real customer lands here, click "Not spam".</p>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Received</th><th>From</th><th>Type</th><th>Message</th><th>Why</th><th></th></tr></thead>
+    <tbody>{% for s in box.spam %}
+    <tr style="opacity:.75"><td>{{ d(ak(s.created_at)) }}</td>
+      <td><b>{{ s.name }}</b><br><span class="mono">{{ s.email }}</span></td>
+      <td>{{ 'Message' if s.kind == 'message' else 'Gear request' }}{% if s.subject and s.kind == 'message' %}<br><span class="note">{{ s.subject }}</span>{% endif %}</td>
+      <td style="max-width:460px;white-space:pre-wrap">{{ (s.message or s.gear or '')[:600] }}</td>
+      <td class="note" style="max-width:220px">{{ s.spam_reason }}</td>
+      <td><form method="post" action="/loft/website/spam/{{ s.kind }}/{{ s.id }}/not-spam"><button class="btn sm">{{ icon('check') }} Not spam</button></form></td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Nothing in Spam.</td></tr>{% endfor %}</tbody></table></div></div>
 {% endblock %}

@@ -141,6 +141,10 @@ def register(body: RegisterIn, request: Request, background: BackgroundTasks, db
     if body.website:
         raise HTTPException(status_code=400, detail="Could not create the account.")
     _limit(request, "register", 5)
+    from app import spamguard
+
+    if spamguard.content_reasons({"name": body.full_name})[0] >= spamguard.THRESHOLD:
+        raise HTTPException(status_code=400, detail="Please enter your real name.")
     email = str(body.email).lower().strip()
     if db.scalar(select(User.id).where(User.email == email)) or forgeid.email_in_use(email):
         raise HTTPException(status_code=409, detail="An account already uses that email. Sign in, or use Forgot password.")

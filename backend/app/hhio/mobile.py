@@ -18,6 +18,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.hhio import service as hs
 from app.hhio import site
+from app import spamguard
 from app.loft import service as sv
 from app.models import User
 from app.security import create_access_token
@@ -73,6 +74,8 @@ class RegisterIn(BaseModel):
 @router.post("/register")
 def register(body: RegisterIn, request: Request, db: DB, background: BackgroundTasks):
     site._limit(request, "register", 5)
+    if spamguard.content_reasons({"first": body.first, "last": body.last})[0] >= spamguard.THRESHOLD:
+        raise HTTPException(422, "Please enter your real first and last name.")
     if "@" not in body.email or "." not in body.email.split("@")[-1]:
         raise HTTPException(422, "Please enter a valid email address.")
     try:
@@ -141,10 +144,15 @@ class MessageIn(BaseModel):
 def message(body: MessageIn, request: Request, db: DB, background: BackgroundTasks):
     """Public, like the website contact form."""
     site._limit(request, "contact", 5)
+    spam = spamguard.check({"name": body.name, "email": body.email, "phone": body.phone, "message": body.message},
+                           own_domains=site.OWN_DOMAINS)
     try:
-        mid = hs.create_message(db, name=body.name, email=body.email, phone=body.phone, subject=body.subject, message=body.message)
+        mid = hs.create_message(db, name=body.name, email=body.email, phone=body.phone, subject=body.subject, message=body.message,
+                                spam_reason=spam)
     except ValueError as e:
         raise HTTPException(422, str(e))
+    if spam:
+        return {"id": mid}
     site._notify(f"Website message: {body.subject or 'Something else'}", [("From", body.name), ("Email", body.email),
                  ("Phone", body.phone), ("Message", body.message), ("Sent from", "the HHIO phone app")], body.email, background)
     return {"id": mid}

@@ -275,7 +275,21 @@ def inbox(db: DB, user: Reader):
     from app.hhio import service as hs
     box = hs.inbox(db)
     pend = [{k: p.get(k) for k in ("id", "name", "email", "phone", "login_email", "login_name", "login_created", "n_rigs")} for p in box["pending"]]
-    return out({"requests": box["requests"], "messages": box["messages"], "pending": pend, "n_new": box["n_new"], "n_unread": box["n_unread"]})
+    return out({"requests": box["requests"], "messages": box["messages"], "pending": pend, "spam": box["spam"],
+                "n_new": box["n_new"], "n_unread": box["n_unread"]})
+
+
+@router.post("/inbox/spam/{kind}/{item_id}/{action}")
+def inbox_spam(kind: str, item_id: int, action: str, db: DB, user: Editor):
+    """Move a website message or gear request to Spam ("spam") or back to the inbox ("not-spam")."""
+    from app.hhio import service as hs
+    if action not in ("spam", "not-spam"):
+        raise HTTPException(status_code=404)
+    try:
+        hs.set_spam(db, kind, item_id, action == "spam", _name(user))
+    except ValueError:
+        raise HTTPException(status_code=404)
+    return {"ok": True}
 
 
 @router.post("/inbox/requests/{qid}/{action}")

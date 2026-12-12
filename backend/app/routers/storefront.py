@@ -70,8 +70,13 @@ _hits: dict[str, deque[float]] = {}
 
 
 def _client_ip(request: Request) -> str:
+    # X-Real-IP is set by our nginx from the real connection. The first X-Forwarded-For entry is whatever the caller
+    # sent, so a bot could change it on every request to get past the rate limits.
+    real = request.headers.get("x-real-ip", "").strip()
+    if real:
+        return real
     fwd = request.headers.get("x-forwarded-for", "")
-    return (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "unknown")
+    return (fwd.split(",")[-1].strip() if fwd else "") or (request.client.host if request.client else "unknown")
 
 
 def _limit(request: Request, bucket: str, limit: int) -> None:
@@ -161,7 +166,7 @@ def _resolve_upload(token: str) -> dict[str, Any] | None:
 # ---------------------------------------------------------------- inquiries
 
 KINDS = {"contact", "quote", "project"}
-STATUSES = ("new", "reviewing", "replied", "closed")
+STATUSES = ("new", "reviewing", "replied", "closed", "spam")
 
 
 class InquiryIn(BaseModel):
@@ -175,6 +180,7 @@ class InquiryIn(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
     attachments: list[str] = Field(default_factory=list, max_length=20)
     website: str | None = Field(None, max_length=200)  # honeypot: people never fill this in
+    ft: str | None = Field(None, max_length=80)  # signed form time (spamguard.form_token), when the page sends one
 
     @field_validator("kind")
     @classmethod
@@ -218,7 +224,7 @@ def create_inquiry(
     if body.website:
         # Bot filled the hidden field. Answer like a success so it learns nothing; store nothing.
         return InquiryOut(reference="HAK-" + secrets.token_hex(3).upper(), kind=body.kind, status="new", created_at=datetime.now(timezone.utc))
-    payload = body.model_dump(mode="json", exclude={"website"})
+    payload = body.model_dump(mode="json", exclude={"website", "ft"})
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     if idempotency_key is not None:
         db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"store-inquiry:{idempotency_key}"})
@@ -234,8 +240,14 @@ def create_inquiry(
         if meta is None:
             raise HTTPException(status_code=400, detail="An attached file is missing. Upload it again.")
         files.append(meta)
+    from app import spamguard
+
+    spam = spamguard.check({"name": body.name, "email": str(body.email), "organization": body.organization or "",
+                            "topic": body.topic or "", "message": body.message or ""},
+                           token=body.ft, own_domains=("hoodooak.com", "heres-hopin-it-opens.com"))
     row = StoreInquiry(
-        reference=_new_reference(db), kind=body.kind, status="new",
+        reference=_new_reference(db), kind=body.kind, status="spam" if spam else "new",
+        staff_note=f"Spam filter: {spam}" if spam else None,
         name=body.name.strip(), email=str(body.email).lower(), phone=(body.phone or "").strip() or None,
         organization=(body.organization or "").strip() or None, topic=(body.topic or "").strip() or None,
         message=(body.message or "").strip() or None, details=body.details, attachments=files,
@@ -246,7 +258,8 @@ def create_inquiry(
     db.refresh(row)
     from app.store_emails import queue_inquiry
 
-    queue_inquiry(background, inquiry_dict(row))
+    if not spam:
+        queue_inquiry(background, inquiry_dict(row))
     return InquiryOut(reference=row.reference, kind=row.kind, status=row.status, created_at=row.created_at)
 
 

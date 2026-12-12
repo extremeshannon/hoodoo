@@ -475,6 +475,19 @@ async def website_request(request: Request, qid: int, action: str, db: DB, user:
     raise HTTPException(status_code=404)
 
 
+@router.post("/website/spam/{kind}/{item_id}/{action}")
+async def website_spam(request: Request, kind: str, item_id: int, action: str, db: DB, user: Editor):
+    from app.hhio import service as hs
+    if action not in ("spam", "not-spam"):
+        raise HTTPException(status_code=404)
+    try:
+        hs.set_spam(db, kind, item_id, action == "spam", _user(user)["name"])
+    except ValueError:
+        raise HTTPException(status_code=404)
+    return back(request, "/loft/website#spam" if action == "not-spam" else "/loft/website",
+                "Moved back to the inbox." if action == "not-spam" else "Moved to Spam.")
+
+
 @router.post("/website/messages/{mid}/read")
 async def website_read(request: Request, mid: int, db: DB, user: Editor):
     from app.hhio import service as hs

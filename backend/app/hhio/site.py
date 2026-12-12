@@ -25,6 +25,7 @@ from app.loft import service as sv
 from app.hhio import mail as hm
 from app.models import User
 from app import forgeid
+from app import spamguard
 
 logger = logging.getLogger("hoodoo.hhio")
 
@@ -117,6 +118,16 @@ async def _form(request: Request) -> dict:
     return form
 
 
+OWN_DOMAINS = ("heres-hopin-it-opens.com", "hoodooak.com")
+
+
+def _spam(form, vals: dict, user: User | None = None) -> str | None:
+    """Spam check for a website form. Signed-in customers are trusted. Spam is kept, but goes to the Spam folder."""
+    if user is not None:
+        return None
+    return spamguard.check(vals, token=str(form.get("ft") or ""), require_token=True, own_domains=OWN_DOMAINS)
+
+
 def _limit(request: Request, bucket: str, n: int) -> None:
     from app.routers.storefront import _limit as limit
     limit(request, "hhio-" + bucket, n)
@@ -132,7 +143,7 @@ def render(request: Request, tpl: str, user: User | None, page: str = "", status
     flash = request.session.pop("hhio_flash", None)
     html = _env.get_template(f"{tpl}.html").render(
         request=request, B=b, u=lambda p="": b + p if b or p else "/", icon=lambda n, c="": Markup(str(icon(n, c)).replace("{B}", b)),
-        user=user, page=page, csrf=_csrf(request), FLASH=flash, PHONE=PHONE, PHONE_TEL=PHONE_TEL, EMAIL=EMAIL, ADDRESS=ADDRESS,
+        user=user, page=page, csrf=_csrf(request), ft=spamguard.form_token(), FLASH=flash, PHONE=PHONE, PHONE_TEL=PHONE_TEL, EMAIL=EMAIL, ADDRESS=ADDRESS,
         SHOP_URL=SHOP_URL, RATES=sv.RATES, RC=hs.RATE_CENTS, money=hs.money, preview=not request.scope.get("hhio_host"), year=date.today().year, **ctx)
     return HTMLResponse(html, status_code=status, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
 
@@ -216,11 +227,15 @@ async def contact_post(request: Request, db: DB, user: Viewer, background: Backg
     form = await _form(request)
     _limit(request, "contact", 6)
     vals = {k: str(form.get(k) or "") for k in ("first", "last", "email", "phone", "subject", "message")}
+    spam = _spam(form, vals, user)
     try:
         hs.create_message(db, name=f"{vals['first']} {vals['last']}".strip(), email=vals["email"], phone=vals["phone"],
-                          subject=vals["subject"], message=vals["message"])
+                          subject=vals["subject"], message=vals["message"], spam_reason=spam)
     except ValueError as e:
         return render(request, "contact", user, "contact", subjects=hs.SUBJECTS, error=str(e), v=vals, status=400)
+    if spam:
+        logger.info("hhio contact form held as spam: %s", spam)
+        return go(request, "/contact?sent=1")
     _notify(f"Website message: {vals['subject']}", [("From", f"{vals['first']} {vals['last']}".strip()), ("Email", vals["email"]),
             ("Phone", vals["phone"]), ("Subject", vals["subject"]), ("Message", vals["message"])], vals["email"], background)
     return go(request, "/contact?sent=1")
@@ -244,12 +259,16 @@ async def request_post(request: Request, db: DB, user: Viewer, background: Backg
         vals["email"] = vals["email"] or user.email
     try:
         preferred = date.fromisoformat(vals["preferred"]) if vals["preferred"] else None
+        spam = _spam(form, {k: vals[k] for k in ("name", "email", "phone", "gear", "message")}, user)
         rid = hs.create_request(db, user=user, name=vals["name"], email=vals["email"], phone=vals["phone"],
                                 rig_id=int(vals["rig_id"]) if vals["rig_id"].isdigit() else None, gear=vals["gear"],
-                                services=services, preferred=preferred, message=vals["message"])
+                                services=services, preferred=preferred, message=vals["message"], spam_reason=spam)
     except ValueError as e:
         mine = hs.my_loft(db, user) if user else None
         return render(request, "request", user, "request", mine=mine, pre=services, v=vals, error=str(e), status=400)
+    if spam:
+        logger.info("hhio gear request #%s held as spam: %s", rid, spam)
+        return render(request, "request_sent", user, "request", rid=rid)
     _notify(f"New gear request #{rid} from {vals['name'] or vals['email']}", [("From", vals["name"]), ("Email", vals["email"]),
             ("Phone", vals["phone"]), ("Services", ", ".join(hs.RATE_NAMES.get(s, s) for s in services) or "see message"),
             ("Gear", vals["gear"]), ("Preferred date", vals["preferred"]), ("Message", vals["message"])], vals["email"], background)
@@ -321,6 +340,9 @@ async def register_post(request: Request, db: DB, user: Viewer, background: Back
         err = "Please enter a valid email address."
     elif len(pw) < 12 or len(pw) > 128:
         err = "Use a password of at least 12 characters."
+    elif spamguard.check({"first": vals["first"], "last": vals["last"]}, token=str(form.get("ft") or ""), require_token=True):
+        logger.info("hhio sign-up refused by the spam check")
+        err = "We couldn't create that account. Please reload the page and try again, or call us."
     if not err:
         try:
             new = hs.register(db, first=vals["first"], last=vals["last"], email=vals["email"], phone=vals["phone"], password=pw)

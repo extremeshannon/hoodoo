@@ -8,11 +8,11 @@
   <div class="page-tt"><h1>Web Inquiries</h1><p>Contact messages, quote requests and project submissions from hoodooak.com. Reply by email or phone, then set the status.</p></div>
 </div>
 <div class="sds">
-  {% for s in INQ_STATUSES %}<div class="hstat t3-{{ {'new':'blue','reviewing':'yellow','replied':'green','closed':'white'}[s] }}">{{ icon({'new':'mail','reviewing':'eye','replied':'send','closed':'archive'}[s]) }}<span><b>{{ INQ_COUNTS[s] }}</b>{{ s|title }}</span></div>{% endfor %}
+  {% for s in INQ_STATUSES %}<div class="hstat t3-{{ {'new':'blue','reviewing':'yellow','replied':'green','closed':'white','spam':'red'}[s] }}">{{ icon({'new':'mail','reviewing':'eye','replied':'send','closed':'archive','spam':'shield'}[s]) }}<span><b>{{ INQ_COUNTS[s] }}</b>{{ s|title }}</span></div>{% endfor %}
 </div>
 <div class="sd-f">
   <label class="input">{{ icon('search') }}<input id="iq-q" placeholder="Search name, email, reference or message..."></label>
-  <label class="select"><select id="iq-s"><option value="">Status: All</option>{% for s in INQ_STATUSES %}<option value="{{ s }}">{{ s|title }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select id="iq-s"><option value="">Status: All (not spam)</option>{% for s in INQ_STATUSES %}<option value="{{ s }}">{{ s|title }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
   <label class="select"><select id="iq-k"><option value="">Type: All</option><option value="contact">Contact</option><option value="quote">Quote request</option><option value="project">Project</option></select>{{ icon('chevron-down') }}</label>
 </div>
 <section class="panel" style="padding:2px 8px 8px">
@@ -51,7 +51,7 @@
   const $ = (i) => document.getElementById(i);
   const apply = () => {
     const q = $("iq-q").value.toLowerCase(), s = $("iq-s").value, k = $("iq-k").value;
-    document.querySelectorAll("#iq-list .iq").forEach((r) => { r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s) || (k && r.dataset.k !== k); });
+    document.querySelectorAll("#iq-list .iq").forEach((r) => { r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s ? r.dataset.s !== s : r.dataset.s === "spam") || (k && r.dataset.k !== k); });
   };
   ["iq-q", "iq-s", "iq-k"].forEach((id) => $(id).addEventListener("input", apply));
   document.querySelectorAll("#iq-list .iq").forEach((row) => {
