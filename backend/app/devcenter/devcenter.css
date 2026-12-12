@@ -75,3 +75,10 @@
 @media (max-width:900px){.dc-grid{grid-template-columns:1fr}.dc-tiles{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:600px){.dc-tiles{grid-template-columns:repeat(2,1fr)}.dc-row{grid-template-columns:1fr}.dc-meta{align-items:flex-start;flex-direction:row;flex-wrap:wrap}
   .dc-ref{display:none}.dc-2{grid-template-columns:1fr}.dc-search{margin-left:0;width:100%}.dc-search input{width:100%}.dc-title{font-size:22px}}
+.dc .dc-check{display:flex!important;flex-direction:row!important;align-items:center}
+.dc .dc-check input{width:auto!important;flex:none;margin:0}
+/* Dark shells (Forge): only the text that sits on the page background changes; cards stay light. */
+.dc.dc-dark .dc-title{color:#fff}
+.dc.dc-dark .dc-sub,.dc.dc-dark .dc-eyebrow,.dc.dc-dark .dc-backlink,.dc.dc-dark .dc-pills .dc-muted{color:#B4BEC8!important}
+.dc.dc-dark .dc-sub b{color:#fff}
+.dc.dc-dark .dc-empty{background:transparent;color:#B4BEC8}

@@ -1,5 +1,5 @@
 {% set X = IT %}
-<div class="dc" style="--dc-accent:{{ DC_B.accent or '#2C93BA' }};--dc-accent-text:{{ DC_B.accent_text or '#fff' }}">
+<div class="dc{{ ' dc-dark' if DC_DARK }}" style="--dc-accent:{{ DC_B.accent or '#2C93BA' }};--dc-accent-text:{{ DC_B.accent_text or '#fff' }}">
   <a class="dc-backlink" href="{{ DC_BASE }}">← Dev Center</a>
   <div class="dc-head">
     <div>
