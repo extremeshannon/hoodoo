@@ -21,6 +21,7 @@ from app.forge.north_actions import FLASH_KEY, actor
 from app.forge.north_ui import _env, icon
 from app.forge.router import reader
 from app.loft import line_sets as ls
+from app.loft import billing as bl
 from app.loft import service as sv
 from app.models import User
 
@@ -43,6 +44,7 @@ editor = actor("mfg.admin")
 NAV = [
     ("dashboard", "Loft Dashboard", "house", "/loft"),
     ("work_orders", "Work Orders", "clipboard-list", "/loft/work-orders"),
+    ("financials", "Invoices & Financials", "dollar-sign", "/loft/financials"),
     ("repacks", "Reserve Repacks", "calendar", "/loft/repacks"),
     ("customers", "Customers & Equipment", "users", "/loft/customers"),
     ("logbook", "Rigging Logbook", "book-open", "/loft/logbook"),
@@ -295,10 +297,17 @@ async def wo_new(request: Request, db: DB, user: Editor):
     form = await request.form()
     f = dict(form)
     try:
-        price = f.get("price", "").replace("$", "").strip()
-        wid = sv.create_work_order(db, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=form.getlist("services"),
+        lines = bl.lines_from_rates(form.getlist("rates"))
+        price = f.get("price", "").replace("$", "").replace(",", "").strip()
+        if not lines and price:
+            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [price])
+        elif lines and price and int(round(float(price) * 100)) != sum(x["unit_cents"] for x in lines):
+            raise ValueError("The price doesn't match the price-list lines. Leave Price as filled in, then change lines in Edit.")
+        services = bl.services_from(lines, form.getlist("services"))
+        wid = sv.create_work_order(db, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=services,
                                    priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
-                                   notes=_rate_notes(form.getlist("rates"), f.get("notes", "")), price_cents=int(round(float(price) * 100)) if price else None, user_name=_user(user)["name"])
+                                   notes=f.get("notes", ""), price_cents=None, user_name=_user(user)["name"])
+        bl.set_lines_on_new(db, wid, lines, _user(user)["name"])
     except ValueError as e:
         return back(request, "/loft/work-orders?new=1", str(e), "err")
     return back(request, f"/loft/work-orders/{wid}", f"{sv.wo_no(wid)} created.")
@@ -315,7 +324,42 @@ def wo_detail(request: Request, wid: int, db: DB, user: Reader):
         from sqlalchemy import text
         insp = db.execute(text("SELECT * FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1"), {"w": wid}).mappings().first()
     return render(request, "work_order", "work_orders", user, title=w["no"], w=w, r=sv.rig(db, w["rig_id"]) if w["rig_id"] else None,
-                  insp=insp, statuses=sv.STATUSES)
+                  insp=insp, statuses=sv.STATUSES, lines=bl.lines(db, wid), events=bl.events(db, wid), lock=bl.invoice_lock(db, w),
+                  money=bl.money, edit=False)
+
+
+@router.get("/work-orders/{wid}/edit")
+def wo_edit(request: Request, wid: int, db: DB, user: Reader):
+    _ready(db)
+    w = sv.work_order(db, wid)
+    if not w:
+        raise HTTPException(status_code=404)
+    lock = bl.invoice_lock(db, w)
+    if lock:
+        return back(request, f"/loft/work-orders/{wid}", f"{w['no']} is on invoice {lock['invoice_number']}, which has been sent. Void that invoice to change it.", "err")
+    rigs = sv.rigs(db)
+    if w["rig_id"] and not any(r["id"] == w["rig_id"] for r in rigs):
+        cur = sv.rig(db, w["rig_id"])
+        if cur:
+            rigs = [cur] + rigs
+    return render(request, "work_order_edit", "work_orders", user, title=f"Edit {w['no']}", w=w, lines=bl.lines(db, wid),
+                  rigs=rigs, customers=sv.customers(db, keep_id=w["customer_id"]), riggers=sv.riggers(db), services=sv.SERVICES,
+                  priorities=sv.PRIORITIES, catalog=bl.CATALOG, money=bl.money)
+
+
+@router.post("/work-orders/{wid}/edit")
+async def wo_edit_post(request: Request, wid: int, db: DB, user: Editor):
+    form = await request.form()
+    f = dict(form)
+    try:
+        lines = bl.parse_lines(form.getlist("l_code"), form.getlist("l_desc"), form.getlist("l_qty"), form.getlist("l_price"))
+        bl.update_work_order(db, wid, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=form.getlist("services"),
+                             priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
+                             notes=f.get("notes", ""), new_lines=lines, by=_user(user)["name"])
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/work-orders/{wid}/edit", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", f"{sv.wo_no(wid)} saved.")
 
 
 @router.post("/work-orders/{wid}/status")
@@ -503,3 +547,148 @@ async def website_account(request: Request, cid: int, action: str, db: DB, user:
     hs.confirm_link(db, cid, action == "confirm")
     return back(request, "/loft/website#accounts",
                 "Account connected: the customer now sees their gear online." if action == "confirm" else "Not connected. The login keeps its own new customer record.")
+
+
+# ------------------------------------------------------------------ invoices & Loft Financials
+def _bl_ready(db: Session) -> None:
+    _ready(db)
+    if not bl.available(db):
+        raise HTTPException(status_code=503, detail="Invoicing hasn't been set up in this database yet")
+
+
+@router.get("/financials")
+def financials(request: Request, db: DB, user: Reader, tab: str = "overview", status: str = ""):
+    _bl_ready(db)
+    fin = bl.financials(db)
+    return render(request, "financials", "financials", user, title="Invoices & Financials", tab=tab, status=status, fin=fin,
+                  invs=bl.invoices(db, status=status) if tab == "invoices" else [], st=bl.settings(db), money=bl.money,
+                  inv_statuses=bl.INV_STATUSES, methods=dict(bl.PAY_METHODS))
+
+
+@router.post("/financials/settings")
+async def financials_settings(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    try:
+        bl.save_settings(db, f)
+    except ValueError as e:
+        return back(request, "/loft/financials?tab=settings", str(e), "err")
+    return back(request, "/loft/financials?tab=settings", "Invoice settings saved. They apply to new and draft invoices.")
+
+
+@router.get("/financials/export.csv")
+def financials_export(db: DB, user: Reader):
+    _bl_ready(db)
+    rows = [[i["invoice_number"], i["issued_on"], i["customer"], i["status"], i["subtotal_cents"] / 100, i["tax_cents"] / 100,
+             i["amount_cents"] / 100, i["paid_cents"] / 100, i["balance_cents"] / 100, i["due_date"], i["sent_to"] or ""] for i in bl.invoices(db)]
+    return _csv("loft-invoices", ["Invoice", "Date", "Customer", "Status", "Subtotal", "Tax", "Total", "Paid", "Balance", "Due", "Emailed to"], rows)
+
+
+@router.get("/invoices/new")
+def invoice_new(request: Request, db: DB, user: Reader, customer: int = 0):
+    _bl_ready(db)
+    groups = bl.ready_to_invoice(db, customer_id=customer or None)
+    return render(request, "invoice_new", "financials", user, title="New Invoice", groups=groups, customer=customer, money=bl.money)
+
+
+@router.post("/invoices/new")
+async def invoice_new_post(request: Request, db: DB, user: Editor):
+    form = await request.form()
+    ids = [i for i in (_int(x) for x in form.getlist("wo")) if i]
+    try:
+        cust = _int(dict(form).get("customer_id"))
+        if not cust:
+            raise ValueError("Pick the customer's work orders")
+        iid = bl.create_invoice(db, cust, ids, _user(user)["name"], dict(form).get("notes", ""))
+    except ValueError as e:
+        db.rollback()
+        return back(request, "/loft/invoices/new", str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", "Draft invoice made. Check it, then Send.")
+
+
+@router.get("/invoices/{iid}")
+def invoice_view(request: Request, iid: int, db: DB, user: Reader):
+    _bl_ready(db)
+    inv = bl.invoice(db, iid)
+    if not inv:
+        raise HTTPException(status_code=404)
+    more = []
+    if inv["status"] == "draft" and inv["customer_id"]:
+        more = [w for g in bl.ready_to_invoice(db, customer_id=inv["customer_id"]) for w in g["wos"]]
+    return render(request, "invoice", "financials", user, title=inv["invoice_number"], inv=inv, more=more, money=bl.money,
+                  methods=bl.PAY_METHODS, method_names=dict(bl.PAY_METHODS))
+
+
+@router.get("/invoices/{iid}/pdf")
+def invoice_pdf(iid: int, db: DB, user: Reader):
+    _bl_ready(db)
+    inv = bl.invoice(db, iid)
+    if not inv:
+        raise HTTPException(status_code=404)
+    data = bl.pdf_bytes(inv)
+    if not data:
+        raise HTTPException(status_code=503, detail="PDF maker isn't installed on the server yet")
+    from fastapi.responses import Response
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{inv["invoice_number"]}.pdf"'})
+
+
+@router.post("/invoices/{iid}/edit")
+async def invoice_edit(request: Request, iid: int, db: DB, user: Editor):
+    form = await request.form()
+    f = dict(form)
+    try:
+        xs = [(d, q, p) for d, q, p in zip(form.getlist("x_desc"), form.getlist("x_qty"), form.getlist("x_price")) if d.strip() or p.strip()]
+        extra = bl.parse_lines(["custom"] * len(xs), [x[0] for x in xs], [x[1] for x in xs], [x[2] for x in xs])
+        bl.update_draft(db, iid, notes=f.get("notes", ""), due=_date(f.get("due_date")), remove_wo=[i for i in (_int(x) for x in form.getlist("remove")) if i],
+                        extra=extra, by=_user(user)["name"])
+        add = [i for i in (_int(x) for x in form.getlist("add")) if i]
+        if add:
+            bl.add_work_orders(db, iid, add, _user(user)["name"])
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/invoices/{iid}", str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", "Draft saved.")
+
+
+@router.post("/invoices/{iid}/send")
+async def invoice_send(request: Request, iid: int, db: DB, user: Editor):
+    f = dict(await request.form())
+    try:
+        ok, msg = bl.send_invoice(db, iid, _user(user)["name"], to=f.get("to") or None)
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/invoices/{iid}", str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", msg, "ok" if ok else "err")
+
+
+@router.post("/invoices/{iid}/void")
+async def invoice_void(request: Request, iid: int, db: DB, user: Editor):
+    f = dict(await request.form())
+    try:
+        bl.void_invoice(db, iid, _user(user)["name"], f.get("reason", ""))
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/invoices/{iid}", str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", "Invoice voided. Its work orders can be billed again.")
+
+
+@router.post("/invoices/{iid}/payments")
+async def invoice_payment(request: Request, iid: int, db: DB, user: Editor):
+    f = dict(await request.form())
+    try:
+        amt = f.get("amount", "").replace("$", "").replace(",", "").strip()
+        bl.record_payment(db, iid, amount_cents=int(round(float(amt) * 100)) if amt else 0, method=f.get("method", "other"),
+                          received_on=_date(f.get("received_on")) or sv.today(), reference=f.get("reference", ""), notes=f.get("notes", ""),
+                          by=_user(user)["name"])
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/invoices/{iid}", "Enter the amount as a number" if "could not convert" in str(e) else str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", "Payment recorded.")
+
+
+@router.post("/payments/{pid}/void")
+async def payment_void(request: Request, pid: int, db: DB, user: Editor):
+    try:
+        iid = bl.void_payment(db, pid, _user(user)["name"])
+    except ValueError as e:
+        return back(request, "/loft/financials?tab=payments", str(e), "err")
+    return back(request, f"/loft/invoices/{iid}", "Payment voided.")

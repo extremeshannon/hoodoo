@@ -1,0 +1,57 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile, d as fd %}
+{% block body %}
+<div class="tiles">
+  {{ tile(money(fin.ready_total), "Ready to invoice · %d work order%s" % (fin.n_ready, '' if fin.n_ready == 1 else 's'), "clipboard-check", "warn", "?tab=overview") }}
+  {{ tile(money(fin.outstanding), "Owed · %d unpaid" % fin.n_unpaid, "file-text", "", "?tab=invoices&status=unpaid") }}
+  {{ tile(money(fin.overdue), "Overdue · %d" % fin.n_overdue, "triangle-alert", "bad", "?tab=invoices&status=unpaid") }}
+  {{ tile(money(fin.billed_month), "Billed this month", "dollar-sign", "ink") }}
+  {{ tile(money(fin.collected_month), "Collected this month", "circle-check", "ok", "?tab=payments") }}
+</div>
+<div class="card">
+  <div class="tabs">
+    {% for k, l in [('overview', 'Ready to Invoice'), ('invoices', 'Invoices'), ('payments', 'Payments'), ('months', 'Monthly Totals'), ('settings', 'Settings')] %}
+    <a class="{{ 'on' if tab == k }}" href="?tab={{ k }}">{{ l }}{% if k == 'invoices' and fin.n_drafts %} ({{ fin.n_drafts }} draft{{ 's' if fin.n_drafts != 1 }}){% endif %}</a>{% endfor %}
+  </div>
+  {% if tab == 'invoices' %}
+    <div class="bar">
+      {% for k, l in [('', 'All'), ('draft', 'Drafts'), ('unpaid', 'Unpaid'), ('paid', 'Paid'), ('void', 'Void')] %}<a class="btn sm {{ 'p' if status == k }}" href="?tab=invoices&status={{ k }}">{{ l }}</a>{% endfor %}
+      <span class="sp"></span><a class="btn sm" href="/loft/financials/export.csv">{{ icon('download') }} Export CSV</a>
+      <a class="btn sm p" href="/loft/invoices/new">{{ icon('plus') }} New Invoice</a></div>
+    <div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Work orders</th><th class="right">Total</th><th class="right">Balance</th><th>Due</th><th>Status</th></tr></thead><tbody>
+    {% for i in invs %}<tr><td><a class="tag" href="/loft/invoices/{{ i.id }}">{{ i.invoice_number }}</a></td><td>{{ fd(i.issued_on) }}</td><td>{{ i.customer }}</td>
+      <td>{{ i.n_wo or '—' }}</td><td class="right">{{ money(i.amount_cents) }}</td><td class="right">{{ money(i.balance_cents) if i.status not in ['draft','void'] else '—' }}</td>
+      <td>{{ fd(i.due_date) }}</td><td>{{ pill(i.st[1], i.st[0]) }}</td></tr>
+    {% else %}<tr><td colspan="8" class="empty">No invoices{{ ' here' if status }}.</td></tr>{% endfor %}</tbody></table></div>
+  {% elif tab == 'payments' %}
+    <div class="tw"><table class="t"><thead><tr><th>Received</th><th>Invoice</th><th>Customer</th><th>Method</th><th>Reference</th><th class="right">Amount</th><th>Recorded by</th></tr></thead><tbody>
+    {% for p in fin.payments %}<tr><td>{{ fd(p.received_on) }}</td><td><a class="tag" href="/loft/invoices/{{ p.invoice_id }}">{{ p.invoice_number }}</a></td><td>{{ p.cust_name or '—' }}</td>
+      <td>{{ methods.get(p.method, p.method) }}</td><td>{{ p.reference or '' }}</td><td class="right">{{ money(p.amount_cents) }}</td><td>{{ p.recorded_by or '' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No payments recorded yet.</td></tr>{% endfor %}</tbody></table></div>
+    {% if fin.by_method %}<p class="note">This month by method: {% for k, v in fin.by_method.items() %}{{ methods.get(k, k) }} {{ money(v) }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% elif tab == 'months' %}
+    <div class="tw"><table class="t"><thead><tr><th>Month</th><th class="right">Invoices</th><th class="right">Billed</th><th class="right">Collected</th></tr></thead><tbody>
+    {% for k, m in fin.months %}<tr><td>{{ k }}</td><td class="right">{{ m.n }}</td><td class="right">{{ money(m.billed) }}</td><td class="right">{{ money(m.collected) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Nothing billed yet.</td></tr>{% endfor %}</tbody></table></div>
+  {% elif tab == 'settings' %}
+    <form class="form" method="post" action="/loft/financials/settings" style="max-width:520px">
+      <div class="fg" style="grid-template-columns:2fr 1fr">
+        <label class="f">Payment terms (printed on invoices)<input name="terms" value="{{ st.terms }}"></label>
+        <label class="f">Days until due<input name="terms_days" value="{{ st.terms_days }}" inputmode="numeric"></label>
+        <label class="f">Tax name<input name="tax_label" value="{{ st.tax_label }}"></label>
+        <label class="f">Tax rate %<input name="tax_pct" value="{{ st.tax_pct }}" inputmode="decimal"></label>
+      </div>
+      <p class="note">Tax rate 0 = no tax line on invoices. Changes apply to new and draft invoices, never to sent ones.</p>
+      <button class="btn p">{{ icon('save') }} Save settings</button>
+    </form>
+  {% else %}
+    <p class="note">Completed work orders that haven't been billed, by customer. One invoice can bill several of a customer's work orders.</p>
+    {% for g in fin.ready %}
+    <div class="bar" style="margin-top:12px"><b>{{ g.customer }}</b><span class="note">{{ g.wos|length }} work order{{ 's' if g.wos|length != 1 }} · {{ money(g.total_cents) }}</span><span class="sp"></span>
+      {% if g.customer_id %}<a class="btn sm p" href="/loft/invoices/new?customer={{ g.customer_id }}">{{ icon('file-text') }} Invoice {{ 'these' if g.wos|length > 1 else 'this' }}</a>{% else %}<span class="note">No customer on these work orders (edit them to add one)</span>{% endif %}</div>
+    <div class="tw"><table class="t"><tbody>{% for w in g.wos %}<tr><td><a class="tag" href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td>{{ w.rig_label or '—' }}</td>
+      <td>{{ w.lines|map(attribute='description')|join(', ') or w.service_labels }}</td><td>{{ fd(w.completed_at.date() if w.completed_at else none) }}</td><td class="right">{{ money(w.total_cents) }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="empty">Nothing waiting to be billed.</p>{% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

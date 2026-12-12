@@ -78,3 +78,35 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
     except (OSError, ValueError, smtplib.SMTPException) as e:
         logger.warning("hhio alert failed: %s: %s", subject, e)
         return False
+
+
+def send_document(*, to: str, subject: str, html_body: str, text_body: str, attachment: bytes | None = None,
+                  filename: str = "document.pdf", bcc_loft: bool = True) -> bool:
+    """Send a customer document (an invoice) from the loft mailbox, PDF attached. A copy goes to the loft (Bcc)."""
+    c = _cfg()
+    to = " ".join((to or "").split())[:254]
+    if not to or "@" not in to or any(ch in to for ch in " ,<>;:\""):
+        return False
+    if not c["password"]:
+        logger.info("hhio document not sent (no mailbox password on the server): %s", subject)
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = " ".join(subject.split())[:200]
+    msg["From"] = formataddr(("Here's Hopin It Opens", c["user"]))
+    msg["To"] = to
+    msg["Reply-To"] = c["user"]
+    if bcc_loft and c["to"].lower() != to.lower():
+        msg["Bcc"] = c["to"]
+    msg["Message-ID"] = make_msgid(domain="heres-hopin-it-opens.com")
+    msg.set_content(text_body)
+    msg.add_alternative(html_body, subtype="html")
+    if attachment:
+        msg.add_attachment(attachment, maintype="application", subtype="pdf", filename=filename)
+    try:
+        with smtplib.SMTP_SSL(c["host"], c["port"], timeout=30, context=ssl.create_default_context()) as smtp:
+            smtp.login(c["user"], c["password"])
+            smtp.send_message(msg)
+        return True
+    except (OSError, ValueError, smtplib.SMTPException) as e:
+        logger.warning("hhio document failed: %s: %s", subject, e)
+        return False

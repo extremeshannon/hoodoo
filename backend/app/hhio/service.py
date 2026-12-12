@@ -65,7 +65,7 @@ def register(db: Session, *, first: str, last: str, email: str, phone: str, pass
 
 def my_loft(db: Session, user: User) -> dict:
     c = customer_for(db, user.id)
-    out = {"customer": c, "linked": bool(c and c["portal_status"] == "linked"), "rigs": [], "history": [], "orders": [],
+    out = {"customer": c, "linked": bool(c and c["portal_status"] == "linked"), "rigs": [], "history": [], "orders": [], "invoices": [],
            "requests": sv._rows(db, """SELECT * FROM loft.service_requests WHERE portal_user_id = :u ORDER BY id DESC LIMIT 20""",
                                 {"u": str(user.id)})}
     for q in out["requests"]:
@@ -80,6 +80,8 @@ def my_loft(db: Session, user: User) -> dict:
     out["rigs"] = rigs
     out["history"] = sv.records(db, owner_id=c["id"], limit=40)
     out["orders"] = [w for w in sv.work_orders(db, customer_id=c["id"])][:20]
+    from app.loft import billing as bl
+    out["invoices"] = bl.invoices(db, customer_id=c["id"], portal=True)[:30]
     due = [r for r in rigs if r["reserve_days"] is not None]
     out["next_due"] = min(due, key=lambda r: r["reserve_days"]) if due else None
     return out
@@ -219,3 +221,15 @@ def confirm_link(db: Session, cid: int, ok: bool) -> None:
                                VALUES (:n, :e, :u, 'linked', 'Website login (not matched to an existing customer)')"""),
                        {"n": c["full_name"] or c["email"], "e": c["email"], "u": str(c["portal_user_id"])})
     db.commit()
+
+
+def my_invoice(db: Session, user: User, iid: int) -> dict | None:
+    """One of the signed-in customer's own sent invoices (never drafts or voids, never someone else's)."""
+    from app.loft import billing as bl
+    c = customer_for(db, user.id)
+    if not c or c["portal_status"] != "linked":
+        return None
+    inv = bl.invoice(db, iid)
+    if not inv or inv["customer_id"] != c["id"] or inv["status"] in ("draft", "void"):
+        return None
+    return inv

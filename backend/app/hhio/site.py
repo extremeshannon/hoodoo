@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 from sqlalchemy.orm import Session
@@ -367,3 +367,16 @@ def account(request: Request, db: DB, user: Viewer):
     if not user:
         return go(request, "/login")
     return render(request, "account", user, "account", me=hs.my_loft(db, user), today=sv.today())
+
+
+@router.get("/account/invoices/{iid}.pdf")
+def account_invoice_pdf(request: Request, iid: int, db: DB, user: Viewer):
+    if not user:
+        return go(request, "/login")
+    from app.loft import billing as bl
+    inv = hs.my_invoice(db, user, iid)
+    data = bl.pdf_bytes(inv) if inv else None
+    if not data:
+        raise HTTPException(status_code=404)
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{inv["invoice_number"]}.pdf"',
+                                                                  "Cache-Control": "private, no-store"})

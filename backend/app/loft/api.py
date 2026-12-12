@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import oauth2_scheme
 from app.forge.router import _bearer_user
+from app.loft import billing as bl
 from app.loft import service as sv
 from app.models import User
 from app.mfg.deps import permission_codes, user_can
@@ -66,7 +67,8 @@ def _rig_brief(r: dict) -> dict:
 
 def _wo_brief(w: dict) -> dict:
     keys = ("id", "no", "status", "st", "prio", "priority", "customer", "customer_id", "rig_id", "rig_label", "service_labels", "services",
-            "due_date", "overdue", "due_soon", "rigger_id", "rigger_name", "price_cents", "notes", "insp_status", "created_at", "completed_at")
+            "due_date", "overdue", "due_soon", "rigger_id", "rigger_name", "price_cents", "notes", "insp_status", "created_at", "completed_at",
+            "invoice_id", "invoice_number", "billed")
     return {k: w.get(k) for k in keys}
 
 
@@ -86,6 +88,8 @@ def lookups(db: DB, user: Reader):
         "priorities": [{"key": k, "label": l, "tone": t} for k, l, t in sv.PRIORITIES],
         "statuses": [{"key": k, "label": l, "tone": t} for k, l, t in sv.STATUSES],
         "rates": [{"key": k, "label": l, "cents": c} for k, l, c in sv.RATES],
+        "catalog": [{"key": k, "label": l, "cents": c, "service": sv_} for k, l, c, sv_ in bl.CATALOG],
+        "pay_methods": [{"key": k, "label": l} for k, l in bl.PAY_METHODS],
         "conditions": sv.CONDITIONS,
         "riggers": [{"id": g["id"], "name": g["name"], "cert": sv.cert_of(g)} for g in sv.riggers(db)],
         "customers": [{"id": c["id"], "name": c["name"], "email": c.get("email")} for c in sv.customers(db)],
@@ -154,7 +158,13 @@ def work_order(wid: int, db: DB, user: Reader):
     r = sv.rig(db, w["rig_id"]) if w["rig_id"] else None
     insp = sv._one(db, "SELECT id, kind, status, signed_at, rigger_name, record_id FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1",
                    {"w": wid})
-    return out({"work_order": _wo_brief(w), "rig": _rig_brief(r) if r else None, "inspection": insp})
+    return out({"work_order": _wo_brief(w), "rig": _rig_brief(r) if r else None, "inspection": insp,
+                "lines": [_line(x) for x in bl.lines(db, wid)], "events": bl.events(db, wid)[:30],
+                "locked_by_invoice": bl.invoice_lock(db, w)})
+
+
+def _line(x: dict) -> dict:
+    return {"code": x["code"], "description": x["description"], "qty": float(x["qty"]), "unit_cents": x["unit_cents"], "amount_cents": x["amount_cents"]}
 
 
 class NewWorkOrder(BaseModel):
@@ -172,20 +182,50 @@ class NewWorkOrder(BaseModel):
 @router.post("/work-orders")
 def create_work_order(body: NewWorkOrder, db: DB, user: Editor):
     _ready(db)
-    names = {k: l for k, l, _ in sv.RATES}
-    picked = [names[k] for k in body.rates if k in names]
-    notes = ("Rates: " + "; ".join(picked) + ("\n" + body.notes.strip() if body.notes.strip() else "")) if picked else body.notes
-    price = body.price
-    if price is None and body.rates:
-        cents = {k: c for k, _, c in sv.RATES}
-        price = sum(cents.get(k, 0) for k in body.rates) / 100 or None
     try:
-        wid = sv.create_work_order(db, customer_id=body.customer_id, rig_id=body.rig_id, services=body.services, priority=body.priority,
-                                   due=body.due_date, rigger_id=body.rigger_id, notes=notes,
-                                   price_cents=int(round(price * 100)) if price is not None else None, user_name=_name(user))
+        lines = bl.lines_from_rates(body.rates)
+        if not lines and body.price is not None:
+            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [str(body.price)])
+        services = bl.services_from(lines, body.services)
+        wid = sv.create_work_order(db, customer_id=body.customer_id, rig_id=body.rig_id, services=services, priority=body.priority,
+                                   due=body.due_date, rigger_id=body.rigger_id, notes=body.notes, price_cents=None, user_name=_name(user))
+        bl.set_lines_on_new(db, wid, lines, _name(user))
     except ValueError as e:
         raise _bad(e)
     return {"id": wid, "no": sv.wo_no(wid)}
+
+
+class LineIn(BaseModel):
+    code: str = "custom"
+    description: str = Field(default="", max_length=300)
+    qty: float = 1
+    unit_cents: int | None = None
+
+
+class EditWorkOrder(BaseModel):
+    customer_id: int | None = None
+    rig_id: int | None = None
+    services: list[str] = Field(default_factory=list)
+    priority: str = "med"
+    due_date: date | None = None
+    rigger_id: int | None = None
+    notes: str = ""
+    lines: list[LineIn] = Field(default_factory=list)
+
+
+@router.put("/work-orders/{wid}")
+def edit_work_order(wid: int, body: EditWorkOrder, db: DB, user: Editor):
+    """Edit mode: replaces the work order's details and line items (blocked once it's on a sent invoice)."""
+    _ready(db)
+    try:
+        lines = bl.parse_lines([x.code for x in body.lines], [x.description for x in body.lines], [str(x.qty) for x in body.lines],
+                               ["" if x.unit_cents is None else str(x.unit_cents / 100) for x in body.lines])
+        bl.update_work_order(db, wid, customer_id=body.customer_id, rig_id=body.rig_id, services=body.services, priority=body.priority,
+                             due=body.due_date, rigger_id=body.rigger_id, notes=body.notes, new_lines=lines, by=_name(user))
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
+    return out({"ok": True, "lines": [_line(x) for x in bl.lines(db, wid)]})
 
 
 class StatusBody(BaseModel):
@@ -383,4 +423,103 @@ def rig_active(rig_id: int, body: ActiveBody, db: DB, user: Editor):
         sv.set_rig_active(db, rig_id, body.active)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ invoices & Loft Financials
+def _inv_brief(i: dict) -> dict:
+    keys = ("id", "invoice_number", "customer_id", "customer", "status", "st", "overdue", "issued_on", "due_date", "subtotal_cents", "tax_cents",
+            "amount_cents", "paid_cents", "balance_cents", "sent_at", "sent_to", "n_wo", "description")
+    return {k: i.get(k) for k in keys}
+
+
+@router.get("/financials")
+def financials(db: DB, user: Reader):
+    _ready(db)
+    f = bl.financials(db)
+    return out({k: f[k] for k in ("outstanding", "n_unpaid", "overdue", "n_overdue", "billed_month", "collected_month", "ready_total", "n_ready", "n_drafts")}
+               | {"ready": [{"customer_id": g["customer_id"], "customer": g["customer"], "total_cents": g["total_cents"],
+                             "work_orders": [{"id": w["id"], "no": w["no"], "rig_label": w["rig_label"], "total_cents": w["total_cents"]} for w in g["wos"]]}
+                            for g in f["ready"]]})
+
+
+@router.get("/invoices")
+def list_invoices(db: DB, user: Reader, status: str = "", customer_id: int | None = None):
+    _ready(db)
+    return out([_inv_brief(i) for i in bl.invoices(db, status=status, customer_id=customer_id)])
+
+
+@router.get("/invoices/{iid}")
+def get_invoice(iid: int, db: DB, user: Reader):
+    inv = bl.invoice(db, iid)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return out(_inv_brief(inv) | {"notes": inv.get("notes"), "terms": inv.get("terms"), "tax_label": inv.get("tax_label"),
+               "groups": [{"work_order_id": g["work_order_id"], "no": g["no"], "rig_label": g.get("rig_label"),
+                           "lines": [{"description": l["description"], "qty": l["qty_s"], "unit_cents": l["unit_cents"], "amount_cents": l["amount_cents"]} for l in g["lines"]]}
+                          for g in inv["groups"]],
+               "payments": inv["payments"], "events": inv["events"][:30]})
+
+
+class NewInvoice(BaseModel):
+    customer_id: int
+    work_order_ids: list[int]
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.post("/invoices")
+def create_invoice(body: NewInvoice, db: DB, user: Editor):
+    try:
+        iid = bl.create_invoice(db, body.customer_id, body.work_order_ids, _name(user), body.notes)
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
+    inv = bl.invoice(db, iid)
+    return {"id": iid, "invoice_number": inv["invoice_number"]}
+
+
+class SendBody(BaseModel):
+    to: str | None = None
+
+
+@router.post("/invoices/{iid}/send")
+def send_invoice(iid: int, body: SendBody, db: DB, user: Editor):
+    try:
+        ok, msg = bl.send_invoice(db, iid, _name(user), to=body.to)
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
+    return {"emailed": ok, "message": msg}
+
+
+class PaymentBody(BaseModel):
+    amount_cents: int
+    method: str = "other"
+    received_on: date | None = None
+    reference: str = Field(default="", max_length=120)
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.post("/invoices/{iid}/payments")
+def add_payment(iid: int, body: PaymentBody, db: DB, user: Editor):
+    try:
+        bl.record_payment(db, iid, amount_cents=body.amount_cents, method=body.method, received_on=body.received_on or sv.today(),
+                          reference=body.reference, notes=body.notes, by=_name(user))
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
+    return out(_inv_brief(bl.invoice(db, iid)))
+
+
+class VoidBody(BaseModel):
+    reason: str = Field(default="", max_length=300)
+
+
+@router.post("/invoices/{iid}/void")
+def void_invoice(iid: int, body: VoidBody, db: DB, user: Editor):
+    try:
+        bl.void_invoice(db, iid, _name(user), body.reason)
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
     return {"ok": True}

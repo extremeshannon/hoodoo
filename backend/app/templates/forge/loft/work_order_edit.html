@@ -1,0 +1,81 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% macro row(l) %}
+<tr class="ln">
+  <td><select name="l_code" class="lc">{% for k, lab, c, s in catalog %}<option value="{{ k }}" data-c="{{ c }}" data-l="{{ lab }}" {{ 'selected' if l and l.code == k }}>{{ lab }}{{ ' · $%d' % (c // 100) if c }}</option>{% endfor %}</select></td>
+  <td style="width:40%"><input name="l_desc" class="ld" style="width:100%;min-width:200px" value="{{ l.description if l else '' }}" placeholder="Description"></td>
+  <td><input name="l_qty" class="lq" value="{{ l.qty_s if l else '1' }}" inputmode="decimal" style="width:60px;text-align:right"></td>
+  <td><input name="l_price" class="lp" value="{{ '%.2f' % (l.unit_cents / 100) if l else '' }}" inputmode="decimal" style="width:90px;text-align:right" placeholder="0.00"></td>
+  <td class="right la">—</td>
+  <td><button type="button" class="btn sm rm" title="Remove line">{{ icon('x') }}</button></td>
+</tr>
+{% endmacro %}
+{% block body %}
+<form method="post" action="/loft/work-orders/{{ w.id }}/edit">
+<div class="card" style="margin-bottom:16px">
+  <div class="hero">
+    <span class="av big" style="border-radius:12px">{{ icon('pencil') }}</span>
+    <div style="flex:1"><h2 style="font-size:26px;margin:0">Edit {{ w.no }}</h2>
+      <div class="note">Changes are saved to the work order's change log.{% if w.invoice_id %} It's on a draft invoice, which updates too.{% endif %}</div></div>
+    <a class="btn" href="/loft/work-orders/{{ w.id }}">Cancel</a>
+    <button class="btn p">{{ icon('save') }} Save changes</button>
+  </div>
+</div>
+<div class="grid" style="grid-template-columns:2fr 1fr">
+  <div class="card form"><h2>{{ icon('list') }} Line Items</h2>
+    <p class="note">Pick a service from the price list. The price fills in, and you can change it. For Inspection, Other or AAD Service, describe what was done.</p>
+    <div class="tw"><table class="t" id="lines"><thead><tr><th>Service</th><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th><th></th></tr></thead>
+      <tbody>{% for l in lines %}{{ row(l) }}{% endfor %}</tbody>
+      <tfoot><tr><td colspan="4" class="right"><b>Total</b></td><td class="right"><b id="tot">—</b></td><td></td></tr></tfoot></table></div>
+    <template id="tpl">{{ row(none) }}</template>
+    <button type="button" class="btn sm" id="add">{{ icon('plus') }} Add line</button>
+  </div>
+  <div class="card form"><h2>{{ icon('clipboard-list') }} Details</h2>
+    <label class="f">Rig<select name="rig_id"><option value="">No rig</option>
+      {% for r in rigs %}<option value="{{ r.id }}" {{ 'selected' if w.rig_id == r.id }}>{{ r.label }} · {{ r.owner }}</option>{% endfor %}</select></label>
+    <label class="f">Customer<select name="customer_id"><option value="">From rig</option>
+      {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if w.customer_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+    <div class="fg" style="grid-template-columns:1fr 1fr">
+      <label class="f">Priority<select name="priority">{% for k, l, t in priorities %}<option value="{{ k }}" {{ 'selected' if k == w.priority }}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="f">Due date<input type="date" name="due_date" value="{{ w.due_date or '' }}"></label>
+    </div>
+    <label class="f">Rigger<select name="rigger_id"><option value="">Unassigned</option>{% for g in riggers %}<option value="{{ g.id }}" {{ 'selected' if w.rigger_id == g.id }}>{{ g.name }}</option>{% endfor %}</select></label>
+    <div class="f" style="font-size:12px;font-weight:600;color:var(--slate)">Services <span class="note">(lines add their own)</span></div>
+    {% set cur = (w.services or '').split(',') %}
+    <div class="chk">{% for k, l in services %}<label><input type="checkbox" name="services" value="{{ k }}" {{ 'checked' if k in cur }}>{{ l }}</label>{% endfor %}</div>
+    <label class="f">Notes<textarea name="notes" rows="4">{{ w.notes or '' }}</textarea></label>
+  </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  var body = document.querySelector('#lines tbody');
+  function money(c) { return '$' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function calc() {
+    var t = 0;
+    body.querySelectorAll('tr.ln').forEach(function (tr) {
+      var q = parseFloat(tr.querySelector('.lq').value) || 0, p = parseFloat((tr.querySelector('.lp').value || '').replace(/[$,]/g, '')) || 0;
+      var a = Math.round(q * p * 100); t += a; tr.querySelector('.la').textContent = money(a);
+    });
+    document.getElementById('tot').textContent = money(t);
+  }
+  function wire(tr) {
+    var sel = tr.querySelector('.lc');
+    sel.addEventListener('change', function () {
+      var o = sel.options[sel.selectedIndex], c = +o.dataset.c;
+      tr.querySelector('.ld').value = o.dataset.l; tr.querySelector('.lp').value = c ? (c / 100).toFixed(2) : '';
+      calc(); if (!c) tr.querySelector('.lp').focus();
+    });
+    tr.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', calc); });
+    tr.querySelector('.rm').addEventListener('click', function () { tr.remove(); calc(); });
+  }
+  body.querySelectorAll('tr.ln').forEach(wire);
+  document.getElementById('add').addEventListener('click', function () {
+    var tr = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
+    body.appendChild(tr); wire(tr); tr.querySelector('.lc').dispatchEvent(new Event('change'));
+  });
+  if (!body.querySelector('tr.ln')) document.getElementById('add').click();
+  calc();
+})();
+</script>{% endblock %}

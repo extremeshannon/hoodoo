@@ -1,0 +1,78 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% set c = inv.customer_row or {} %}
+{% block body %}
+<div class="card noprint" style="margin-bottom:16px">
+  <div class="hero">
+    <span class="av big" style="border-radius:12px">{{ icon('file-text') }}</span>
+    <div style="flex:1"><h2 style="font-size:26px;margin:0">{{ inv.invoice_number }} <span style="font-size:18px;color:var(--slate)">· {{ inv.customer }}</span></h2>
+      <div class="note">{% if inv.sent_at %}Emailed {{ ak(inv.sent_at).strftime('%b %-d, %Y') }} to {{ inv.sent_to }}{% elif inv.status == 'draft' %}Draft, not sent yet{% else %}Issued {{ fd(inv.issued_on) }}, not emailed{% endif %}</div></div>
+    {{ pill(inv.st[1], inv.st[0]) }}
+    <a class="btn" href="/loft/invoices/{{ inv.id }}/pdf" target="_blank">{{ icon('download') }} PDF</a>
+    {% if inv.status != 'void' %}
+    <form method="post" action="/loft/invoices/{{ inv.id }}/send" class="bar" style="margin:0">
+      <input name="to" value="{{ inv.sent_to or c.email or '' }}" placeholder="customer@email.com" style="width:210px">
+      <button class="btn p">{{ icon('send') }} {{ 'Send invoice' if inv.status == 'draft' else ('Send again' if inv.sent_at else 'Email it') }}</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="grid" style="grid-template-columns:2fr 1fr">
+  <div class="card">
+    <div class="bar"><div><b>Bill to</b><div>{{ c.name or inv.customer }}</div><div class="note">{{ c.email or '' }} {{ c.phone or '' }}</div></div><span class="sp"></span>
+      <dl class="kv" style="min-width:220px"><dt>Date</dt><dd>{{ fd(inv.issued_on) }}</dd><dt>Due</dt><dd>{{ fd(inv.due_date) }}</dd><dt>Terms</dt><dd>{{ inv.terms or '—' }}</dd></dl></div>
+    <div class="tw"><table class="t"><thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th></tr></thead><tbody>
+    {% for g in inv.groups %}
+      {% if g.no %}<tr><td colspan="4" style="background:#f3f9fc"><a class="tag" href="/loft/work-orders/{{ g.work_order_id }}">{{ g.no }}</a>{% if g.rig_label %} · Rig {{ g.rig_label }}{% endif %}</td></tr>{% endif %}
+      {% for l in g.lines %}<tr><td>{{ l.description }}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>{% endfor %}
+    {% endfor %}
+    <tr><td colspan="3" class="right">Subtotal</td><td class="right">{{ money(inv.subtotal_cents) }}</td></tr>
+    {% if inv.tax_cents %}<tr><td colspan="3" class="right">{{ inv.tax_label }}</td><td class="right">{{ money(inv.tax_cents) }}</td></tr>{% endif %}
+    <tr><td colspan="3" class="right"><b>Total</b></td><td class="right"><b>{{ money(inv.amount_cents) }}</b></td></tr>
+    {% if inv.paid_cents %}<tr><td colspan="3" class="right">Paid</td><td class="right">-{{ money(inv.paid_cents) }}</td></tr>
+    <tr><td colspan="3" class="right"><b>Balance due</b></td><td class="right"><b>{{ money(inv.balance_cents) }}</b></td></tr>{% endif %}
+    </tbody></table></div>
+    {% if inv.notes %}<p class="note" style="white-space:pre-wrap">{{ inv.notes }}</p>{% endif %}
+
+    {% if inv.status == 'draft' %}
+    <details class="form noprint" style="margin-top:14px"><summary class="btn">{{ icon('pencil') }} Change draft</summary>
+      <form method="post" action="/loft/invoices/{{ inv.id }}/edit" style="margin-top:10px">
+        {% if inv.wos %}<div class="f" style="font-size:12px;font-weight:600">Remove work orders</div>
+        <div class="chk">{% for w in inv.wos %}<label><input type="checkbox" name="remove" value="{{ w.id }}">WO-{{ '%05d' % w.id }}</label>{% endfor %}</div>{% endif %}
+        {% if more %}<div class="f" style="font-size:12px;font-weight:600">Add this customer's other completed work orders</div>
+        <div class="chk">{% for w in more %}<label><input type="checkbox" name="add" value="{{ w.id }}">{{ w.no }} · {{ w.rig_label or '' }} · {{ money(w.total_cents) }}</label>{% endfor %}</div>{% endif %}
+        <div class="f" style="font-size:12px;font-weight:600">Extra lines (not tied to a work order, e.g. shipping)</div>
+        {% set extras = [] %}{% for g in inv.groups if not g.work_order_id %}{% for l in g.lines %}{% set _ = extras.append(l) %}{% endfor %}{% endfor %}
+        {% for l in extras + [none, none] %}<div class="fg" style="grid-template-columns:3fr 1fr 1fr">
+          <input name="x_desc" value="{{ l.description if l else '' }}" placeholder="Description"><input name="x_qty" value="{{ l.qty_s if l else '1' }}" inputmode="decimal">
+          <input name="x_price" value="{{ '%.2f' % (l.unit_cents / 100) if l else '' }}" placeholder="Price" inputmode="decimal"></div>{% endfor %}
+        <div class="fg" style="grid-template-columns:1fr 2fr">
+          <label class="f">Due date<input type="date" name="due_date" value="{{ inv.due_date or '' }}"></label>
+          <label class="f">Note on invoice<textarea name="notes" rows="2">{{ inv.notes or '' }}</textarea></label></div>
+        <button class="btn p">{{ icon('save') }} Save draft</button>
+      </form></details>
+    {% endif %}
+  </div>
+  <div class="noprint">
+    {% if inv.status in ['open', 'partial'] %}
+    <div class="card form" style="margin-bottom:16px"><h2>{{ icon('dollar-sign') }} Record Payment</h2>
+      <form method="post" action="/loft/invoices/{{ inv.id }}/payments">
+        <div class="fg" style="grid-template-columns:1fr 1fr">
+          <label class="f">Amount<input name="amount" value="{{ '%.2f' % (inv.balance_cents / 100) }}" inputmode="decimal"></label>
+          <label class="f">Received<input type="date" name="received_on" value="{{ today }}"></label>
+          <label class="f">Method<select name="method">{% for k, l in methods %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+          <label class="f">Check # / ref<input name="reference"></label></div>
+        <button class="btn p">{{ icon('save') }} Record payment</button></form></div>
+    {% endif %}
+    <div class="card" style="margin-bottom:16px"><h2>{{ icon('dollar-sign') }} Payments</h2>
+      {% for p in inv.payments %}<div class="bar" style="{{ 'opacity:.5;text-decoration:line-through' if p.voided_at }}"><span>{{ fd(p.received_on) }} · {{ method_names.get(p.method, p.method) }}{% if p.reference %} #{{ p.reference }}{% endif %}</span><span class="sp"></span><b>{{ money(p.amount_cents) }}</b>
+        {% if not p.voided_at %}<form method="post" action="/loft/payments/{{ p.id }}/void" style="margin:0" onsubmit="return confirm('Void this payment?')"><button class="btn sm" title="Void payment">{{ icon('x') }}</button></form>{% endif %}</div>
+      {% else %}<p class="empty">No payments yet.</p>{% endfor %}</div>
+    <div class="card" style="margin-bottom:16px"><h2>{{ icon('history') }} History</h2>
+      {% for e in inv.events %}<div class="note" style="padding:4px 0">{{ ak(e.created_at).strftime('%b %-d, %-I:%M %p') }} · {{ e.detail or e.event_type }}</div>{% else %}<p class="empty">—</p>{% endfor %}</div>
+    {% if inv.status != 'void' %}
+    <form class="card form" method="post" action="/loft/invoices/{{ inv.id }}/void" onsubmit="return confirm('Void {{ inv.invoice_number }}? Its work orders can be billed again.')">
+      <label class="f">Void reason<input name="reason" placeholder="Optional"></label><button class="btn">{{ icon('ban') }} Void invoice</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

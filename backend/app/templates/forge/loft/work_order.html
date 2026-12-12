@@ -7,6 +7,8 @@
     <div style="flex:1"><h2 style="font-size:26px;margin:0">{{ w.no }} <span style="font-size:18px;color:var(--slate)">· {{ w.service_labels }}</span></h2>
       <div class="note">Opened {{ ak(w.created_at).strftime('%b %-d, %Y') }}{% if w.created_by %} by {{ w.created_by }}{% endif %}</div></div>
     {{ pill(w.prio[1], w.prio[0] ~ ' priority') }} {{ pill(w.st[1], w.st[0]) }}
+    {% if not lock %}<a class="btn" href="/loft/work-orders/{{ w.id }}/edit">{{ icon('pencil') }} Edit</a>{% endif %}
+    {% if w.status == 'completed' and not w.billed and w.customer_id %}<a class="btn p" href="/loft/invoices/new?customer={{ w.customer_id }}">{{ icon('file-text') }} Create Invoice</a>{% endif %}
     {% if w.rig_id and w.status not in ['completed','cancelled'] %}<a class="btn p" href="/loft/work-orders/{{ w.id }}/inspect">{{ icon('clipboard-check') }} {{ 'Continue' if insp else 'Start' }} Inspection &amp; Packing</a>{% endif %}
   </div>
 </div>
@@ -14,7 +16,8 @@
   <div class="card"><h2>{{ icon('user') }} Customer</h2>
     <dl class="kv"><dt>Name</dt><dd>{% if w.customer_id %}<a href="/loft/customers?id={{ w.customer_id }}">{{ w.customer }}</a>{% else %}{{ w.customer }}{% endif %}</dd>
       <dt>Due</dt><dd>{{ fd(w.due_date) }}</dd><dt>Rigger</dt><dd>{{ w.rigger_name or 'Unassigned' }}</dd>
-      <dt>Price</dt><dd>{{ '$%.2f' % (w.price_cents / 100) if w.price_cents is not none else '—' }}</dd></dl>
+      <dt>Total</dt><dd>{{ money(w.price_cents) if w.price_cents is not none else '—' }}</dd>
+      <dt>Invoice</dt><dd>{% if w.billed %}<a class="tag" href="/loft/invoices/{{ w.invoice_id }}">{{ w.invoice_number }}</a>{% elif w.status == 'completed' %}{{ pill('warn', 'Not billed yet') }}{% else %}—{% endif %}</dd></dl>
     {% if w.notes %}<p class="note">{{ w.notes }}</p>{% endif %}</div>
   <div class="card"><h2>{{ icon('package') }} Rig</h2>
     {% if r %}<dl class="kv"><dt>Tag</dt><dd><a class="tag" href="/loft/rigs/{{ r.id }}">{{ r.label }}</a></dd><dt>Container</dt><dd>{{ r.container or '—' }}</dd>
@@ -26,6 +29,22 @@
       <button class="btn">Update</button></form>
     {% if insp %}<p class="note">Inspection {{ 'signed by %s on %s' % (insp.rigger_name, ak(insp.signed_at).strftime('%b %-d, %Y')) if insp.status == 'complete' else 'in progress (draft saved)' }}.
       {% if insp.record_id %}Loft record #{{ insp.record_id }}.{% endif %}</p>{% endif %}
+  </div>
+</div>
+<div class="grid" style="grid-template-columns:2fr 1fr;margin-top:16px">
+  <div class="card"><div class="bar"><h2 style="margin:0">{{ icon('list') }} Line Items</h2><span class="sp"></span>
+    {% if not lock %}<a class="btn sm" href="/loft/work-orders/{{ w.id }}/edit">{{ icon('pencil') }} Edit lines</a>{% endif %}</div>
+    <div class="tw"><table class="t"><thead><tr><th>Item</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th></tr></thead><tbody>
+    {% for l in lines %}<tr><td>{{ l.description }}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No line items yet. Use Edit to add services from the price list.</td></tr>{% endfor %}
+    {% if lines %}<tr><td colspan="3" class="right"><b>Total</b></td><td class="right"><b>{{ money(lines|sum(attribute='amount_cents')) }}</b></td></tr>{% endif %}
+    </tbody></table></div>
+    {% if lock %}<p class="note">Locked: this work order is on invoice <a href="/loft/invoices/{{ lock.id }}">{{ lock.invoice_number }}</a>, which has been sent. Void that invoice to change it.</p>{% endif %}
+  </div>
+  <div class="card"><h2>{{ icon('history') }} Change Log</h2>
+    {% for e in events %}<div style="padding:6px 0;border-bottom:1px solid var(--line,#e5eef3)"><b>{{ e.action|capitalize }}</b> · {{ e.by_name or '—' }}
+      <div class="note">{{ ak(e.at).strftime('%b %-d, %Y %-I:%M %p') }}{% if e.detail %} · {{ e.detail }}{% endif %}</div></div>
+    {% else %}<p class="empty">No changes logged yet.</p>{% endfor %}
   </div>
 </div>
 {% endblock %}

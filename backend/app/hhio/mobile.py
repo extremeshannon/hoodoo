@@ -51,6 +51,12 @@ def _order(w: dict) -> dict:
             "tone": w["st"][1], "created": w["created_at"].isoformat() if w.get("created_at") else None, "due": _d(w.get("due_date"))}
 
 
+def _invoice(i: dict) -> dict:
+    return {"id": i["id"], "number": i["invoice_number"], "date": _d(i.get("issued_on")), "due": _d(i.get("due_date")),
+            "total_cents": i["amount_cents"], "paid_cents": i["paid_cents"], "balance_cents": i["balance_cents"],
+            "status": i["st"][0], "tone": i["st"][1], "description": i.get("description")}
+
+
 def _request(q: dict) -> dict:
     return {"id": q["id"], "services": q["label"], "status": q.get("status"), "preferred": _d(q.get("preferred_date")),
             "created": q["created_at"].isoformat() if q.get("created_at") else None, "message": q.get("message")}
@@ -103,6 +109,7 @@ def me(user: Me, db: DB):
         "next_due": _rig(m["next_due"]) if m.get("next_due") else None,
         "history": [_record(x) for x in m["history"]],
         "orders": [_order(w) for w in m["orders"]],
+        "invoices": [_invoice(i) for i in m.get("invoices", [])],
         "requests": [_request(q) for q in m["requests"]],
     }
 
@@ -191,3 +198,28 @@ def delete_account(body: DeleteIn, user: Me, db: DB, background: BackgroundTasks
     site._notify(f"Website account deleted: {old_name}", [("Name", old_name), ("Email", old_email),
                  ("Deleted in", "the HHIO phone app")], None, background)
     return {"deleted": True}
+
+
+@router.get("/invoices/{iid}")
+def invoice_detail(iid: int, user: Me, db: DB):
+    inv = hs.my_invoice(db, user, iid)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {**_invoice(inv), "subtotal_cents": inv["subtotal_cents"], "tax_cents": inv["tax_cents"], "tax_label": inv.get("tax_label"),
+            "terms": inv.get("terms"), "notes": inv.get("notes"),
+            "groups": [{"work_order": g["no"], "rig": g.get("rig_label"),
+                        "lines": [{"description": l["description"], "qty": l["qty_s"], "unit_cents": l["unit_cents"], "amount_cents": l["amount_cents"]}
+                                  for l in g["lines"]]} for g in inv["groups"]],
+            "payments": [{"date": _d(p["received_on"]), "amount_cents": p["amount_cents"], "method": p["method"]}
+                         for p in inv["payments"] if not p["voided_at"]]}
+
+
+@router.get("/invoices/{iid}/pdf")
+def invoice_pdf(iid: int, user: Me, db: DB):
+    from fastapi.responses import Response
+    from app.loft import billing as bl
+    inv = hs.my_invoice(db, user, iid)
+    data = bl.pdf_bytes(inv) if inv else None
+    if not data:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{inv["invoice_number"]}.pdf"'})

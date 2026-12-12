@@ -1,0 +1,21 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import d as fd %}
+{% block body %}
+<div class="card">
+  <h2>{{ icon('file-text') }} New Invoice</h2>
+  <p class="note">Tick the completed work orders to bill together. One invoice is for one customer, and can cover all their rigs.</p>
+  {% for g in groups %}
+  <form method="post" action="/loft/invoices/new" class="form" style="border-top:1px solid #e5eef3;padding-top:12px;margin-top:12px">
+    <input type="hidden" name="customer_id" value="{{ g.customer_id or '' }}">
+    <div class="bar"><b style="font-size:17px">{{ g.customer }}</b><span class="sp"></span></div>
+    <div class="tw"><table class="t"><thead><tr><th></th><th>Work order</th><th>Rig</th><th>Lines</th><th>Completed</th><th class="right">Amount</th></tr></thead><tbody>
+    {% for w in g.wos %}<tr><td><input type="checkbox" name="wo" value="{{ w.id }}" checked></td><td><a class="tag" href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td>
+      <td>{{ w.rig_label or '—' }}</td><td>{% for l in w.lines %}{{ l.description }}{% if l.qty_s != '1' %} ×{{ l.qty_s }}{% endif %} ({{ money(l.amount_cents) }}){{ '; ' if not loop.last }}{% else %}{{ w.service_labels }}{% endfor %}</td>
+      <td>{{ fd(w.completed_at.date() if w.completed_at else none) }}</td><td class="right">{{ money(w.total_cents) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if g.customer_id %}<label class="f">Note on the invoice (optional)<textarea name="notes" rows="2" placeholder="Thanks for flying with us!"></textarea></label>
+    <button class="btn p">{{ icon('file-text') }} Make draft invoice</button>{% else %}<p class="note">These work orders have no customer. Edit them to add one first.</p>{% endif %}
+  </form>
+  {% else %}<p class="empty">No completed work orders are waiting to be billed{{ ' for this customer' if customer }}.</p>{% endfor %}
+</div>
+{% endblock %}

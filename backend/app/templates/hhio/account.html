@@ -56,6 +56,19 @@
     </div>
     {% endif %}
 
+    {% if me.invoices %}
+    <h2 class="h2 l" style="font-size:30px">Invoices</h2>
+    <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
+      <table class="t"><tr><th>Invoice</th><th>Date</th><th>For</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr>
+      {% for i in me.invoices %}<tr><td>{{ i.invoice_number }}</td><td>{{ i.issued_on.strftime('%b %-d, %Y') if i.issued_on else '' }}</td>
+        <td>{{ (i.description or '').replace('Loft work: ', '') }}</td><td>{{ money(i.amount_cents) }}</td><td>{{ money(i.balance_cents) }}</td>
+        <td><span class="pill {{ i.st[1] }}">{{ 'Unpaid' if i.status == 'open' and not i.overdue else i.st[0] }}</span></td>
+        <td><a class="btn line sm" href="{{ u('/account/invoices/%d.pdf' % i.id) }}" target="_blank">{{ icon('download') }} PDF</a></td></tr>{% endfor %}
+      </table>
+      <p style="color:var(--dim);font-size:14px;margin:10px 0 4px">Pay at the loft by cash, check or card.</p>
+    </div>
+    {% endif %}
+
     <h2 class="h2 l" style="font-size:30px">Service History</h2>
     <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
       {% if me.history %}

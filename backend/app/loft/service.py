@@ -20,7 +20,7 @@ INSPECTION_LIMIT = 25
 SERVICES = [
     ("reserve", "Reserve Repack"), ("pack_job", "Main Pack Job"), ("inspection", "Inspection"),
     ("aad", "AAD Service"), ("repair", "Harness / Container Repair"), ("lines", "Line Replacement"),
-    ("canopy", "Canopy Repair"), ("other", "Other"),
+    ("canopy", "Canopy Repair"), ("assemble", "Assembly"), ("other", "Other"),
 ]
 # Shannon's loft price list (2026-12-11). Prefills a work order's price; the rigger can still change it.
 RATES = [
@@ -356,10 +356,12 @@ def work_orders(db: Session, *, status: str = "", customer_id: int | None = None
     if rig_id:
         where.append("w.rig_id = :r"); p["r"] = rig_id
     rows = _rows(db, f"""SELECT w.*, c.name AS cust_name, r.rig_label, r.is_dz_rig, r.harness_model, r.harness_sn, r.reserve_model, r.reserve_sn,
-                                g.name AS rigger_name,
+                                g.name AS rigger_name, inv.invoice_number, inv.status AS inv_status,
+                                (SELECT string_agg(DISTINCT l.code, ',') FROM loft.work_order_lines l WHERE l.work_order_id = w.id) AS line_codes,
                                 (SELECT i.status FROM loft.inspections i WHERE i.work_order_id = w.id ORDER BY i.id DESC LIMIT 1) AS insp_status
                          FROM loft.work_orders w LEFT JOIN loft.customers c ON c.id = w.customer_id
                          LEFT JOIN loft.rigs r ON r.id = w.rig_id LEFT JOIN loft.riggers g ON g.id = w.rigger_id
+                         LEFT JOIN loft.invoices inv ON inv.id = w.invoice_id
                          WHERE {' AND '.join(where)} ORDER BY w.id DESC""", p)
     t = today()
     pr, st, sv = {k: (l, tone) for k, l, tone in PRIORITIES}, {k: (l, tone) for k, l, tone in STATUSES}, dict(SERVICES)
@@ -367,7 +369,10 @@ def work_orders(db: Session, *, status: str = "", customer_id: int | None = None
     for w in rows:
         w["no"] = wo_no(w["id"])
         w["customer"] = w["cust_name"] or ("Dropzone" if w.get("is_dz_rig") else "—")
-        w["service_labels"] = ", ".join(sv.get(s, s) for s in (w["services"] or "").split(",") if s)
+        codes = (w.get("line_codes") or "").split(",")
+        rl = "Reserve A&R" if any(c.startswith("ar_") for c in codes) else ("Reserve I&R" if any(c.startswith("res_") for c in codes) else None)
+        w["service_labels"] = ", ".join((rl if s == "reserve" and rl else sv.get(s, s)) for s in (w["services"] or "").split(",") if s)
+        w["billed"] = bool(w.get("invoice_id")) and w.get("inv_status") != "void"
         w["prio"] = pr.get(w["priority"], ("Med", "warn"))
         w["overdue"] = w["status"] not in ("completed", "cancelled") and w["due_date"] is not None and w["due_date"] < t
         w["due_soon"] = w["status"] not in ("completed", "cancelled") and w["due_date"] is not None and 0 <= (w["due_date"] - t).days <= 7
@@ -421,8 +426,8 @@ def create_work_order(db: Session, *, customer_id: int | None, rig_id: int | Non
 def set_wo_status(db: Session, wid: int, status: str) -> None:
     if status not in dict((k, l) for k, l, _ in STATUSES):
         raise ValueError("Unknown status")
-    db.execute(text("""UPDATE loft.work_orders SET status = :s, updated_at = now(),
-                       completed_at = CASE WHEN :s = 'completed' THEN now() ELSE NULL END WHERE id = :id"""), {"s": status, "id": wid})
+    db.execute(text("""UPDATE loft.work_orders SET status = CAST(:s AS varchar), updated_at = now(),
+                       completed_at = CASE WHEN CAST(:s AS varchar) = 'completed' THEN COALESCE(completed_at, now()) ELSE NULL END WHERE id = :id"""), {"s": status, "id": wid})
     db.commit()
 
 
