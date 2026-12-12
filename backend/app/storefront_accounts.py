@@ -21,7 +21,8 @@ from app.deps import get_current_user
 from app.mailer import base_url, button, esc, mail_enabled, send_mail
 from app.models import User
 from app.schemas import Token
-from app.security import create_access_token, hash_password, verify_password
+from app import forgeid
+from app.security import create_access_token, hash_password
 from app.storefront_models import CustomerProfile
 
 router = APIRouter(prefix="/api/store/account", tags=["storefront-account"])
@@ -141,11 +142,12 @@ def register(body: RegisterIn, request: Request, background: BackgroundTasks, db
         raise HTTPException(status_code=400, detail="Could not create the account.")
     _limit(request, "register", 5)
     email = str(body.email).lower().strip()
-    if db.scalar(select(User.id).where(User.email == email)):
+    if db.scalar(select(User.id).where(User.email == email)) or forgeid.email_in_use(email):
         raise HTTPException(status_code=409, detail="An account already uses that email. Sign in, or use Forgot password.")
     user = User(email=email, hashed_password=hash_password(body.password), full_name=body.full_name.strip(), role="customer")
     db.add(user)
     db.flush()
+    forgeid.user_created(user)
     row = CustomerProfile(user_id=user.id, phone=(body.phone or "").strip() or None, marketing_opt_in=body.marketing, address={}, measurements={})
     db.add(row)
     if not send_verification(row, user, background):
@@ -220,10 +222,11 @@ def change_password(body: PasswordIn, request: Request, db: Session = Depends(ge
     from app.routers.storefront import _limit
 
     _limit(request, "password-change", 8)
-    if not verify_password(body.current, user.hashed_password):
+    if not forgeid.current_password_ok(user, body.current):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your current password is incorrect.")
     user.hashed_password = hash_password(body.new)
     user.credential_version += 1  # signs out every other device
+    forgeid.password_set(user)
     db.commit()
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role

@@ -38,8 +38,18 @@
   function signIn(email, password, remember) {
     var f = new URLSearchParams(); f.set("username", email); f.set("password", password);
     return fetch("/api/auth/token", { method: "POST", body: f, credentials: "same-origin", headers: { "Content-Type": "application/x-www-form-urlencoded" } })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(r.status === 401 ? "That email and password don’t match." : detail(j, r)); e.status = r.status; throw e; } return j; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok && j && j.detail && j.detail.mfa_required) return mfaStep(j.detail);
+        if (!r.ok) { var e = new Error(r.status === 401 ? "That email and password don’t match." : detail(j, r)); e.status = r.status; throw e; } return j; }); })
       .then(function (j) { A.setToken(j.access_token, remember !== false); return refreshMe(); });
+  }
+  // Shared accounts with a two-step code (Forge ID): ask for the 6-digit code, then finish signing in.
+  function mfaStep(d) {
+    var code = (window.prompt(d.message || "Enter the 6-digit code from your authenticator app.") || "").replace(/\s+/g, "");
+    if (!code) { var e0 = new Error("Sign-in cancelled."); e0.status = 401; return Promise.reject(e0); }
+    return fetch("/api/auth/token/mfa", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mfa_token: d.mfa_token, code: code }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(detail(j, r)); e.status = r.status; throw e; } return j; }); });
   }
   function refreshMe() {
     return req("GET", "/api/auth/me").then(function (me) { localStorage.setItem(ME_KEY, JSON.stringify(me)); return me; }, function (e) {

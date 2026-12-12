@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.loft import service as sv
 from app.models import User
+from app import forgeid
 from app.security import hash_password
 from app.storefront_models import CustomerProfile
 
@@ -42,11 +43,12 @@ def customer_for(db: Session, user_id) -> dict | None:
 def register(db: Session, *, first: str, last: str, email: str, phone: str, password: str) -> User:
     name = f"{first.strip()} {last.strip()}".strip()
     email = email.strip().lower()
-    if db.scalar(select(User.id).where(User.email == email)):
+    if db.scalar(select(User.id).where(User.email == email)) or forgeid.email_in_use(email):
         raise ValueError("An account already uses that email. Log in instead. Your HoodooAK shop login works here too.")
     user = User(email=email, hashed_password=hash_password(password), full_name=name, role="customer")
     db.add(user)
     db.flush()
+    forgeid.user_created(user)
     db.add(CustomerProfile(user_id=user.id, phone=phone.strip() or None, address={}, measurements={}))
     match = sv._one(db, """SELECT id FROM loft.customers WHERE lower(email) = :e AND portal_user_id IS NULL
                            ORDER BY id LIMIT 1""", {"e": email})

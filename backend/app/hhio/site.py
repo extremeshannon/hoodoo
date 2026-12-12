@@ -24,7 +24,7 @@ from app.hhio import service as hs
 from app.loft import service as sv
 from app.hhio import mail as hm
 from app.models import User
-from app.security import verify_password
+from app import forgeid
 
 logger = logging.getLogger("hoodoo.hhio")
 
@@ -271,10 +271,22 @@ async def login_post(request: Request, db: DB, user: Viewer):
     form = await _form(request)
     _limit(request, "login", 10)
     email = str(form.get("email") or "").strip().lower()
-    from sqlalchemy import or_, select
-    u = db.scalar(select(User).where(or_(User.email == email, User.username == email))) if email else None
-    if not u or not verify_password(str(form.get("password") or ""), u.hashed_password) or not u.is_active:
-        return render(request, "login", user, "login", error="That email and password don't match.", email=email, status=401)
+    if form.get("mfa_token"):
+        res = forgeid.finish_mfa(db, str(form.get("mfa_token")), str(form.get("code") or ""))
+        if res.user is None and res.error == "invalid":
+            return render(request, "login", user, "login", error="That code didn't match. Try the newest one.",
+                          mfa_token=str(form.get("mfa_token")), status=401)
+    elif email:
+        ip = request.client.host if request.client else None
+        res = forgeid.authenticate(db, email, str(form.get("password") or ""), ip)
+        if res.mfa_token:
+            return render(request, "login", user, "login", mfa_token=res.mfa_token)
+    else:
+        res = forgeid.AuthResult(error="invalid")
+    u = res.user
+    if not u or not u.is_active:
+        msg = "That email and password don't match." if res.error in (None, "invalid", "expired") else forgeid.error_text(res.error)
+        return render(request, "login", user, "login", error=msg, email=email, status=401)
     request.session["uid"] = str(u.id)
     request.session["role"] = u.role
     request.session["cv"] = u.credential_version

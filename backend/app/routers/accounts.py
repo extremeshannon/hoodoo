@@ -16,6 +16,7 @@ from app.deps import require_admin
 from app.mfg.models import MfgRole, MfgUserRole
 from app.models import PasswordResetToken, User
 from app.schemas import USERNAME_RE
+from app import forgeid
 from app.security import hash_password
 
 router = APIRouter(prefix="/admin/accounts", tags=["accounts"])
@@ -207,6 +208,9 @@ def create_account(body: AccountCreate, actor: User = Depends(require_admin), db
     if username and _username_taken(db, username):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already used.")
     name = (body.full_name or "").strip() or None
+    if forgeid.email_in_use(email):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="That email already has a shared account from another site. They can sign in here with it; then give them staff access.")
     user = User(
         email=email,
         username=username,
@@ -217,6 +221,7 @@ def create_account(body: AccountCreate, actor: User = Depends(require_admin), db
     )
     db.add(user)
     db.flush()
+    forgeid.user_created(user)
     _set_mfg_roles(db, user, body.manufacturing_roles, actor.id)
     try:
         db.commit()
@@ -249,11 +254,15 @@ def update_account(
         email = data["email"].lower().strip()
         if _email_taken(db, email, user.id):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already used.")
-        user.email = email
+        if email != user.email:
+            user.email = email
+            forgeid.email_changed(user)
     if "username" in data:
         username = _clean_username(data["username"])
         if username and _username_taken(db, username, user.id):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already used.")
+        if username != user.username:
+            forgeid.username_changed(user, username)
         user.username = username
     if "full_name" in data:
         user.full_name = (data["full_name"] or "").strip() or None
@@ -290,6 +299,7 @@ def set_password(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
     user.hashed_password = hash_password(body.password)
     user.credential_version += 1
+    forgeid.password_set(user)
     db.execute(
         delete(PasswordResetToken).where(
             PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)

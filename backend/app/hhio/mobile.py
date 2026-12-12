@@ -167,6 +167,11 @@ def delete_account(body: DeleteIn, user: Me, db: DB, background: BackgroundTasks
     from sqlalchemy import text
 
     old_name, old_email = user.full_name or "", user.email
+    from app import forgeid
+    try:
+        forgeid.user_deleted(user)  # removes the shared sign-in on every site
+    except (forgeid.Unavailable, forgeid.Conflict):
+        raise HTTPException(503, "Account deletion is down for a moment. Please try again shortly.")
     db.execute(text("UPDATE loft.customers SET portal_user_id = NULL, portal_status = NULL, updated_at = now() WHERE portal_user_id = :u"),
                {"u": str(user.id)})
     user.is_active = False

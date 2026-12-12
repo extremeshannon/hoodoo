@@ -32,7 +32,7 @@ from app.configurator_store import (
 from app.database import get_db
 from app.deps import session_user
 from app.models import User
-from app.security import verify_password
+from app import forgeid
 
 router = APIRouter(tags=["admin-config"])
 TPL = Path(__file__).resolve().parent.parent / "templates" / "admin"
@@ -119,9 +119,12 @@ def login_post(
     if csrf != request.session.get("csrf"):
         return RedirectResponse("/admin/login?error=Session+expired.+Try+again.", status_code=302)
     login_id = (username or "").strip().lower()
-    user = db.scalar(select(User).where(or_(User.email == login_id, User.username == login_id)))
     nxt = next if str(next).startswith("/admin") else "/admin/configurator"
-    if not user or not verify_password(password, user.hashed_password) or not user.is_active:
+    res = forgeid.authenticate(db, login_id, password, request.client.host if request.client else None)
+    if res.mfa_token:
+        return RedirectResponse("/admin/login?error=This+account+uses+a+two-step+code.+Sign+in+on+the+shop+first,+then+open+the+configurator.", status_code=302)
+    user = res.user
+    if not user or not user.is_active:
         return RedirectResponse("/admin/login?error=Incorrect+username+or+password", status_code=302)
     if user.role not in ("staff", "admin"):
         return RedirectResponse("/admin/login?error=Staff+access+required", status_code=302)

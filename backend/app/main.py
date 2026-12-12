@@ -118,11 +118,29 @@ async def lifespan(app: FastAPI):
         bootstrap_mfg_owner(db, settings)
     finally:
         db.close()
+    from app import forgeid
+    forgeid.start_event_loop()
     yield
 
 
 app = FastAPI(title="Hoodoo Alaska API", lifespan=lifespan)
 app.add_exception_handler(ForgeReject, forge_error_response)
+
+
+def _forgeid_down(_request, _exc):
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": "Sign-in service is down for a moment. Please try again shortly."}, status_code=503)
+
+
+def _forgeid_conflict(_request, _exc):
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": "That email or username is already used by another account."}, status_code=409)
+
+
+from app import forgeid as _forgeid  # noqa: E402
+
+app.add_exception_handler(_forgeid.Unavailable, _forgeid_down)
+app.add_exception_handler(_forgeid.Conflict, _forgeid_conflict)
 
 _settings = get_settings()
 

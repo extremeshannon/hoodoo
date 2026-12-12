@@ -143,6 +143,8 @@ def set_sign_in(db: Session, customer_id, enabled: bool, site_url: str | None = 
         )
         db.add(user)
         db.flush()
+        from app import forgeid
+        forgeid.user_created_or_linked(user)
     elif not user.is_active:
         user.is_active = True
     contact.user_id = user.id

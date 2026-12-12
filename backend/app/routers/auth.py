@@ -25,7 +25,10 @@ from app.schemas import (
     UserOut,
     UserRegister,
 )
-from app.security import create_access_token, hash_password, hash_reset_token, verify_password
+from pydantic import BaseModel, Field
+
+from app import forgeid
+from app.security import create_access_token, hash_password, hash_reset_token
 
 logger = logging.getLogger(__name__)
 
@@ -77,15 +80,37 @@ def login(
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user = db.scalar(
-        select(User).where(or_(User.email == login_id, User.username == login_id))
-    )
-    if not user or not verify_password(form_data.password, user.hashed_password):
+    res = forgeid.authenticate(db, login_id, form_data.password, request.client.host if request.client else None)
+    if res.mfa_token:
+        # Shared account with a two-step code: the client posts the code to /api/auth/token/mfa.
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"mfa_required": True, "mfa_token": res.mfa_token,
+                            "message": "Enter the 6-digit code from your authenticator app."})
+    if res.user is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE if res.error == "unavailable" else status.HTTP_401_UNAUTHORIZED,
+            detail=forgeid.error_text(res.error),
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return _issue(request, res.user)
+
+
+class MfaTokenIn(BaseModel):
+    mfa_token: str = Field(min_length=10, max_length=200)
+    code: str = Field(min_length=6, max_length=10)
+
+
+@router.post("/token/mfa", response_model=Token)
+def login_mfa(body: MfaTokenIn, request: Request, db: Session = Depends(get_db)):
+    """Second step of a sign-in with a two-step code (shared accounts only)."""
+    res = forgeid.finish_mfa(db, body.mfa_token, body.code)
+    if res.user is None:
+        detail = "That code didn't work. Sign in again." if res.error == "expired" else (
+            "That code didn't match. Try the newest one." if res.error == "invalid" else forgeid.error_text(res.error))
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+    return _issue(request, res.user)
+
+
+def _issue(request: Request, user: User) -> Token:
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account disabled")
     request.session["uid"] = str(user.id)
@@ -175,5 +200,6 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
     user.hashed_password = hash_password(body.password)
     user.credential_version += 1
     row.used_at = now
+    forgeid.password_set(user)
     db.commit()
     return ResetPasswordOut(message="Your password was updated. You can sign in now.")
