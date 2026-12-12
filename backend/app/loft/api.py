@@ -88,7 +88,10 @@ def lookups(db: DB, user: Reader):
         "priorities": [{"key": k, "label": l, "tone": t} for k, l, t in sv.PRIORITIES],
         "statuses": [{"key": k, "label": l, "tone": t} for k, l, t in sv.STATUSES],
         "rates": [{"key": k, "label": l, "cents": c} for k, l, c in sv.RATES],
-        "catalog": [{"key": k, "label": l, "cents": c, "service": sv_} for k, l, c, sv_ in bl.CATALOG],
+        "catalog": [{"key": c["code"], "label": c["name"], "cents": c["part_cents"] + c["service_cents"], "part_cents": c["part_cents"],
+                     "service_cents": c["service_cents"], "service": c["service"], "category": c["category"],
+                     "lines": [{"kind": x["kind"], "description": x["description"], "unit_cents": x["unit_cents"]} for x in bl.item_lines(c)]}
+                    for c in bl.catalog(db)],
         "pay_methods": [{"key": k, "label": l} for k, l in bl.PAY_METHODS],
         "conditions": sv.CONDITIONS,
         "riggers": [{"id": g["id"], "name": g["name"], "cert": sv.cert_of(g)} for g in sv.riggers(db)],
@@ -164,7 +167,7 @@ def work_order(wid: int, db: DB, user: Reader):
 
 
 def _line(x: dict) -> dict:
-    return {"code": x["code"], "description": x["description"], "qty": float(x["qty"]), "unit_cents": x["unit_cents"], "amount_cents": x["amount_cents"]}
+    return {"code": x["code"], "kind": x.get("kind", "service"), "description": x["description"], "qty": float(x["qty"]), "unit_cents": x["unit_cents"], "amount_cents": x["amount_cents"]}
 
 
 class NewWorkOrder(BaseModel):
@@ -183,10 +186,10 @@ class NewWorkOrder(BaseModel):
 def create_work_order(body: NewWorkOrder, db: DB, user: Editor):
     _ready(db)
     try:
-        lines = bl.lines_from_rates(body.rates)
+        lines = bl.lines_from_rates(body.rates, db)
         if not lines and body.price is not None:
-            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [str(body.price)])
-        services = bl.services_from(lines, body.services)
+            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [str(body.price)], db=db)
+        services = bl.services_from(lines, body.services, db)
         wid = sv.create_work_order(db, customer_id=body.customer_id, rig_id=body.rig_id, services=services, priority=body.priority,
                                    due=body.due_date, rigger_id=body.rigger_id, notes=body.notes, price_cents=None, user_name=_name(user))
         bl.set_lines_on_new(db, wid, lines, _name(user))
@@ -197,6 +200,7 @@ def create_work_order(body: NewWorkOrder, db: DB, user: Editor):
 
 class LineIn(BaseModel):
     code: str = "custom"
+    kind: str = "service"
     description: str = Field(default="", max_length=300)
     qty: float = 1
     unit_cents: int | None = None
@@ -219,7 +223,7 @@ def edit_work_order(wid: int, body: EditWorkOrder, db: DB, user: Editor):
     _ready(db)
     try:
         lines = bl.parse_lines([x.code for x in body.lines], [x.description for x in body.lines], [str(x.qty) for x in body.lines],
-                               ["" if x.unit_cents is None else str(x.unit_cents / 100) for x in body.lines])
+                               ["" if x.unit_cents is None else str(x.unit_cents / 100) for x in body.lines], [x.kind for x in body.lines], db=db)
         bl.update_work_order(db, wid, customer_id=body.customer_id, rig_id=body.rig_id, services=body.services, priority=body.priority,
                              due=body.due_date, rigger_id=body.rigger_id, notes=body.notes, new_lines=lines, by=_name(user))
     except ValueError as e:

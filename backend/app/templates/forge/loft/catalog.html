@@ -1,0 +1,56 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% macro price(c) %}{{ money(c) if c else '—' }}{% endmacro %}
+{% block body %}
+<div class="grid" style="grid-template-columns:1fr 360px">
+  <div class="card">
+    <div class="bar">
+      <h2 style="margin:0">{{ icon('tag') }} Parts &amp; Services</h2><span class="sp"></span>
+      <a class="btn sm" href="?{{ '' if show == 'all' else 'show=all' }}">{{ 'Hide inactive' if show == 'all' else 'Show inactive' }}</a>
+      <a class="btn sm" href="/loft/catalog/export.csv">{{ icon('download') }} Export CSV</a>
+      <a class="btn sm p" href="?new=1">{{ icon('plus') }} New item</a>
+    </div>
+    <p class="note">Each item can have a part price and a service charge. On a work order it becomes a part line and a service line, and both can be changed there.</p>
+    {% for cat, items in cats.items() %}
+    <h3 style="margin:16px 0 6px">{{ cat }}</h3>
+    <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Part #</th><th class="right">Part</th><th class="right">Service</th><th class="right">Your cost</th><th></th></tr></thead><tbody>
+    {% for i in items %}<tr style="{{ 'opacity:.5' if not i.is_active }}"><td><a href="?edit={{ i.id }}{{ '&show=all' if show == 'all' }}">{{ i.name }}</a>{% if i.manufacturer %}<div class="sub">{{ i.manufacturer }}</div>{% endif %}{% if not i.is_active %} {{ pill('muted', 'Inactive') }}{% endif %}</td>
+      <td class="mono">{{ i.part_no or '' }}</td><td class="right">{{ price(i.part_cents) }}</td><td class="right">{{ price(i.service_cents) }}</td>
+      <td class="right">{{ money(i.cost_cents) if i.cost_cents is not none else '' }}{% if i.cost_cents is not none and i.part_cents %}<div class="sub">margin {{ money(i.part_cents - i.cost_cents) }}</div>{% endif %}</td>
+      <td><a class="btn sm" href="?edit={{ i.id }}{{ '&show=all' if show == 'all' }}">{{ icon('pencil') }}</a></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<p class="empty">No items yet.</p>{% endfor %}
+  </div>
+  <div>
+    {% set it = cur or blank %}
+    <form class="card form" method="post" action="/loft/catalog/save" style="margin-bottom:16px">
+      <h2>{{ icon('pencil' if cur else 'plus') }} {{ 'Edit item' if cur else 'New item' }}</h2>
+      {% if cur %}<input type="hidden" name="id" value="{{ cur.id }}">{% endif %}
+      <label class="f">Name<input name="name" value="{{ it.name or '' }}" required></label>
+      <div class="fg" style="grid-template-columns:1fr 1fr">
+        <label class="f">Category<select name="category">{% for c in categories %}<option {{ 'selected' if it.category == c }}>{{ c }}</option>{% endfor %}{% if 'Parts' not in categories %}<option value="Parts" {{ 'selected' if not it.category }}>Parts</option>{% endif %}</select></label>
+        <label class="f">…or new category<input name="category_new" placeholder="e.g. Hardware"></label>
+        <label class="f">Part price $<input name="part_price" value="{{ '%.2f' % (it.part_cents / 100) if it.part_cents else '' }}" inputmode="decimal" placeholder="0.00"></label>
+        <label class="f">Service charge $<input name="service_price" value="{{ '%.2f' % (it.service_cents / 100) if it.service_cents else '' }}" inputmode="decimal" placeholder="0.00"></label>
+        <label class="f">Your cost $ <span class="note">(staff only)</span><input name="cost" value="{{ '%.2f' % (it.cost_cents / 100) if it.cost_cents is not none else '' }}" inputmode="decimal"></label>
+        <label class="f">Part number<input name="part_no" value="{{ it.part_no or '' }}"></label>
+        <label class="f">Manufacturer<input name="manufacturer" value="{{ it.manufacturer or '' }}"></label>
+        <label class="f">Work type<select name="service">{% for k, l in services %}<option value="{{ k }}" {{ 'selected' if (it.service or 'other') == k }}>{{ l }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="chk">
+        <label><input type="checkbox" name="part_taxable" value="1" {{ 'checked' if it.part_taxable }}>Part is taxable</label>
+        <label><input type="checkbox" name="service_taxable" value="1" {{ 'checked' if it.service_taxable }}>Service is taxable</label>
+        <label><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" {{ 'checked' if it.is_active }}>Active</label>
+      </div>
+      <label class="f">Notes<textarea name="notes" rows="2">{{ it.notes or '' }}</textarea></label>
+      <button class="btn p">{{ icon('save') }} Save</button> {% if cur %}<a class="btn" href="/loft/catalog">Cancel</a>{% endif %}
+    </form>
+    <form class="card form" method="post" action="/loft/catalog/import" enctype="multipart/form-data">
+      <h2>{{ icon('upload') }} Import a list</h2>
+      <p class="note">CSV with columns: Name, Category, Part price, Service charge. Optional: Cost, Part number, Manufacturer, Taxable (yes/no), Notes. An item with the same name or part number is updated; new ones are added.</p>
+      <input type="file" name="file" accept=".csv,text/csv">
+      <button class="btn">{{ icon('upload') }} Import</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

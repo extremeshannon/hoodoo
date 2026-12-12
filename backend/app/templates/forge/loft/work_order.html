@@ -35,7 +35,7 @@
   <div class="card"><div class="bar"><h2 style="margin:0">{{ icon('list') }} Line Items</h2><span class="sp"></span>
     {% if not lock %}<a class="btn sm" href="/loft/work-orders/{{ w.id }}/edit">{{ icon('pencil') }} Edit lines</a>{% endif %}</div>
     <div class="tw"><table class="t"><thead><tr><th>Item</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th></tr></thead><tbody>
-    {% for l in lines %}<tr><td>{{ l.description }}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>
+    {% for l in lines %}<tr><td>{{ l.description }}{% if l.kind == 'part' %} <span class="pill info">Part</span>{% endif %}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>
     {% else %}<tr><td colspan="4" class="empty">No line items yet. Use Edit to add services from the price list.</td></tr>{% endfor %}
     {% if lines %}<tr><td colspan="3" class="right"><b>Total</b></td><td class="right"><b>{{ money(lines|sum(attribute='amount_cents')) }}</b></td></tr>{% endif %}
     </tbody></table></div>

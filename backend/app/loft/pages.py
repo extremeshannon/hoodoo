@@ -45,6 +45,7 @@ NAV = [
     ("dashboard", "Loft Dashboard", "house", "/loft"),
     ("work_orders", "Work Orders", "clipboard-list", "/loft/work-orders"),
     ("financials", "Invoices & Financials", "dollar-sign", "/loft/financials"),
+    ("catalog", "Parts & Services", "tag", "/loft/catalog"),
     ("repacks", "Reserve Repacks", "calendar", "/loft/repacks"),
     ("customers", "Customers & Equipment", "users", "/loft/customers"),
     ("logbook", "Rigging Logbook", "book-open", "/loft/logbook"),
@@ -283,7 +284,8 @@ def work_orders(request: Request, db: DB, user: Reader, status: str = "", q: str
                   n=len(allw), n_done=done, pct=round(done / len(allw) * 100, 1) if allw else None,
                   n_prog=sum(1 for w in allw if w["status"] == "in_progress"), n_open=sum(1 for w in allw if w["status"] == "open"),
                   n_due=sum(1 for w in allw if w["due_soon"]), n_over=sum(1 for w in allw if w["overdue"]),
-                  rigs=sv.rigs(db), customers=sv.customers(db), riggers=sv.riggers(db), services=sv.SERVICES, priorities=sv.PRIORITIES, rates=sv.RATES)
+                  rigs=sv.rigs(db), customers=sv.customers(db), riggers=sv.riggers(db), services=sv.SERVICES, priorities=sv.PRIORITIES,
+                  rates=[(c["code"], c["name"], c["part_cents"] + c["service_cents"]) for c in bl.catalog(db)])
 
 
 def _rate_notes(keys: list, notes: str) -> str:
@@ -297,13 +299,13 @@ async def wo_new(request: Request, db: DB, user: Editor):
     form = await request.form()
     f = dict(form)
     try:
-        lines = bl.lines_from_rates(form.getlist("rates"))
+        lines = bl.lines_from_rates(form.getlist("rates"), db)
         price = f.get("price", "").replace("$", "").replace(",", "").strip()
         if not lines and price:
-            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [price])
+            lines = bl.parse_lines(["custom"], ["Loft work"], ["1"], [price], db=db)
         elif lines and price and int(round(float(price) * 100)) != sum(x["unit_cents"] for x in lines):
             raise ValueError("The price doesn't match the price-list lines. Leave Price as filled in, then change lines in Edit.")
-        services = bl.services_from(lines, form.getlist("services"))
+        services = bl.services_from(lines, form.getlist("services"), db)
         wid = sv.create_work_order(db, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=services,
                                    priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
                                    notes=f.get("notes", ""), price_cents=None, user_name=_user(user)["name"])
@@ -344,7 +346,7 @@ def wo_edit(request: Request, wid: int, db: DB, user: Reader):
             rigs = [cur] + rigs
     return render(request, "work_order_edit", "work_orders", user, title=f"Edit {w['no']}", w=w, lines=bl.lines(db, wid),
                   rigs=rigs, customers=sv.customers(db, keep_id=w["customer_id"]), riggers=sv.riggers(db), services=sv.SERVICES,
-                  priorities=sv.PRIORITIES, catalog=bl.CATALOG, money=bl.money)
+                  priorities=sv.PRIORITIES, catalog=bl.catalog(db), free=bl.FREE, money=bl.money)
 
 
 @router.post("/work-orders/{wid}/edit")
@@ -352,7 +354,8 @@ async def wo_edit_post(request: Request, wid: int, db: DB, user: Editor):
     form = await request.form()
     f = dict(form)
     try:
-        lines = bl.parse_lines(form.getlist("l_code"), form.getlist("l_desc"), form.getlist("l_qty"), form.getlist("l_price"))
+        lines = bl.parse_lines(form.getlist("l_code"), form.getlist("l_desc"), form.getlist("l_qty"), form.getlist("l_price"),
+                               form.getlist("l_kind"), db=db)
         bl.update_work_order(db, wid, customer_id=_int(f.get("customer_id")), rig_id=_int(f.get("rig_id")), services=form.getlist("services"),
                              priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
                              notes=f.get("notes", ""), new_lines=lines, by=_user(user)["name"])
@@ -637,7 +640,7 @@ async def invoice_edit(request: Request, iid: int, db: DB, user: Editor):
     f = dict(form)
     try:
         xs = [(d, q, p) for d, q, p in zip(form.getlist("x_desc"), form.getlist("x_qty"), form.getlist("x_price")) if d.strip() or p.strip()]
-        extra = bl.parse_lines(["custom"] * len(xs), [x[0] for x in xs], [x[1] for x in xs], [x[2] for x in xs])
+        extra = bl.parse_lines(["custom"] * len(xs), [x[0] for x in xs], [x[1] for x in xs], [x[2] for x in xs], db=db)
         bl.update_draft(db, iid, notes=f.get("notes", ""), due=_date(f.get("due_date")), remove_wo=[i for i in (_int(x) for x in form.getlist("remove")) if i],
                         extra=extra, by=_user(user)["name"])
         add = [i for i in (_int(x) for x in form.getlist("add")) if i]
@@ -692,3 +695,65 @@ async def payment_void(request: Request, pid: int, db: DB, user: Editor):
     except ValueError as e:
         return back(request, "/loft/financials?tab=payments", str(e), "err")
     return back(request, f"/loft/invoices/{iid}", "Payment voided.")
+
+
+# ------------------------------------------------------------------ Parts & Services catalog
+@router.get("/catalog")
+def catalog_page(request: Request, db: DB, user: Reader, edit: int = 0, new: int = 0, show: str = ""):
+    _bl_ready(db)
+    if not bl.has_catalog(db):
+        raise HTTPException(status_code=503, detail="The catalog hasn't been set up in this database yet")
+    items = bl.catalog(db, active_only=show != "all")
+    cats: dict = {}
+    for it in items:
+        cats.setdefault(it["category"], []).append(it)
+    cur = next((i for i in bl.catalog(db, active_only=False) if i["id"] == edit), None) if edit else None
+    return render(request, "catalog", "catalog", user, title="Parts & Services", cats=cats, cur=cur, new=new, show=show,
+                  services=sv.SERVICES, money=bl.money, categories=sorted(cats),
+                  blank={"name": "", "category": "Parts", "service": "other", "part_cents": 0, "service_cents": 0, "cost_cents": None,
+                         "part_no": None, "manufacturer": None, "part_taxable": True, "service_taxable": False, "is_active": True, "notes": None})
+
+
+def _item_form(f: dict) -> dict:
+    return {"name": f.get("name"), "category": f.get("category_new") or f.get("category"), "service": f.get("service"),
+            "part_cents": bl._cents(f.get("part_price")) or 0, "service_cents": bl._cents(f.get("service_price")) or 0,
+            "cost_cents": bl._cents(f.get("cost")), "part_no": f.get("part_no"), "manufacturer": f.get("manufacturer"),
+            "part_taxable": f.get("part_taxable") == "1", "service_taxable": f.get("service_taxable") == "1",
+            "is_active": f.get("is_active", "1") == "1", "notes": f.get("notes")}
+
+
+@router.post("/catalog/save")
+async def catalog_save(request: Request, db: DB, user: Editor):
+    f = dict(await request.form())
+    iid = _int(f.get("id"))
+    try:
+        iid = bl.save_item(db, iid, _item_form(f))
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/catalog?{'edit=%d' % iid if iid else 'new=1'}", str(e), "err")
+    return back(request, "/loft/catalog", "Saved.")
+
+
+@router.post("/catalog/import")
+async def catalog_import(request: Request, db: DB, user: Editor):
+    form = await request.form()
+    up = form.get("file")
+    if not up or not getattr(up, "filename", ""):
+        return back(request, "/loft/catalog", "Choose a .csv file to import", "err")
+    raw = (await up.read())[:2_000_000]
+    try:
+        rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig", errors="replace"))))
+        added, updated = bl.import_rows(db, rows)
+    except (ValueError, csv.Error) as e:
+        db.rollback()
+        return back(request, "/loft/catalog", f"Import stopped: {e}", "err")
+    return back(request, "/loft/catalog", f"Imported: {added} added, {updated} updated.")
+
+
+@router.get("/catalog/export.csv")
+def catalog_export(db: DB, user: Reader):
+    _bl_ready(db)
+    rows = [[i["name"], i["category"], i["part_cents"] / 100, i["service_cents"] / 100, "" if i["cost_cents"] is None else i["cost_cents"] / 100,
+             i["part_no"] or "", i["manufacturer"] or "", "yes" if i["part_taxable"] else "no", "yes" if i["is_active"] else "no"]
+            for i in bl.catalog(db, active_only=False)]
+    return _csv("loft-parts-services", ["Name", "Category", "Part price", "Service charge", "Cost", "Part number", "Manufacturer", "Taxable", "Active"], rows)

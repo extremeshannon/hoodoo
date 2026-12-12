@@ -47,7 +47,8 @@ CATALOG = [
     ("parts", "Parts / Materials", 0, "other"),
     ("custom", "Other", 0, "other"),
 ]
-CAT = {k: (l, c, s) for k, l, c, s in CATALOG}
+CAT = {k: (l, c, s) for k, l, c, s in CATALOG}  # fallback before the catalog table exists
+FREE = {"custom": "Other service", "part": "Other part / material"}  # free-form lines (no catalog item)
 INV_STATUSES = [("draft", "Draft", "muted"), ("open", "Sent · Unpaid", "warn"), ("partial", "Part Paid", "info"),
                 ("paid", "Paid", "ok"), ("void", "Void", "muted")]
 PAY_METHODS = [("cash", "Cash"), ("check", "Check"), ("card", "Card (in person)"), ("transfer", "Bank transfer"), ("other", "Other")]
@@ -100,6 +101,115 @@ def save_settings(db: Session, vals: dict) -> None:
     db.commit()
 
 
+# ------------------------------------------------------------------ Parts & Services catalog
+def has_catalog(db: Session) -> bool:
+    return bool(db.execute(text("SELECT to_regclass('loft.catalog_items')")).scalar())
+
+
+def catalog(db: Session, *, active_only: bool = True) -> list[dict]:
+    """What the loft sells: each item has a part price and/or a service charge."""
+    if not has_catalog(db):
+        return [{"id": None, "code": k, "name": l, "category": "Services", "service": sv_, "part_cents": 0, "service_cents": c,
+                 "cost_cents": None, "part_no": None, "manufacturer": None, "part_taxable": True, "service_taxable": False,
+                 "is_active": True, "notes": None} for k, l, c, sv_ in CATALOG if k != "custom" and k != "parts"]
+    return _rows(db, "SELECT * FROM loft.catalog_items " + ("WHERE is_active " if active_only else "") + "ORDER BY category, sort_order, name")
+
+
+def cat_map(db: Session) -> dict:
+    return {c["code"]: c for c in catalog(db, active_only=False)}
+
+
+def item_lines(item: dict, qty=Decimal(1)) -> list[dict]:
+    """A catalog item -> its work order lines: a part line and a service line (a zero side is left out)."""
+    both = item["part_cents"] and item["service_cents"]
+    out = []
+    if item["part_cents"] or (not item["service_cents"] and (item["category"] or "").lower().startswith(("part", "line"))):
+        out.append({"code": item["code"], "kind": "part", "description": item["name"] + (f" (#{item['part_no']})" if item.get("part_no") else ""),
+                    "qty": qty, "unit_cents": item["part_cents"], "taxable": bool(item["part_taxable"]), "item_id": item.get("id")})
+    if item["service_cents"] or not out:
+        out.append({"code": item["code"], "kind": "service", "description": item["name"] + (" - service / install" if both else ""),
+                    "qty": qty, "unit_cents": item["service_cents"], "taxable": bool(item["service_taxable"]), "item_id": item.get("id")})
+    return out
+
+
+CAT_FIELDS = ("name", "category", "service", "part_cents", "service_cents", "cost_cents", "part_no", "manufacturer",
+              "part_taxable", "service_taxable", "is_active", "notes")
+
+
+def _slug(name: str) -> str:
+    return (re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "item")[:32]
+
+
+def save_item(db: Session, item_id: int | None, vals: dict) -> int:
+    name = (vals.get("name") or "").strip()[:300]
+    if not name:
+        raise ValueError("Give the item a name")
+    v = {k: vals.get(k) for k in CAT_FIELDS}
+    v["name"] = name
+    v["category"] = (v["category"] or "Other").strip()[:60] or "Other"
+    v["service"] = v["service"] if v["service"] in dict(sv.SERVICES) else "other"
+    for k in ("part_cents", "service_cents"):
+        v[k] = int(v[k] or 0)
+        if v[k] < 0 or v[k] > 10_000_00:
+            raise ValueError("Prices must be between $0 and $10,000")
+    v["cost_cents"] = int(v["cost_cents"]) if v["cost_cents"] not in (None, "") else None
+    for k in ("part_no", "manufacturer", "notes"):
+        v[k] = (v[k] or "").strip() or None
+    for k in ("part_taxable", "service_taxable", "is_active"):
+        v[k] = bool(v[k])
+    if item_id:
+        db.execute(text("UPDATE loft.catalog_items SET " + ", ".join(f"{k} = :{k}" for k in CAT_FIELDS) + ", updated_at = now() WHERE id = :id"),
+                   {**v, "id": item_id})
+    else:
+        base = _slug(name); code = base; n = 2
+        while db.execute(text("SELECT 1 FROM loft.catalog_items WHERE code = :c"), {"c": code}).first():
+            code = f"{base[:28]}_{n}"; n += 1
+        item_id = db.execute(text("INSERT INTO loft.catalog_items (code, " + ", ".join(CAT_FIELDS) + ", sort_order) VALUES (:code, "
+                                  + ", ".join(f":{k}" for k in CAT_FIELDS) + ", 1000) RETURNING id"), {**v, "code": code}).scalar()
+    db.commit()
+    return item_id
+
+
+def _cents(v) -> int | None:
+    v = str(v or "").replace("$", "").replace(",", "").strip()
+    if not v:
+        return None
+    try:
+        return int(round(Decimal(v) * 100))
+    except InvalidOperation:
+        raise ValueError(f"'{v}' isn't a price")
+
+
+def import_rows(db: Session, rows: list[dict]) -> tuple[int, int]:
+    """Spreadsheet rows (name, category, part price, service charge, cost, part number, manufacturer, taxable) -> catalog.
+    An existing item with the same name (or part number) is updated; others are added. Returns (added, updated)."""
+    def g(r, *keys):
+        for k in keys:
+            for rk, rv in r.items():
+                if rk and rk.strip().lower().replace("_", " ") == k:
+                    return rv
+        return None
+    added = updated = 0
+    for r in rows:
+        name = (g(r, "name", "item", "description") or "").strip()
+        if not name:
+            continue
+        part_no = (g(r, "part number", "part no", "part #", "sku") or "").strip()
+        tax = str(g(r, "taxable") or "yes").strip().lower()
+        vals = {"name": name, "category": g(r, "category") or "Parts", "service": "other",
+                "part_cents": _cents(g(r, "part price", "part", "price")) or 0, "service_cents": _cents(g(r, "service charge", "service", "labor")) or 0,
+                "cost_cents": _cents(g(r, "cost", "our cost")), "part_no": part_no, "manufacturer": g(r, "manufacturer", "brand"),
+                "part_taxable": tax not in ("no", "n", "false", "0"), "service_taxable": False, "is_active": True, "notes": g(r, "notes")}
+        cur = _one(db, "SELECT * FROM loft.catalog_items WHERE lower(name) = lower(:n) OR (:p <> '' AND part_no = :p) ORDER BY id LIMIT 1",
+                   {"n": name, "p": part_no})
+        if cur:
+            vals["service"] = cur["service"]; vals["service_taxable"] = cur["service_taxable"]
+            save_item(db, cur["id"], vals); updated += 1
+        else:
+            save_item(db, None, vals); added += 1
+    return added, updated
+
+
 # ------------------------------------------------------------------ work order lines + edit log
 def lines(db: Session, wid: int) -> list[dict]:
     if not available(db):
@@ -122,44 +232,68 @@ def lines_for(db: Session, wids: list[int]) -> dict[int, list[dict]]:
     return out
 
 
-def parse_lines(codes, descs, qtys, prices) -> list[dict]:
-    """Form columns -> clean lines. Blank rows are skipped. Prices in dollars."""
+def parse_lines(codes, descs, qtys, prices, kinds=None, db: Session | None = None) -> list[dict]:
+    """Form columns -> clean lines. Blank rows are skipped. Prices in dollars. kinds: 'part' | 'service' per row."""
+    cm = cat_map(db) if db is not None else {k: {"code": k, "name": l, "part_cents": 0, "service_cents": c, "part_taxable": True,
+                                                  "service_taxable": False, "id": None} for k, l, c, _ in CATALOG}
+    kinds = kinds or []
     out = []
     for i, code in enumerate(codes):
         code = (code or "").strip()
         desc = (descs[i] if i < len(descs) else "").strip()[:300]
         qty_s = (qtys[i] if i < len(qtys) else "1").strip() or "1"
         price_s = (prices[i] if i < len(prices) else "").replace("$", "").replace(",", "").strip()
+        kind = (kinds[i] if i < len(kinds) else "") or ("part" if code == "part" else "service")
+        kind = kind if kind in ("part", "service") else "service"
         if not code and not desc:
             continue
-        if code not in CAT:
-            code = "custom"
-        label, cents, _ = CAT[code]
+        item = cm.get(code)
+        if not item and code not in FREE:
+            code = "part" if kind == "part" else "custom"
+        default = (item["part_cents"] if kind == "part" else item["service_cents"]) if item else 0
+        label = item["name"] if item else FREE[code]
         try:
             qty = Decimal(qty_s)
-            unit = int(round(Decimal(price_s) * 100)) if price_s else cents
+            unit = int(round(Decimal(price_s) * 100)) if price_s else default
         except InvalidOperation:
             raise ValueError(f"Line {i + 1}: quantity and price must be numbers")
         if qty <= 0 or qty > 999:
             raise ValueError(f"Line {i + 1}: quantity must be more than 0")
         if abs(unit) > 10_000_00:
             raise ValueError(f"Line {i + 1}: price looks too large")
-        out.append({"code": code, "description": desc or label, "qty": qty, "unit_cents": unit})
+        taxable = (bool(item["part_taxable"]) if kind == "part" else bool(item["service_taxable"])) if item else kind == "part"
+        out.append({"code": code, "kind": kind, "description": desc or label, "qty": qty, "unit_cents": unit, "taxable": taxable,
+                    "item_id": item.get("id") if item else None})
     return out
 
 
-def lines_from_rates(keys: list[str]) -> list[dict]:
-    return [{"code": k, "description": CAT[k][0], "qty": Decimal(1), "unit_cents": CAT[k][1]} for k in keys if k in CAT]
+def lines_from_rates(keys: list[str], db: Session | None = None) -> list[dict]:
+    cm = cat_map(db) if db is not None else {}
+    out = []
+    for k in keys:
+        if k in cm:
+            out += item_lines(cm[k])
+        elif k in CAT:
+            out.append({"code": k, "kind": "service", "description": CAT[k][0], "qty": Decimal(1), "unit_cents": CAT[k][1], "taxable": False, "item_id": None})
+    return out
 
 
 def _write_lines(db: Session, wid: int, new: list[dict]) -> int:
     db.execute(text("DELETE FROM loft.work_order_lines WHERE work_order_id = :w"), {"w": wid})
+    cm = cat_map(db)
     total = 0
+    cat_cols = has_catalog(db)
     for n, ln in enumerate(new):
-        db.execute(text("""INSERT INTO loft.work_order_lines (work_order_id, code, service, description, qty, unit_cents, sort_order)
-                           VALUES (:w, :c, :s, :d, :q, :u, :o)"""),
-                   {"w": wid, "c": ln["code"], "s": CAT.get(ln["code"], CAT["custom"])[2], "d": ln["description"], "q": ln["qty"],
-                    "u": ln["unit_cents"], "o": n})
+        item = cm.get(ln["code"])
+        service = item["service"] if item else ("other" if ln["code"] in FREE else CAT.get(ln["code"], CAT["custom"])[2])
+        p = {"w": wid, "c": ln["code"], "s": service, "d": ln["description"], "q": ln["qty"], "u": ln["unit_cents"], "o": n,
+             "k": ln.get("kind", "service"), "t": bool(ln.get("taxable")), "i": ln.get("item_id")}
+        if cat_cols:
+            db.execute(text("""INSERT INTO loft.work_order_lines (work_order_id, code, service, description, qty, unit_cents, sort_order, kind, taxable, item_id)
+                               VALUES (:w, :c, :s, :d, :q, :u, :o, :k, :t, :i)"""), p)
+        else:
+            db.execute(text("""INSERT INTO loft.work_order_lines (work_order_id, code, service, description, qty, unit_cents, sort_order)
+                               VALUES (:w, :c, :s, :d, :q, :u, :o)"""), p)
         total += int(round(float(ln["qty"]) * ln["unit_cents"]))
     return total
 
@@ -175,11 +309,12 @@ def events(db: Session, wid: int) -> list[dict]:
     return _rows(db, "SELECT * FROM loft.work_order_events WHERE work_order_id = :w ORDER BY at DESC, id DESC", {"w": wid})
 
 
-def services_from(lines_: list[dict], picked: list[str]) -> list[str]:
+def services_from(lines_: list[dict], picked: list[str], db: Session | None = None) -> list[str]:
     keys = dict(sv.SERVICES)
+    cm = cat_map(db) if db is not None else {}
     out = [s for s in picked if s in keys]
     for ln in lines_:
-        s = CAT.get(ln["code"], CAT["custom"])[2]
+        s = cm[ln["code"]]["service"] if ln["code"] in cm else CAT.get(ln["code"], CAT["custom"])[2]
         if s in keys and s not in out:
             out.append(s)
     return out
@@ -221,7 +356,7 @@ def update_work_order(db: Session, wid: int, *, customer_id, rig_id, services: l
         raise ValueError("Pick a rig or a customer")
     if w.get("invoice_id") and customer_id != w["customer_id"]:
         raise ValueError("This work order is on a draft invoice. Remove it from the invoice before changing the customer.")
-    services = services_from(new_lines, services)
+    services = services_from(new_lines, services, db)
     if not services:
         raise ValueError("Add at least one line or pick a service")
     old_lines = lines(db, wid)
@@ -238,7 +373,7 @@ def update_work_order(db: Session, wid: int, *, customer_id, rig_id, services: l
             changes.append(label)
     if ((w.get("notes") or "").strip()) != ((notes or "").strip()):
         changes.append("notes")
-    sig = lambda ls: [(x["code"], x["description"], float(x["qty"]), x["unit_cents"]) for x in ls]
+    sig = lambda ls: [(x["code"], x.get("kind", "service"), x["description"], float(x["qty"]), x["unit_cents"]) for x in ls]
     if sig(old_lines) != sig(new_lines):
         changes.append(f"line items ({len(new_lines)} line(s), total {money(total)})")
     log(db, wid, by, "edited", ("Changed " + ", ".join(changes)) if changes else "Saved with no changes")
@@ -294,21 +429,22 @@ def refresh_invoice(db: Session, iid: int) -> None:
     n = 0
     for w in wos:
         wl = ls.get(w["id"]) or [{"code": "custom", "description": "Work order " + sv.wo_no(w["id"]), "qty": Decimal(1),
-                                  "unit_cents": w["price_cents"] or 0, "amount_cents": w["price_cents"] or 0}]
+                                  "unit_cents": w["price_cents"] or 0, "amount_cents": w["price_cents"] or 0, "kind": "service", "taxable": False}]
         for ln in wl:
-            db.execute(text("""INSERT INTO loft.invoice_lines (invoice_id, line_type, rig_id, work_order_id, description, qty, unit_cents, amount_cents, sort_order)
-                               VALUES (:i, 'service', :r, :w, :d, :q, :u, :a, :o)"""),
+            db.execute(text("""INSERT INTO loft.invoice_lines (invoice_id, line_type, rig_id, work_order_id, description, qty, unit_cents, amount_cents,
+                                   sort_order, kind, taxable) VALUES (:i, 'service', :r, :w, :d, :q, :u, :a, :o, :k, :t)"""),
                        {"i": iid, "r": w["rig_id"], "w": w["id"], "d": ln["description"], "q": ln["qty"], "u": ln["unit_cents"],
-                        "a": ln["amount_cents"], "o": n})
+                        "a": ln["amount_cents"], "o": n, "k": ln.get("kind") or "service", "t": bool(ln.get("taxable"))})
             n += 1
     _retotal(db, iid)
 
 
 def _retotal(db: Session, iid: int) -> None:
-    sub = db.execute(text("SELECT COALESCE(SUM(amount_cents), 0) FROM loft.invoice_lines WHERE invoice_id = :i"), {"i": iid}).scalar() or 0
+    sub, taxable = db.execute(text("""SELECT COALESCE(SUM(amount_cents), 0), COALESCE(SUM(amount_cents) FILTER (WHERE taxable), 0)
+                                      FROM loft.invoice_lines WHERE invoice_id = :i"""), {"i": iid}).one()
     st = settings(db)
     pct = Decimal(st.get("tax_pct") or "0")
-    tax = int((Decimal(sub) * pct / 100).quantize(Decimal("1"))) if pct else 0
+    tax = int((Decimal(taxable) * pct / 100).quantize(Decimal("1"))) if pct else 0
     nos = [sv.wo_no(r[0]) for r in db.execute(text("SELECT id FROM loft.work_orders WHERE invoice_id = :i ORDER BY id"), {"i": iid})]
     db.execute(text("""UPDATE loft.invoices SET subtotal_cents = :s, tax_cents = :t, tax_label = :tl, amount_cents = :a,
                        description = :d, updated_at = now() WHERE id = :i"""),
@@ -428,9 +564,10 @@ def update_draft(db: Session, iid: int, *, notes: str, due, remove_wo: list[int]
     refresh_invoice(db, iid)
     for n, ln in enumerate(extra):
         amt = int(round(float(ln["qty"]) * ln["unit_cents"]))
-        db.execute(text("""INSERT INTO loft.invoice_lines (invoice_id, line_type, description, qty, unit_cents, amount_cents, sort_order)
-                           VALUES (:i, 'extra', :d, :q, :u, :a, :o)"""),
-                   {"i": iid, "d": ln["description"], "q": ln["qty"], "u": ln["unit_cents"], "a": amt, "o": 1000 + n})
+        db.execute(text("""INSERT INTO loft.invoice_lines (invoice_id, line_type, description, qty, unit_cents, amount_cents, sort_order, kind, taxable)
+                           VALUES (:i, 'extra', :d, :q, :u, :a, :o, :k, :t)"""),
+                   {"i": iid, "d": ln["description"], "q": ln["qty"], "u": ln["unit_cents"], "a": amt, "o": 1000 + n,
+                    "k": ln.get("kind", "service"), "t": bool(ln.get("taxable"))})
     _retotal(db, iid)
     _inv_event(db, iid, "edited", f"Draft changed by {by}")
     db.commit()

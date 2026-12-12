@@ -23,7 +23,7 @@
     <div class="tw"><table class="t"><thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th></tr></thead><tbody>
     {% for g in inv.groups %}
       {% if g.no %}<tr><td colspan="4" style="background:#f3f9fc"><a class="tag" href="/loft/work-orders/{{ g.work_order_id }}">{{ g.no }}</a>{% if g.rig_label %} · Rig {{ g.rig_label }}{% endif %}</td></tr>{% endif %}
-      {% for l in g.lines %}<tr><td>{{ l.description }}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>{% endfor %}
+      {% for l in g.lines %}<tr><td>{{ l.description }}{% if l.kind == 'part' %} <span class="pill info">Part</span>{% endif %}</td><td class="right">{{ l.qty_s }}</td><td class="right">{{ money(l.unit_cents) }}</td><td class="right">{{ money(l.amount_cents) }}</td></tr>{% endfor %}
     {% endfor %}
     <tr><td colspan="3" class="right">Subtotal</td><td class="right">{{ money(inv.subtotal_cents) }}</td></tr>
     {% if inv.tax_cents %}<tr><td colspan="3" class="right">{{ inv.tax_label }}</td><td class="right">{{ money(inv.tax_cents) }}</td></tr>{% endif %}

@@ -2,8 +2,9 @@
 {% from "loft/_m.html" import pill %}
 {% macro row(l) %}
 <tr class="ln">
-  <td><select name="l_code" class="lc">{% for k, lab, c, s in catalog %}<option value="{{ k }}" data-c="{{ c }}" data-l="{{ lab }}" {{ 'selected' if l and l.code == k }}>{{ lab }}{{ ' · $%d' % (c // 100) if c }}</option>{% endfor %}</select></td>
-  <td style="width:40%"><input name="l_desc" class="ld" style="width:100%;min-width:200px" value="{{ l.description if l else '' }}" placeholder="Description"></td>
+  <td><input type="hidden" name="l_code" class="lc" value="{{ l.code if l else 'custom' }}">
+    <select name="l_kind" class="lk"><option value="service" {{ 'selected' if l and l.kind != 'part' }}>Service</option><option value="part" {{ 'selected' if l and l.kind == 'part' }}>Part</option></select></td>
+  <td style="width:45%"><input name="l_desc" class="ld" style="width:100%;min-width:200px" value="{{ l.description if l else '' }}" placeholder="Description"></td>
   <td><input name="l_qty" class="lq" value="{{ l.qty_s if l else '1' }}" inputmode="decimal" style="width:60px;text-align:right"></td>
   <td><input name="l_price" class="lp" value="{{ '%.2f' % (l.unit_cents / 100) if l else '' }}" inputmode="decimal" style="width:90px;text-align:right" placeholder="0.00"></td>
   <td class="right la">—</td>
@@ -23,12 +24,17 @@
 </div>
 <div class="grid" style="grid-template-columns:2fr 1fr">
   <div class="card form"><h2>{{ icon('list') }} Line Items</h2>
-    <p class="note">Pick a service from the price list. The price fills in, and you can change it. For Inspection, Other or AAD Service, describe what was done.</p>
-    <div class="tw"><table class="t" id="lines"><thead><tr><th>Service</th><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th><th></th></tr></thead>
+    <p class="note">Add items from Parts &amp; Services. An item with a part price and a service charge adds two lines. Prices fill in and you can change them. For Inspection, Other or AAD Service, describe what was done.</p>
+    <div class="tw"><table class="t" id="lines"><thead><tr><th>Type</th><th>Description</th><th class="right">Qty</th><th class="right">Price</th><th class="right">Amount</th><th></th></tr></thead>
       <tbody>{% for l in lines %}{{ row(l) }}{% endfor %}</tbody>
       <tfoot><tr><td colspan="4" class="right"><b>Total</b></td><td class="right"><b id="tot">—</b></td><td></td></tr></tfoot></table></div>
     <template id="tpl">{{ row(none) }}</template>
-    <button type="button" class="btn sm" id="add">{{ icon('plus') }} Add line</button>
+    <div class="bar" style="margin-top:8px">
+      <select id="pick" style="flex:1"><option value="">Add an item from Parts &amp; Services…</option>
+        {% set ns = namespace(cat='') %}{% for c in catalog %}{% if c.category != ns.cat %}{% if ns.cat %}</optgroup>{% endif %}<optgroup label="{{ c.category }}">{% set ns.cat = c.category %}{% endif %}
+        <option value="{{ c.code }}" data-name="{{ c.name }}{{ ' (#%s)' % c.part_no if c.part_no else '' }}" data-p="{{ c.part_cents }}" data-s="{{ c.service_cents }}" data-cat="{{ c.category }}">{{ c.name }}{% if c.part_cents %} · part ${{ '%.2f' % (c.part_cents / 100) }}{% endif %}{% if c.service_cents %} · service ${{ '%.2f' % (c.service_cents / 100) }}{% endif %}</option>{% endfor %}{% if ns.cat %}</optgroup>{% endif %}
+        <optgroup label="Free line"><option value="custom" data-name="" data-p="0" data-s="0" data-free="service">Other service (type it)</option><option value="part" data-name="" data-p="0" data-s="0" data-free="part">Other part / material (type it)</option></optgroup>
+      </select></div>
   </div>
   <div class="card form"><h2>{{ icon('clipboard-list') }} Details</h2>
     <label class="f">Rig<select name="rig_id"><option value="">No rig</option>
@@ -61,21 +67,28 @@
     document.getElementById('tot').textContent = money(t);
   }
   function wire(tr) {
-    var sel = tr.querySelector('.lc');
-    sel.addEventListener('change', function () {
-      var o = sel.options[sel.selectedIndex], c = +o.dataset.c;
-      tr.querySelector('.ld').value = o.dataset.l; tr.querySelector('.lp').value = c ? (c / 100).toFixed(2) : '';
-      calc(); if (!c) tr.querySelector('.lp').focus();
-    });
     tr.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', calc); });
     tr.querySelector('.rm').addEventListener('click', function () { tr.remove(); calc(); });
   }
-  body.querySelectorAll('tr.ln').forEach(wire);
-  document.getElementById('add').addEventListener('click', function () {
+  function addRow(code, kind, desc, cents) {
     var tr = document.getElementById('tpl').content.firstElementChild.cloneNode(true);
-    body.appendChild(tr); wire(tr); tr.querySelector('.lc').dispatchEvent(new Event('change'));
+    tr.querySelector('.lc').value = code; tr.querySelector('.lk').value = kind; tr.querySelector('.ld').value = desc;
+    tr.querySelector('.lp').value = cents ? (cents / 100).toFixed(2) : '';
+    body.appendChild(tr); wire(tr); return tr;
+  }
+  body.querySelectorAll('tr.ln').forEach(wire);
+  document.getElementById('pick').addEventListener('change', function () {
+    var o = this.options[this.selectedIndex]; if (!o.value) return;
+    var p = +o.dataset.p, s = +o.dataset.s, n = o.dataset.name, last;
+    if (o.dataset.free) { last = addRow(o.value, o.dataset.free, '', 0); last.querySelector('.ld').focus(); }
+    else {
+      var partish = /^(part|line)/i.test(o.dataset.cat || '');
+      if (p || (!s && partish)) last = addRow(o.value, 'part', n, p);
+      if (s || !last) last = addRow(o.value, 'service', p && s ? n.replace(/ \(#.*\)$/, '') + ' - service / install' : n.replace(/ \(#.*\)$/, ''), s);
+      if (!+last.querySelector('.lp').value) last.querySelector('.lp').focus();
+    }
+    this.value = ''; calc();
   });
-  if (!body.querySelector('tr.ln')) document.getElementById('add').click();
   calc();
 })();
 </script>{% endblock %}
