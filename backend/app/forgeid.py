@@ -382,3 +382,55 @@ def start_event_loop() -> None:
             time.sleep(int(os.getenv("FORGEID_POLL_SECONDS", "30")))
 
     threading.Thread(target=loop, name="forgeid-events", daemon=True).start()
+
+
+# ------------------------------------------------------------------ one-time copy
+# docker exec hoodoo_api python -m app.forgeid import [--apply]
+# Copies every local account into Forge ID with its existing password hash, so
+# nobody has to reset anything. An email that already belongs to a shared account
+# from another site is NOT merged here: it is listed for Shannon to decide.
+
+def import_all(db: Session, apply: bool = False) -> dict:
+    out = {"linked_already": 0, "created": 0, "username_dropped": [], "email_conflict": [], "skipped_deleted": 0}
+    for user in db.scalars(select(User).order_by(User.created_at)).all():
+        if user.email.endswith("@deleted.invalid"):
+            out["skipped_deleted"] += 1
+            continue
+        if identity_for(user) is not None:
+            out["linked_already"] += 1
+            continue
+        if _call("GET", "/v1/lookup", query={"email": user.email}, ok404=True) is not None:
+            out["email_conflict"].append(str(user.id))
+            continue
+        uname = user.username
+        if uname and _call("GET", "/v1/lookup", query={"username": uname}, ok404=True) is not None:
+            out["username_dropped"].append(str(user.id))
+            uname = None
+        if apply:
+            _call("POST", "/v1/identities", {
+                "email": user.email, "username": uname, "app_user_id": str(user.id),
+                "password_hash": user.hashed_password, "status": "active" if user.is_active else "disabled"})
+        out["created"] += 1
+    out["applied"] = apply
+    return out
+
+
+if __name__ == "__main__":
+    import sys
+
+    from app.database import SessionLocal
+
+    if sys.argv[1:2] == ["import"]:
+        s = SessionLocal()
+        try:
+            print(json.dumps(import_all(s, apply="--apply" in sys.argv), indent=2))
+        finally:
+            s.close()
+    elif sys.argv[1:2] == ["events"]:
+        s = SessionLocal()
+        try:
+            print("handled", apply_events(s))
+        finally:
+            s.close()
+    else:
+        print("usage: python -m app.forgeid import [--apply] | events")
