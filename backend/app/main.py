@@ -340,6 +340,29 @@ def health(
     return health_response(request, db, user)
 
 
+class _PublicSiteFiles(StaticFiles):
+    """The public site folder also holds the back end (app/, alembic/). Serve only site files."""
+
+    _BLOCKED_DIRS = {"app", "alembic", "__pycache__", "backend", "tests", "ops", "tools", "docs"}
+    _BLOCKED_EXT = (".py", ".pyc", ".pyo", ".ini", ".toml", ".cfg", ".env", ".sh", ".sql", ".lock", ".log", ".bak")
+
+    async def get_response(self, path, scope):
+        parts = [p for p in path.replace("\\", "/").split("/") if p and p != "."]
+        low = [p.lower() for p in parts]
+        if (
+            ".." in parts
+            or (low and low[0] in self._BLOCKED_DIRS)
+            or "__pycache__" in low
+            or any(p.startswith(".") for p in parts)
+            or (low and low[-1].endswith(self._BLOCKED_EXT))
+            or (low and low[-1] in {"build_commit", "requirements.txt", "dockerfile"})
+        ):
+            from starlette.responses import PlainTextResponse
+
+            return PlainTextResponse("Not Found", status_code=404)
+        return await super().get_response(path, scope)
+
+
 def _attach_static():
     settings = get_settings()
     root = resolve_repo_root(settings)
@@ -432,18 +455,47 @@ def _attach_static():
             return RedirectResponse(side["home"], status_code=302)
         return FileResponse(root / "index.html")
 
-    app.mount("/", StaticFiles(directory=str(root), html=False), name="site")
+    app.mount("/", _PublicSiteFiles(directory=str(root), html=False), name="site")
 
 
 _attach_static()
 
 # Last-added middleware runs first, so Session wraps staff_only and can populate scope["session"].
+class _SecureCookiesBehindHttps:
+    """Add Secure to every cookie when nginx says the visitor came over HTTPS.
+
+    Local runs and tests (plain http, no X-Forwarded-Proto) keep working.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        proto = dict(scope.get("headers") or []).get(b"x-forwarded-proto", b"").split(b",")[0].strip().lower()
+        if proto != b"https":
+            return await self.app(scope, receive, send)
+
+        async def send_secure(message):
+            if message["type"] == "http.response.start":
+                headers = []
+                for k, v in message.get("headers", []):
+                    if k.lower() == b"set-cookie" and b"secure" not in v.lower():
+                        v = v + b"; Secure"
+                    headers.append((k, v))
+                message["headers"] = headers
+            await send(message)
+
+        return await self.app(scope, receive, send_secure)
+
+
 app.add_middleware(
     SessionMiddleware,
     secret_key=_settings.jwt_secret,
     session_cookie="hoodoo_admin_session",
     same_site="lax",
-    https_only=False,
+    https_only=False,  # Secure is added per request by _SecureCookiesBehindHttps
     max_age=60 * 60 * 24 * 7,
 )
 app.add_middleware(
@@ -467,3 +519,6 @@ async def remember_backend_side(request: Request, call_next):
 
 # Added last so it runs first: heres-hopin-it-opens.com requests are served from /hhio (app/hhio/site.py).
 app.add_middleware(HHIOHostMiddleware)
+
+# Outermost: runs after every other middleware has set its cookies.
+app.add_middleware(_SecureCookiesBehindHttps)
