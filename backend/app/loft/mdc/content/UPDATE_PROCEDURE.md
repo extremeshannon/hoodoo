@@ -42,6 +42,9 @@ You can also enter feedback on the website: every item, section and document has
 6. Validate: `python -m app.loft.mdc.validate` (checks JSON, unique IDs, no renumbering against the archive).
 7. Commit, push, deploy, then verify the page on forge.hoodooak.com.
 8. Re-export the Markdown copy to Dropbox.
+9. Leave a **change made** note on every item, section or document that changed, saying what was done and that it is complete: `python -m app.loft.mdc.note <TARGET> "…"`. It shows in that item's thread (green), the Revision History log and search.
+10. Fold the owner's pending additions (Add item / Add section) for that document into the JSON with the same IDs when making the revision.
+11. Reply on the matching Loft Dev Center item (LFT-…) with what was done.
 
 Approval is per revision. Publishing a new revision clears the approval shown for the document until the owner approves the new revision. Earlier approvals stay in the log.
 

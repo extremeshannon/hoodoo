@@ -67,7 +67,7 @@
   <div class="card">
     <h2>{{ icon('message-square') }} Recent Changes &amp; Owner Feedback</h2>
     <div class="list">
-    {% for r in S.reviews[:8] %}<div><span class="tag"><a href="/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></span><span class="grow">{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span> {% endif %}{{ r.comment or '' }}<div class="sub">{{ r.user_name }} · {{ when(r.created_at) }}{% if r.kind == 'proposed_change' %} · proposed change{% endif %}</div></span></div>
+    {% for r in S.reviews[:8] %}<div><span class="tag"><a href="/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></span><span class="grow">{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span> {% endif %}{{ r.comment or '' }}<div class="sub">{{ r.user_name }} · {{ when(r.created_at) }}{% if r.kind == 'proposed_change' %} · proposed change{% elif r.kind == 'change_log' %} · change made{% endif %}</div></span></div>
     {% else %}<div class="empty">No owner feedback yet. Open any checklist and use <b>Review</b> on an item, a section or the whole document.</div>{% endfor %}
     {% for a in S.approvals[:4] %}<div><span class="tag">{{ a.doc_id }}</span><span class="grow">{{ a.decision }} (rev {{ a.doc_revision }})<div class="sub">{{ a.user_name }} · {{ when(a.created_at) }}</div></span></div>{% endfor %}
     </div>

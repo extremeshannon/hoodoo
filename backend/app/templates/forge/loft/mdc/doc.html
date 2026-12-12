@@ -1,6 +1,6 @@
 {% extends "loft/mdc/_layout.html" %}
 {% from "loft/mdc/_macros.html" import devpill, apppill, when, todolist with context %}
-{% macro thread(t) %}{% if TH.get(t) %}<div class="mdc-thread">{% for r in TH[t] %}<div class="c {{ r.kind }}"><b>{{ r.user_name }}</b> <span class="sub">{{ when(r.created_at) }} · rev {{ r.doc_revision }}{% if r.kind == 'proposed_change' %} · <b>proposed change</b>{% endif %}{% if r.status %} · set “{{ r.status }}”{% endif %}</span><div>{{ r.comment }}</div></div>{% endfor %}</div>{% endif %}{% endmacro %}
+{% macro thread(t) %}{% if TH.get(t) %}<div class="mdc-thread">{% for r in TH[t] %}<div class="c {{ r.kind }}"><b>{{ r.user_name }}</b> <span class="sub">{{ when(r.created_at) }} · rev {{ r.doc_revision }}{% if r.kind == 'proposed_change' %} · <b>proposed change</b>{% elif r.kind == 'change_log' %} · <b>change made</b>{% endif %}{% if r.status %} · set “{{ r.status }}”{% endif %}</span><div>{{ r.comment }}</div></div>{% endfor %}</div>{% endif %}{% endmacro %}
 {% macro revbtn(t, label='Review') %}{% if can_review and db_ready %}<button type="button" class="btn sm noprint" data-review="{{ t }}">{{ icon('square-pen') }} {{ label }}</button>{% endif %}{% endmacro %}
 {% block mdc %}
 <div class="card mdc-dochead">

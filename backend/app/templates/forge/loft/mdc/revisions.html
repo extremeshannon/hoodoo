@@ -17,7 +17,7 @@
 </tbody></table></div></div>
 <div class="card" style="margin-top:16px"><h2>{{ icon('message-square-text') }} Owner Feedback &amp; Proposed Changes Log</h2>
 <div class="tw"><table class="t"><thead><tr><th>When</th><th>Target</th><th>Type</th><th>Status set</th><th>Comment</th><th>By</th></tr></thead><tbody>
-{% for r in RV %}<tr><td class="mono">{{ when(r.created_at) }}</td><td><a class="tag" href="/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></td><td>{{ 'Proposed change' if r.kind == 'proposed_change' else 'Feedback' }}</td><td>{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span>{% endif %}</td><td>{{ r.comment or '' }}</td><td>{{ r.user_name }}</td></tr>
+{% for r in RV %}<tr><td class="mono">{{ when(r.created_at) }}</td><td><a class="tag" href="/loft/mdc/doc/{{ r.doc_id }}#{{ r.target }}">{{ r.target }}</a></td><td>{{ 'Proposed change' if r.kind == 'proposed_change' else ('Change made (Claude)' if r.kind == 'change_log' else 'Feedback') }}</td><td>{% if r.status %}<span class="pill {{ TONE[r.status] }}">{{ r.status }}</span>{% endif %}</td><td>{{ r.comment or '' }}</td><td>{{ r.user_name }}</td></tr>
 {% else %}<tr><td colspan="6" class="empty">No feedback recorded yet.</td></tr>{% endfor %}
 </tbody></table></div></div>
 <div class="card" style="margin-top:16px"><h2>{{ icon('award') }} Approval Events</h2>
