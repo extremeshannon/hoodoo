@@ -82,7 +82,7 @@
 {% if D.removed_items %}
 <div class="card" style="margin-top:16px"><h2>{{ icon('circle-minus') }} Removed Items (kept for history)</h2>
 <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Requirement</th><th>Removed in</th><th>Reason</th></tr></thead><tbody>
-{% for r in D.removed_items %}<tr id="{{ r.id }}"><td class="tag">{{ r.id }}</td><td><s>{{ r.text }}</s></td><td>Rev {{ r.removed_in }}</td><td>{{ r.reason }}</td></tr>{% endfor %}
+{% for r in D.removed_items %}<tr id="{{ r.id }}"><td class="tag">{{ r.id }}</td><td><s>{{ r.text }}</s></td><td>Rev {{ r.removed_in }}</td><td>{{ r.reason }}{{ thread(r.id) }}</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endif %}
 
