@@ -7,7 +7,7 @@
 <thead><tr><th>Document</th><th>Title</th><th>Rev</th><th>Status</th><th class="num">Items</th><th>Reviewed</th><th>Approval</th></tr></thead>
 <tbody>
 {% for d in docs %}{% set p = S.per_doc[d.id] %}
-<tr><td><a class="tag" href="/forge/loft/mdc/doc/{{ d.id }}">{{ d.id }}</a></td><td><a href="/forge/loft/mdc/doc/{{ d.id }}">{{ d.title }}</a><div class="sub">{{ d.organization }}{% if d.kind != 'checklist' %} · requirements{% endif %}</div></td>
+<tr><td><a class="tag" href="/loft/mdc/doc/{{ d.id }}">{{ d.id }}</a></td><td><a href="/loft/mdc/doc/{{ d.id }}">{{ d.title }}</a><div class="sub">{{ d.organization }}{% if d.kind != 'checklist' %} · requirements{% endif %}</div></td>
 <td class="mono">{{ d.revision }}</td><td><span class="pill info">{{ d.status }}</span></td><td class="num">{{ p.n }}</td>
 <td style="min-width:110px"><div class="meter"><span style="width:{{ p.pct }}%"></span></div><div class="sub">{{ p.reviewed }}/{{ p.n }}{% if p.c['Change requested'] %} · <b style="color:var(--warn)">{{ p.c['Change requested'] }} change req.</b>{% endif %}</div></td>
 <td>{{ apppill(p.approval) }}</td></tr>

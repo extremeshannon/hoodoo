@@ -73,6 +73,9 @@ def _setup_env() -> None:
     _env.globals["clock_now"] = clock_now
     _env.filters["zip"] = lambda a, *b: list(zip(a, *b))  # noqa: B023
     _env.globals["icon"] = icon
+    from app.backends import BACKEND_LIST, BACKENDS
+    _env.globals["BACKENDS"] = BACKENDS
+    _env.globals["BACKEND_LIST"] = BACKEND_LIST
     _env.globals["media_src"] = media_src
 
 

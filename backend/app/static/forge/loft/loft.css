@@ -1,4 +1,4 @@
-/* Here's Hopin It Opens LLC: Parachute Loft division of Hoodoo Forge.
+/* Here's Hopin It Opens LLC: Parachute Loft (the Loft back end).
    Palette: Glacier Blue #49B3D8, Deep Ink #14232D, Arctic White #FFFFFF, Ice #EAF5FA, Slate #526675. */
 @font-face{font-family:"LoftHead";src:url(/forge/north/static/fonts/barlow-semi-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"LoftHead";src:url(/forge/north/static/fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
@@ -121,3 +121,28 @@ details.form[open]>summary{margin-bottom:12px}
 @media (max-width:1100px){.g2,.g3,.g32,.g23{grid-template-columns:1fr}.lf{grid-template-columns:200px 1fr}}
 .rates{display:grid;gap:4px;margin:6px 0 12px;max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .rates label{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}.rates input{width:auto}.rates span{flex:1}.rates b{font-variant-numeric:tabular-nums}
+
+/* Inter (HHIO body font), SIL OFL, see LICENSE-Inter.txt */
+@font-face{font-family:"Inter";src:url(/loft/static/inter-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(/loft/static/inter-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/loft/static/inter-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url(/loft/static/inter-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+/* Forge | Loft back-end switch (app/backends.py) */
+.bk-toggle{display:flex;gap:4px;margin:12px 12px 0;padding:4px;border-radius:9px;background:#0E1A22;border:1px solid #22394A}
+.bk-toggle a{flex:1;text-align:center;padding:7px 0;border-radius:6px;font:700 14px/1 var(--hf);letter-spacing:.1em;text-transform:uppercase;color:#8FA6B4}
+.bk-toggle a:hover{color:#fff;background:#1C3140;text-decoration:none}
+.bk-toggle a.on{background:var(--bk-accent);color:var(--bk-on)}
+.lf-menu{display:none}
+/* phone + small tablet portrait: sidebar becomes a top bar with a menu button */
+@media (max-width:820px){
+  .lf{display:block}
+  .lf-side{position:relative;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .lf-brand{border:0;padding:10px 12px;flex:1}.lf-brand img{width:36px}.lf-brand b{font-size:14px}
+  .lf-menu{display:inline-flex;gap:6px;align-items:center;margin-right:12px;background:#1C3140;color:#fff;border:1px solid #2B4558;border-radius:7px;padding:8px 12px;font:600 13px var(--bf)}
+  .lf-side .bk-toggle,.lf-nav,.lf-side .foot{display:none;width:100%}
+  .lf-side .bk-toggle{margin:0 12px 8px}
+  .lf-side.open .bk-toggle{display:flex}.lf-side.open .lf-nav,.lf-side.open .foot{display:block}
+  .lf-top{flex-wrap:wrap;padding:10px 14px;gap:6px}.lf-top .t{font-size:18px;width:100%}.lf-top .div{margin-left:0}
+  .lf-body{padding:12px 12px 40px}
+  .lf-body table{display:block;overflow-x:auto}
+}

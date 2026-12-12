@@ -38,7 +38,7 @@
       resetSelect(size, "— Select model first —", true);
       return;
     }
-    let url = "/forge/loft/line-sets/api/sizes?model_id=" + encodeURIComponent(model.value);
+    let url = "/loft/line-sets/api/sizes?model_id=" + encodeURIComponent(model.value);
     if (lineType.value) {
       url += "&line_type_id=" + encodeURIComponent(lineType.value);
     }
@@ -70,7 +70,7 @@
       resetSelect(model, "— Select manufacturer first —", true);
       return;
     }
-    fetch("/forge/loft/line-sets/api/models?manufacturer_id=" + encodeURIComponent(mfr.value))
+    fetch("/loft/line-sets/api/models?manufacturer_id=" + encodeURIComponent(mfr.value))
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data.ok) return;
@@ -87,7 +87,7 @@
       resetSelect(size, "— Select model first —", true);
       return;
     }
-    fetch("/forge/loft/line-sets/api/line-types?model_id=" + encodeURIComponent(model.value))
+    fetch("/loft/line-sets/api/line-types?model_id=" + encodeURIComponent(model.value))
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data.ok) return;

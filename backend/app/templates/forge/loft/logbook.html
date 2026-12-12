@@ -15,7 +15,7 @@
     <thead><tr><th>Date</th><th>Rig</th><th>Owner</th><th>Type</th><th>Work Performed</th><th>Rigger / Packer</th><th>Next Due</th><th></th></tr></thead>
     <tbody>
     {% for i in items %}
-    <tr><td class="mono">{{ fd(i.date) }}</td><td><a class="tag" href="/forge/loft/rigs/{{ i.rig_id }}">{{ i.rig or '—' }}</a></td><td>{{ i.owner }}</td>
+    <tr><td class="mono">{{ fd(i.date) }}</td><td><a class="tag" href="/loft/rigs/{{ i.rig_id }}">{{ i.rig or '—' }}</a></td><td>{{ i.owner }}</td>
       <td>{{ pill({'reserve': 'info', 'pack_job': 'muted', 'inspection': 'ok', 'work': 'warn'}.get(i.rtype, 'muted'), i.kind) }}</td>
       <td>{{ i.summary }}{% if i.detail %}<div class="sub">{{ i.detail|truncate(140) }}</div>{% endif %}</td>
       <td>{{ i.by }}{% if i.cert %}<div class="sub">{{ i.cert }}</div>{% endif %}</td><td>{{ fd(i.due) }}</td>

@@ -8,14 +8,14 @@
 <div class="card" style="margin-bottom:16px">
   <div class="hero">
     <span class="av big" style="border-radius:12px">{{ icon('clipboard-check') }}</span>
-    <div style="flex:1"><h2 style="font-size:24px;margin:0"><a href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a> · <a class="tag" href="/forge/loft/rigs/{{ r.id }}">{{ r.label }}</a></h2>
+    <div style="flex:1"><h2 style="font-size:24px;margin:0"><a href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a> · <a class="tag" href="/loft/rigs/{{ r.id }}">{{ r.label }}</a></h2>
       <div class="note">{{ w.customer }} · {{ w.service_labels }} · {{ {'reserve': 'Reserve repack', 'pack_job': 'Main pack job', 'inspection': 'Inspection'}[i.kind] }}</div></div>
     <div style="width:220px"><div class="note"><b>{{ done }}</b> of {{ steps|length }} steps complete</div>
       <div class="meter" style="margin-top:6px"><span style="width:{{ (done / steps|length * 100)|round }}%"></span></div></div>
     {{ pill('ok', 'Signed') if locked else pill('info', 'In progress') }}
   </div>
 </div>
-<form method="post" action="/forge/loft/inspections/{{ i.id }}/save">
+<form method="post" action="/loft/inspections/{{ i.id }}/save">
 <input type="hidden" name="wid" value="{{ w.id }}">
 <div class="grid" style="grid-template-columns:360px 1fr">
   <div class="card">

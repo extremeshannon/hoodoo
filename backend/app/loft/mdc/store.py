@@ -227,26 +227,26 @@ def search(db: Session, q: str) -> list[dict]:
     hits = []
     for d in docs():
         if q in d["id"].lower() or q in d["title"].lower():
-            hits.append({"kind": "Document", "ref": d["id"], "text": d["title"], "href": f"/forge/loft/mdc/doc/{d['id']}"})
+            hits.append({"kind": "Document", "ref": d["id"], "text": d["title"], "href": f"/loft/mdc/doc/{d['id']}"})
         for field in ("purpose", "applicable_equipment", "interval", "qualifications"):
             if q in (d.get(field) or "").lower():
-                hits.append({"kind": field.replace("_", " ").title(), "ref": d["id"], "text": d[field], "href": f"/forge/loft/mdc/doc/{d['id']}"})
+                hits.append({"kind": field.replace("_", " ").title(), "ref": d["id"], "text": d[field], "href": f"/loft/mdc/doc/{d['id']}"})
         for n in d.get("notes", []):
             if q in n.lower():
-                hits.append({"kind": "Note", "ref": d["id"], "text": n, "href": f"/forge/loft/mdc/doc/{d['id']}"})
+                hits.append({"kind": "Note", "ref": d["id"], "text": n, "href": f"/loft/mdc/doc/{d['id']}"})
         for s, it in items(d):
             if q in it["id"].lower() or q in it["text"].lower() or q in (it.get("note") or "").lower() or q in s["title"].lower():
-                hits.append({"kind": "Item", "ref": it["id"], "text": f"{s['key']}. {s['title']} — {it['text']}", "href": f"/forge/loft/mdc/doc/{d['id']}#{it['id']}"})
+                hits.append({"kind": "Item", "ref": it["id"], "text": f"{s['key']}. {s['title']} — {it['text']}", "href": f"/loft/mdc/doc/{d['id']}#{it['id']}"})
     for e in adsb()["entries"]:
         blob = " ".join(str(v) for v in e.values()).lower()
         if q in blob:
-            hits.append({"kind": "AD/SB", "ref": e["ref"], "text": f"{e['manufacturer']} {e['number']} — {e['title']}", "href": f"/forge/loft/mdc/adsb#{e['ref']}"})
+            hits.append({"kind": "AD/SB", "ref": e["ref"], "text": f"{e['manufacturer']} {e['number']} — {e['title']}", "href": f"/loft/mdc/adsb#{e['ref']}"})
     for m in manufacturers()["manufacturers"]:
         if q in (m["name"] + " " + m["aliases"]).lower():
-            hits.append({"kind": "Manufacturer", "ref": m["name"], "text": ", ".join(m["categories"]), "href": "/forge/loft/mdc/manufacturers"})
+            hits.append({"kind": "Manufacturer", "ref": m["name"], "text": ", ".join(m["categories"]), "href": "/loft/mdc/manufacturers"})
     for r in reviews(db):
         if q in (r.get("comment") or "").lower():
-            hits.append({"kind": "Feedback", "ref": r["target"], "text": r["comment"], "href": f"/forge/loft/mdc/doc/{r['doc_id']}#{r['target']}"})
+            hits.append({"kind": "Feedback", "ref": r["target"], "text": r["comment"], "href": f"/loft/mdc/doc/{r['doc_id']}#{r['target']}"})
     return hits[:300]
 
 

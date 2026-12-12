@@ -4,7 +4,7 @@
   <div class="card">
     <h2>{{ icon('layers') }} Build a Line Set</h2>
     <p class="note" style="margin-top:-4px">Pick the canopy, line type and size to generate a line cut sheet.</p>
-    <form method="get" action="/forge/loft/line-sets/sheet">
+    <form method="get" action="/loft/line-sets/sheet">
       <label class="f">1 · Parachute manufacturer<select id="manufacturer_id" name="manufacturer_id" required><option value="">— Select —</option>
         {% for m in manufacturers %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></label>
       <label class="f">2 · Canopy model<select id="model_id" name="model_id" required disabled><option value="">— Select manufacturer first —</option></select></label>
@@ -20,4 +20,4 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/forge/loft/static/line-set-builder.js"></script>{% endblock %}
+{% block scripts %}<script src="/loft/static/line-set-builder.js"></script>{% endblock %}

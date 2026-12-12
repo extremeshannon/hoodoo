@@ -262,6 +262,7 @@ async def no_cache_configurator(request, call_next):
         or path.startswith("/api/health")
         or path.startswith("/manufacturing")
         or path.startswith("/forge")
+        or path == "/loft" or path.startswith("/loft/")
         or path.startswith("/js/admin-configurator.js")
         or path in ("/configurator.html", "/configurator.js", "/configurator.css", "/shop-configure.html", "/js/store-published-configurator.js", "/cart.html", "/cart.js")
     ):
@@ -307,8 +308,9 @@ app.include_router(mfg.page_router)
 app.include_router(forge_router, prefix="/api")
 app.include_router(forge_command_router, prefix="/api")
 app.include_router(forge_north_api_stubs_router)
-from app.loft.pages import router as loft_router  # noqa: E402
+from app.loft.pages import router as loft_router, legacy_router as loft_legacy_router  # noqa: E402
 app.include_router(loft_router)
+app.include_router(loft_legacy_router)
 from app.loft.api import router as loft_api_router  # noqa: E402
 app.include_router(loft_api_router, prefix="/api")
 from app.loft.mdc.pages import router as loft_mdc_router  # noqa: E402
@@ -422,7 +424,9 @@ def _attach_static():
     @app.get("/index.html")
     def serve_index(request: Request):
         if forge_host(request.headers.get("host")):
-            return RedirectResponse("/forge", status_code=302)
+            from app.backends import BACKENDS, COOKIE
+            side = BACKENDS.get(request.cookies.get(COOKIE) or "") or BACKENDS["forge"]
+            return RedirectResponse(side["home"], status_code=302)
         return FileResponse(root / "index.html")
 
     app.mount("/", StaticFiles(directory=str(root), html=False), name="site")
@@ -446,5 +450,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+@app.middleware("http")
+async def remember_backend_side(request: Request, call_next):
+    """Remember whether staff last used Forge or Loft, so forge.hoodooak.com/ opens that side."""
+    response = await call_next(request)
+    if request.method == "GET" and response.status_code == 200:
+        from app.backends import COOKIE, side_for_path
+        side = side_for_path(request.url.path)
+        if side and "/static/" not in request.url.path and request.cookies.get(COOKIE) != side:
+            response.set_cookie(COOKIE, side, max_age=60 * 60 * 24 * 365, httponly=True, samesite="lax", secure=True)
+    return response
+
+
 # Added last so it runs first: heres-hopin-it-opens.com requests are served from /hhio (app/hhio/site.py).
 app.add_middleware(HHIOHostMiddleware)

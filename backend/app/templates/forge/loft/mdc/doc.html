@@ -17,8 +17,8 @@
       <button type="button" class="btn sm" data-expand>{{ icon('chevron-down') }} Expand all</button>
       <button type="button" class="btn sm" data-collapse>{{ icon('chevron-up') }} Collapse all</button>
       <button type="button" class="btn sm" onclick="window.print()">{{ icon('printer') }} Print</button>
-      <a class="btn sm" href="/forge/loft/mdc/doc/{{ D.id }}/markdown">{{ icon('download') }} Markdown</a>
-      {% if ARCH %}<a class="btn sm" href="/forge/loft/mdc/doc/{{ D.id }}/compare">{{ icon('arrow-left-right') }} Compare revisions</a>{% endif %}
+      <a class="btn sm" href="/loft/mdc/doc/{{ D.id }}/markdown">{{ icon('download') }} Markdown</a>
+      {% if ARCH %}<a class="btn sm" href="/loft/mdc/doc/{{ D.id }}/compare">{{ icon('arrow-left-right') }} Compare revisions</a>{% endif %}
     </div>
   </div>
   <dl class="kv" style="margin-top:12px">
@@ -79,7 +79,7 @@
     <p class="note">Approval records that the owner accepts <b>revision {{ D.revision }}</b> as written. <b>Checklist approval does not authorize operational implementation.</b> A new revision needs a new approval.</p>
     <p>Current: {{ apppill(APS) }}{% if APS %} <span class="sub">by {{ APS.user_name }}, {{ when(APS.created_at) }}{% if APS.note %} — “{{ APS.note }}”{% endif %}</span>{% endif %}</p>
     {% if can_approve and db_ready %}
-    <form method="post" action="/forge/loft/mdc/approve" class="noprint">
+    <form method="post" action="/loft/mdc/approve" class="noprint">
       <input type="hidden" name="doc_id" value="{{ D.id }}">
       <label class="f">Decision<select name="decision"><option>Changes requested</option><option>Approved</option><option>Approval withdrawn</option></select></label>
       <label class="f">Note (optional)<textarea name="note" rows="2"></textarea></label>
@@ -92,13 +92,13 @@
   <div class="card">
     <h2>{{ icon('history') }} Revision History</h2>
     <div class="list">{% for h in D.history|reverse %}<div><span class="tag">Rev {{ h.rev }}</span><span class="grow">{{ h.summary }}<div class="sub">{{ h.date }} · {{ h.by }} · {{ h.approval }}</div></span></div>{% endfor %}</div>
-    {% if ARCH %}<p class="note">Archived revisions: {% for r in ARCH %}rev {{ r }}{{ ', ' if not loop.last }}{% endfor %}. <a href="/forge/loft/mdc/doc/{{ D.id }}/compare">Compare with current</a>.</p>{% endif %}
+    {% if ARCH %}<p class="note">Archived revisions: {% for r in ARCH %}rev {{ r }}{{ ', ' if not loop.last }}{% endfor %}. <a href="/loft/mdc/doc/{{ D.id }}/compare">Compare with current</a>.</p>{% endif %}
   </div>
 </div>
 
 {% if can_review and db_ready %}
 <dialog id="mdc-dlg" class="mdc-dlg">
-  <form method="post" action="/forge/loft/mdc/review">
+  <form method="post" action="/loft/mdc/review">
     <h2>Review <span class="tag" data-target-label></span></h2>
     <p class="sub" data-target-text></p>
     <input type="hidden" name="target">

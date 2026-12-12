@@ -52,7 +52,7 @@ def forge_host(host: str | None) -> bool:
 def is_staff_only_path(path: str, host: str | None = None) -> bool:
     if forge_host(host) and path in {"/", "/index.html"}:
         return True
-    if path.startswith("/manufacturing") or path.startswith("/forge"):
+    if path.startswith("/manufacturing") or path.startswith("/forge") or path == "/loft" or path.startswith("/loft/"):
         return True
     if path.startswith("/api/"):
         return False

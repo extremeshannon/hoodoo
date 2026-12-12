@@ -1,4 +1,5 @@
 <nav class="sidebar" aria-label="Primary">
+  {% with side = "forge" %}{% include "_backend_toggle.html" %}{% endwith %}
   {% if active == 'dashboard' %}
   <div class="side-section">{{ icon('factory') }}<span>Manufacturing</span></div>
   {% endif %}

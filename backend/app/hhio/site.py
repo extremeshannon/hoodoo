@@ -143,7 +143,7 @@ def go(request: Request, path: str, msg: str | None = None, kind: str = "ok") ->
     return RedirectResponse((_base(request) + path) or "/", status_code=303)
 
 
-INBOX_URL = os.getenv("HHIO_INBOX_URL", "https://forge.hoodooak.com/forge/loft/website")
+INBOX_URL = os.getenv("HHIO_INBOX_URL", "https://forge.hoodooak.com/loft/website")
 
 
 def _notify(subject: str, rows: list[tuple[str, str]], reply_to: str | None, background: BackgroundTasks) -> None:

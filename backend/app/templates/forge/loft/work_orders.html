@@ -2,7 +2,7 @@
 {% from "loft/_m.html" import pill, tile, d as fd %}
 {% block body %}
 <div class="tiles">
-  {{ tile(n, "Total Work Orders", "clipboard-list", "ink", "/forge/loft/work-orders", not status) }}
+  {{ tile(n, "Total Work Orders", "clipboard-list", "ink", "/loft/work-orders", not status) }}
   {{ tile(n_open, "Open", "circle-dot", "", "?status=open", status == 'open') }}
   {{ tile(n_prog, "In Progress", "wrench", "", "?status=in_progress", status == 'in_progress') }}
   {{ tile(n_due, "Due ≤ 7 Days", "clock", "warn", "?status=due", status == 'due') }}
@@ -21,12 +21,12 @@
       <thead><tr><th>Work Order</th><th>Customer</th><th>Rig</th><th>Services</th><th>Priority</th><th>Due</th><th>Rigger</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for w in rows %}
-      <tr><td><a class="tag" href="/forge/loft/work-orders/{{ w.id }}">{{ w.no }}</a><div class="sub">{{ ak(w.created_at).strftime('%b %-d') }}</div></td>
-        <td>{{ w.customer }}</td><td>{% if w.rig_id %}<a class="tag" href="/forge/loft/rigs/{{ w.rig_id }}">{{ w.rig_label }}</a><div class="sub mono">{{ w.harness_sn or '' }}</div>{% else %}—{% endif %}</td>
+      <tr><td><a class="tag" href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a><div class="sub">{{ ak(w.created_at).strftime('%b %-d') }}</div></td>
+        <td>{{ w.customer }}</td><td>{% if w.rig_id %}<a class="tag" href="/loft/rigs/{{ w.rig_id }}">{{ w.rig_label }}</a><div class="sub mono">{{ w.harness_sn or '' }}</div>{% else %}—{% endif %}</td>
         <td>{{ w.service_labels }}</td><td>{{ pill(w.prio[1], w.prio[0]) }}</td><td>{{ fd(w.due_date) }}</td>
         <td>{% if w.rigger_name %}<span class="av g" style="width:26px;height:26px;font-size:11px" title="{{ w.rigger_name }}">{{ w.rigger_initials }}</span>{% else %}—{% endif %}</td>
         <td>{{ pill(w.st[1], w.st[0]) }}</td>
-        <td>{% if w.rig_id and w.status not in ['completed','cancelled'] %}<a class="btn sm" href="/forge/loft/work-orders/{{ w.id }}/inspect">{{ icon('clipboard-check') }} Inspect</a>{% endif %}</td></tr>
+        <td>{% if w.rig_id and w.status not in ['completed','cancelled'] %}<a class="btn sm" href="/loft/work-orders/{{ w.id }}/inspect">{{ icon('clipboard-check') }} Inspect</a>{% endif %}</td></tr>
       {% else %}<tr><td colspan="9" class="empty">No work orders{{ ' match' if q or status }}.</td></tr>{% endfor %}
       </tbody></table></div>
   </div>
@@ -37,7 +37,7 @@
       <div class="meter" style="margin-top:10px"><span style="width:{{ pct or 0 }}%;background:var(--ok)"></span></div></div>
     <details class="card form" {{ 'open' if new }}>
       <summary class="btn p" style="width:100%;justify-content:center">{{ icon('clipboard-plus') }} New Work Order</summary>
-      <form method="post" action="/forge/loft/work-orders/new">
+      <form method="post" action="/loft/work-orders/new">
         <label class="f">Rig<select name="rig_id"><option value="">No rig yet</option>
           {% for r in rigs %}<option value="{{ r.id }}" {{ 'selected' if pre_rig == r.id }}>{{ r.label }} · {{ r.owner }}</option>{% endfor %}</select></label>
         <label class="f">Customer <span class="note">(taken from the rig if left blank)</span><select name="customer_id"><option value="">From rig</option>

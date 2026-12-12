@@ -1,7 +1,7 @@
 {% extends "loft/base.html" %}
 {% block body %}
 {% macro inp(name, label, type='text') %}<label class="f">{{ label }}<input type="{{ type }}" maxlength="80" name="{{ name }}" value="{{ r[name] if r[name] is not none else '' }}"></label>{% endmacro %}
-<form class="card" method="post" action="/forge/loft/rigs/save" style="max-width:1000px">
+<form class="card" method="post" action="/loft/rigs/save" style="max-width:1000px">
   {% if r.id %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
   <fieldset><legend>Rig</legend><div class="fg">
     {{ inp('rig_label', 'Rig tag') }}
@@ -15,6 +15,6 @@
   <fieldset><legend>AAD</legend><div class="fg">{{ inp('aad_mfr', 'Manufacturer') }}{{ inp('aad_model', 'Model') }}{{ inp('aad_sn', 'Serial') }}{{ inp('aad_dom', 'Date of manufacture', 'date') }}{{ inp('aad_cutter_dom', 'Cutter date', 'date') }}{{ inp('aad_battery_change_due', 'Battery change due', 'date') }}</div></fieldset>
   <label class="f">Notes<textarea name="notes" rows="2">{{ r.notes or '' }}</textarea></label>
   <button class="btn p">{{ icon('save') }} Save equipment</button>
-  <a class="btn" href="{{ '/forge/loft/rigs/%d' % r.id if r.id else '/forge/loft/customers' }}">Cancel</a>
+  <a class="btn" href="{{ '/loft/rigs/%d' % r.id if r.id else '/loft/customers' }}">Cancel</a>
 </form>
 {% endblock %}

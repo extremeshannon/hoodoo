@@ -2392,3 +2392,10 @@ details.ndrawer[open]>summary{margin-bottom:10px}
 .nlink-box input{flex:1;height:34px;padding:0 10px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font-size:13px}
 .bs-gray{background:#1A1D21;border-color:#5A6068;color:#C9CDD2}.bs-gray .i{color:#9aa0a6}
 .btn:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+/* Forge | Loft back-end switch (app/backends.py) */
+.bk-toggle{display:flex;gap:4px;margin:0 4px 12px 2px;padding:4px;border-radius:9px;background:#1A1D21;border:1px solid var(--line)}
+.bk-toggle a{flex:1;text-align:center;padding:7px 0;border-radius:6px;font:700 15px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.bk-toggle a:hover{color:#fff;background:#24282D}
+.bk-toggle a.on{background:var(--bk-accent);color:var(--bk-on)}
+.sidebar-collapsed .bk-toggle{flex-direction:column}.sidebar-collapsed .bk-toggle a{font-size:11px;letter-spacing:0}

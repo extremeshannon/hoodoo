@@ -1,0 +1,6 @@
+{# Forge | Loft switch. Values come from app/backends.py. `side` is the back end this page belongs to. #}
+<nav class="bk-toggle" aria-label="Switch back end">
+  {% for b in BACKEND_LIST %}
+  <a href="{{ b.home }}" class="{{ 'on' if b.key == side }}" style="--bk-accent:{{ b.accent }};--bk-on:{{ b.accent_text }}"{% if b.key == side %} aria-current="page"{% endif %}>{{ b.label }}</a>
+  {% endfor %}
+</nav>

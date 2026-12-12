@@ -11,7 +11,7 @@
         <td class="mono">{{ g.cert_no or '—' }}</td><td>{{ g.email or '—' }}</td><td class="num">{{ g.n_records }}</td>
         <td>{{ pill('ok', 'Active') if g.is_active else pill('muted', 'Inactive') }}</td>
         <td><details><summary class="btn sm">Edit</summary>
-          <form method="post" action="/forge/loft/riggers/save" style="margin-top:8px;min-width:240px">
+          <form method="post" action="/loft/riggers/save" style="margin-top:8px;min-width:240px">
             <input type="hidden" name="id" value="{{ g.id }}">
             <label class="f">Name<input name="name" value="{{ g.name }}"></label>
             <label class="f">Rating<select name="rating"><option value="">— Select rating —</option>{% for r in ratings %}<option {{ 'selected' if g.rating == r }}>{{ r }}</option>{% endfor %}{% if g.rating and g.rating not in ratings %}<option selected>{{ g.rating }}</option>{% endif %}</select></label>
@@ -22,7 +22,7 @@
       {% else %}<tr><td colspan="7" class="empty">No riggers on file.</td></tr>{% endfor %}
       </tbody></table></div></div>
   <div class="card"><h2>{{ icon('plus') }} Add Rigger</h2>
-    <form method="post" action="/forge/loft/riggers/save">
+    <form method="post" action="/loft/riggers/save">
       <label class="f">Name<input name="name" required></label>
       <label class="f">Rating<select name="rating"><option value="">— Select rating —</option>{% for r in ratings %}<option>{{ r }}</option>{% endfor %}</select></label>
       <label class="f">Certificate no.<input name="cert_no"></label>

@@ -1,6 +1,6 @@
 """Parachute Loft division of Hoodoo Forge (Here's Hopin It Opens LLC): staff pages and form posts.
 
-Pages are plain server-rendered HTML in the loft's own branded shell (templates/forge/loft). Reading needs the
+Pages are plain server-rendered HTML in the loft's own branded shell (templates/loft). Reading needs the
 Forge view permission (mfg.view); every form post needs mfg.admin and is same-origin checked (post/redirect/get).
 """
 from __future__ import annotations
@@ -24,19 +24,32 @@ from app.loft import line_sets as ls
 from app.loft import service as sv
 from app.models import User
 
-router = APIRouter(prefix="/forge/loft", include_in_schema=False)
+router = APIRouter(prefix="/loft", include_in_schema=False)
+
+# The loft used to live at /forge/loft. Old links and bookmarks land on the same page at /loft
+# (308 keeps POSTs working).
+legacy_router = APIRouter(include_in_schema=False)
+
+
+@legacy_router.api_route("/forge/loft", methods=["GET", "HEAD", "POST"])
+@legacy_router.api_route("/forge/loft/{rest:path}", methods=["GET", "HEAD", "POST"])
+def loft_moved(request: Request, rest: str = ""):
+    url = "/loft" + ("/" + rest if rest else "")
+    if request.url.query:
+        url += "?" + request.url.query
+    return RedirectResponse(url, status_code=308)
 editor = actor("mfg.admin")
 
 NAV = [
-    ("dashboard", "Loft Dashboard", "house", "/forge/loft"),
-    ("work_orders", "Work Orders", "clipboard-list", "/forge/loft/work-orders"),
-    ("repacks", "Reserve Repacks", "calendar", "/forge/loft/repacks"),
-    ("customers", "Customers & Equipment", "users", "/forge/loft/customers"),
-    ("logbook", "Rigging Logbook", "book-open", "/forge/loft/logbook"),
-    ("line_sets", "Line Sets", "layers", "/forge/loft/line-sets"),
-    ("riggers", "Riggers & Certs", "badge-check", "/forge/loft/riggers"),
-    ("website", "Website Inbox", "globe", "/forge/loft/website"),
-    ("mdc", "Maintenance Dev Center", "clipboard-pen", "/forge/loft/mdc"),
+    ("dashboard", "Loft Dashboard", "house", "/loft"),
+    ("work_orders", "Work Orders", "clipboard-list", "/loft/work-orders"),
+    ("repacks", "Reserve Repacks", "calendar", "/loft/repacks"),
+    ("customers", "Customers & Equipment", "users", "/loft/customers"),
+    ("logbook", "Rigging Logbook", "book-open", "/loft/logbook"),
+    ("line_sets", "Line Sets", "layers", "/loft/line-sets"),
+    ("riggers", "Riggers & Certs", "badge-check", "/loft/riggers"),
+    ("website", "Website Inbox", "globe", "/loft/website"),
+    ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),
 ]
 
 
@@ -58,7 +71,7 @@ def render(request: Request, tpl: str, active: str, user: User, **ctx) -> HTMLRe
 
 def back(request: Request, url: str, msg: str, kind: str = "ok") -> RedirectResponse:
     request.session[FLASH_KEY] = [kind, msg[:300]]
-    return RedirectResponse(url if url.startswith("/forge/loft") else "/forge/loft", status_code=303)
+    return RedirectResponse(url if url.startswith("/loft") else "/loft", status_code=303)
 
 
 def _ready(db: Session) -> None:
@@ -143,7 +156,7 @@ def repacks(request: Request, db: DB, user: Reader, status: str = "", q: str = "
 @router.post("/records/new")
 async def record_new(request: Request, db: DB, user: Editor):
     f = dict(await request.form())
-    back_url = f.get("back") or "/forge/loft/repacks"
+    back_url = f.get("back") or "/loft/repacks"
     try:
         g = next((r for r in sv.riggers(db) if str(r["id"]) == f.get("rigger_id")), None)
         rec = sv.add_record(db, rig_id=_int(f.get("rig_id")) or 0, kind=f.get("kind", "reserve"), pack_date=_date(f.get("pack_date")) or sv.today(),
@@ -189,8 +202,8 @@ async def customer_save(request: Request, db: DB, user: Editor):
     try:
         cid = sv.save_customer(db, cid, f.get("name", ""), f.get("email", ""), f.get("phone", ""), f.get("address", ""), f.get("notes", ""))
     except ValueError as e:
-        return back(request, f"/forge/loft/customers?{'id=%d' % cid if cid else 'new=1'}", str(e), "err")
-    return back(request, f"/forge/loft/customers?id={cid}", "Customer saved.")
+        return back(request, f"/loft/customers?{'id=%d' % cid if cid else 'new=1'}", str(e), "err")
+    return back(request, f"/loft/customers?id={cid}", "Customer saved.")
 
 
 @router.post("/customers/{cid}/active")
@@ -201,11 +214,11 @@ async def customer_active(request: Request, cid: int, db: DB, user: Editor):
     try:
         n = sv.set_customer_active(db, cid, active, rigs_too=f.get("rigs") == "1")
     except ValueError as e:
-        return back(request, f"/forge/loft/customers?id={cid}", str(e), "err")
+        return back(request, f"/loft/customers?id={cid}", str(e), "err")
     msg = "Customer reactivated." if active else "Customer marked inactive. Their history is kept."
     if n:
         msg += f" {n} rig{'s' if n != 1 else ''} {'reactivated' if active else 'marked inactive'} too."
-    return back(request, f"/forge/loft/customers?id={cid}" + ("" if active else "&show_inactive=1"), msg)
+    return back(request, f"/loft/customers?id={cid}" + ("" if active else "&show_inactive=1"), msg)
 
 
 # ------------------------------------------------------------------ rigs
@@ -236,8 +249,8 @@ async def rig_save(request: Request, db: DB, user: Editor):
     try:
         rid = sv.save_rig(db, rid, f, _int(f.get("owner_id")), f.get("is_dz_rig") == "1")
     except ValueError as e:
-        return back(request, f"/forge/loft/rigs/{rid}?edit=1" if rid else "/forge/loft/rigs/new", str(e), "err")
-    return back(request, f"/forge/loft/rigs/{rid}", "Equipment saved.")
+        return back(request, f"/loft/rigs/{rid}?edit=1" if rid else "/loft/rigs/new", str(e), "err")
+    return back(request, f"/loft/rigs/{rid}", "Equipment saved.")
 
 
 @router.post("/rigs/{rig_id}/active")
@@ -247,8 +260,8 @@ async def rig_active(request: Request, rig_id: int, db: DB, user: Editor):
     try:
         r = sv.set_rig_active(db, rig_id, active)
     except ValueError as e:
-        return back(request, f"/forge/loft/rigs/{rig_id}", str(e), "err")
-    return back(request, f"/forge/loft/rigs/{rig_id}",
+        return back(request, f"/loft/rigs/{rig_id}", str(e), "err")
+    return back(request, f"/loft/rigs/{rig_id}",
                 f"{r['label']} reactivated." if active else f"{r['label']} marked inactive. Its records are kept; it's off the repack schedule.")
 
 
@@ -285,8 +298,8 @@ async def wo_new(request: Request, db: DB, user: Editor):
                                    priority=f.get("priority", "med"), due=_date(f.get("due_date")), rigger_id=_int(f.get("rigger_id")),
                                    notes=_rate_notes(form.getlist("rates"), f.get("notes", "")), price_cents=int(round(float(price) * 100)) if price else None, user_name=_user(user)["name"])
     except ValueError as e:
-        return back(request, "/forge/loft/work-orders?new=1", str(e), "err")
-    return back(request, f"/forge/loft/work-orders/{wid}", f"{sv.wo_no(wid)} created.")
+        return back(request, "/loft/work-orders?new=1", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", f"{sv.wo_no(wid)} created.")
 
 
 @router.get("/work-orders/{wid}")
@@ -309,8 +322,8 @@ async def wo_status(request: Request, wid: int, db: DB, user: Editor):
     try:
         sv.set_wo_status(db, wid, f.get("status", ""))
     except ValueError as e:
-        return back(request, f"/forge/loft/work-orders/{wid}", str(e), "err")
-    return back(request, f"/forge/loft/work-orders/{wid}", "Status updated.")
+        return back(request, f"/loft/work-orders/{wid}", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", "Status updated.")
 
 
 # ------------------------------------------------------------------ inspection & packing workflow
@@ -321,7 +334,7 @@ def inspect(request: Request, wid: int, db: DB, user: Reader, tab: str = "checkl
     if not w:
         raise HTTPException(status_code=404)
     if not w["rig_id"]:
-        return back(request, f"/forge/loft/work-orders/{wid}", "Link a rig to this work order before inspecting.", "err")
+        return back(request, f"/loft/work-orders/{wid}", "Link a rig to this work order before inspecting.", "err")
     i = sv.inspection_for(db, wid)
     r = sv.rig(db, w["rig_id"])
     cl = i["checklist"] or {}
@@ -347,10 +360,10 @@ async def inspection_save(request: Request, iid: int, db: DB, user: Editor):
         sv.save_inspection(db, iid, data)
         if f.get("complete") == "1":
             rec = sv.complete_inspection(db, iid, _user(user)["name"])
-            return back(request, f"/forge/loft/work-orders/{wid}", f"Inspection signed. Loft record #{rec} saved and the work order is complete.")
+            return back(request, f"/loft/work-orders/{wid}", f"Inspection signed. Loft record #{rec} saved and the work order is complete.")
     except ValueError as e:
-        return back(request, f"/forge/loft/work-orders/{wid}/inspect", str(e), "err")
-    return back(request, f"/forge/loft/work-orders/{wid}/inspect", "Draft saved.")
+        return back(request, f"/loft/work-orders/{wid}/inspect", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}/inspect", "Draft saved.")
 
 
 # ------------------------------------------------------------------ logbook & riggers
@@ -390,10 +403,10 @@ async def rigger_save(request: Request, db: DB, user: Editor):
     from sqlalchemy import text
     name = (f.get("name") or "").strip()
     if not name:
-        return back(request, "/forge/loft/riggers", "A name is required.", "err")
+        return back(request, "/loft/riggers", "A name is required.", "err")
     rating = (f.get("rating") or "").strip() or None
     if rating and rating not in RIGGER_RATINGS:
-        return back(request, "/forge/loft/riggers", "Pick a rating from the list.", "err")
+        return back(request, "/loft/riggers", "Pick a rating from the list.", "err")
     p = {"n": name, "c": f.get("cert_no", "").strip() or None, "r": rating, "e": f.get("email", "").strip() or None,
          "a": f.get("is_active") == "1"}
     if _int(f.get("id")):
@@ -401,7 +414,7 @@ async def rigger_save(request: Request, db: DB, user: Editor):
     else:
         db.execute(text("INSERT INTO loft.riggers (dropzone_id, name, cert_no, rating, email, is_active, created_at) VALUES (1, :n, :c, :r, :e, true, now())"), p)
     db.commit()
-    return back(request, "/forge/loft/riggers", "Rigger saved.")
+    return back(request, "/loft/riggers", "Rigger saved.")
 
 
 # ------------------------------------------------------------------ line sets
@@ -450,13 +463,13 @@ async def website_request(request: Request, qid: int, action: str, db: DB, user:
     try:
         if action == "accept":
             wid = hs.accept_request(db, qid, _user(user)["name"])
-            return back(request, f"/forge/loft/work-orders/{wid}", f"Request #{qid} booked as {sv.wo_no(wid)}. Add the rig and a due date if needed.")
+            return back(request, f"/loft/work-orders/{wid}", f"Request #{qid} booked as {sv.wo_no(wid)}. Add the rig and a due date if needed.")
         if action == "decline":
             hs.decline_request(db, qid, _user(user)["name"])
-            return back(request, "/forge/loft/website", f"Request #{qid} closed.")
+            return back(request, "/loft/website", f"Request #{qid} closed.")
     except ValueError as e:
         db.rollback()
-        return back(request, "/forge/loft/website", str(e), "err")
+        return back(request, "/loft/website", str(e), "err")
     raise HTTPException(status_code=404)
 
 
@@ -464,7 +477,7 @@ async def website_request(request: Request, qid: int, action: str, db: DB, user:
 async def website_read(request: Request, mid: int, db: DB, user: Editor):
     from app.hhio import service as hs
     hs.mark_read(db, mid)
-    return back(request, "/forge/loft/website#messages", "Marked as read.")
+    return back(request, "/loft/website#messages", "Marked as read.")
 
 
 @router.post("/website/accounts/{cid}/{action}")
@@ -473,5 +486,5 @@ async def website_account(request: Request, cid: int, action: str, db: DB, user:
     if action not in ("confirm", "reject"):
         raise HTTPException(status_code=404)
     hs.confirm_link(db, cid, action == "confirm")
-    return back(request, "/forge/loft/website#accounts",
+    return back(request, "/loft/website#accounts",
                 "Account connected: the customer now sees their gear online." if action == "confirm" else "Not connected. The login keeps its own new customer record.")

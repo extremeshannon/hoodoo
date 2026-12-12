@@ -1,5 +1,5 @@
 {# Record a reserve repack / pack job / inspection. Needs: riggers, and either rig (fixed) or all_rigs. #}
-<form method="post" action="/forge/loft/records/new">
+<form method="post" action="/loft/records/new">
   <input type="hidden" name="back" value="{{ back_url }}">
   <div class="fg">
     {% if rig %}<input type="hidden" name="rig_id" value="{{ rig.id }}">

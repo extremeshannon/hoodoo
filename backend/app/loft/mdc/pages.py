@@ -1,4 +1,4 @@
-"""Maintenance Development Center pages (/forge/loft/mdc).
+"""Maintenance Development Center pages (/loft/mdc).
 
 Development and review documentation only. Reading needs the Forge view permission; recording review statuses and
 feedback needs mfg.admin; recording a checklist approval needs an admin account. Nothing here touches the loft's
@@ -21,12 +21,12 @@ from app.loft.mdc import store as st
 from app.loft.pages import back, render
 from app.models import User
 
-router = APIRouter(prefix="/forge/loft/mdc", include_in_schema=False)
+router = APIRouter(prefix="/loft/mdc", include_in_schema=False)
 editor = actor("mfg.admin")
 Reader = Annotated[User, Depends(reader)]
 Editor = Annotated[User, Depends(editor)]
 DB = Annotated[Session, Depends(get_db)]
-BASE = "/forge/loft/mdc"
+BASE = "/loft/mdc"
 
 
 def page(request: Request, tpl: str, user: User, sec: str, title: str, db: Session, **ctx) -> HTMLResponse:

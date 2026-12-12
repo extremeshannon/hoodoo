@@ -1,12 +1,12 @@
 {% extends "loft/base.html" %}
 {% block body %}
-<div class="bar noprint"><a class="btn" href="/forge/loft/line-sets">{{ icon('arrow-left') }} Builder</a><span class="sp"></span><button class="btn p" onclick="window.print()">{{ icon('printer') }} Print</button></div>
+<div class="bar noprint"><a class="btn" href="/loft/line-sets">{{ icon('arrow-left') }} Builder</a><span class="sp"></span><button class="btn p" onclick="window.print()">{{ icon('printer') }} Print</button></div>
 {% if not sheet or not sheet.has_data %}
   <div class="card empty">No trim chart on file for this combination.</div>
 {% else %}
 <div class="card" style="margin-bottom:16px">
   <div class="hero">
-    <img src="/forge/loft/static/mascot.png" alt="" style="width:46px">
+    <img src="/loft/static/mascot.png" alt="" style="width:46px">
     <div style="flex:1"><h2 style="font-size:24px;margin:0">Line Cut Sheet · {{ sheet.model.manufacturer_name }} {{ sheet.model.family_name }}</h2>
       <div class="note">{{ sheet.line_type.code }}{% if sheet.line_type.label %} ({{ sheet.line_type.label }}){% endif %} · {{ size_sqft }} sq ft · units {{ sheet.measurement_unit|upper }}
         {% if sheet.chart_title %} · {{ sheet.chart_title }}{% endif %}{% if sheet.trim_chart_date %} · dated {{ sheet.trim_chart_date }}{% endif %}{% if sheet.doc_version %} · v{{ sheet.doc_version }}{% endif %}</div></div>
