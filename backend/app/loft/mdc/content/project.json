@@ -6,7 +6,7 @@
   "dropzone": "Alaska Skydive Center (ASC)",
   "aviation_platform": "SkyForge",
   "status": "Requirements development and review",
-  "revision": "001",
+  "revision": "002",
   "restriction": "Development documentation only. The operational maintenance system (checklists in use, jump-count changes, manifest changes, grounding/holds, record migration, automated requirements, production rigging workflow) is NOT built or activated until the owner explicitly authorizes implementation.",
   "open_decisions": [
     {
@@ -81,6 +81,16 @@
         "Delay operational implementation until explicitly authorized."
       ],
       "affected": "ASC-MX-001, ASC-MX-002, ASC-MX-003, ASC-MX-004 (items ...-A-R01 to -A-R06 removed); MDC-ADSB-001, MDC-CMP-001, MDC-PH-001, MDC-EQ-001, MDC-CM-001 created",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "summary": "Added HHIO-RG-013 Pilot Emergency (Reserve) Parachute Packing at owner request (working draft).",
+      "changes": [
+        "New checklist HHIO-RG-013 in Reserve Packing."
+      ],
+      "affected": "HHIO-RG-013 (new)",
       "approval": "Pending owner review"
     }
   ]

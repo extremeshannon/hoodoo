@@ -1,0 +1,484 @@
+{
+  "id": "HHIO-RG-013",
+  "title": "Pilot Emergency (Reserve) Parachute Packing",
+  "kind": "checklist",
+  "section": "reserve-packing",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "001",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Pilot emergency parachutes (single-harness emergency parachute assemblies worn by pilots and aircraft occupants), including the ASC jump-pilot rigs and customer pilot emergency parachutes. Separate templates per manufacturer/model as needed.",
+  "purpose": "Controlled inspection and repack workflow for pilot emergency parachutes, from intake to seal, data card and release.",
+  "interval": "Each repack. Repack interval and any service/age limits per 14 CFR 91.307 and the manufacturer (to be verified; none are published here).",
+  "qualifications": "FAA-certificated senior or master parachute rigger with the appropriate type rating (back, seat and/or chest, per the assembly), per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer owner/packing manual for the specific pilot emergency parachute",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR 91.307, Parachutes and parachuting",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-D/section-91.307",
+      "verification": "Section to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "Added at owner request 2026-12-12. No manufacturer-specific tolerances, packing instructions, service-life or age limits are published in this draft; they come only from the current manufacturer documentation.",
+    "AD/SB review follows MDC-CMP-001 (explicit N/A with reason). Pilot rigs are excluded from the ASC 25-jump inspections; this checklist is their loft workflow.",
+    "Development approval statuses on this page are review markers only, not operational results."
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner request; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Intake and identification",
+      "items": [
+        {
+          "text": "Customer / owner identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Work order identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Aircraft or operator the parachute is used with, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Model and type (back, seat or chest)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Date of manufacture",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-007",
+          "status": "active"
+        },
+        {
+          "text": "TSO or approval marking",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Existing seal and packing data card",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Previous repack date and rigger",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Incoming photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Customer-reported discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-012",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Service life and records",
+      "items": [
+        {
+          "text": "Manufacturer service-life or age limitations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer repack interval and any additional inspection requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Repair and alteration history",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-B-003",
+          "status": "active"
+        },
+        {
+          "text": "AD/SB compliance review",
+          "note": "Dispositions per MDC-CMP-001 (including explicit N/A with reason).",
+          "flags": [],
+          "id": "HHIO-RG-013-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Harness and container inspection",
+      "items": [
+        {
+          "text": "Harness webbing",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Structural stitching",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Harness hardware and adjustment",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Container fabric, seams and binding",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Grommets and stiffeners",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Ripcord handle and handle pocket",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Ripcord cable and housing",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Closing pins",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Closing loop",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-009",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific harness/container inspection requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-C-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Canopy and deployment components",
+      "items": [
+        {
+          "text": "Canopy fabric",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Seams and reinforcement tapes",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Vents and skirt, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Suspension lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Line attachment points and connector links",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Pilot chute and spring",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Bridle and attachments",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-007",
+          "status": "active"
+        },
+        {
+          "text": "Deployment device (bag, diaper or sleeve), where equipped",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-008",
+          "status": "active"
+        },
+        {
+          "text": "Contamination",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-009",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-required measurements and tests",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-D-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "AAD, where equipped",
+      "items": [
+        {
+          "text": "AAD identification and service status",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer AAD installation and service requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-E-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "F",
+      "title": "Packing",
+      "items": [
+        {
+          "text": "Applicable manufacturer packing instructions",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-F-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific packing verification points",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-F-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "G",
+      "title": "Closing and final checks",
+      "items": [
+        {
+          "text": "Ripcord pull force or functional checks required by the manufacturer",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-G-001",
+          "status": "active"
+        },
+        {
+          "text": "Pin and loop seating",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-002",
+          "status": "active"
+        },
+        {
+          "text": "Final assembly verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-003",
+          "status": "active"
+        },
+        {
+          "text": "Final inspection",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "H",
+      "title": "Seal, records and release",
+      "items": [
+        {
+          "text": "Seal",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-001",
+          "status": "active"
+        },
+        {
+          "text": "Packing data card",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-002",
+          "status": "active"
+        },
+        {
+          "text": "Rigger certificate information",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-003",
+          "status": "active"
+        },
+        {
+          "text": "Rigger seal symbol",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-004",
+          "status": "active"
+        },
+        {
+          "text": "Packing date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-005",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-006",
+          "status": "active"
+        },
+        {
+          "text": "Work order completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-007",
+          "status": "active"
+        },
+        {
+          "text": "Customer release",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-008",
+          "status": "active"
+        }
+      ]
+    }
+  ]
+}
