@@ -50,6 +50,7 @@ NAV = [
     ("riggers", "Riggers & Certs", "badge-check", "/loft/riggers"),
     ("website", "Website Inbox", "globe", "/loft/website"),
     ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),
+    ("devcenter", "Dev Center", "list-checks", "/loft/dev-center"),  # admin only (see render)
 ]
 
 
@@ -65,7 +66,8 @@ def render(request: Request, tpl: str, active: str, user: User, **ctx) -> HTMLRe
     except AssertionError:
         pass
     body = _env.get_template(f"loft/{tpl}.html").render(
-        request=request, icon=icon, ak=lambda dt: dt.astimezone(sv.AK) if dt else None, NAV=NAV, active=active, U=_user(user), FLASH=flash, today=sv.today(), **ctx)
+        request=request, icon=icon, ak=lambda dt: dt.astimezone(sv.AK) if dt else None,
+        NAV=[n for n in NAV if n[0] != "devcenter" or user.role == "admin"], active=active, U=_user(user), FLASH=flash, today=sv.today(), **ctx)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 

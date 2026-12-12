@@ -1,0 +1,104 @@
+{% set X = IT %}
+<div class="dc" style="--dc-accent:{{ DC_B.accent or '#2C93BA' }};--dc-accent-text:{{ DC_B.accent_text or '#fff' }}">
+  <a class="dc-backlink" href="{{ DC_BASE }}">← Dev Center</a>
+  <div class="dc-head">
+    <div>
+      <div class="dc-eyebrow">{{ X.ref }}{% if X.area %} · {{ X.area }}{% endif %}{% if X.priority == 1 %} · High priority{% elif X.priority == 3 %} · Low priority{% endif %}</div>
+      <h2 class="dc-title">{{ X.title }}</h2>
+      <div class="dc-pills">
+        <span class="dc-pill {{ TONE[X.status] }}" title="{{ HELP[X.status] }}">{{ X.status }}</span>
+        {% if X.approval %}<span class="dc-pill {{ 'ok' if X.approval == 'Approved' else 'bad' }} line">{{ X.approval }}</span>{% endif %}
+        <small class="dc-muted">{{ HELP[X.status] }}</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="dc-grid">
+    <div class="dc-col">
+      <div class="dc-card">
+        {% if X.summary %}<h3>What it is</h3><div class="dc-text">{{ X.summary|dctext }}</div>{% endif %}
+        {% if X.done_text %}<h3>Done so far</h3><div class="dc-text">{{ X.done_text|dctext }}</div>{% endif %}
+        {% if X.next_text %}<h3>What's next</h3><div class="dc-text">{{ X.next_text|dctext }}</div>{% endif %}
+        {% if X.links %}<h3>Links</h3><div class="dc-text">{{ X.links|dctext }}</div>{% endif %}
+        {% if not (X.summary or X.done_text or X.next_text or X.links) %}<p class="dc-muted">No details yet.</p>{% endif %}
+        <details class="dc-edit">
+          <summary>{{ icon('pencil') }} Edit details</summary>
+          <form method="post" action="{{ DC_BASE }}/{{ X.id }}/edit" class="dc-form">
+            <label>Title<input name="title" value="{{ X.title }}" maxlength="200" required></label>
+            <div class="dc-2">
+              <label>Section<input name="area" value="{{ X.area or '' }}" maxlength="80" list="dc-areas"></label>
+              <label>Priority<select name="priority">{% for v, l in [(1, 'High'), (2, 'Normal'), (3, 'Low')] %}<option value="{{ v }}" {{ 'selected' if X.priority == v }}>{{ l }}</option>{% endfor %}</select></label>
+            </div>
+            <datalist id="dc-areas">{% for a in AREAS %}<option value="{{ a }}">{% endfor %}</datalist>
+            <label>What it is<textarea name="summary" rows="3">{{ X.summary or '' }}</textarea></label>
+            <label>Done so far<textarea name="done_text" rows="3">{{ X.done_text or '' }}</textarea></label>
+            <label>What's next<textarea name="next_text" rows="3">{{ X.next_text or '' }}</textarea></label>
+            <label>Links (one per line)<textarea name="links" rows="2">{{ X.links or '' }}</textarea></label>
+            <button class="dc-btn dc-pri">Save</button>
+          </form>
+        </details>
+      </div>
+
+      <div class="dc-card" id="log">
+        <h3>History &amp; comments</h3>
+        <ol class="dc-log">
+          {% for e in EV %}
+          <li class="k-{{ e.kind }}">
+            <div class="who"><b>{{ e.user_name or 'Someone' }}</b>
+              {% if e.kind == 'created' %}added this{% if e.to_status %} as <i>{{ e.to_status }}</i>{% endif %}
+              {% elif e.kind == 'approval' %}<span class="dc-pill {{ 'ok' if e.decision == 'Approved' else 'bad' }} line">{{ e.decision }}</span>
+              {% elif e.kind == 'removed' %}removed this
+              {% elif e.kind == 'restored' %}restored this
+              {% elif e.kind == 'edit' %}edited
+              {% elif e.kind == 'claude' %}replied
+              {% elif e.kind == 'comment' %}commented{% endif %}
+              {% if e.to_status and e.kind != 'created' %}<span class="dc-move">{{ e.from_status or '' }} → <b>{{ e.to_status }}</b></span>{% endif %}
+              <span class="when">{{ e.created_at|dcwhen }}</span></div>
+            {% if e.body %}<div class="body">{{ e.body|dctext }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+        <form method="post" action="{{ DC_BASE }}/{{ X.id }}/comment" class="dc-form dc-comment">
+          <textarea name="body" rows="3" placeholder="Comment, question or instructions for Claude…" required></textarea>
+          <div class="dc-row2">
+            <label class="dc-check"><input type="checkbox" name="to_claude" value="1" {{ 'checked' if X.status not in ('Ready for Claude', 'In progress') }}> Send to Claude (moves it to Ready for Claude)</label>
+            <button class="dc-btn dc-pri">{{ icon('send') }} Post</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="dc-col dc-side">
+      <div class="dc-card">
+        <h3>Decision</h3>
+        <form method="post" action="{{ DC_BASE }}/{{ X.id }}/decide" class="dc-form">
+          <textarea name="note" rows="2" placeholder="Note (needed for Request changes)"></textarea>
+          <div class="dc-row2">
+            <button class="dc-btn dc-ok" name="decision" value="Approved">{{ icon('check') }} Approve</button>
+            <button class="dc-btn dc-warn" name="decision" value="Changes requested">{{ icon('rotate-ccw') }} Request changes</button>
+          </div>
+          <p class="dc-muted">Approving something that isn't built yet is your OK for Claude to build it, and puts it in the queue. Claude still backs up before any live change.</p>
+        </form>
+      </div>
+      <div class="dc-card">
+        <h3>Status</h3>
+        <form method="post" action="{{ DC_BASE }}/{{ X.id }}/status" class="dc-form">
+          <select name="status">{% for s in STATUSES if s != 'Removed' %}<option {{ 'selected' if s == X.status }}>{{ s }}</option>{% endfor %}</select>
+          <input name="note" placeholder="Note (optional)">
+          <button class="dc-btn">Set status</button>
+        </form>
+        <form method="post" action="{{ DC_BASE }}/{{ X.id }}/status" class="dc-form dc-remove">
+          {% if X.status == 'Removed' %}
+          <input type="hidden" name="status" value="Idea"><button class="dc-btn">{{ icon('rotate-ccw') }} Restore item</button>
+          {% else %}
+          <input type="hidden" name="status" value="Removed"><button class="dc-btn dc-bad" onclick="return confirm('Remove this item from the list? You can restore it from the Removed filter.')">{{ icon('trash-2') }} Remove item</button>
+          {% endif %}
+        </form>
+      </div>
+      <div class="dc-card dc-small">
+        <h3>Statuses</h3>
+        <dl>{% for s in STATUSES %}<dt><span class="dc-pill {{ TONE[s] }}">{{ s }}</span></dt><dd>{{ HELP[s] }}</dd>{% endfor %}</dl>
+      </div>
+    </div>
+  </div>
+</div>

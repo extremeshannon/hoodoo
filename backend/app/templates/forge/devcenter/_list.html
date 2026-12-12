@@ -1,0 +1,70 @@
+<div class="dc" style="--dc-accent:{{ DC_B.accent or '#2C93BA' }};--dc-accent-text:{{ DC_B.accent_text or '#fff' }}">
+  <div class="dc-head">
+    <div>
+      <div class="dc-eyebrow">{{ DC_B.name }} · Admin only</div>
+      <h2 class="dc-title">Dev Center</h2>
+      <p class="dc-sub">Everything being built or waiting on a decision for this back end. Approve, comment, add or remove items here. Anything set to <b>Ready for Claude</b> is picked up at the morning check, or right away when you say “go” in the project chat.</p>
+    </div>
+    <div class="dc-head-btns">
+      {% if DC_SIDE == 'loft' %}<a class="dc-btn" href="/loft/mdc">{{ icon('clipboard-pen') }} Maintenance Dev Center</a>{% endif %}
+      <a class="dc-btn dc-pri" href="#add" onclick="document.getElementById('add').open=true">{{ icon('plus') }} Add item</a>
+    </div>
+  </div>
+
+  {% if not READY %}<div class="dc-flash err">The Dev Center tables aren't set up in this database yet.</div>{% else %}
+
+  {% set nq = C['Ready for Claude'] or 0 %}{% set nw = C['Waiting on Shannon'] or 0 %}
+  <div class="dc-tiles">
+    <a class="dc-tile claude {{ 'on' if F == 'Ready for Claude' }}" href="{{ DC_BASE }}?s=Ready+for+Claude"><b>{{ nq }}</b><span>Ready for Claude</span></a>
+    <a class="dc-tile warn {{ 'on' if F == 'Waiting on Shannon' }}" href="{{ DC_BASE }}?s=Waiting+on+Shannon"><b>{{ nw }}</b><span>Waiting on you</span></a>
+    <a class="dc-tile info {{ 'on' if F == 'In progress' }}" href="{{ DC_BASE }}?s=In+progress"><b>{{ C['In progress'] or 0 }}</b><span>In progress</span></a>
+    <a class="dc-tile warn {{ 'on' if F == 'Preview' }}" href="{{ DC_BASE }}?s=Preview"><b>{{ C['Preview'] or 0 }}</b><span>Preview to check</span></a>
+    <a class="dc-tile ok {{ 'on' if F == 'Live' }}" href="{{ DC_BASE }}?s=Live"><b>{{ C['Live'] or 0 }}</b><span>Live</span></a>
+  </div>
+
+  <div class="dc-filters">
+    <a class="{{ 'on' if not F }}" href="{{ DC_BASE }}">Open work</a>
+    {% for s in STATUSES %}<a class="{{ 'on' if F == s }}" href="{{ DC_BASE }}?s={{ s|urlencode }}">{{ s }} <i>{{ C[s] or 0 }}</i></a>{% endfor %}
+    <a class="{{ 'on' if F == 'all' }}" href="{{ DC_BASE }}?s=all">Everything</a>
+    <form method="get" action="{{ DC_BASE }}" class="dc-search">{% if F %}<input type="hidden" name="s" value="{{ F }}">{% endif %}<input type="search" name="q" value="{{ Q }}" placeholder="Search…" aria-label="Search items"></form>
+  </div>
+
+  {% if ROWS %}
+  <div class="dc-list">
+    {% for x in ROWS %}
+    <a class="dc-row" href="{{ DC_BASE }}/{{ x.id }}">
+      <span class="dc-ref">{{ x.ref }}</span>
+      <span class="dc-main">
+        <b>{% if x.priority == 1 %}<span class="dc-hi" title="High priority">!</span> {% endif %}{{ x.title }}</b>
+        <small>{% if x.area %}{{ x.area }} · {% endif %}{% if x.next_text %}Next: {{ x.next_text|truncate(110) }}{% elif x.summary %}{{ x.summary|truncate(110) }}{% endif %}</small>
+      </span>
+      <span class="dc-meta">
+        <span class="dc-pill {{ TONE[x.status] }}">{{ x.status }}</span>
+        {% if x.approval %}<span class="dc-pill {{ 'ok' if x.approval == 'Approved' else 'bad' }} line">{{ x.approval }}</span>{% endif %}
+        <small>{% if x.n_comments %}{{ icon('message-square') }} {{ x.n_comments }} · {% endif %}{{ x.last_by or '' }} {{ x.last_at|dcwhen }}</small>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="dc-empty">Nothing here{% if F %} with status “{{ F }}”{% endif %}{% if Q %} matching “{{ Q }}”{% endif %}.</div>
+  {% endif %}
+
+  <details class="dc-card dc-add" id="add">
+    <summary>{{ icon('plus') }} Add an item</summary>
+    <form method="post" action="{{ DC_BASE }}/new" class="dc-form">
+      <label>Title<input name="title" required maxlength="200" placeholder="What should be built, fixed or decided"></label>
+      <div class="dc-2">
+        <label>Section<input name="area" maxlength="80" list="dc-areas" placeholder="e.g. Store, Academy, Loft website"></label>
+        <label>Status<select name="status">
+          {% for s in ['Idea', 'Ready for Claude', 'Planned', 'Waiting on Shannon'] %}<option>{{ s }}</option>{% endfor %}
+        </select></label>
+      </div>
+      <datalist id="dc-areas">{% for a in AREAS %}<option value="{{ a }}">{% endfor %}</datalist>
+      <label>Details<textarea name="summary" rows="4" placeholder="Describe what you want. Links and page addresses become clickable."></textarea></label>
+      <label class="dc-inline">Priority <select name="priority"><option value="1">High</option><option value="2" selected>Normal</option><option value="3">Low</option></select></label>
+      <button class="dc-btn dc-pri">{{ icon('plus') }} Add item</button>
+    </form>
+  </details>
+  {% endif %}
+</div>

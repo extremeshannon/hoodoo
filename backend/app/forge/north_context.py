@@ -33,6 +33,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("monitor", "Monitor", "activity", "/forge/monitor"),
     ("command", "Command", "code", "/forge/command"),
     ("settings", "Settings", "settings", "/forge/settings"),
+    ("devcenter", "Dev Center", "list-checks", "/forge/dev-center"),  # admin only (see template_context)
 ]
 
 _SUBNAV_INV: list[tuple[str, str, str]] = [
@@ -151,6 +152,13 @@ def _user_block(request: Request, user: User | None = None) -> dict[str, str]:
     return {"name": name, "role": role, "initials": initials}
 
 
+def _is_admin(request: Request, user: User | None) -> bool:
+    if user is None and "session" in request.scope:
+        with SessionLocal() as db:
+            user = session_user(db, request.session)
+    return bool(user and user.role == "admin")
+
+
 def template_context(
     request: Request,
     *,
@@ -165,7 +173,7 @@ def template_context(
         badges = live.nav_badges(db)
     base.update(
         {
-            "NAV": _NAV_LIVE,
+            "NAV": [n for n in _NAV_LIVE if n[0] != "devcenter" or _is_admin(request, user)],
             "SUBNAV": subnav,
             "NAV_BADGES": badges,
             "USER": _user_block(request, user),
