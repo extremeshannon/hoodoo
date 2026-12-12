@@ -54,7 +54,8 @@ def _order(w: dict) -> dict:
 def _invoice(i: dict) -> dict:
     return {"id": i["id"], "number": i["invoice_number"], "date": _d(i.get("issued_on")), "due": _d(i.get("due_date")),
             "total_cents": i["amount_cents"], "paid_cents": i["paid_cents"], "balance_cents": i["balance_cents"],
-            "status": i["st"][0], "tone": i["st"][1], "description": i.get("description")}
+            "status": i["st"][0], "tone": i["st"][1], "description": i.get("description"),
+            "pay_url": i.get("pay_url")}  # card payment page on heres-hopin-it-opens.com; None when it can't be paid online
 
 
 def _request(q: dict) -> dict:

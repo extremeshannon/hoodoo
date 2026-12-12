@@ -63,6 +63,10 @@
           <label class="f">Check # / ref<input name="reference"></label></div>
         <button class="btn p">{{ icon('save') }} Record payment</button></form></div>
     {% endif %}
+    {% if pay_url %}<div class="card" style="margin-bottom:16px"><h2>{{ icon('credit-card') }} Online payment</h2>
+      {% if pay_online %}<p class="note">The customer can pay {{ money(inv.balance_cents) }} by card at this private link (it's in the invoice email, My Loft and the HHIO app). Payments are recorded here automatically.{% if pay_mode == 'test' %} <b>Stripe is in TEST mode: no real money.</b>{% endif %}</p>
+      {% else %}<p class="note">{% if inv.balance_cents <= 0 %}Nothing left to pay.{% else %}Online card payment is off (no Stripe keys).{% endif %}</p>{% endif %}
+      <input class="mono" readonly value="{{ pay_url }}" onclick="this.select()" style="width:100%"></div>{% endif %}
     <div class="card" style="margin-bottom:16px"><h2>{{ icon('dollar-sign') }} Payments</h2>
       {% for p in inv.payments %}<div class="bar" style="{{ 'opacity:.5;text-decoration:line-through' if p.voided_at }}"><span>{{ fd(p.received_on) }} · {{ method_names.get(p.method, p.method) }}{% if p.reference %} #{{ p.reference }}{% endif %}</span><span class="sp"></span><b>{{ money(p.amount_cents) }}</b>
         {% if not p.voided_at %}<form method="post" action="/loft/payments/{{ p.id }}/void" style="margin:0" onsubmit="return confirm('Void this payment?')"><button class="btn sm" title="Void payment">{{ icon('x') }}</button></form>{% endif %}</div>

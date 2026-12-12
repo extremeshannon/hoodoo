@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Invoice {{ inv.invoice_number }} · Here's Hopin It Opens Parachute Loft{% endblock %}
+{% block hero %}
+{% call m.hero("Invoice " ~ inv.invoice_number, ("Paid, thank you!" if inv.status == 'paid' else ("Cancelled" if inv.status == 'void' else "Pay your invoice")), "") %}{% endcall %}
+{% endblock %}
+{% block body %}
+<section class="sec">
+  <div class="wrap" style="max-width:760px">
+    {% if just_paid %}<div class="card" style="border-color:var(--ok);margin-bottom:18px">{{ icon('circle-check') }} <b>Payment received.</b> Thank you! {% if inv.balance_cents > 0 %}There's still {{ money(inv.balance_cents) }} left on this invoice.{% else %}This invoice is paid in full.{% endif %}</div>{% endif %}
+    <div class="card" style="padding:18px 20px;margin-bottom:22px;overflow-x:auto">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px">
+        <div><b>{{ (inv.customer_row or {}).name or inv.customer }}</b><br><span style="color:var(--dim)">Issued {{ inv.issued_on.strftime('%b %-d, %Y') if inv.issued_on else '' }}{% if inv.due_date and inv.status in ('open','partial') %} · Due {{ inv.due_date.strftime('%b %-d, %Y') }}{% endif %}</span></div>
+        <div style="text-align:right"><span style="color:var(--dim)">Balance due</span><br><b style="font-size:28px">{{ money(inv.balance_cents) }}</b></div>
+      </div>
+      <table class="t">
+        <tr><th>Item</th><th style="text-align:right">Amount</th></tr>
+        {% for g in inv.groups %}{% for ln in g.lines %}<tr><td>{{ ln.description }}{% if g.no %}<br><small style="color:var(--dim)">{{ g.no }}{% if g.rig_label %} · Rig {{ g.rig_label }}{% endif %}</small>{% endif %}</td><td style="text-align:right;white-space:nowrap">{{ money(ln.amount_cents) }}</td></tr>{% endfor %}{% endfor %}
+        {% if inv.tax_cents %}<tr><td>{{ inv.tax_label or 'Tax' }}</td><td style="text-align:right">{{ money(inv.tax_cents) }}</td></tr>{% endif %}
+        <tr><td><b>Total</b></td><td style="text-align:right"><b>{{ money(inv.amount_cents) }}</b></td></tr>
+        {% for p in inv.payments if not p.voided_at %}<tr><td style="color:var(--dim)">Paid {{ p.received_on.strftime('%b %-d, %Y') }} · {{ pay_methods.get(p.method, p.method) }}</td><td style="text-align:right;color:var(--dim)">−{{ money(p.amount_cents) }}</td></tr>{% endfor %}
+      </table>
+      <p style="margin:14px 0 0"><a class="btn line sm" href="{{ u('/pay/' ~ token ~ '/pdf') }}" target="_blank">{{ icon('download') }} Invoice PDF</a></p>
+    </div>
+
+    {% if can_pay %}
+    <div class="card" style="padding:20px">
+      <h3 style="margin-top:0">{{ icon('credit-card') }} Pay {{ money(inv.balance_cents) }} by card</h3>
+      {% if test_mode %}<p style="color:var(--warn);font-size:14px">Test mode: no real money is charged. Use card 4242 4242 4242 4242, any future date, any CVC.</p>{% endif %}
+      <div id="pay-fields" style="min-height:120px"><p style="color:var(--dim)">Loading the secure card form…</p></div>
+      <p id="pay-err" style="color:var(--bad);min-height:1.2em"></p>
+      <button class="btn" id="pay-btn" type="button" style="width:100%">{{ icon('lock') }} Pay {{ money(inv.balance_cents) }}</button>
+      <p style="color:var(--dim);font-size:13px;margin:10px 0 0">Card details go straight to Stripe, our payment processor. They never touch our server.</p>
+    </div>
+    <script>
+    (function () {
+      var base = {{ (u('/pay/' ~ token)) | tojson }}, btn = document.getElementById("pay-btn"), err = document.getElementById("pay-err");
+      var stripe, elements, secret, busy = false;
+      function post(path) {
+        return fetch(base + path, { method: "POST", headers: { "Accept": "application/json" }, credentials: "same-origin" })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || "Something went wrong."); return j; }); });
+      }
+      function load() {
+        return new Promise(function (ok, no) {
+          if (window.Stripe) return ok();
+          var s = document.createElement("script"); s.src = "https://js.stripe.com/v3/"; s.onload = ok;
+          s.onerror = function () { no(new Error("Couldn't load the secure card form. Check your connection and reload.")); };
+          document.head.appendChild(s);
+        });
+      }
+      Promise.all([load(), post("/start")]).then(function (r) {
+        var p = r[1]; secret = p.client_secret;
+        stripe = Stripe(p.publishable_key);
+        elements = stripe.elements({ clientSecret: secret, appearance: { theme: "night", variables: { colorPrimary: "#49B3D8", borderRadius: "8px" } } });
+        var host = document.getElementById("pay-fields"); host.innerHTML = "";
+        elements.create("payment", { layout: "tabs", wallets: { link: "never" } }).mount(host);
+      }).catch(function (e) { document.getElementById("pay-fields").innerHTML = ""; err.textContent = e.message; btn.disabled = true; });
+      btn.addEventListener("click", function () {
+        if (busy || !stripe) return; busy = true; btn.disabled = true; err.textContent = ""; btn.textContent = "Processing payment…";
+        stripe.confirmPayment({ elements: elements, redirect: "if_required", confirmParams: { return_url: location.origin + base } })
+          .then(function (res) {
+            if (res.error) throw new Error(res.error.message + " Your card was not charged.");
+            return post("/verify");
+          }).then(function () { location.href = base + "?paid=1"; })
+          .catch(function (e) { err.textContent = e.message; busy = false; btn.disabled = false; btn.textContent = "Try again"; });
+      });
+    })();
+    </script>
+    {% elif inv.status in ('open', 'partial') and inv.balance_cents > 0 %}
+    <div class="card"><p style="margin:0">Online card payment isn't available right now. Please pay at the loft by cash, check or card, or call us at <a href="tel:{{ PHONE_TEL }}">{{ PHONE }}</a>.</p></div>
+    {% elif inv.status == 'void' %}
+    <div class="card"><p style="margin:0">This invoice was cancelled. Nothing is owed on it. Questions? Call us at <a href="tel:{{ PHONE_TEL }}">{{ PHONE }}</a>.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

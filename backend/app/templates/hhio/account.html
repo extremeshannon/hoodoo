@@ -63,9 +63,9 @@
       {% for i in me.invoices %}<tr><td>{{ i.invoice_number }}</td><td>{{ i.issued_on.strftime('%b %-d, %Y') if i.issued_on else '' }}</td>
         <td>{{ (i.description or '').replace('Loft work: ', '') }}</td><td>{{ money(i.amount_cents) }}</td><td>{{ money(i.balance_cents) }}</td>
         <td><span class="pill {{ i.st[1] }}">{{ 'Unpaid' if i.status == 'open' and not i.overdue else i.st[0] }}</span></td>
-        <td><a class="btn line sm" href="{{ u('/account/invoices/%d.pdf' % i.id) }}" target="_blank">{{ icon('download') }} PDF</a></td></tr>{% endfor %}
+        <td style="white-space:nowrap">{% if i.pay_url %}<a class="btn sm" href="{{ u('/pay/' ~ i.pay_token) }}">{{ icon('credit-card') }} Pay now</a> {% endif %}<a class="btn line sm" href="{{ u('/account/invoices/%d.pdf' % i.id) }}" target="_blank">{{ icon('download') }} PDF</a></td></tr>{% endfor %}
       </table>
-      <p style="color:var(--dim);font-size:14px;margin:10px 0 4px">Pay at the loft by cash, check or card.</p>
+      <p style="color:var(--dim);font-size:14px;margin:10px 0 4px">Pay online with Pay now, or at the loft by cash, check or card.</p>
     </div>
     {% endif %}
 

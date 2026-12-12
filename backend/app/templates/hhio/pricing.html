@@ -4,7 +4,7 @@
 {% block hero %}
 {% call m.hero("Pricing", "Parachute Loft Services", "Straightforward prices for rigging, inspections, repacks and AAD work.") %}{% endcall %}
 {% endblock %}
-{% macro item(key, label, note='') %}<li><span>{{ label }}{% if note %}<em>{{ note }}</em>{% endif %}</span><b>{{ money(RC[key]) }}</b></li>{% endmacro %}
+{% macro item(key, label, note='') %}{% set c = (CP or {}).get(key, RC.get(key)) %}{% if c is not none %}<li><span>{{ label }}{% if note %}<em>{{ note }}</em>{% endif %}</span><b>{{ money(c) }}</b></li>{% endif %}{% endmacro %}
 {% block body %}
 <section class="sec">
   <div class="wrap">
@@ -16,6 +16,8 @@
         <ul class="plist">
           {{ item('res_sport', 'Reserve inspection & repack, sport / student') }}
           {{ item('res_tandem', 'Reserve inspection & repack, tandem') }}
+          {{ item('ar_sport', 'Reserve assemble & repack, sport / student') }}
+          {{ item('ar_tandem', 'Reserve assemble & repack, tandem') }}
           {{ item('insp_hc', 'Inspection, harness / container') }}
           {{ item('insp_main', 'Inspect main') }}
         </ul>
@@ -47,6 +49,22 @@
       </div>
     </div>
     <p class="note">Other services are available. Please contact us directly for pricing.</p>
+    {% if PARTS %}
+    <h2 class="h2 l" style="font-size:30px;margin:40px 0 6px">Parts</h2>
+    <p class="d" style="margin:0 0 16px">Part prices, plus what we charge to install it on your gear.</p>
+    <div class="price-grid">
+      {% for cat, items in PARTS.items() %}
+      <div class="card pcat">
+        <h3>{{ icon('package') }} {{ cat }}</h3>
+        <ul class="plist">
+          {% for p in items %}<li><span>{{ p.name }}{% if p.manufacturer or p.service_cents %}<em>{% if p.manufacturer %}{{ p.manufacturer }}{% endif %}{% if p.manufacturer and p.service_cents %} · {% endif %}{% if p.service_cents %}install {{ money(p.service_cents) }}, total {{ money(p.part_cents + p.service_cents) }}{% endif %}</em>{% endif %}{% if p.buy_url %}<em><a href="{{ p.buy_url }}">Buy in the Hoodoo AK store</a></em>{% endif %}</span><b>{{ money(p.part_cents) }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">Install prices are for parts installed by our loft. Ask us about parts you don't see here.</p>
+    {% endif %}
     <div class="band" style="margin-top:34px">
       <div style="display:flex;gap:18px;align-items:center">{{ icon('circle-help', 'big') }}<div><h3>Not sure which service you need?</h3><p>Tell us about your gear and we'll recommend what it needs.</p></div></div>
       <div class="row"><a class="btn" href="{{ u('/contact') }}">{{ icon('mail') }} Contact Us</a><a class="btn ghost" href="tel:{{ PHONE_TEL }}">{{ icon('phone') }} {{ PHONE }}</a></div>

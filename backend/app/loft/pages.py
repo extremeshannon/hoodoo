@@ -23,6 +23,7 @@ from app.forge.router import reader
 from app.loft import line_sets as ls
 from app.loft import billing as bl
 from app.loft import service as sv
+from app.loft import store
 from app.models import User
 
 router = APIRouter(prefix="/loft", include_in_schema=False)
@@ -617,8 +618,11 @@ def invoice_view(request: Request, iid: int, db: DB, user: Reader):
     more = []
     if inv["status"] == "draft" and inv["customer_id"]:
         more = [w for g in bl.ready_to_invoice(db, customer_id=inv["customer_id"]) for w in g["wos"]]
+    from app import payments_stripe as ps
+    from app.loft import paylink
     return render(request, "invoice", "financials", user, title=inv["invoice_number"], inv=inv, more=more, money=bl.money,
-                  methods=bl.PAY_METHODS, method_names=dict(bl.PAY_METHODS))
+                  methods=bl.PAY_METHODS, method_names=dict(bl.PAY_METHODS), pay_url=paylink.pay_url(inv),
+                  pay_online=paylink.payable(db, inv), pay_mode=(ps.active(db) or {}).get("mode"))
 
 
 @router.get("/invoices/{iid}/pdf")
@@ -709,9 +713,10 @@ def catalog_page(request: Request, db: DB, user: Reader, edit: int = 0, new: int
         cats.setdefault(it["category"], []).append(it)
     cur = next((i for i in bl.catalog(db, active_only=False) if i["id"] == edit), None) if edit else None
     return render(request, "catalog", "catalog", user, title="Parts & Services", cats=cats, cur=cur, new=new, show=show,
-                  services=sv.SERVICES, money=bl.money, categories=sorted(cats),
+                  services=sv.SERVICES, money=bl.money, categories=sorted(cats), store_code=store.product_code,
                   blank={"name": "", "category": "Parts", "service": "other", "part_cents": 0, "service_cents": 0, "cost_cents": None,
-                         "part_no": None, "manufacturer": None, "part_taxable": True, "service_taxable": False, "is_active": True, "notes": None})
+                         "part_no": None, "manufacturer": None, "part_taxable": True, "service_taxable": False, "is_active": True, "notes": None,
+                         "in_store": False, "on_price_list": True, "summary": None})
 
 
 def _item_form(f: dict) -> dict:
@@ -719,7 +724,8 @@ def _item_form(f: dict) -> dict:
             "part_cents": bl._cents(f.get("part_price")) or 0, "service_cents": bl._cents(f.get("service_price")) or 0,
             "cost_cents": bl._cents(f.get("cost")), "part_no": f.get("part_no"), "manufacturer": f.get("manufacturer"),
             "part_taxable": f.get("part_taxable") == "1", "service_taxable": f.get("service_taxable") == "1",
-            "is_active": f.get("is_active", "1") == "1", "notes": f.get("notes")}
+            "is_active": f.get("is_active", "1") == "1", "notes": f.get("notes"), "in_store": f.get("in_store") == "1",
+            "on_price_list": f.get("on_price_list") == "1", "summary": f.get("summary")}
 
 
 @router.post("/catalog/save")
@@ -728,9 +734,16 @@ async def catalog_save(request: Request, db: DB, user: Editor):
     iid = _int(f.get("id"))
     try:
         iid = bl.save_item(db, iid, _item_form(f))
+        code = store.sync_item(db, iid, user.id)
+        db.commit()
     except ValueError as e:
         db.rollback()
         return back(request, f"/loft/catalog?{'edit=%d' % iid if iid else 'new=1'}", str(e), "err")
+    it = next((i for i in bl.catalog(db, active_only=False) if i["id"] == iid), {})
+    if code:
+        return back(request, f"/loft/catalog?edit={iid}", f"Saved. In the Hoodoo AK store as {code}.")
+    if it.get("in_store") and not it.get("part_cents"):
+        return back(request, f"/loft/catalog?edit={iid}", "Saved. It isn't in the store: give it a part price first.", "err")
     return back(request, "/loft/catalog", "Saved.")
 
 
@@ -744,6 +757,10 @@ async def catalog_import(request: Request, db: DB, user: Editor):
     try:
         rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig", errors="replace"))))
         added, updated = bl.import_rows(db, rows)
+        for it in bl.catalog(db, active_only=False):
+            if it["in_store"] or it["store_product_id"]:
+                store.sync_item(db, it["id"], user.id)
+        db.commit()
     except (ValueError, csv.Error) as e:
         db.rollback()
         return back(request, "/loft/catalog", f"Import stopped: {e}", "err")
@@ -754,6 +771,8 @@ async def catalog_import(request: Request, db: DB, user: Editor):
 def catalog_export(db: DB, user: Reader):
     _bl_ready(db)
     rows = [[i["name"], i["category"], i["part_cents"] / 100, i["service_cents"] / 100, "" if i["cost_cents"] is None else i["cost_cents"] / 100,
-             i["part_no"] or "", i["manufacturer"] or "", "yes" if i["part_taxable"] else "no", "yes" if i["is_active"] else "no"]
+             i["part_no"] or "", i["manufacturer"] or "", "yes" if i["part_taxable"] else "no", "yes" if i["is_active"] else "no",
+             "yes" if i["in_store"] else "no", "yes" if i["on_price_list"] else "no", i["summary"] or "", i["notes"] or ""]
             for i in bl.catalog(db, active_only=False)]
-    return _csv("loft-parts-services", ["Name", "Category", "Part price", "Service charge", "Cost", "Part number", "Manufacturer", "Taxable", "Active"], rows)
+    return _csv("loft-parts-services", ["Name", "Category", "Part price", "Service charge", "Cost", "Part number", "Manufacturer", "Taxable", "Active",
+                                        "In store", "On price list", "Summary", "Notes"], rows)

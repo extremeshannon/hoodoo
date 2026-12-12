@@ -18,6 +18,7 @@ from app.database import get_db
 from app.deps import oauth2_scheme
 from app.forge.router import _bearer_user
 from app.loft import billing as bl
+from app.loft import paylink
 from app.loft import service as sv
 from app.models import User
 from app.mfg.deps import permission_codes, user_can
@@ -462,7 +463,8 @@ def get_invoice(iid: int, db: DB, user: Reader):
                "groups": [{"work_order_id": g["work_order_id"], "no": g["no"], "rig_label": g.get("rig_label"),
                            "lines": [{"description": l["description"], "qty": l["qty_s"], "unit_cents": l["unit_cents"], "amount_cents": l["amount_cents"]} for l in g["lines"]]}
                           for g in inv["groups"]],
-               "payments": inv["payments"], "events": inv["events"][:30]})
+               "payments": inv["payments"], "events": inv["events"][:30], "pay_url": paylink.pay_url(inv),
+               "pay_online": paylink.payable(db, inv)})
 
 
 class NewInvoice(BaseModel):

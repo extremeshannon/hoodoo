@@ -10,11 +10,11 @@
       <a class="btn sm" href="/loft/catalog/export.csv">{{ icon('download') }} Export CSV</a>
       <a class="btn sm p" href="?new=1">{{ icon('plus') }} New item</a>
     </div>
-    <p class="note">Each item can have a part price and a service charge. On a work order it becomes a part line and a service line, and both can be changed there.</p>
+    <p class="note">Each item can have a part price and a service charge. On a work order it becomes a part line and a service line, and both can be changed there. This list also sets the prices on the HHIO website price list and for loft parts in the Hoodoo AK store.</p>
     {% for cat, items in cats.items() %}
     <h3 style="margin:16px 0 6px">{{ cat }}</h3>
     <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Part #</th><th class="right">Part</th><th class="right">Service</th><th class="right">Your cost</th><th></th></tr></thead><tbody>
-    {% for i in items %}<tr style="{{ 'opacity:.5' if not i.is_active }}"><td><a href="?edit={{ i.id }}{{ '&show=all' if show == 'all' }}">{{ i.name }}</a>{% if i.manufacturer %}<div class="sub">{{ i.manufacturer }}</div>{% endif %}{% if not i.is_active %} {{ pill('muted', 'Inactive') }}{% endif %}</td>
+    {% for i in items %}<tr style="{{ 'opacity:.5' if not i.is_active }}"><td><a href="?edit={{ i.id }}{{ '&show=all' if show == 'all' }}">{{ i.name }}</a>{% if i.manufacturer %}<div class="sub">{{ i.manufacturer }}</div>{% endif %}{% if not i.is_active %} {{ pill('muted', 'Inactive') }}{% endif %}{% if i.in_store and i.is_active and i.part_cents %} {{ pill('info', 'In store') }}{% endif %}{% if not i.on_price_list %} {{ pill('muted', 'Not on price list') }}{% endif %}</td>
       <td class="mono">{{ i.part_no or '' }}</td><td class="right">{{ price(i.part_cents) }}</td><td class="right">{{ price(i.service_cents) }}</td>
       <td class="right">{{ money(i.cost_cents) if i.cost_cents is not none else '' }}{% if i.cost_cents is not none and i.part_cents %}<div class="sub">margin {{ money(i.part_cents - i.cost_cents) }}</div>{% endif %}</td>
       <td><a class="btn sm" href="?edit={{ i.id }}{{ '&show=all' if show == 'all' }}">{{ icon('pencil') }}</a></td></tr>{% endfor %}
@@ -41,13 +41,17 @@
         <label><input type="checkbox" name="part_taxable" value="1" {{ 'checked' if it.part_taxable }}>Part is taxable</label>
         <label><input type="checkbox" name="service_taxable" value="1" {{ 'checked' if it.service_taxable }}>Service is taxable</label>
         <label><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" {{ 'checked' if it.is_active }}>Active</label>
+        <label><input type="checkbox" name="on_price_list" value="1" {{ 'checked' if it.on_price_list }}>Show on HHIO price list</label>
+        <label><input type="checkbox" name="in_store" value="1" {{ 'checked' if it.in_store }}>Sell in Hoodoo AK store</label>
       </div>
+      <p class="note" style="margin:0 0 8px">In the store the price is the part price. If there's a service charge, buyers get an Installation choice: "Part only" or "Installed by HHIO loft" (+ service charge). Install orders show up in Website Inbox.{% if cur and cur.store_product_id and cur.in_store %} Store product: <b class="mono">{{ store_code(cur) }}</b>{% endif %}</p>
+      <label class="f">Store / price list description <span class="note">(public, optional)</span><textarea name="summary" rows="2">{{ it.summary or '' }}</textarea></label>
       <label class="f">Notes<textarea name="notes" rows="2">{{ it.notes or '' }}</textarea></label>
       <button class="btn p">{{ icon('save') }} Save</button> {% if cur %}<a class="btn" href="/loft/catalog">Cancel</a>{% endif %}
     </form>
     <form class="card form" method="post" action="/loft/catalog/import" enctype="multipart/form-data">
       <h2>{{ icon('upload') }} Import a list</h2>
-      <p class="note">CSV with columns: Name, Category, Part price, Service charge. Optional: Cost, Part number, Manufacturer, Taxable (yes/no), Notes. An item with the same name or part number is updated; new ones are added.</p>
+      <p class="note">CSV with columns: Name, Category, Part price, Service charge. Optional: Cost, Part number, Manufacturer, Taxable (yes/no), In store (yes/no), On price list (yes/no), Summary, Notes. An item with the same name or part number is updated; new ones are added.</p>
       <input type="file" name="file" accept=".csv,text/csv">
       <button class="btn">{{ icon('upload') }} Import</button>
     </form>

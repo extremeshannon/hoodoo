@@ -203,8 +203,26 @@ def home(request: Request, user: Viewer):
 
 
 @router.get("/pricing")
-def pricing(request: Request, user: Viewer):
-    return render(request, "pricing", user, "pricing")
+def pricing(request: Request, user: Viewer, db: DB):
+    from app.loft import billing as bl
+    from app.loft import store as lstore
+
+    cp, parts = {}, {}
+    try:
+        if bl.has_catalog(db):
+            from app.storefront_mode import cached as store_mode
+
+            shop_open = not store_mode().get("maintenance")
+            for it in bl.catalog(db):
+                cp[it["code"]] = it["part_cents"] + it["service_cents"]
+                if it["on_price_list"] and it["part_cents"] > 0:
+                    it["buy_url"] = (f"{SHOP_URL}/product.html?id={lstore.product_code(it)}"
+                                     if shop_open and it["in_store"] and it["store_product_id"] else None)
+                    parts.setdefault(it["category"], []).append(it)
+    except Exception:  # noqa: BLE001  the price list falls back to the standard rates
+        logger.exception("hhio pricing: catalog unavailable")
+        db.rollback()
+    return render(request, "pricing", user, "pricing", CP=cp, PARTS=parts)
 
 
 @router.get("/about")
@@ -367,6 +385,68 @@ def account(request: Request, db: DB, user: Viewer):
     if not user:
         return go(request, "/login")
     return render(request, "account", user, "account", me=hs.my_loft(db, user), today=sv.today())
+
+
+# ------------------------------------------------------------------ pay an invoice online (private link, no login)
+def _pay_inv(db: Session, token: str) -> dict:
+    from app.loft import paylink
+    inv = paylink.by_token(db, token)
+    if not inv:
+        raise HTTPException(status_code=404)
+    return inv
+
+
+@router.get("/pay/{token}")
+def pay_page(request: Request, token: str, db: DB, user: Viewer, payment_intent: str = ""):
+    from app import payments_stripe as ps
+    from app.loft import billing as bl
+    from app.loft import paylink
+    _limit(request, "pay", 60)
+    inv = _pay_inv(db, token)
+    just = False
+    if inv["status"] in ("open", "partial") and (payment_intent or inv.get("pay_intent_id")):
+        just = paylink.verify(db, inv, payment_intent or None)
+        if just:
+            inv = _pay_inv(db, token)
+    cfg = ps.public_config(db)
+    just = just or (request.query_params.get("paid") == "1" and any(p["method"] == "online" and not p["voided_at"] for p in inv["payments"]))
+    return render(request, "pay", user, "", inv=inv, token=token, can_pay=paylink.payable(db, inv), just_paid=just,
+                  test_mode=cfg.get("mode") == "test", pay_methods=dict(bl.PAY_METHODS))
+
+
+@router.get("/pay/{token}/pdf")
+def pay_pdf(request: Request, token: str, db: DB, user: Viewer):
+    from app.loft import billing as bl
+    _limit(request, "pay", 60)
+    inv = _pay_inv(db, token)
+    data = bl.pdf_bytes(inv) if inv["status"] != "void" else None
+    if not data:
+        raise HTTPException(status_code=404)
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{inv["invoice_number"]}.pdf"',
+                                                                  "Cache-Control": "private, no-store"})
+
+
+@router.post("/pay/{token}/start")
+def pay_start(request: Request, token: str, db: DB, user: Viewer):
+    from fastapi.responses import JSONResponse
+    from app.loft import paylink
+    _limit(request, "pay-start", 20)
+    inv = _pay_inv(db, token)
+    email = (inv.get("customer_row") or {}).get("email")
+    try:
+        return paylink.start(db, inv, email)
+    except paylink.PayError as e:
+        return JSONResponse({"detail": str(e)}, status_code=e.status)
+
+
+@router.post("/pay/{token}/verify")
+def pay_verify(request: Request, token: str, db: DB, user: Viewer):
+    from app.loft import paylink
+    _limit(request, "pay-start", 20)
+    inv = _pay_inv(db, token)
+    paylink.verify(db, inv)
+    inv = _pay_inv(db, token)
+    return {"status": inv["status"], "balance_cents": inv["balance_cents"], "paid": inv["status"] == "paid"}
 
 
 @router.get("/account/invoices/{iid}.pdf")

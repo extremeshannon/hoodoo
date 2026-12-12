@@ -51,7 +51,7 @@ CAT = {k: (l, c, s) for k, l, c, s in CATALOG}  # fallback before the catalog ta
 FREE = {"custom": "Other service", "part": "Other part / material"}  # free-form lines (no catalog item)
 INV_STATUSES = [("draft", "Draft", "muted"), ("open", "Sent · Unpaid", "warn"), ("partial", "Part Paid", "info"),
                 ("paid", "Paid", "ok"), ("void", "Void", "muted")]
-PAY_METHODS = [("cash", "Cash"), ("check", "Check"), ("card", "Card (in person)"), ("transfer", "Bank transfer"), ("other", "Other")]
+PAY_METHODS = [("cash", "Cash"), ("check", "Check"), ("card", "Card (in person)"), ("online", "Card (online)"), ("transfer", "Bank transfer"), ("other", "Other")]
 DEFAULTS = {"terms": "Due on receipt", "terms_days": "0", "tax_pct": "0", "tax_label": "Sales tax", "dz_customer_id": ""}
 
 
@@ -111,7 +111,7 @@ def catalog(db: Session, *, active_only: bool = True) -> list[dict]:
     if not has_catalog(db):
         return [{"id": None, "code": k, "name": l, "category": "Services", "service": sv_, "part_cents": 0, "service_cents": c,
                  "cost_cents": None, "part_no": None, "manufacturer": None, "part_taxable": True, "service_taxable": False,
-                 "is_active": True, "notes": None} for k, l, c, sv_ in CATALOG if k != "custom" and k != "parts"]
+                 "is_active": True, "notes": None, "in_store": False, "on_price_list": True, "summary": None} for k, l, c, sv_ in CATALOG if k != "custom" and k != "parts"]
     return _rows(db, "SELECT * FROM loft.catalog_items " + ("WHERE is_active " if active_only else "") + "ORDER BY category, sort_order, name")
 
 
@@ -133,7 +133,7 @@ def item_lines(item: dict, qty=Decimal(1)) -> list[dict]:
 
 
 CAT_FIELDS = ("name", "category", "service", "part_cents", "service_cents", "cost_cents", "part_no", "manufacturer",
-              "part_taxable", "service_taxable", "is_active", "notes")
+              "part_taxable", "service_taxable", "is_active", "notes", "in_store", "on_price_list", "summary")
 
 
 def _slug(name: str) -> str:
@@ -153,9 +153,9 @@ def save_item(db: Session, item_id: int | None, vals: dict) -> int:
         if v[k] < 0 or v[k] > 10_000_00:
             raise ValueError("Prices must be between $0 and $10,000")
     v["cost_cents"] = int(v["cost_cents"]) if v["cost_cents"] not in (None, "") else None
-    for k in ("part_no", "manufacturer", "notes"):
+    for k in ("part_no", "manufacturer", "notes", "summary"):
         v[k] = (v[k] or "").strip() or None
-    for k in ("part_taxable", "service_taxable", "is_active"):
+    for k in ("part_taxable", "service_taxable", "is_active", "in_store", "on_price_list"):
         v[k] = bool(v[k])
     if item_id:
         db.execute(text("UPDATE loft.catalog_items SET " + ", ".join(f"{k} = :{k}" for k in CAT_FIELDS) + ", updated_at = now() WHERE id = :id"),
@@ -189,6 +189,9 @@ def import_rows(db: Session, rows: list[dict]) -> tuple[int, int]:
                 if rk and rk.strip().lower().replace("_", " ") == k:
                     return rv
         return None
+    def yes(v, default: bool) -> bool:
+        v = str(v or "").strip().lower()
+        return default if not v else v not in ("no", "n", "false", "0")
     added = updated = 0
     for r in rows:
         name = (g(r, "name", "item", "description") or "").strip()
@@ -199,11 +202,17 @@ def import_rows(db: Session, rows: list[dict]) -> tuple[int, int]:
         vals = {"name": name, "category": g(r, "category") or "Parts", "service": "other",
                 "part_cents": _cents(g(r, "part price", "part", "price")) or 0, "service_cents": _cents(g(r, "service charge", "service", "labor")) or 0,
                 "cost_cents": _cents(g(r, "cost", "our cost")), "part_no": part_no, "manufacturer": g(r, "manufacturer", "brand"),
-                "part_taxable": tax not in ("no", "n", "false", "0"), "service_taxable": False, "is_active": True, "notes": g(r, "notes")}
+                "part_taxable": tax not in ("no", "n", "false", "0"), "service_taxable": False, "is_active": True, "notes": g(r, "notes"),
+                "in_store": yes(g(r, "in store", "sell in store", "store"), False), "on_price_list": yes(g(r, "on price list", "price list"), True),
+                "summary": g(r, "summary", "store description", "public description")}
         cur = _one(db, "SELECT * FROM loft.catalog_items WHERE lower(name) = lower(:n) OR (:p <> '' AND part_no = :p) ORDER BY id LIMIT 1",
                    {"n": name, "p": part_no})
         if cur:
             vals["service"] = cur["service"]; vals["service_taxable"] = cur["service_taxable"]
+            for k, col in (("in_store", ("in store", "sell in store", "store")), ("on_price_list", ("on price list", "price list")),
+                           ("summary", ("summary", "store description", "public description"))):
+                if g(r, *col) in (None, ""):
+                    vals[k] = cur[k]
             save_item(db, cur["id"], vals); updated += 1
         else:
             save_item(db, None, vals); added += 1
@@ -725,7 +734,7 @@ def pdf_bytes(inv: dict) -> bytes | None:
     return bytes(pdf.output())
 
 
-def _email_html(inv: dict) -> str:
+def _email_html(inv: dict, pay_url: str | None = None) -> str:
     rows = "".join(
         f'<tr><td style="padding:6px 10px 6px 0">{html.escape(ln["description"])}'
         + (f'<br><small style="color:#526675">{html.escape(g["no"])}{" · Rig " + html.escape(g["rig_label"]) if g.get("rig_label") else ""}</small>' if g["no"] else "")
@@ -745,7 +754,9 @@ def _email_html(inv: dict) -> str:
         f'<tr><td colspan="2" style="border-top:1px solid #D6E1E8"></td></tr>{tax}'
         f'<tr><td style="padding:6px 0;font-weight:bold">Total</td><td style="text-align:right;font-weight:bold">{money(inv["amount_cents"])}</td></tr></table>'
         + (f'<p style="font-size:14px;white-space:pre-wrap">{html.escape(inv["notes"])}</p>' if inv.get("notes") else "")
-        + '<p style="font-size:14px">Pay at the loft by cash, check or card. You can also see your invoices in '
+        + (f'<p style="margin:22px 0"><a href="{html.escape(pay_url)}" style="background:#49B3D8;color:#14232D;text-decoration:none;'
+           f'font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block">Pay {money(inv["balance_cents"])} online</a></p>' if pay_url else "")
+        + '<p style="font-size:14px">' + ("Or pay" if pay_url else "Pay") + ' at the loft by cash, check or card. You can also see your invoices in '
         f'<a href="{BRAND["portal"]}">My Loft</a> on our website and in the HHIO app.</p>'
         f'<p style="font-size:13px;color:#526675">{BRAND["legal"]}<br>{BRAND["addr1"]}, {BRAND["addr2"]}<br>{BRAND["phone"]} · {BRAND["email"]}</p></div>')
 
@@ -773,9 +784,12 @@ def send_invoice(db: Session, iid: int, by: str, to: str | None = None) -> tuple
         db.commit()
         return False, f"{inv['invoice_number']} is issued, but this customer has no email on file. Print it or add their email and send again."
     from app.hhio import mail
+    from app.loft import paylink
+    pay_url = paylink.online_url(db, inv)
     ok = mail.send_document(
-        to=to, subject=f"Invoice {inv['invoice_number']} from Here's Hopin It Opens", html_body=_email_html(inv),
-        text_body=f"Invoice {inv['invoice_number']} for {money(inv['amount_cents'])}. The PDF is attached. {BRAND['portal']}",
+        to=to, subject=f"Invoice {inv['invoice_number']} from Here's Hopin It Opens", html_body=_email_html(inv, pay_url),
+        text_body=f"Invoice {inv['invoice_number']} for {money(inv['amount_cents'])}. The PDF is attached."
+                  + (f" Pay online: {pay_url}" if pay_url else "") + f" {BRAND['portal']}",
         attachment=pdf_bytes(inv), filename=f"{inv['invoice_number']}.pdf")
     if ok:
         db.execute(text("""UPDATE loft.invoices SET sent_at = now(), sent_to = :t, reminder_count = reminder_count + CASE WHEN sent_at IS NULL THEN 0 ELSE 1 END,

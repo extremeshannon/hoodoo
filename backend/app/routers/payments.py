@@ -61,6 +61,9 @@ def _email_paid(background: BackgroundTasks, db: Session, o: Order, user: User) 
     full = db.scalar(select(Order).where(Order.id == o.id).options(selectinload(Order.lines)))
     if full is not None:
         queue_placed_email(background, full, user)
+        from app.loft.store import install_requests
+
+        install_requests(db, full, user)  # parts bought with "Installed by HHIO loft" -> Loft Website Inbox
 
 
 @router.get("/payments/config")
@@ -132,6 +135,13 @@ async def stripe_webhook(request: Request, background: BackgroundTasks, db: Sess
         event = ps.verify_webhook(payload, request.headers.get("stripe-signature", ""))
     except ps.StripeError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    if event.get("type") == "payment_intent.succeeded":
+        pi = (event.get("data") or {}).get("object") or {}
+        if (pi.get("metadata") or {}).get("source") == "hhio-invoice":
+            from app.loft.paylink import from_webhook
+
+            from_webhook(db, pi, event["_verified_mode"])  # loft invoice paid online -> Loft Financials
+            return {"received": True}
     if event.get("type") in ("payment_intent.succeeded", "payment_intent.processing"):
         pi = (event.get("data") or {}).get("object") or {}
         oid = (pi.get("metadata") or {}).get("order_id")

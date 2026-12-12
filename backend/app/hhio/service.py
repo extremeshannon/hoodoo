@@ -84,6 +84,9 @@ def my_loft(db: Session, user: User) -> dict:
     out["orders"] = [w for w in sv.work_orders(db, customer_id=c["id"])][:20]
     from app.loft import billing as bl
     out["invoices"] = bl.invoices(db, customer_id=c["id"], portal=True)[:30]
+    from app.loft import paylink
+    for i in out["invoices"]:
+        i["pay_url"] = paylink.online_url(db, i)
     due = [r for r in rigs if r["reserve_days"] is not None]
     out["next_due"] = min(due, key=lambda r: r["reserve_days"]) if due else None
     return out
@@ -234,4 +237,6 @@ def my_invoice(db: Session, user: User, iid: int) -> dict | None:
     inv = bl.invoice(db, iid)
     if not inv or inv["customer_id"] != c["id"] or inv["status"] in ("draft", "void"):
         return None
+    from app.loft import paylink
+    inv["pay_url"] = paylink.online_url(db, inv)
     return inv

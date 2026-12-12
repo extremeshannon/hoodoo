@@ -173,6 +173,9 @@ def create_order(
     # Quoted shipping (Canada / international) can't be paid online yet, so those still email now.
     if not (card_payments(db) and not ful.get("quoted")):
         queue_placed_email(background, o, user)
+        from app.loft.store import install_requests
+
+        install_requests(db, o, user)  # parts bought with "Installed by HHIO loft" -> Loft Website Inbox
     return out
 
 
