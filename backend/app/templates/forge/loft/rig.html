@@ -19,17 +19,23 @@
     {% endif %}
   </div>
 </div>
-<div class="grid g3">
+<div class="grid g4">
   <div class="card"><h2>{{ icon('shield') }} Harness / Container</h2>
     <dl class="kv"><dt>Make</dt><dd>{{ r.container or '—' }}</dd><dt>Serial</dt><dd class="mono">{{ r.container_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.harness_dom) }}</dd></dl></div>
   <div class="card"><h2>{{ icon('umbrella' if false else 'circle-dot') }} Reserve</h2>
     <dl class="kv"><dt>Canopy</dt><dd>{{ r.reserve_name or '—' }}</dd><dt>Serial</dt><dd class="mono">{{ r.reserve_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.reserve_canopy_dom) }}</dd>
       <dt>Last repack</dt><dd>{{ fd(r.reserve_packed) }}{% if r.reserve_rigger %} · {{ r.reserve_rigger }}{% endif %}</dd>
       <dt>Next due</dt><dd><b>{{ fd(r.reserve_due) }}</b></dd></dl></div>
-  <div class="card"><h2>{{ icon('gauge') }} Main &amp; AAD</h2>
-    <dl class="kv"><dt>Main</dt><dd>{{ r.main_name or '—' }}</dd><dt>Main S/N</dt><dd class="mono">{{ r.main_sn or '—' }}</dd>
-      <dt>AAD</dt><dd>{{ r.aad_name or '—' }}</dd><dt>AAD S/N</dt><dd class="mono">{{ r.aad_sn or '—' }}</dd>
-      <dt>Battery due</dt><dd>{{ fd(r.aad_battery_change_due) }}</dd><dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd></dl></div>
+  <div class="card"><h2>{{ icon('cloud') }} Main Canopy</h2>
+    <dl class="kv"><dt>Make</dt><dd>{{ r.main_mfr or '—' }}</dd><dt>Model</dt><dd>{{ r.main_model or r.canopy_main or '—' }}</dd>
+      <dt>Size</dt><dd>{% if r.main_size_sqft or r.main_size %}{{ r.main_size_sqft or r.main_size }} sq ft{% else %}—{% endif %}</dd>
+      <dt>Serial</dt><dd class="mono">{{ r.main_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.main_dom) }}</dd>
+      <dt>Jumps</dt><dd>{% if r.jumps_since_inspection is not none %}{{ r.jumps_since_inspection }} since inspection{% else %}—{% endif %}</dd>
+      <dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd></dl></div>
+  <div class="card"><h2>{{ icon('gauge') }} AAD</h2>
+    <dl class="kv"><dt>Make</dt><dd>{{ r.aad_mfr or (r.aad if not r.aad_model else '') or '—' }}</dd><dt>Model</dt><dd>{{ r.aad_model or '—' }}</dd>
+      <dt>Serial</dt><dd class="mono">{{ r.aad_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.aad_dom) }}</dd>
+      <dt>Cutter date</dt><dd>{{ fd(r.aad_cutter_dom) }}</dd><dt>Battery due</dt><dd>{{ fd(r.aad_battery_change_due) }}</dd></dl></div>
 </div>
 <div class="grid g32" style="margin-top:16px">
   <div class="card"><h2>{{ icon('book-open') }} Rigging Logbook <a class="act" href="/loft/logbook?rig={{ r.id }}">Open in logbook</a></h2>

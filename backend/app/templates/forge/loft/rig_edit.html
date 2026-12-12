@@ -11,7 +11,7 @@
   </div></fieldset>
   <fieldset><legend>Harness / Container</legend><div class="fg">{{ inp('harness_mfr', 'Manufacturer') }}{{ inp('harness_model', 'Model') }}{{ inp('harness_sn', 'Serial') }}{{ inp('harness_dom', 'Date of manufacture', 'date') }}</div></fieldset>
   <fieldset><legend>Reserve</legend><div class="fg">{{ inp('reserve_mfr', 'Manufacturer') }}{{ inp('reserve_model', 'Model') }}{{ inp('reserve_size_sqft', 'Size (sq ft)', 'number') }}{{ inp('reserve_sn', 'Serial') }}{{ inp('reserve_canopy_dom', 'Date of manufacture', 'date') }}</div></fieldset>
-  <fieldset><legend>Main</legend><div class="fg">{{ inp('main_mfr', 'Manufacturer') }}{{ inp('main_model', 'Model') }}{{ inp('main_size_sqft', 'Size (sq ft)', 'number') }}{{ inp('main_sn', 'Serial') }}{{ inp('main_dom', 'Date of manufacture', 'date') }}</div></fieldset>
+  <fieldset><legend>Main Canopy</legend><div class="fg">{{ inp('main_mfr', 'Manufacturer') }}{{ inp('main_model', 'Model') }}{{ inp('main_size_sqft', 'Size (sq ft)', 'number') }}{{ inp('main_sn', 'Serial') }}{{ inp('main_dom', 'Date of manufacture', 'date') }}</div></fieldset>
   <fieldset><legend>AAD</legend><div class="fg">{{ inp('aad_mfr', 'Manufacturer') }}{{ inp('aad_model', 'Model') }}{{ inp('aad_sn', 'Serial') }}{{ inp('aad_dom', 'Date of manufacture', 'date') }}{{ inp('aad_cutter_dom', 'Cutter date', 'date') }}{{ inp('aad_battery_change_due', 'Battery change due', 'date') }}</div></fieldset>
   <label class="f">Notes<textarea name="notes" rows="2">{{ r.notes or '' }}</textarea></label>
   <button class="btn p">{{ icon('save') }} Save equipment</button>
