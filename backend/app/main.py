@@ -293,6 +293,8 @@ from app.loft.pages import router as loft_router  # noqa: E402
 app.include_router(loft_router)
 from app.loft.api import router as loft_api_router  # noqa: E402
 app.include_router(loft_api_router, prefix="/api")
+from app.hhio.mobile import router as hhio_mobile_router  # noqa: E402
+app.include_router(hhio_mobile_router, prefix="/api")
 from app.hhio.site import HHIOHostMiddleware, router as hhio_router  # noqa: E402
 app.include_router(hhio_router)
 app.include_router(forge_north_actions_router)
