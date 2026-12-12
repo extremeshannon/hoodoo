@@ -390,8 +390,13 @@ def start_event_loop() -> None:
 # nobody has to reset anything. An email that already belongs to a shared account
 # from another site is NOT merged here: it is listed for Shannon to decide.
 
-def import_all(db: Session, apply: bool = False) -> dict:
-    out = {"linked_already": 0, "created": 0, "username_dropped": [], "email_conflict": [], "skipped_deleted": 0}
+def import_all(db: Session, apply: bool = False, link_usernames: tuple[str, ...] = ()) -> dict:
+    """link_usernames: usernames Shannon chose to make ONE account across sites
+    (e.g. "admin"): the local account with that username is linked to the shared
+    account that already holds it, and signs in with that account's password."""
+    out = {"linked_already": 0, "created": 0, "username_dropped": [], "email_conflict": [], "skipped_deleted": 0,
+           "linked_by_username": []}
+    link_usernames = tuple(u.lower() for u in link_usernames)
     for user in db.scalars(select(User).order_by(User.created_at)).all():
         if user.email.endswith("@deleted.invalid"):
             out["skipped_deleted"] += 1
@@ -403,6 +408,13 @@ def import_all(db: Session, apply: bool = False) -> dict:
             out["email_conflict"].append(str(user.id))
             continue
         uname = user.username
+        if uname and uname.lower() in link_usernames:
+            ident = _call("GET", "/v1/lookup", query={"username": uname}, ok404=True)
+            if ident is not None:
+                if apply:
+                    _call("PUT", "/v1/links", {"identity_id": ident["id"], "app_user_id": str(user.id)})
+                out["linked_by_username"].append(uname)
+                continue
         if uname and _call("GET", "/v1/lookup", query={"username": uname}, ok404=True) is not None:
             out["username_dropped"].append(str(user.id))
             uname = None
@@ -423,7 +435,8 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["import"]:
         s = SessionLocal()
         try:
-            print(json.dumps(import_all(s, apply="--apply" in sys.argv), indent=2))
+            links = tuple(a.split("=", 1)[1] for a in sys.argv if a.startswith("--link-username="))
+            print(json.dumps(import_all(s, apply="--apply" in sys.argv, link_usernames=links), indent=2))
         finally:
             s.close()
     elif sys.argv[1:2] == ["events"]:
@@ -433,4 +446,4 @@ if __name__ == "__main__":
         finally:
             s.close()
     else:
-        print("usage: python -m app.forgeid import [--apply] | events")
+        print("usage: python -m app.forgeid import [--apply] [--link-username=admin] | events")
