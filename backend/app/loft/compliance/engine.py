@@ -126,6 +126,10 @@ def seed(db: Session) -> dict:
               :cdf, :cdt, :snp, :snf, :snt, :snl, :aslot, :amfr, :cert, :dk, :dd, :action, :lr, :notes, :sup, 'seed', 'Claude',
               :vby, :vat)
             ON CONFLICT (ref) DO NOTHING"""), p).rowcount
+    # PIA moved its bulletin list under /resources/; repoint an old row.
+    db.execute(text("""UPDATE loft.cmp_sources SET url = 'https://www.pia.com/resources/service-bulletins/', last_error = NULL,
+                       last_checked = NULL, known = '[]' WHERE url = 'https://www.pia.com/service-bulletins/'
+                       AND NOT EXISTS (SELECT 1 FROM loft.cmp_sources WHERE url = 'https://www.pia.com/resources/service-bulletins/')"""))
     for s in SD.SOURCES:
         n["sources"] += db.execute(text("INSERT INTO loft.cmp_sources (name, kind, url) VALUES (:n, :k, :u) ON CONFLICT (url) DO NOTHING"),
                                    {"n": s["name"], "k": s["kind"], "u": s["url"]}).rowcount

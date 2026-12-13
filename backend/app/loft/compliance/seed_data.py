@@ -216,7 +216,7 @@ RULES = {
 SOURCES = [
     {"name": "FAA airworthiness directives (Federal Register) - parachutes", "kind": "federal_register",
      "url": "https://www.federalregister.gov/api/v1/documents.json"},
-    {"name": "PIA service bulletins", "kind": "page", "url": "https://www.pia.com/service-bulletins/"},
+    {"name": "PIA service bulletins", "kind": "page", "url": "https://www.pia.com/resources/service-bulletins/"},
     {"name": "UPT product service bulletins", "kind": "page", "url": "https://uptvector.com/product-service-bulletins/"},
     {"name": "Vigil news and bulletins", "kind": "page", "url": "https://www.vigil.aero/"},
     {"name": "CYPRES news", "kind": "page", "url": "https://www.cypres.aero/"},

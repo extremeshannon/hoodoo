@@ -33,7 +33,7 @@ def _rows(db: Session, sql: str, p: dict | None = None) -> list[dict]:
     return [dict(r._mapping) for r in db.execute(text(sql), p or {})]
 
 
-def _federal_register(src: dict, since: date) -> list[dict]:
+def _federal_register(src: dict, since: date, in_library: str) -> list[dict]:
     q = {"conditions[term]": "parachute", "conditions[agencies][]": "federal-aviation-administration", "conditions[type][]": "RULE",
          "conditions[publication_date][gte]": since.isoformat(), "per_page": "100", "order": "newest",
          "fields[]": ["title", "publication_date", "html_url", "document_number", "abstract"]}
@@ -42,8 +42,8 @@ def _federal_register(src: dict, since: date) -> list[dict]:
     hits = []
     for d in data.get("results", []):
         t = (d.get("title") or "")
-        blob = (t + " " + (d.get("abstract") or "")).lower()
-        if "airworthiness directive" in t.lower() and "parachute" in blob:
+        # Parachute ADs only (the search also returns airplane ADs that just mention parachutes), and not ones already in the library.
+        if "airworthiness directive" in t.lower() and "parachute" in t.lower() and (d.get("document_number") or "~") not in in_library:
             hits.append({"url": d["html_url"], "title": t, "published": d.get("publication_date")})
     return hits
 
@@ -68,7 +68,8 @@ def check(db: Session) -> dict:
         try:
             if src["kind"] == "federal_register":
                 since = (src["last_checked"].date() - timedelta(days=14)) if src["last_checked"] else date(2000, 1, 1)
-                found, baseline = _federal_register(src, since), False
+                lib = " ".join(x["u"] or "" for x in _rows(db, "SELECT coalesce(source_url,'') || ' ' || coalesce(number,'') AS u FROM loft.cmp_docs"))
+                found, baseline = _federal_register(src, since, lib), False
             else:
                 found = _page_links(src)
                 baseline = src["last_checked"] is None
