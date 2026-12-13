@@ -1,0 +1,37 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set tab = 'lib' %}{% include "loft/compliance/_tabs.html" %}
+<div class="grid g32">
+  <div class="card">
+    <div class="row" style="align-items:flex-start;gap:10px"><div style="flex:1"><div class="sub">{{ d.issuer or '' }} · {{ d.doc_type or '' }}</div>
+      <h2 style="font-size:22px;margin:4px 0"><span class="tag">{{ d.ref }}</span> {{ d.number or '' }}: {{ d.title }}</h2>
+      {{ pill('ok' if d.status == 'Verified' else ('warn' if d.status == 'Needs review' else 'muted'), d.status) }} {{ pill('bad' if d.mandatory else 'muted', 'Mandatory' if d.mandatory else 'Advisory') }}</div>
+      {% if can_edit %}<a class="btn" href="?edit=1">{{ icon('pencil') }} Edit</a>{% endif %}</div>
+    <dl class="kv" style="margin-top:12px">
+      <dt>Issued</dt><dd>{{ fd(d.issue_date) }}{% if d.effective_date %} · effective {{ fd(d.effective_date) }}{% endif %}{% if d.revision %} · {{ d.revision }}{% endif %}</dd>
+      <dt>Applies to</dt><dd>{% if d.mfr %}{{ SLOT_NAME.get(d.slot, d.slot or '') }} · {{ 'any maker' if d.mfr == '*' else d.mfr }}{% if d.models %} · {{ d.models|join(', ') }}{% endif %}{% else %}<i>Not set: this entry is not matched to any rig yet.</i>{% endif %}</dd>
+      {% if d.dom_from or d.dom_to %}<dt>Date of manufacture</dt><dd>{{ fd(d.dom_from) }} to {{ fd(d.dom_to) }}</dd>{% endif %}
+      {% if d.cutter_dom_from or d.cutter_dom_to %}<dt>Cutter DOM</dt><dd>{{ fd(d.cutter_dom_from) }} to {{ fd(d.cutter_dom_to) }}</dd>{% endif %}
+      {% if d.sn_from is not none %}<dt>Serials</dt><dd>{{ d.sn_prefix or '' }} {{ d.sn_from }} – {{ d.sn_to }}</dd>{% endif %}
+      {% if d.sn_list %}<dt>Serial list</dt><dd class="mono" style="font-size:12px">{{ d.sn_list }}</dd>{% endif %}
+      {% if d.also_slot %}<dt>Only when</dt><dd>{{ SLOT_NAME.get(d.also_slot) }} is {{ d.also_mfr }}</dd>{% endif %}
+      <dt>Match</dt><dd>{{ 'Definite: the data above proves it applies' if d.certainty == 'definite' else 'Possible: a rigger must check the part and record Complied or Not applicable' }}</dd>
+      <dt>Deadline</dt><dd>{{ DEADLINES.get(d.deadline_kind, d.deadline_kind) }}{% if d.deadline_date %} {{ fd(d.deadline_date) }}{% endif %}</dd>
+      <dt>Required action</dt><dd>{{ d.action or '—' }}</dd>
+      {% if d.life_rule %}<dt>Life rule</dt><dd>Checked by <a href="/loft/compliance/rules#{{ d.life_rule }}">{{ d.life_rule }}</a></dd>{% endif %}
+      <dt>Source</dt><dd>{% if d.source_url %}<a href="{{ d.source_url }}" target="_blank" rel="noopener">{{ d.source_url }} {{ icon('external-link') }}</a>{% else %}—{% endif %}{% if d.file_path %}<div class="sub">File: {{ d.file_path }}</div>{% endif %}</dd>
+      {% if d.regulatory_status %}<dt>Regulatory status</dt><dd>{{ d.regulatory_status }}</dd>{% endif %}
+      {% if d.notes %}<dt>Notes</dt><dd>{{ d.notes }}</dd>{% endif %}
+      {% if d.superseded_by %}<dt>Superseded by</dt><dd><a href="/loft/compliance/library/{{ d.superseded_by }}">{{ d.superseded_by }}</a></dd>{% endif %}
+      <dt>Verified</dt><dd>{% if d.verified_by %}{{ d.verified_by }} · {{ ak(d.verified_at).strftime('%b %-d, %Y') if d.verified_at else '' }}{% else %}Not yet{% endif %}</dd>
+      <dt>Added</dt><dd>{{ d.origin }} · {{ d.created_by or '' }}</dd>
+    </dl></div>
+  <div>
+    <div class="card"><h2>{{ icon('package') }} Rigs it applies to</h2>
+      <div class="list">{% for a in affected %}<div><span class="grow"><a href="/loft/compliance/rig/{{ a.rig_id }}#{{ d.ref }}">{{ a.label }}</a> · {{ SLOT_NAME.get(a.item.slot) }}<div class="sub">{{ a.item.state or '' }} {{ a.item.message }}</div></span>{{ pill(TONE[a.item.level], LABEL[a.item.level]) }}</div>{% else %}<div class="empty">No active rig matches.</div>{% endfor %}</div></div>
+    <div class="card" style="margin-top:14px"><h2>{{ icon('history') }} History</h2>
+      <div class="list">{% for h in H %}<div><span class="grow">{{ h.action }}: {{ h.detail }}<div class="sub">{{ h.user_name }} · {{ ak(h.created_at).strftime('%b %-d, %Y %H:%M') }}</div></span></div>{% else %}<div class="empty">Seeded from the Maintenance Dev Center library.</div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}

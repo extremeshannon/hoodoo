@@ -1,0 +1,14 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set tab = 'rules' %}{% include "loft/compliance/_tabs.html" %}
+<div class="card"><h2>{{ icon('history') }} Service-Life Rules</h2>
+  <p class="note">Only rules taken from a manufacturer document are listed. Where a maker sets no life limit for a part (most harnesses and canopies), nothing is shown and nothing is guessed.</p>
+  <div class="tw"><table class="t"><thead><tr><th>Rule</th><th>Applies to</th><th>Limit</th><th>Source</th><th>Status</th></tr></thead><tbody>
+  {% for x in rules %}<tr id="{{ x.ref }}"><td class="tag">{{ x.ref }}</td>
+    <td>{{ SLOT_NAME.get(x.slot) }} · {{ x.mfr }}{% if x.models %} {{ x.models|join(', ') }}{% endif %}{% if x.dom_from or x.dom_to %}<div class="sub">DOM {{ fd(x.dom_from) }} – {{ fd(x.dom_to) }}</div>{% endif %}</td>
+    <td>{{ x.text }}{% if x.mandatory %} {{ pill('bad', 'Mandatory') }}{% else %} {{ pill('muted', 'Recommended') }}{% endif %}</td>
+    <td class="sub">{% if x.source_url %}<a href="{{ x.source_url }}" target="_blank" rel="noopener">{{ x.source }}</a>{% else %}{{ x.source }}{% endif %}</td>
+    <td>{{ pill('ok' if x.status == 'Verified' else 'warn', x.status) }}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

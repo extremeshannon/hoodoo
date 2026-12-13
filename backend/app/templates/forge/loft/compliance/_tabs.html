@@ -1,0 +1,9 @@
+<div class="bar" style="margin-bottom:14px;flex-wrap:wrap;gap:8px">
+  <a class="btn {{ 'p' if tab == 'dash' }}" href="/loft/compliance">{{ icon('shield-check') }} Rigs</a>
+  <a class="btn {{ 'p' if tab == 'lib' }}" href="/loft/compliance/library">{{ icon('file-text') }} AD/SB Library</a>
+  <a class="btn {{ 'p' if tab == 'rules' }}" href="/loft/compliance/rules">{{ icon('history') }} Service-Life Rules</a>
+  <a class="btn {{ 'p' if tab == 'names' }}" href="/loft/compliance/names">{{ icon('tag') }} Names</a>
+  <a class="btn {{ 'p' if tab == 'upd' }}" href="/loft/compliance/updates">{{ icon('refresh-cw') }} Update Check{% if N_NEW %} <span class="pill warn">{{ N_NEW }} new</span>{% endif %}</a>
+  <span style="flex:1"></span>
+  <span class="pill {{ 'bad' if AUTO else 'muted' }}">Auto out of service: {{ 'ON' if AUTO else 'OFF (preview)' }}</span>
+</div>

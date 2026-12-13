@@ -1,0 +1,20 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+{% set tab = 'names' %}{% include "loft/compliance/_tabs.html" %}
+<div class="card"><h2>{{ icon('tag') }} Unrecognised maker / model names on active rigs</h2>
+  <p class="note">Rig records are typed by hand ("PD", "Performance Designs", "Vigil II+"…). Map each spelling once to the standard maker and model so bulletins and life rules can match it. This doesn't change the rig records.</p>
+  <div class="tw"><table class="t"><thead><tr><th>Component</th><th>As typed</th><th>Rigs</th><th>Map to</th></tr></thead><tbody>
+  {% for x in rows %}<tr><td>{{ SLOT_NAME.get(x.slot) }}</td><td><b>{{ x.mfr_raw or '—' }}</b> / {{ x.model_raw or '—' }}{% if x.mfr %}<div class="sub">maker recognised as {{ x.mfr }}; model not</div>{% endif %}</td>
+    <td class="sub">{% for r in x.rigs %}<a href="/loft/compliance/rig/{{ r.id }}">{{ r.label }}</a>{{ ', ' if not loop.last }}{% endfor %}</td>
+    <td>{% if can_edit %}<form method="post" action="/loft/compliance/names/map" class="bar" style="margin:0;gap:6px">
+      <input type="hidden" name="mfr_raw" value="{{ x.mfr_raw }}"><input type="hidden" name="model_raw" value="{{ x.model_raw }}">
+      <input name="mfr" value="{{ x.mfr or '' }}" list="mfr-list" placeholder="Maker" style="width:170px">
+      <input name="model" list="model-list" placeholder="Model (optional)" style="width:170px">
+      <button class="btn sm p">Map</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="empty">Every name on active rigs is recognised.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <datalist id="mfr-list">{% for m in MFRS %}<option value="{{ m }}">{% endfor %}</datalist>
+  <datalist id="model-list">{% for m, ms in MODELS.items() %}{% for x in ms %}<option value="{{ x }}">{{ m }}</option>{% endfor %}{% endfor %}</datalist>
+</div>
+{% endblock %}

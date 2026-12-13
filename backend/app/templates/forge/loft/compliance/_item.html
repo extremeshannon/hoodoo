@@ -1,0 +1,27 @@
+{% macro finding(i, r, can_edit, DISPOSITIONS, riggers, TONE, LABEL, comp_sn) %}
+<div class="cmp-item lvl-{{ i.level }}" id="{{ i.ref or '' }}">
+  <div class="row" style="gap:8px;align-items:flex-start">
+    <span class="pill {{ TONE[i.level] }}">{{ LABEL[i.level] }}</span>
+    <div style="flex:1;min-width:220px">
+      <b>{% if i.kind == 'adsb' %}<a href="/loft/compliance/library/{{ i.ref }}">{{ i.title }}</a>{% else %}{{ i.title }}{% endif %}</b>
+      {% if i.kind == 'adsb' %}<span class="sub"> · {{ i.doc_type or '' }}{% if not i.verified %} · <b>library entry needs review</b>{% endif %}{% if i.state %} · {{ i.state }}{% endif %}</span>{% endif %}
+      <div>{{ i.message }}</div>
+      {% if i.why %}<div class="sub">Why it applies: {{ i.why }}</div>{% endif %}
+      {% if i.action %}<div class="sub">Required: {{ i.action }}</div>{% endif %}
+      {% if i.rule_text %}<div class="sub">Rule: {{ i.rule_text }}</div>{% endif %}
+      {% if i.source or i.source_url %}<div class="sub">Source: {% if i.source_url %}<a href="{{ i.source_url }}" target="_blank" rel="noopener">{{ i.source or 'document' }} {{ icon('external-link') }}</a>{% else %}{{ i.source }}{% endif %}</div>{% endif %}
+    </div>
+  </div>
+  {% if can_edit and i.kind == 'adsb' and r %}
+  <details style="margin-top:6px"><summary class="btn sm">Record compliance</summary>
+    <form method="post" action="/loft/compliance/rig/{{ r.id }}/disposition" class="grid g2" style="margin-top:8px;gap:8px">
+      <input type="hidden" name="ref" value="{{ i.ref }}"><input type="hidden" name="slot" value="{{ i.slot }}"><input type="hidden" name="sn" value="{{ comp_sn }}">
+      <label class="f">Disposition<select name="disposition">{% for d in DISPOSITIONS %}<option>{{ d }}</option>{% endfor %}</select></label>
+      <label class="f">Date<input type="date" name="done_on" value="{{ today.isoformat() }}"></label>
+      <label class="f">Rigger<input name="rigger" list="riggers-list" placeholder="Name and certificate"></label>
+      <label class="f">Note (required for Not applicable)<input name="note" placeholder="e.g. serial not affected per vigil.aero/psb-check"></label>
+      <div><button class="btn p sm">{{ icon('check') }} Save</button></div>
+    </form></details>
+  {% endif %}
+</div>
+{% endmacro %}

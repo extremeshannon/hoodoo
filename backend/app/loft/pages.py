@@ -53,6 +53,7 @@ NAV = [
     ("line_sets", "Line Sets", "layers", "/loft/line-sets"),
     ("riggers", "Riggers & Certs", "badge-check", "/loft/riggers"),
     ("website", "Website Inbox", "globe", "/loft/website"),
+    ("compliance", "AD/SB & Service Life", "shield-check", "/loft/compliance"),
     ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),
     ("devcenter", "Dev Center", "list-checks", "/loft/dev-center"),  # admin only (see render)
 ]
@@ -244,8 +245,10 @@ def rig_profile(request: Request, rig_id: int, db: DB, user: Reader, edit: int =
     if edit:
         return render(request, "rig_edit", "customers", user, title=f"Edit {r['label']}", r=r,
                       customers=sv.customers(db, keep_id=r.get("owner_id")), fields=sv.RIG_FIELDS)
+    from app.loft.compliance import engine as cmp
+    cres = cmp.results(db).get(rig_id) if cmp.available(db) else None
     return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100),
-                  wos=sv.work_orders(db, rig_id=rig_id), riggers=sv.riggers(db))
+                  wos=sv.work_orders(db, rig_id=rig_id), riggers=sv.riggers(db), CMP=cres, CMP_TONE=cmp.TONE, CMP_LABEL=cmp.LABEL)
 
 
 @router.post("/rigs/save")
@@ -256,7 +259,9 @@ async def rig_save(request: Request, db: DB, user: Editor):
         rid = sv.save_rig(db, rid, f, _int(f.get("owner_id")), f.get("is_dz_rig") == "1")
     except ValueError as e:
         return back(request, f"/loft/rigs/{rid}?edit=1" if rid else "/loft/rigs/new", str(e), "err")
-    return back(request, f"/loft/rigs/{rid}", "Equipment saved.")
+    from app.loft.compliance import engine as cmp
+    cmp.safe_run(db, rid)  # AD/SB + service-life check on every save
+    return back(request, f"/loft/rigs/{rid}", "Equipment saved. AD/SB and service-life check updated.")
 
 
 @router.post("/rigs/{rig_id}/active")

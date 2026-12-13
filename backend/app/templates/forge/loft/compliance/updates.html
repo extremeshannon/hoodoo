@@ -1,0 +1,20 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set tab = 'upd' %}{% include "loft/compliance/_tabs.html" %}
+<div class="grid g32">
+  <div class="card"><div class="row" style="align-items:center"><h2 style="flex:1;margin:0">{{ icon('refresh-cw') }} New ADs / bulletins found</h2>
+      <form class="bar" method="get" style="margin:0"><select name="status" onchange="this.form.submit()">{% for s in ['New','Added to library','Dismissed',''] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s or 'All' }}</option>{% endfor %}</select></form></div>
+    <p class="note">Found by the weekly check. Nothing here affects any rig until you add it to the library.</p>
+    <div class="list">{% for h in hits %}<div><span class="grow"><a href="{{ h.url }}" target="_blank" rel="noopener">{{ h.title or h.url }} {{ icon('external-link') }}</a>
+        <div class="sub">{{ h.source_name }}{% if h.published %} · published {{ fd(h.published) }}{% endif %} · found {{ ak(h.found_at).strftime('%b %-d, %Y') }}{% if h.doc_ref %} · <a href="/loft/compliance/library/{{ h.doc_ref }}">{{ h.doc_ref }}</a>{% endif %}</div></span>
+        {% if can_edit and h.status == 'New' %}<a class="btn sm p" href="/loft/compliance/library/new?hit={{ h.id }}">Add to library</a>
+        <form method="post" action="/loft/compliance/updates/{{ h.id }}/dismiss" style="margin:0"><button class="btn sm">Dismiss</button></form>{% else %}{{ pill('muted', h.status) }}{% endif %}</div>
+    {% else %}<div class="empty">Nothing new.</div>{% endfor %}</div></div>
+  <div class="card"><h2>{{ icon('globe') }} Sources checked weekly</h2>
+    {% if can_edit %}<form method="post" action="/loft/compliance/updates/check"><button class="btn p">{{ icon('refresh-cw') }} Check now</button></form>{% endif %}
+    <div class="list" style="margin-top:10px">{% for s in sources %}<div><span class="grow"><a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
+      <div class="sub">{{ 'last checked ' ~ ak(s.last_checked).strftime('%b %-d, %Y %H:%M') if s.last_checked else 'not checked yet' }} · {{ s.n_known }} items known{% if s.last_error %} · <b style="color:var(--bad,#c8102e)">error: {{ s.last_error[:120] }}</b>{% endif %}</div></span></div>{% endfor %}</div>
+    <p class="note">The first check of each page only records what's already there; later checks report anything new.</p></div>
+</div>
+{% endblock %}

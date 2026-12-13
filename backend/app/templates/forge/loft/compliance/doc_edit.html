@@ -1,0 +1,55 @@
+{% extends "loft/base.html" %}
+{% block body %}
+{% set tab = 'lib' %}{% include "loft/compliance/_tabs.html" %}
+{% macro dv(v) %}{{ v.isoformat() if v else '' }}{% endmacro %}
+<form method="post" action="/loft/compliance/library/save" class="card">
+  <h2>{{ icon('file-text') }} {{ 'Add AD / Service Bulletin' if new else 'Edit ' ~ d.ref }}</h2>
+  <input type="hidden" name="ref" value="{{ '' if new else d.ref }}"><input type="hidden" name="hit" value="{{ hit or '' }}">
+  <h3>Document</h3>
+  <div class="grid g3" style="gap:10px">
+    <label class="f">Issuer (FAA or manufacturer)<input name="issuer" value="{{ d.issuer or '' }}" list="mfr-list"></label>
+    <label class="f">Type<select name="doc_type">{% for t in ['FAA Airworthiness Directive','Service bulletin','Product service bulletin','Product information bulletin','Product advisory','Technical bulletin','Manufacturer notice'] %}<option {{ 'selected' if d.doc_type == t }}>{{ t }}</option>{% endfor %}{% if d.doc_type and d.doc_type not in ['FAA Airworthiness Directive','Service bulletin','Product service bulletin','Product information bulletin','Product advisory','Technical bulletin','Manufacturer notice'] %}<option selected>{{ d.doc_type }}</option>{% endif %}</select></label>
+    <label class="f">Number<input name="number" value="{{ d.number or '' }}" placeholder="e.g. AD 2021-09-09 / PSB-02-2018"></label>
+    <label class="f" style="grid-column:1/-1">Title<input name="title" value="{{ d.title or '' }}" required></label>
+    <label class="f">Issue date<input type="date" name="issue_date" value="{{ dv(d.issue_date) }}"></label>
+    <label class="f">Effective date<input type="date" name="effective_date" value="{{ dv(d.effective_date) }}"></label>
+    <label class="f">Revision<input name="revision" value="{{ d.revision or '' }}"></label>
+    <label class="f" style="grid-column:1/-1">Source link (official PDF or Federal Register page)<input name="source_url" value="{{ d.source_url or '' }}"></label>
+    <label class="f" style="grid-column:1/-1">File in Dropbox (path)<input name="file_path" value="{{ d.file_path or '' }}" placeholder="/Loft/Maintenance Development/03 AD and Service Bulletins/…"></label>
+    <label class="f">Category<input name="category" value="{{ d.category or '' }}"></label>
+    <label class="f" style="grid-column:span 2">Regulatory status<input name="regulatory_status" value="{{ d.regulatory_status or '' }}"></label>
+  </div>
+  <h3 style="margin-top:14px">Which rigs it applies to</h3>
+  <div class="grid g3" style="gap:10px">
+    <label class="f">Component<select name="slot"><option value="">—</option>{% for s, n in SLOTS %}<option value="{{ s }}" {{ 'selected' if d.slot == s }}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="f">Maker (* = any)<input name="mfr" value="{{ d.mfr or '' }}" list="mfr-list"></label>
+    <label class="f">Models (comma separated; blank = all)<input name="models" value="{{ (d.models or [])|join(', ') }}" list="model-list"></label>
+    <label class="f">Made from (DOM)<input type="date" name="dom_from" value="{{ dv(d.dom_from) }}"></label>
+    <label class="f">Made to (DOM)<input type="date" name="dom_to" value="{{ dv(d.dom_to) }}"></label>
+    <label class="f">Certainty<select name="certainty"><option value="possible" {{ 'selected' if d.certainty != 'definite' }}>Possible: rigger checks the part</option><option value="definite" {{ 'selected' if d.certainty == 'definite' }}>Definite: the data proves it</option></select></label>
+    <label class="f">Serial prefix<input name="sn_prefix" value="{{ d.sn_prefix or '' }}"></label>
+    <label class="f">Serial from<input name="sn_from" value="{{ d.sn_from if d.sn_from is not none else '' }}" inputmode="numeric"></label>
+    <label class="f">Serial to<input name="sn_to" value="{{ d.sn_to if d.sn_to is not none else '' }}" inputmode="numeric"></label>
+    <label class="f" style="grid-column:1/-1">Serial list (space separated)<textarea name="sn_list" rows="2">{{ d.sn_list or '' }}</textarea></label>
+    <label class="f">AAD cutter DOM from<input type="date" name="cutter_dom_from" value="{{ dv(d.cutter_dom_from) }}"></label>
+    <label class="f">AAD cutter DOM to<input type="date" name="cutter_dom_to" value="{{ dv(d.cutter_dom_to) }}"></label>
+    <span></span>
+    <label class="f">Only when another component is…<select name="also_slot"><option value="">—</option>{% for s, n in SLOTS %}<option value="{{ s }}" {{ 'selected' if d.also_slot == s }}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="f">…made by<input name="also_mfr" value="{{ d.also_mfr or '' }}" list="mfr-list"></label>
+  </div>
+  <h3 style="margin-top:14px">Compliance</h3>
+  <div class="grid g3" style="gap:10px">
+    <label class="f">Mandatory?<select name="mandatory"><option value="1" {{ 'selected' if d.mandatory }}>Mandatory</option><option value="0" {{ 'selected' if not d.mandatory }}>Advisory / recommended</option></select></label>
+    <label class="f">Deadline<select name="deadline_kind">{% for k, v in DEADLINES.items() %}<option value="{{ k }}" {{ 'selected' if d.deadline_kind == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label class="f">Deadline date<input type="date" name="deadline_date" value="{{ dv(d.deadline_date) }}"></label>
+    <label class="f" style="grid-column:1/-1">Required action<textarea name="action" rows="3">{{ d.action or '' }}</textarea></label>
+    <label class="f" style="grid-column:1/-1">Notes<textarea name="notes" rows="2">{{ d.notes or '' }}</textarea></label>
+    <label class="f">Status<select name="status">{% for s in STATUSES %}<option {{ 'selected' if d.status == s }} {{ 'disabled' if s == 'Verified' and not is_admin and d.status != 'Verified' }}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="f">Superseded by (ref)<input name="superseded_by" value="{{ d.superseded_by or '' }}"></label>
+  </div>
+  <p class="note">Set <b>Verified</b> only after reading the source document. Only the admin account can verify. Only Verified, mandatory, definite entries can take a rig out of service.</p>
+  <div class="bar"><button class="btn p">{{ icon('save') }} Save</button><a class="btn" href="/loft/compliance/library{{ '' if new else '/' ~ d.ref }}">Cancel</a></div>
+  <datalist id="mfr-list">{% for m in MFRS %}<option value="{{ m }}">{% endfor %}<option value="*"></datalist>
+  <datalist id="model-list">{% for m, ms in MODELS.items() %}{% for x in ms %}<option value="{{ x }}">{{ m }}</option>{% endfor %}{% endfor %}</datalist>
+</form>
+{% endblock %}

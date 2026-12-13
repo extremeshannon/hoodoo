@@ -1,0 +1,24 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set tab = 'lib' %}{% include "loft/compliance/_tabs.html" %}
+<div class="card">
+  <div class="row" style="align-items:center;gap:10px"><h2 style="flex:1;margin:0">{{ icon('file-text') }} AD / SB Library <span class="sub">{{ docs|length }} of {{ all_n }}</span></h2>
+    {% if can_edit %}<a class="btn p" href="/loft/compliance/library/new">{{ icon('plus') }} Add AD / SB</a>{% endif %}</div>
+  <form class="bar" method="get" style="margin:10px 0">
+    <input name="q" value="{{ q }}" placeholder="Search maker, number, title…" style="flex:1;min-width:200px">
+    <select name="status"><option value="">All statuses</option>{% for s in STATUSES %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+    <button class="btn">{{ icon('search') }} Filter</button></form>
+  <div class="tw"><table class="t">
+    <thead><tr><th>Ref</th><th>Issuer / number</th><th>Title</th><th>Applies to</th><th>Type</th><th>Status</th></tr></thead>
+    <tbody>{% for d in docs %}
+    <tr><td><a class="tag" href="/loft/compliance/library/{{ d.ref }}">{{ d.ref }}</a></td>
+      <td>{{ d.issuer or '' }}<div class="sub mono">{{ d.number or '' }}{% if d.issue_date %} · {{ fd(d.issue_date) }}{% endif %}</div></td>
+      <td><a href="/loft/compliance/library/{{ d.ref }}">{{ d.title }}</a></td>
+      <td class="sub">{% if d.mfr %}{{ SLOT_NAME.get(d.slot, d.slot or '') }} · {{ 'any maker' if d.mfr == '*' else d.mfr }}{% if d.models %} {{ d.models|join(', ') }}{% endif %}{% else %}<i>applicability not set</i>{% endif %}</td>
+      <td>{{ pill('bad' if d.mandatory else 'muted', 'Mandatory' if d.mandatory else 'Advisory') }}</td>
+      <td>{{ pill('ok' if d.status == 'Verified' else ('warn' if d.status == 'Needs review' else 'muted'), d.status) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Nothing matches.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="note">Entries come from FAA ADs and manufacturer bulletins. Only <b>Verified</b> entries (checked against the source document) can take a rig out of service.</p>
+</div>
+{% endblock %}

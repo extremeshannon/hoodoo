@@ -1,0 +1,42 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, tile %}
+{% block body %}
+{% set tab = 'dash' %}{% include "loft/compliance/_tabs.html" %}
+<div class="tiles">
+  {{ tile(counts.ground, 'Out-of-service findings', 'triangle-alert', 'bad' if counts.ground else '', '?show=ground', show == 'ground') }}
+  {{ tile(counts.action, 'Action needed', 'clipboard-check', 'warn' if counts.action else '', '?show=action', show == 'action') }}
+  {{ tile(counts.warn, 'Coming due', 'calendar', '', '?show=warn', show == 'warn') }}
+  {{ tile(counts.ok + counts.info, 'OK', 'check', 'ok', '?show=ok', show == 'ok') }}
+  {{ tile(n_verified ~ '/' ~ n_docs, 'Library entries verified', 'file-text', '', '/loft/compliance/library') }}
+  {{ tile(n_unmatched, 'Unrecognised names', 'tag', 'warn' if n_unmatched else '', '/loft/compliance/names') }}
+</div>
+{% if not AUTO and would %}
+<div class="card" style="border-left:4px solid var(--bad,#c8102e);margin-bottom:14px">
+  <h2>{{ icon('triangle-alert') }} Preview: {{ would|length }} rig{{ 's' if would|length != 1 }} would be taken out of service</h2>
+  <p class="note">Automatic out of service is OFF. Turning it on marks these rigs out of service now (SkyForge sees it too), and puts each one back automatically once every finding is cleared. Rigs taken out of service by a person are never put back by the system.</p>
+  <ul class="mdc-ul">{% for r in would %}<li><a href="/loft/compliance/rig/{{ r.id }}">{{ r.label }}</a></li>{% endfor %}</ul>
+</div>{% endif %}
+<div class="grid g32">
+  <div class="card"><h2>{{ icon('shield-check') }} Rigs {% if show %}<span class="sub">· {{ LABEL[show] }} <a href="/loft/compliance">show all</a></span>{% endif %}</h2>
+    <div class="tw"><table class="t">
+      <thead><tr><th>Rig</th><th>Owner</th><th>Status</th><th>Findings</th><th>Out of service</th></tr></thead>
+      <tbody>{% for r in rigs %}{% set c = r.cmp %}
+      <tr><td><a href="/loft/compliance/rig/{{ r.id }}"><b>{{ r.label }}</b></a><div class="sub">{{ r.container }} · {{ r.aad_name }}</div></td>
+        <td>{{ r.owner }}</td>
+        <td>{% if c %}{{ pill(TONE[c.level], LABEL[c.level]) }}{% else %}<span class="sub">not checked</span>{% endif %}</td>
+        <td class="sub" style="max-width:420px">{% if c %}{% if c.n_ground %}<b>{{ c.n_ground }} out-of-service</b> · {% endif %}{% if c.n_action %}{{ c.n_action }} action · {% endif %}{% if c.n_warn %}{{ c.n_warn }} coming due{% endif %}{% if c.summary %}<div>{{ c.summary }}</div>{% endif %}{% endif %}</td>
+        <td>{% if r.out_of_service %}{{ pill('bad', 'Yes') }}{% if r.out_of_service_reason %}<div class="sub">{{ r.out_of_service_reason[:120] }}</div>{% endif %}{% else %}—{% endif %}</td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No rigs.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div>
+    <div class="card"><h2>{{ icon('refresh-cw') }} Checks</h2>
+      <p class="note">Every rig is checked when it's saved and every night. Last full check: {{ ak(last).strftime('%b %-d, %Y %H:%M') if last else 'never' }}.</p>
+      {% if can_edit %}<form method="post" action="/loft/compliance/run"><button class="btn p">{{ icon('refresh-cw') }} Check all rigs now</button></form>{% endif %}
+      {% if is_admin %}<form method="post" action="/loft/compliance/auto-oos" style="margin-top:10px" onsubmit="return confirm('{{ 'Turn OFF automatic out of service? Rigs already out of service stay that way.' if AUTO else 'Turn ON automatic out of service? Rigs with out-of-service findings are marked out of service now.' }}')">
+        <input type="hidden" name="on" value="{{ '0' if AUTO else '1' }}">
+        <button class="btn {{ '' if AUTO else 'ink' }}">{{ 'Turn automatic out of service OFF' if AUTO else 'Turn automatic out of service ON' }}</button></form>{% endif %}
+      <p class="note">Only <b>Verified</b> library entries and life rules can take a rig out of service. Entries marked "Needs review" only warn.</p></div>
+    <div class="card" style="margin-top:14px"><h2>{{ icon('history') }} Activity</h2>
+      <div class="list">{% for l in LOG %}<div><span class="grow">{{ l.detail }}{% if l.rig_label %} <a href="/loft/compliance/rig/{{ l.rig_id }}">{{ l.rig_label }}</a>{% endif %}<div class="sub">{{ l.action }} · {{ ak(l.created_at).strftime('%b %-d %H:%M') }}</div></span></div>{% else %}<div class="empty">Nothing yet.</div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}

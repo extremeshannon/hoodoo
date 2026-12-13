@@ -139,7 +139,42 @@ def rig(rig_id: int, db: DB, user: Reader):
         raise HTTPException(status_code=404, detail="Rig not found")
     full = {k: v for k, v in r.items() if k not in ("state",)}
     return out({"rig": {**full, "state": r["state"]}, "logbook": sv.logbook(db, rig_id=rig_id, limit=100),
-                "work_orders": [_wo_brief(w) for w in sv.work_orders(db, rig_id=rig_id)]})
+                "work_orders": [_wo_brief(w) for w in sv.work_orders(db, rig_id=rig_id)],
+                "compliance": _compliance(db, r)})
+
+
+def _compliance(db, r: dict) -> dict | None:
+    """AD/SB + service-life findings for the Hoodoo Forge app (same data as /loft/compliance/rig/{id})."""
+    from app.loft.compliance import engine as cmp
+    if not cmp.available(db):
+        return None
+    res = cmp.check_rig(db, r)
+    return {"level": res["level"], "label": cmp.LABEL[res["level"]], "counts": res["counts"], "summary": res["summary"],
+            "auto_out_of_service": cmp.auto_oos(db), "next_repack": res["next_repack"],
+            "components": [{k: c.get(k) for k in ("slot", "slot_name", "mfr", "model", "mfr_raw", "model_raw", "sn", "dom", "cutter_dom")}
+                           for c in res["components"]],
+            "items": [{k: i.get(k) for k in ("slot", "kind", "ref", "level", "title", "message", "state", "due", "why", "action",
+                                              "source_url", "verified")} for i in res["items"]]}
+
+
+@router.get("/compliance")
+def compliance_overview(db: DB, user: Reader):
+    """Latest AD/SB + service-life status of every active rig (stored by the nightly / on-save check)."""
+    _ready(db)
+    from app.loft.compliance import engine as cmp
+    if not cmp.available(db):
+        return out({"available": False, "rigs": []})
+    res = cmp.results(db)
+    rows = []
+    for r in sv.rigs(db, active_only=True):
+        c = res.get(r["id"])
+        rows.append({"id": r["id"], "label": r["label"], "owner": r["owner"], "out_of_service": r.get("out_of_service"),
+                     "out_of_service_reason": r.get("out_of_service_reason"), "level": c["level"] if c else None,
+                     "label_level": cmp.LABEL[c["level"]] if c else "Not checked", "n_ground": c["n_ground"] if c else 0,
+                     "n_action": c["n_action"] if c else 0, "n_warn": c["n_warn"] if c else 0, "summary": c["summary"] if c else ""})
+    order = {"ground": 0, "action": 1, "warn": 2, "info": 3, "ok": 4, None: 5}
+    rows.sort(key=lambda x: (order[x["level"]], x["label"]))
+    return out({"available": True, "auto_out_of_service": cmp.auto_oos(db), "rigs": rows})
 
 
 # ------------------------------------------------------------------ work orders

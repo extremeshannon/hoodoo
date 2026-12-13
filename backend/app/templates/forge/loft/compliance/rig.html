@@ -1,0 +1,43 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% from "loft/compliance/_item.html" import finding with context %}
+{% block body %}
+{% set tab = 'dash' %}{% include "loft/compliance/_tabs.html" %}
+<div class="card" style="margin-bottom:14px"><div class="hero">
+  <div style="flex:1"><h2 style="font-size:24px;margin:0">{{ r.label }}</h2>
+    <div class="note">{{ r.owner }} · next reserve repack due {{ fd(r.reserve_due) }}{% if r.out_of_service %} · {{ pill('bad', 'Out of service') }} <span class="sub">{{ r.out_of_service_reason or '' }}</span>{% endif %}</div></div>
+  {{ pill(TONE[res.level], LABEL[res.level]) }}
+  <a class="btn" href="/loft/rigs/{{ r.id }}">{{ icon('package') }} Rig page</a>
+  <a class="btn" href="/loft/rigs/{{ r.id }}?edit=1">{{ icon('pencil') }} Edit rig data</a>
+</div></div>
+<datalist id="riggers-list">{% for g in riggers %}<option value="{{ g.name }}{% if g.cert_no %} #{{ g.cert_no }}{% endif %}">{% endfor %}</datalist>
+{% for slot, sname in SLOTS %}{% set comp = res.components|selectattr('slot', 'equalto', slot)|first %}
+{% set its = res['items']|selectattr('slot', 'equalto', slot)|list %}
+{% if comp %}
+<div class="card cmp-slot" style="margin-bottom:14px">
+  <h2>{{ sname }} <span class="sub">· {{ comp.mfr or comp.mfr_raw or '?' }} {{ comp.model or comp.model_raw }}{% if comp.sn %} · SN {{ comp.sn }}{% endif %}{% if comp.dom %} · DOM {{ comp.dom.strftime('%m/%Y') }}{% endif %}{% if comp.cutter_dom %} · cutter {{ comp.cutter_dom.strftime('%m/%Y') }}{% endif %}</span></h2>
+  {% if not comp.mfr_ok %}<p class="note">{{ pill('warn', 'Name not recognised') }} '{{ comp.mfr_raw }} {{ comp.model_raw }}' <a href="/loft/compliance/names">map it</a></p>{% endif %}
+  {% for i in its %}{{ finding(i, r, can_edit, DISPOSITIONS, riggers, TONE, LABEL, comp.sn) }}{% else %}<p class="note">No AD/SB or service-life findings for this component.</p>{% endfor %}
+  {% if slot == 'aad' and can_edit %}
+  <details style="margin-top:10px"><summary class="btn sm">{{ icon('plus') }} Record AAD service (battery, maintenance, cutter)</summary>
+    <form method="post" action="/loft/compliance/rig/{{ r.id }}/event" class="grid g2" style="margin-top:8px;gap:8px">
+      <label class="f">What was done<select name="kind"><option value="battery_replaced">Battery replaced (factory)</option><option value="maintenance">Maintenance done (CYPRES 4/8 or 5/10 yr)</option><option value="cutter_replaced">Cutter replaced</option></select></label>
+      <label class="f">Date done<input type="date" name="done_on" required></label>
+      <label class="f">New battery due date / new cutter DOM<input type="date" name="next_due"></label>
+      <label class="f">Note<input name="note" placeholder="Service card / RMA no."></label>
+      <div><button class="btn p sm">{{ icon('check') }} Save</button></div></form></details>{% endif %}
+</div>{% endif %}{% endfor %}
+{% set other = res['items']|rejectattr('slot', 'in', ['harness','reserve','main','aad'])|list %}
+<div class="grid g2">
+  <div class="card"><h2>{{ icon('history') }} Compliance records</h2>
+    <div class="list">{% for x in H.dispositions %}<div><span class="tag">{{ x.doc_ref }}</span><span class="grow"><b>{{ x.disposition }}</b> · {{ SLOT_NAME[x.slot] }}{% if x.component_sn %} SN {{ x.component_sn }}{% endif %}{% if x.note %} · {{ x.note }}{% endif %}<div class="sub">{{ fd(x.done_on) }} · {{ x.rigger or '' }} · entered by {{ x.user_name }}</div></span></div>{% else %}<div class="empty">None yet.</div>{% endfor %}</div></div>
+  <div class="card"><h2>{{ icon('gauge') }} AAD service events</h2>
+    <div class="list">{% for e in H.events %}<div><span class="grow"><b>{{ e.kind.replace('_', ' ') }}</b> {{ fd(e.done_on) }}{% if e.next_due %} · {{ 'new cutter DOM' if e.kind == 'cutter_replaced' else 'next due' }} {{ fd(e.next_due) }}{% endif %}{% if e.note %} · {{ e.note }}{% endif %}<div class="sub">{{ e.user_name }}</div></span></div>{% else %}<div class="empty">None recorded.</div>{% endfor %}</div>
+    {% if H.log %}<h3 style="margin-top:12px">Out-of-service changes</h3><div class="list">{% for l in H.log %}<div><span class="grow">{{ l.action }}: {{ l.detail }}<div class="sub">{{ ak(l.created_at).strftime('%b %-d, %Y %H:%M') }}</div></span></div>{% endfor %}</div>{% endif %}</div>
+</div>
+{% endblock %}
+{% block head %}<style>
+.cmp-item{border:1px solid var(--line,#ddd);border-left:4px solid #9aa7b4;border-radius:8px;padding:8px 10px;margin:8px 0}
+.cmp-item.lvl-ground{border-left-color:#c8102e;background:rgba(200,16,46,.05)}.cmp-item.lvl-action{border-left-color:#d98b00}
+.cmp-item.lvl-warn{border-left-color:#e0b000}.cmp-item.lvl-ok{border-left-color:#2e8b57}.cmp-item .sub{font-size:12.5px}
+</style>{% endblock %}

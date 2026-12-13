@@ -313,6 +313,8 @@ app.include_router(loft_router)
 app.include_router(loft_legacy_router)
 from app.loft.api import router as loft_api_router  # noqa: E402
 app.include_router(loft_api_router, prefix="/api")
+from app.loft.compliance.pages import router as loft_compliance_router  # noqa: E402
+app.include_router(loft_compliance_router)
 from app.loft.mdc.pages import router as loft_mdc_router  # noqa: E402
 app.include_router(loft_mdc_router)
 from app.devcenter.pages import forge_router as dev_forge_router, loft_router as dev_loft_router  # noqa: E402
