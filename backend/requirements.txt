@@ -7,7 +7,8 @@ python-multipart>=0.0.12
 passlib[bcrypt]>=1.7.4
 # bcrypt 5.x breaks passlib 1.7.4 backend detection; pin until passlib updates
 bcrypt>=4.0.1,<4.1
-python-jose[cryptography]>=3.3.0
+PyJWT>=2.10.0
+cryptography>=44.0.0
 email-validator>=2.0.0
 alembic>=1.14.0
 itsdangerous>=2.2.0

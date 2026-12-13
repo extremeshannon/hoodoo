@@ -13,6 +13,9 @@ if [ "$kind" = "database" ]; then
   docker exec hoodoo_db pg_dump -U hoodoo -Fc hoodoo > "$work/prepared-database.dump"
   prepared="-e MFG_PREPARED_DATABASE_DUMP=$work/prepared-database.dump"
 fi
+if [ -z "${HOODOO_DB_PASSWORD:-}" ]; then
+  HOODOO_DB_PASSWORD=$(grep '^HOODOO_DB_PASSWORD=' /home/ubuntu/hoodoo-secrets/manufacturing.env | cut -d= -f2-)
+fi
 # shellcheck disable=SC2086
 exec docker run --rm --network host \
   -v /home/ubuntu/projects/hoodoo:/repo \
@@ -22,7 +25,7 @@ exec docker run --rm --network host \
   -v /etc/nginx/sites-available/hoodooak.com:/nginx/hoodooak.com:ro \
   --env-file /home/ubuntu/hoodoo-secrets/manufacturing.env \
   -e REPO_ROOT=/repo \
-  -e DATABASE_URL=postgresql+psycopg://hoodoo:hoodoo@127.0.0.1:5435/hoodoo \
+  -e DATABASE_URL=postgresql+psycopg://hoodoo:${HOODOO_DB_PASSWORD}@127.0.0.1:5435/hoodoo \
   -e MFG_STORAGE_ROOT=/var/lib/hoodoo/mfg \
   -e MFG_BACKUP_WORK_DIR="$work" \
   -e MFG_NGINX_CONFIG=/nginx/hoodooak.com \

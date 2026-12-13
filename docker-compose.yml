@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: hoodoo
-      POSTGRES_PASSWORD: hoodoo
+      POSTGRES_PASSWORD: ${HOODOO_DB_PASSWORD:?set HOODOO_DB_PASSWORD in .env}
       POSTGRES_DB: hoodoo
     volumes:
       - hoodoo_pg:/var/lib/postgresql/data
@@ -43,7 +43,7 @@ services:
       - path: /home/ubuntu/hoodoo-secrets/manufacturing.env
         required: true
     environment:
-      DATABASE_URL: postgresql+psycopg://hoodoo:hoodoo@db:5432/hoodoo
+      DATABASE_URL: postgresql+psycopg://hoodoo:${HOODOO_DB_PASSWORD:?set HOODOO_DB_PASSWORD in .env}@db:5432/hoodoo
       REPO_ROOT: /app
       PUBLIC_BASE_URL: http://localhost:8004
       MFG_STORAGE_ROOT: /var/lib/hoodoo/mfg
