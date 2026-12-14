@@ -1,0 +1,498 @@
+{
+ "slug": "icarus-tandem",
+ "title": "Icarus Tandem main",
+ "manufacturer": "Icarus Canopies",
+ "model": "Icarus Tandem",
+ "kind": "main",
+ "doc": "HC217556 4 TANDEM",
+ "configuration": "Standard (6&2)",
+ "heading": "Final Measurements",
+ "units": [
+  "cm"
+ ],
+ "size_label": "Tandem {size}",
+ "sizes": [
+  "330",
+  "365",
+  "400"
+ ],
+ "files": {
+  "330": "Icarus-Tandem-330-HC217556.pdf",
+  "365": "Icarus-Tandem-365-HC217556.pdf",
+  "400": "Icarus-Tandem-400-HC217556.pdf"
+ },
+ "original_url": null,
+ "source_note": "Factory chart sent by Icarus (one PDF per size). Copies stored on the loft server, sign-in only.",
+ "match": {
+  "mfr": [
+   "icarus"
+  ],
+  "model": [
+   "tandem"
+  ],
+  "sizes": [
+   "330",
+   "365",
+   "400"
+  ]
+ },
+ "groups": [
+  {
+   "name": "A lines (outside to center)",
+   "rows": [
+    {
+     "line": "A1",
+     "values": {
+      "330": {
+       "cm": "471.0"
+      },
+      "365": {
+       "cm": "495.5"
+      },
+      "400": {
+       "cm": "518.8"
+      }
+     }
+    },
+    {
+     "line": "A2",
+     "values": {
+      "330": {
+       "cm": "471.0"
+      },
+      "365": {
+       "cm": "495.5"
+      },
+      "400": {
+       "cm": "518.8"
+      }
+     }
+    },
+    {
+     "line": "A3",
+     "values": {
+      "330": {
+       "cm": "471.0"
+      },
+      "365": {
+       "cm": "495.5"
+      },
+      "400": {
+       "cm": "518.8"
+      }
+     }
+    },
+    {
+     "line": "A4",
+     "values": {
+      "330": {
+       "cm": "471.0"
+      },
+      "365": {
+       "cm": "495.5"
+      },
+      "400": {
+       "cm": "518.8"
+      }
+     }
+    },
+    {
+     "line": "A5",
+     "values": {
+      "330": {
+       "cm": "471.0"
+      },
+      "365": {
+       "cm": "495.5"
+      },
+      "400": {
+       "cm": "518.8"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "B lines (outside to center)",
+   "rows": [
+    {
+     "line": "B1",
+     "values": {
+      "330": {
+       "cm": "478.0"
+      },
+      "365": {
+       "cm": "502.8"
+      },
+      "400": {
+       "cm": "526.5"
+      }
+     }
+    },
+    {
+     "line": "B2",
+     "values": {
+      "330": {
+       "cm": "478.0"
+      },
+      "365": {
+       "cm": "502.8"
+      },
+      "400": {
+       "cm": "526.5"
+      }
+     }
+    },
+    {
+     "line": "B3",
+     "values": {
+      "330": {
+       "cm": "478.0"
+      },
+      "365": {
+       "cm": "502.8"
+      },
+      "400": {
+       "cm": "526.5"
+      }
+     }
+    },
+    {
+     "line": "B4",
+     "values": {
+      "330": {
+       "cm": "478.0"
+      },
+      "365": {
+       "cm": "502.8"
+      },
+      "400": {
+       "cm": "526.5"
+      }
+     }
+    },
+    {
+     "line": "B5",
+     "values": {
+      "330": {
+       "cm": "478.0"
+      },
+      "365": {
+       "cm": "502.8"
+      },
+      "400": {
+       "cm": "526.5"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "C lines (outside to center)",
+   "rows": [
+    {
+     "line": "C1",
+     "values": {
+      "330": {
+       "cm": "494.0"
+      },
+      "365": {
+       "cm": "519.6"
+      },
+      "400": {
+       "cm": "544.1"
+      }
+     }
+    },
+    {
+     "line": "C2",
+     "values": {
+      "330": {
+       "cm": "494.0"
+      },
+      "365": {
+       "cm": "519.6"
+      },
+      "400": {
+       "cm": "544.1"
+      }
+     }
+    },
+    {
+     "line": "C3",
+     "values": {
+      "330": {
+       "cm": "494.0"
+      },
+      "365": {
+       "cm": "519.6"
+      },
+      "400": {
+       "cm": "544.1"
+      }
+     }
+    },
+    {
+     "line": "C4",
+     "values": {
+      "330": {
+       "cm": "494.0"
+      },
+      "365": {
+       "cm": "519.6"
+      },
+      "400": {
+       "cm": "544.1"
+      }
+     }
+    },
+    {
+     "line": "C5",
+     "values": {
+      "330": {
+       "cm": "494.0"
+      },
+      "365": {
+       "cm": "519.6"
+      },
+      "400": {
+       "cm": "544.1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "D lines (outside to center)",
+   "rows": [
+    {
+     "line": "D1",
+     "values": {
+      "330": {
+       "cm": "517.0"
+      },
+      "365": {
+       "cm": "543.8"
+      },
+      "400": {
+       "cm": "569.4"
+      }
+     }
+    },
+    {
+     "line": "D2",
+     "values": {
+      "330": {
+       "cm": "520.0"
+      },
+      "365": {
+       "cm": "547.0"
+      },
+      "400": {
+       "cm": "572.7"
+      }
+     }
+    },
+    {
+     "line": "D3",
+     "values": {
+      "330": {
+       "cm": "523.0"
+      },
+      "365": {
+       "cm": "550.1"
+      },
+      "400": {
+       "cm": "576.0"
+      }
+     }
+    },
+    {
+     "line": "D4",
+     "values": {
+      "330": {
+       "cm": "524.0"
+      },
+      "365": {
+       "cm": "551.2"
+      },
+      "400": {
+       "cm": "577.1"
+      }
+     }
+    },
+    {
+     "line": "D5",
+     "values": {
+      "330": {
+       "cm": "525.0"
+      },
+      "365": {
+       "cm": "552.2"
+      },
+      "400": {
+       "cm": "578.2"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "[X] Upper steering lines",
+   "rows": [
+    {
+     "line": "1",
+     "values": {
+      "330": {
+       "cm": "143.0"
+      },
+      "365": {
+       "cm": "150.0"
+      },
+      "400": {
+       "cm": "158.0"
+      }
+     }
+    },
+    {
+     "line": "2",
+     "values": {
+      "330": {
+       "cm": "143.0"
+      },
+      "365": {
+       "cm": "150.0"
+      },
+      "400": {
+       "cm": "158.0"
+      }
+     }
+    },
+    {
+     "line": "3",
+     "values": {
+      "330": {
+       "cm": "171.0"
+      },
+      "365": {
+       "cm": "180.0"
+      },
+      "400": {
+       "cm": "188.0"
+      }
+     }
+    },
+    {
+     "line": "4",
+     "values": {
+      "330": {
+       "cm": "159.0"
+      },
+      "365": {
+       "cm": "167.0"
+      },
+      "400": {
+       "cm": "175.0"
+      }
+     }
+    },
+    {
+     "line": "5",
+     "values": {
+      "330": {
+       "cm": "143.0"
+      },
+      "365": {
+       "cm": "150.0"
+      },
+      "400": {
+       "cm": "158.0"
+      }
+     }
+    },
+    {
+     "line": "6",
+     "values": {
+      "330": {
+       "cm": "143.0"
+      },
+      "365": {
+       "cm": "150.0"
+      },
+      "400": {
+       "cm": "158.0"
+      }
+     }
+    },
+    {
+     "line": "7",
+     "values": {
+      "330": {
+       "cm": "159.0"
+      },
+      "365": {
+       "cm": "167.0"
+      },
+      "400": {
+       "cm": "175.0"
+      }
+     }
+    },
+    {
+     "line": "8",
+     "values": {
+      "330": {
+       "cm": "171.0"
+      },
+      "365": {
+       "cm": "180.0"
+      },
+      "400": {
+       "cm": "188.0"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Lower steering lines",
+   "rows": [
+    {
+     "line": "[Y] Lower steering line",
+     "values": {
+      "330": {
+       "cm": "409.0"
+      },
+      "365": {
+       "cm": "430.0"
+      },
+      "400": {
+       "cm": "450.0"
+      }
+     }
+    },
+    {
+     "line": "[Z] Lower steering line",
+     "values": {
+      "330": {
+       "cm": "414.0"
+      },
+      "365": {
+       "cm": "436.0"
+      },
+      "400": {
+       "cm": "456.0"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "Icarus prints decimal commas (471,0); shown here with decimal points. Values are unchanged.",
+  "Icarus note on new line sets: A lines can go in any A position because all A lines are the same length and are not marked with spanwise position or cascade marking.",
+  "Icarus note on new line sets: B or D lines (cascades) can go in either B or D position because they are the same length and are not marked with spanwise position.",
+  "The chart diagram shows -3,5 cm, -2,5 cm and -1 cm marks at the outer stabilizer points. See the original PDF for the drawing."
+ ],
+ "flags": []
+}

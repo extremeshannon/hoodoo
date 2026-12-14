@@ -1,0 +1,19 @@
+{% extends "loft/base.html" %}
+{% block body %}
+<div class="bar noprint"><a class="btn" href="/loft/line-sets">{{ icon('arrow-left') }} Line Set Builder</a></div>
+<div class="card" style="margin-bottom:16px"><h2>{{ icon('ruler') }} Manufacturer Trim Charts</h2>
+  <p class="note" style="margin-top:-4px">Each page shows the manufacturer's published values exactly as printed, with the original PDF one click away. Use the PDF as the final word if anything looks off.</p>
+  <div class="tw"><table class="t"><thead><tr><th>Chart</th><th>Manufacturer</th><th>Document</th><th>Sizes</th><th>Units</th><th>Original</th></tr></thead><tbody>
+  {% for c in charts %}<tr><td><a href="/loft/line-sets/trim-charts/{{ c.slug }}"><b>{{ c.title }}</b></a></td><td>{{ c.manufacturer }}</td>
+    <td class="mono">{{ c.doc }}{% if c.doc_date %} · {{ c.doc_date }}{% endif %}</td>
+    <td>{% for s in c.sizes %}<a class="pill muted" href="/loft/line-sets/trim-charts/{{ c.slug }}?size={{ s }}">{{ s }}</a> {% endfor %}</td>
+    <td>{{ c.units|join(' / ') }}</td>
+    <td>{% if c.files and '*' in c.files %}<a class="btn" href="/loft/mdc/file/{{ c.files['*'] }}" target="_blank" rel="noopener">{{ icon('file-text') }} PDF</a>
+      {% else %}{% for s in c.sizes %}<a class="btn" href="/loft/mdc/file/{{ file_for(c, s) }}" target="_blank" rel="noopener">{{ icon('file-text') }} {{ s }}</a> {% endfor %}{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% if pending %}
+<div class="card"><h2>{{ icon('hourglass') }} Waiting for a PDF copy</h2>
+  <p class="note" style="margin-top:-4px">These charts are on the manufacturer's website. Their pages get built once a copy of the PDF is on file here.</p>
+  <ul>{% for p in pending %}<li><b>{{ p.title }}</b> ({{ p.doc }}) · <a href="{{ p.url }}" target="_blank" rel="noopener">Official PDF</a></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

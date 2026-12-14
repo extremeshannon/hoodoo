@@ -252,7 +252,8 @@ def rig_profile(request: Request, rig_id: int, db: DB, user: Reader, edit: int =
                       customers=sv.customers(db, keep_id=r.get("owner_id")), fields=sv.RIG_FIELDS, gear_types=_gear_types())
     from app.loft.compliance import engine as cmp
     cres = cmp.results(db).get(rig_id) if cmp.available(db) else None
-    return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100),
+    from app.loft import trim_charts as tc
+    return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100), TRIM=tc.for_rig(r),
                   wos=sv.work_orders(db, rig_id=rig_id), riggers=sv.riggers(db), CMP=cres, CMP_TONE=cmp.TONE, CMP_LABEL=cmp.LABEL)
 
 
@@ -551,6 +552,32 @@ def ls_sheet(request: Request, db: DB, user: Reader, model_id: int = Query(...),
     _ready(db)
     sheet = ls.get_line_set_sheet(model_id=model_id, line_type_id=line_type_id, size_sqft=size_sqft, dropzone_id=1)
     return render(request, "line_sheet", "line_sets", user, title="Line Cut Sheet", sheet=sheet, size_sqft=size_sqft)
+
+
+@router.get("/line-sets/trim-charts")
+def trim_chart_index(request: Request, db: DB, user: Reader):
+    from app.loft import trim_charts as tc
+    return render(request, "trim_charts", "line_sets", user, title="Trim Charts",
+                  charts=list(tc.charts().values()), pending=tc.PENDING, file_for=tc.file_for)
+
+
+@router.get("/line-sets/trim-charts/{slug}")
+def trim_chart_page(request: Request, slug: str, db: DB, user: Reader, size: str = ""):
+    from app.loft import trim_charts as tc
+    c = tc.get(slug)
+    if not c:
+        raise HTTPException(status_code=404)
+    size = size if size in c["sizes"] else ""
+    rigs = []
+    if sv.available(db):
+        for row in db.execute(text("SELECT id FROM loft.rigs WHERE coalesce(main_model,'') <> '' ORDER BY id")).fetchall():
+            r = sv.rig(db, row[0])
+            m = tc.for_rig(r) if r else None
+            if m and m["chart"]["slug"] == slug and not r.get("inactive"):
+                rigs.append({"id": r["id"], "label": r["label"], "size": m["size"]})
+    flags = {(f["cell"][0], f["cell"][1]): f["text"] for f in c.get("flags", [])}
+    return render(request, "trim_chart", "line_sets", user, title=c["title"] + " trim chart", c=c, size=size,
+                  rigs=rigs, flags=flags, file_for=tc.file_for)
 
 
 # ------------------------------------------------------------------ website inbox (heres-hopin-it-opens.com)

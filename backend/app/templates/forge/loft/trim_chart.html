@@ -1,0 +1,33 @@
+{% extends "loft/base.html" %}
+{% block body %}
+<div class="bar noprint"><a class="btn" href="/loft/line-sets/trim-charts">{{ icon('arrow-left') }} Trim charts</a><span class="sp"></span>
+  {% set pdf = file_for(c, size) %}{% if pdf %}<a class="btn" href="/loft/mdc/file/{{ pdf }}" target="_blank" rel="noopener">{{ icon('file-text') }} Original PDF{% if size and '*' not in c.files %} ({{ size }}){% endif %}</a>{% endif %}
+  <button class="btn p" onclick="window.print()">{{ icon('printer') }} Print</button></div>
+<div class="card" style="margin-bottom:16px">
+  <div class="hero"><img src="/loft/static/mascot.png" alt="" style="width:46px">
+    <div style="flex:1"><h2 style="font-size:24px;margin:0">{{ c.title }} · Line Trim Chart</h2>
+      <div class="note">{{ c.manufacturer }} · {{ c.heading }}{% if c.configuration %} · {{ c.configuration }}{% endif %} · Doc {{ c.doc }}{% if c.doc_date %} · dated {{ c.doc_date }}{% endif %} · units {{ c.units|join(' / ') }}</div>
+      <div class="note">{{ c.source_note }}</div></div>
+    <div class="note right">Here's Hopin It Opens LLC<br>Parachute Loft · Wasilla, AK</div></div>
+  <div class="noprint" style="margin-top:10px">Size:
+    <a class="pill {{ 'ok' if not size else 'muted' }}" href="?">All</a>
+    {% for s in c.sizes %}<a class="pill {{ 'ok' if s == size else 'muted' }}" href="?size={{ s }}">{{ c.size_label.format(size=s) }}</a> {% endfor %}</div>
+  {% if c.newer_url %}<p class="note" style="margin:8px 0 0">{{ icon('info') }} {{ c.newer_note }} <a href="{{ c.newer_url }}" target="_blank" rel="noopener">PD's current chart</a></p>{% endif %}
+</div>
+{% if flags %}<div class="card" style="margin-bottom:16px;border-left:4px solid #c8102e"><h2>{{ icon('triangle-alert') }} Check before building</h2>
+  <ul style="margin:0">{% for f in c.flags %}<li>{{ f.text }}</li>{% endfor %}</ul></div>{% endif %}
+{% set cols = [size] if size else c.sizes %}
+{% for g in c.groups %}
+<div class="card" style="margin-bottom:16px"><h2>{{ g.name }}</h2>
+  <div class="tw"><table class="t"><thead>
+    <tr><th rowspan="{{ 2 if c.units|length > 1 else 1 }}">Line</th>{% for s in cols %}<th class="num" colspan="{{ c.units|length }}" {% if s == size %}style="background:var(--glacier);color:var(--ink)"{% endif %}>{{ c.size_label.format(size=s) }}</th>{% endfor %}</tr>
+    {% if c.units|length > 1 %}<tr>{% for s in cols %}{% for u in c.units %}<th class="num">{{ u }}</th>{% endfor %}{% endfor %}</tr>{% endif %}
+  </thead><tbody>
+  {% for r in g.rows %}<tr><td class="tag">{{ r.line }}</td>{% for s in cols %}{% for u in c.units %}{% set fl = flags.get((r.line, s)) %}
+    <td class="num" {% if fl %}style="background:#fde8eb;color:#c8102e;font-weight:700" title="{{ fl }}"{% elif s == size %}style="background:var(--ice);font-weight:700"{% endif %}>{{ r['values'][s][u] }}{% if fl %} ⚠{% endif %}</td>{% endfor %}{% endfor %}</tr>{% endfor %}
+  </tbody></table></div></div>
+{% endfor %}
+{% if c.notes %}<div class="card" style="margin-bottom:16px"><h2>{{ icon('info') }} Manufacturer notes</h2><ul style="margin:0">{% for n in c.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>{% endif %}
+{% if rigs %}<div class="card noprint"><h2>{{ icon('package') }} Loft rigs with this main</h2>
+  <p>{% for r in rigs %}<a class="pill {{ 'ok' if r.size == size else 'muted' }}" href="/loft/rigs/{{ r.id }}">{{ r.label }} · {{ r.size }}</a> {% endfor %}</p></div>{% endif %}
+{% endblock %}
