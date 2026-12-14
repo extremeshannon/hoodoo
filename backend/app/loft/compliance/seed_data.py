@@ -109,6 +109,13 @@ LIFE_RULES = [
      "source": "Firebird USA LLC Service Bulletin SB 2018/002, Canopy, Harness and Container Life Limits",
      "source_url": "https://www.flyfirebird.com/fb/sites/default/files/downloads/technical-data/SB-Lifelimits032018.pdf",
      "status": "Needs review"},
+    {"ref": "LR-UPT-SIGMA-RESERVE-USES", "slot": "reserve", "mfr": "UPT", "models": [], "kind": "advisory", "mandatory": True,
+     "text": "UPT tandem reserve components: Sigma 2 and VR-360/VTC II reserve canopies limited to 25 uses, 40 pack jobs or when all "
+             "placard boxes are marked, whichever comes first; reserve pilot chute and Skyhook/RSL limited to 25 uses; a VR-360/VTC "
+             "reserve without the inspection-box placard must be inspected, tested and re-certified by UPT after 20 years. At a "
+             "limit the component is no longer certified (return to UPT for possible recertification). Check the placard at every repack.",
+     "source": "UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2 (11 Aug 2026), Reserve Component Lifespans",
+     "source_url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf", "status": "Verified"},
     {"ref": "LR-UPT-TANDEM-LIFETIME", "slot": "harness", "mfr": "UPT", "models": ["Tandem Vector"], "kind": "advisory",
      "mandatory": False,
      "text": "Relative Workshop recommended lifetimes for Tandem Vector components: suspension lines every 200-300 jumps, main "
