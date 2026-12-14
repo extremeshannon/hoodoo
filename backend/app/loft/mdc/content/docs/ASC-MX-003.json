@@ -755,7 +755,7 @@
         },
         {
           "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
-          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. All of PD's current trim charts were downloaded from PD's site on 2026-12-14 and built as web pages in Loft > Line Set Builder > Trim charts; each rig page links its own chart and size. Rig records ASC 190-1 and 150-1 list 'NAV 190' / 'NAV 150', which no Navigator chart covers (Navigator is 200-300); owner says rentals are Sabre2 or Spectre, so these records may need correcting.",
+          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. All of PD's current trim charts were downloaded from PD's site on 2026-12-14 and built as web pages in Loft > Line Set Builder > Trim charts; each rig page links its own chart and size. Owner confirmed 2026-12-14: ASC 190-1 = PD Sabre2 190, ASC 150-1 = PD Spectre 150 (rig records corrected).",
           "flags": [],
           "id": "ASC-MX-003-G-014",
           "status": "active",
