@@ -8,23 +8,13 @@ from __future__ import annotations
 
 import json
 import re
+from urllib.parse import quote
 from functools import lru_cache
 from pathlib import Path
 
 DIR = Path(__file__).parent / "trim_charts"
 
-# Charts we still need a PDF for. PD's site blocks server downloads, so these
-# are listed with their official link until a copy is on file.
-PENDING = [
-    {"title": "PD Sabre2 97-170", "doc": "LTC-0057 Rev H",
-     "url": "https://www.performancedesigns.com/_files/ugd/cc1125_679cb12021cf4c77803d3aa25b55c959.pdf"},
-    {"title": "PD Sabre2 190-260", "doc": "LTC-0024 Rev F",
-     "url": "https://www.performancedesigns.com/_files/ugd/cc1125_766593c2e66143bfa19725a386961450.pdf"},
-    {"title": "PD Spectre 097-135", "doc": "PD trim chart",
-     "url": "https://www.performancedesigns.com/_files/ugd/cc1125_863365c2141b4db28899bf82ba21cdee.pdf"},
-    {"title": "PD Spectre 150-230", "doc": "LTC-0031 Rev I",
-     "url": "https://www.performancedesigns.com/_files/ugd/cc1125_d073732c86aa48778c814f82043ef0fc.pdf"},
-]
+PENDING: list[dict] = []
 
 
 @lru_cache(maxsize=1)
@@ -50,22 +40,44 @@ def _size(v) -> str | None:
     return str(int(m.group(0))) if m else None
 
 
+def _key_for(c: dict, size: str) -> str | None:
+    for k in c["sizes"]:
+        m = re.findall(r"\d{2,4}", k)
+        if (m and str(int(m[0])) == size) or k == size:
+            return k
+    return None
+
+
 def for_rig(r: dict) -> dict | None:
     """Chart + size for a rig's main canopy, or None. Matches on make, model and a charted size."""
     mfr = (r.get("main_mfr") or "").lower()
-    model = (r.get("main_model") or r.get("canopy_main") or "").lower()
+    model = " " + (r.get("main_model") or r.get("canopy_main") or "").lower() + " "
     size = _size(r.get("main_size_sqft") or r.get("main_size"))
-    if not model or not size:
+    if not model.strip() or not size:
         return None
-    for c in charts().values():
+    for c in sorted(charts().values(), key=lambda c: (bool(c.get("pdf_only")), bool(c.get("legacy")))):
         m = c.get("match") or {}
-        if mfr and not any(k in mfr for k in m.get("mfr", [])):
+        if mfr and m.get("mfr") and not any(k in mfr for k in m["mfr"]):
             continue
         if not any(k in model for k in m.get("model", [])):
             continue
+        if any(k in model for k in m.get("exclude", [])) or not all(k in model for k in m.get("require", [])):
+            continue
         sizes = [str(s) for s in m.get("sizes", c["sizes"])]
         if size in sizes:
-            return {"chart": c, "size": size, "label": c["size_label"].format(size=size),
-                    "url": f"/loft/line-sets/trim-charts/{c['slug']}?size={size}",
-                    "pdf": f"/loft/mdc/file/{file_for(c, size)}" if file_for(c, size) else None}
+            key = _key_for(c, size) or size
+            return {"chart": c, "size": key, "label": c.get("size_label", "{size}").format(size=key),
+                    "url": f"/loft/line-sets/trim-charts/{c['slug']}?size={quote(key)}",
+                    "pdf": f"/loft/mdc/file/{file_for(c, key)}" if file_for(c, key) else None}
     return None
+
+
+def grouped() -> list[tuple[str, list[dict]]]:
+    """Charts for the index page: by manufacturer, current before legacy."""
+    out: dict[str, list[dict]] = {}
+    for c in charts().values():
+        g = c["manufacturer"] + (" · legacy canopies" if c.get("legacy") else "")
+        out.setdefault(g, []).append(c)
+    for v in out.values():
+        v.sort(key=lambda c: (c.get("kind") != "main", c["title"]))
+    return sorted(out.items(), key=lambda kv: (kv[0].endswith("legacy canopies"), kv[0]))

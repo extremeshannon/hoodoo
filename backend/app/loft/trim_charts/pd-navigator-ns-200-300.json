@@ -1,6 +1,6 @@
 {
  "slug": "pd-navigator-ns-200-300",
- "title": "PD Student / Navigator NS-200 to NS-300",
+ "title": "PD Student NS-200 to NS-300 (2012)",
  "manufacturer": "Performance Designs",
  "model": "PD Student (Navigator) NS-200 to NS-300",
  "kind": "main",
@@ -24,8 +24,8 @@
   "*": "PD-Navigator-NS-200-300-LTC-070-RevB.pdf"
  },
  "original_url": null,
- "newer_url": "https://www.performancedesigns.com/_files/ugd/cc1125_76527a01cb5243be91ba7af3c1e1bc3d.pdf",
- "newer_note": "PD's website now lists Navigator 200-300 chart LTC-0014 Rev G. Compare before building a new line set.",
+ "newer_url": "/loft/line-sets/trim-charts/pd-navigator-200-300-ltc-0014-revg",
+ "newer_note": "This is PD's 2012 PD Student chart. The current Navigator chart is LTC-0014 Rev G (Navigator 200-300 page), which loft rigs listed as Navigator now link to.",
  "source_note": "Copy sent by Shannon (PD Doc# LTC - 070 Rev. B, dated 3/15/2012). Stored on the loft server, sign-in only.",
  "match": {
   "mfr": [
@@ -33,8 +33,9 @@
    "performance"
   ],
   "model": [
-   "nav",
-   "student"
+   "pd student",
+   "ns-",
+   "ns "
   ],
   "sizes": [
    "200",
@@ -986,5 +987,6 @@
    ],
    "text": "Slider chord at NS-300 is printed as 26 in / 67 cm, while NS-280 shows 26 in / 66 cm (26 in = 66.0 cm). Check against PD before cutting a slider."
   }
- ]
+ ],
+ "legacy": true
 }

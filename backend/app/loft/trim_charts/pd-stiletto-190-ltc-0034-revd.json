@@ -1,0 +1,308 @@
+{
+ "slug": "pd-stiletto-190-ltc-0034-revd",
+ "title": "PD Stiletto 190",
+ "manufacturer": "Performance Designs",
+ "model": "Stiletto",
+ "kind": "main",
+ "family": "Stiletto",
+ "doc": "LTC-0034 Rev D",
+ "doc_date": "2012-03-15",
+ "heading": "Line Trim Chart for Stiletto 190",
+ "files": {
+  "*": "PD-Stiletto-190-LTC-0034-RevD.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_352edbc5d7a9454b9efe3bd90308f460.pdf",
+ "product_page": "https://www.performancedesigns.com/stiletto",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "units": [
+  "in",
+  "cm"
+ ],
+ "size_label": "{size}",
+ "sizes": [
+  "ST-190"
+ ],
+ "groups": [
+  {
+   "name": "Line trims and slider",
+   "rows": [
+    {
+     "line": "A1",
+     "values": {
+      "ST-190": {
+       "in": "142 5/8",
+       "cm": "362.3"
+      }
+     }
+    },
+    {
+     "line": "A1-B1",
+     "values": {
+      "ST-190": {
+       "in": "2 1/2",
+       "cm": "6.4"
+      }
+     }
+    },
+    {
+     "line": "A1-C1",
+     "values": {
+      "ST-190": {
+       "in": "10 3/4",
+       "cm": "27.3"
+      }
+     }
+    },
+    {
+     "line": "A1-D1",
+     "values": {
+      "ST-190": {
+       "in": "20 5/8",
+       "cm": "52.4"
+      }
+     }
+    },
+    {
+     "line": "A2",
+     "values": {
+      "ST-190": {
+       "in": "142 5/8",
+       "cm": "362.3"
+      }
+     }
+    },
+    {
+     "line": "A2-B2",
+     "values": {
+      "ST-190": {
+       "in": "2 1/2",
+       "cm": "6.4"
+      }
+     }
+    },
+    {
+     "line": "A2-C2",
+     "values": {
+      "ST-190": {
+       "in": "10 3/4",
+       "cm": "27.3"
+      }
+     }
+    },
+    {
+     "line": "A2-D2",
+     "values": {
+      "ST-190": {
+       "in": "20 5/8",
+       "cm": "52.4"
+      }
+     }
+    },
+    {
+     "line": "A3",
+     "values": {
+      "ST-190": {
+       "in": "142 5/8",
+       "cm": "362.3"
+      }
+     }
+    },
+    {
+     "line": "A3-B3",
+     "values": {
+      "ST-190": {
+       "in": "2 1/2",
+       "cm": "6.4"
+      }
+     }
+    },
+    {
+     "line": "A3-C3",
+     "values": {
+      "ST-190": {
+       "in": "10 3/4",
+       "cm": "27.3"
+      }
+     }
+    },
+    {
+     "line": "A3-D3",
+     "values": {
+      "ST-190": {
+       "in": "20 5/8",
+       "cm": "52.4"
+      }
+     }
+    },
+    {
+     "line": "A4",
+     "values": {
+      "ST-190": {
+       "in": "143 1/4",
+       "cm": "363.9"
+      }
+     }
+    },
+    {
+     "line": "A4-B4",
+     "values": {
+      "ST-190": {
+       "in": "3 5/8",
+       "cm": "9.2"
+      }
+     }
+    },
+    {
+     "line": "A4-C4",
+     "values": {
+      "ST-190": {
+       "in": "13",
+       "cm": "33.0"
+      }
+     }
+    },
+    {
+     "line": "A5",
+     "values": {
+      "ST-190": {
+       "in": "143 1/8",
+       "cm": "363.5"
+      }
+     }
+    },
+    {
+     "line": "A5-B5",
+     "values": {
+      "ST-190": {
+       "in": "3 3/8",
+       "cm": "8.6"
+      }
+     }
+    },
+    {
+     "line": "A5-C5",
+     "values": {
+      "ST-190": {
+       "in": "11",
+       "cm": "27.9"
+      }
+     }
+    },
+    {
+     "line": "LST",
+     "values": {
+      "ST-190": {
+       "in": "109 7/8",
+       "cm": "279.1"
+      }
+     }
+    },
+    {
+     "line": "A5-UST1",
+     "values": {
+      "ST-190": {
+       "in": "16 3/4",
+       "cm": "42.5"
+      }
+     }
+    },
+    {
+     "line": "A5-UST3",
+     "values": {
+      "ST-190": {
+       "in": "12 7/8",
+       "cm": "32.7"
+      }
+     }
+    },
+    {
+     "line": "A5-UST4",
+     "values": {
+      "ST-190": {
+       "in": "11",
+       "cm": "27.9"
+      }
+     }
+    },
+    {
+     "line": "A5-UST6",
+     "values": {
+      "ST-190": {
+       "in": "12 7/8",
+       "cm": "32.7"
+      }
+     }
+    },
+    {
+     "line": "B STAB SLK",
+     "values": {
+      "ST-190": {
+       "in": "1/2",
+       "cm": "1.3"
+      }
+     }
+    },
+    {
+     "line": "C STAB SLK",
+     "values": {
+      "ST-190": {
+       "in": "1",
+       "cm": "2.5"
+      }
+     }
+    },
+    {
+     "line": "BK-TOG*",
+     "values": {
+      "ST-190": {
+       "in": "24",
+       "cm": "61.0"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 chord",
+     "values": {
+      "ST-190": {
+       "in": "23\" Chord",
+       "cm": "58.4 Chord"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 span",
+     "values": {
+      "ST-190": {
+       "in": "31\" Span",
+       "cm": "78.7 Span"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "flags": [],
+ "notes": [
+  "Values exactly as printed by PD. Differential rows (A1-B1 etc.) are differences from the A line.",
+  "PD footnote: due to development methodology, finished BK-TOG dimensions may not scale."
+ ],
+ "checked": {
+  "cells": 28,
+  "mismatched": 0
+ },
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "stiletto"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": [
+   "190"
+  ]
+ }
+}

@@ -1,0 +1,341 @@
+{
+ "slug": "pd-pd9cell-400-ltc-0019-revd",
+ "title": "PD PD9Cell 400",
+ "manufacturer": "Performance Designs",
+ "model": "PD9Cell",
+ "kind": "main",
+ "family": "PD9Cell",
+ "doc": "LTC-0019 Rev D",
+ "doc_date": "2012-03-15",
+ "heading": "Line Trim Chart for PD9Cell 400",
+ "files": {
+  "*": "PD-PD9Cell-400-LTC-0019-RevD.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_7f271a8296ef4678aac9ca5bf93b4c54.pdf",
+ "product_page": "https://www.performancedesigns.com/legacy-products",
+ "legacy": true,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "units": [
+  "in",
+  "cm"
+ ],
+ "size_label": "{size}",
+ "sizes": [
+  "PD-400"
+ ],
+ "groups": [
+  {
+   "name": "Line trims and slider",
+   "rows": [
+    {
+     "line": "A1",
+     "values": {
+      "PD-400": {
+       "in": "207 1/4",
+       "cm": "526.4"
+      }
+     }
+    },
+    {
+     "line": "A1-B1",
+     "values": {
+      "PD-400": {
+       "in": "1 5/8",
+       "cm": "4.1"
+      }
+     }
+    },
+    {
+     "line": "A1-C1",
+     "values": {
+      "PD-400": {
+       "in": "10 1/4",
+       "cm": "26.0"
+      }
+     }
+    },
+    {
+     "line": "A1-D1",
+     "values": {
+      "PD-400": {
+       "in": "27 1/8",
+       "cm": "68.9"
+      }
+     }
+    },
+    {
+     "line": "A2",
+     "values": {
+      "PD-400": {
+       "in": "207 1/4",
+       "cm": "526.4"
+      }
+     }
+    },
+    {
+     "line": "A2-B2",
+     "values": {
+      "PD-400": {
+       "in": "1 5/8",
+       "cm": "4.1"
+      }
+     }
+    },
+    {
+     "line": "A2-C2",
+     "values": {
+      "PD-400": {
+       "in": "10 1/4",
+       "cm": "26.0"
+      }
+     }
+    },
+    {
+     "line": "A2-D2",
+     "values": {
+      "PD-400": {
+       "in": "27 1/8",
+       "cm": "68.9"
+      }
+     }
+    },
+    {
+     "line": "A3",
+     "values": {
+      "PD-400": {
+       "in": "207 1/4",
+       "cm": "526.4"
+      }
+     }
+    },
+    {
+     "line": "A3-B3",
+     "values": {
+      "PD-400": {
+       "in": "1 5/8",
+       "cm": "4.1"
+      }
+     }
+    },
+    {
+     "line": "A3-C3",
+     "values": {
+      "PD-400": {
+       "in": "10 1/4",
+       "cm": "26.0"
+      }
+     }
+    },
+    {
+     "line": "A3-D3",
+     "values": {
+      "PD-400": {
+       "in": "27 1/8",
+       "cm": "68.9"
+      }
+     }
+    },
+    {
+     "line": "A4",
+     "values": {
+      "PD-400": {
+       "in": "207 1/4",
+       "cm": "526.4"
+      }
+     }
+    },
+    {
+     "line": "A4-B4",
+     "values": {
+      "PD-400": {
+       "in": "1 5/8",
+       "cm": "4.1"
+      }
+     }
+    },
+    {
+     "line": "A4-C4",
+     "values": {
+      "PD-400": {
+       "in": "10 1/4",
+       "cm": "26.0"
+      }
+     }
+    },
+    {
+     "line": "A4-D4",
+     "values": {
+      "PD-400": {
+       "in": "27 1/8",
+       "cm": "68.9"
+      }
+     }
+    },
+    {
+     "line": "A5",
+     "values": {
+      "PD-400": {
+       "in": "207 1/4",
+       "cm": "526.4"
+      }
+     }
+    },
+    {
+     "line": "A5-B5",
+     "values": {
+      "PD-400": {
+       "in": "1 5/8",
+       "cm": "4.1"
+      }
+     }
+    },
+    {
+     "line": "A5-C5",
+     "values": {
+      "PD-400": {
+       "in": "10 1/4",
+       "cm": "26.0"
+      }
+     }
+    },
+    {
+     "line": "A5-D5",
+     "values": {
+      "PD-400": {
+       "in": "27 1/8",
+       "cm": "68.9"
+      }
+     }
+    },
+    {
+     "line": "LST",
+     "values": {
+      "PD-400": {
+       "in": "151",
+       "cm": "383.5"
+      }
+     }
+    },
+    {
+     "line": "A5-UST1",
+     "values": {
+      "PD-400": {
+       "in": "18 1/4",
+       "cm": "46.4"
+      }
+     }
+    },
+    {
+     "line": "A5-UST3",
+     "values": {
+      "PD-400": {
+       "in": "18 1/4",
+       "cm": "46.4"
+      }
+     }
+    },
+    {
+     "line": "A5-UST5",
+     "values": {
+      "PD-400": {
+       "in": "18 1/4",
+       "cm": "46.4"
+      }
+     }
+    },
+    {
+     "line": "A5-UST7",
+     "values": {
+      "PD-400": {
+       "in": "18 1/4",
+       "cm": "46.4"
+      }
+     }
+    },
+    {
+     "line": "B STAB SLK",
+     "values": {
+      "PD-400": {
+       "in": "1",
+       "cm": "2.5"
+      }
+     }
+    },
+    {
+     "line": "C STAB SLK",
+     "values": {
+      "PD-400": {
+       "in": "1 1/2",
+       "cm": "3.8"
+      }
+     }
+    },
+    {
+     "line": "D STAB SLK",
+     "values": {
+      "PD-400": {
+       "in": "2",
+       "cm": "5.1"
+      }
+     }
+    },
+    {
+     "line": "BK-TOG*",
+     "values": {
+      "PD-400": {
+       "in": "18 1/2",
+       "cm": "47.0"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 chord",
+     "values": {
+      "PD-400": {
+       "in": "26\" Chord",
+       "cm": "66 Chord"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 span",
+     "values": {
+      "PD-400": {
+       "in": "31\" Span",
+       "cm": "78.7 Span"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "flags": [],
+ "notes": [
+  "Values exactly as printed by PD. Differential rows (A1-B1 etc.) are differences from the A line.",
+  "PD footnote: due to development methodology, finished BK-TOG dimensions may not scale."
+ ],
+ "checked": {
+  "cells": 31,
+  "mismatched": 0
+ },
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "pd 9",
+   "pd9",
+   "pd-9",
+   "9 cell",
+   "9-cell"
+  ],
+  "exclude": [
+   "crew"
+  ],
+  "require": [],
+  "sizes": [
+   "400"
+  ]
+ }
+}

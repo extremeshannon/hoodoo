@@ -558,7 +558,7 @@ def ls_sheet(request: Request, db: DB, user: Reader, model_id: int = Query(...),
 def trim_chart_index(request: Request, db: DB, user: Reader):
     from app.loft import trim_charts as tc
     return render(request, "trim_charts", "line_sets", user, title="Trim Charts",
-                  charts=list(tc.charts().values()), pending=tc.PENDING, file_for=tc.file_for)
+                  groups=tc.grouped(), file_for=tc.file_for)
 
 
 @router.get("/line-sets/trim-charts/{slug}")
@@ -575,7 +575,7 @@ def trim_chart_page(request: Request, slug: str, db: DB, user: Reader, size: str
             m = tc.for_rig(r) if r else None
             if m and m["chart"]["slug"] == slug and not r.get("inactive"):
                 rigs.append({"id": r["id"], "label": r["label"], "size": m["size"]})
-    flags = {(f["cell"][0], f["cell"][1]): f["text"] for f in c.get("flags", [])}
+    flags = {(f["cell"][0], f["cell"][1]): f["text"] for f in c.get("flags", []) if f.get("cell")}
     return render(request, "trim_chart", "line_sets", user, title=c["title"] + " trim chart", c=c, size=size,
                   rigs=rigs, flags=flags, file_for=tc.file_for)
 
