@@ -23,7 +23,7 @@ MFR_ALIASES = {
     "Sunrise (Wings)": ["sunrise", "sunrise manufacturing", "wings"],
     "Aerodyne": ["aerodyne", "aerodyne research"],
     "Mirage": ["mirage", "mirage systems"],
-    "Strong": ["strong", "strong enterprises"],
+    "Strong": ["strong", "strong enterprises", "paradigm", "paradigm parachute", "paradigm parachute and defense"],
     "Butler": ["butler", "butler parachute systems"],
     "Rigging Innovations": ["rigging innovations", "ri"],
     "Parachute Systems": ["parachute systems"],
@@ -39,6 +39,7 @@ MODEL_ALIASES = {
     ("UPT", "Vector 3"): ["vector 3", "vector3", "v3", "vector iii"],
     ("UPT", "Vector (model not stated)"): ["vector"],
     ("UPT", "Sigma"): ["sigma", "sigma tandem", "sigma ii", "sigma 2"],
+    ("UPT", "Tandem Vector"): ["tandem vector", "vector tandem", "vector ii tandem", "tandem vector ii"],
     ("UPT", "VR-360"): ["vr-360", "vr360", "vr 360", "vtc-iii", "vtc iii"],
     ("Vigil", "Vigil I"): ["vigil i", "vigil 1", "vigil one"],
     ("Vigil", "Vigil II"): ["vigil ii", "vigil 2", "ii", "2"],
@@ -58,9 +59,63 @@ MODEL_ALIASES = {
 }
 
 # ------------------------------------------------------------------ service-life rules
-# kind: life (unit/canopy total life), battery, cutter_life, maintenance (mandatory or recommended at given ages).
+# kind: life (unit/canopy total life), battery, cutter_life, maintenance (mandatory or recommended at given ages),
+#       advisory (a manufacturer statement or recommendation with no countable hard limit: shown as information only).
 # months are counted from the field named in ``from`` (dom = the component's date of manufacture).
 LIFE_RULES = [
+    # ---- reserve / emergency parachute and harness/container service life (owner request HHIO-RG-013-B-001, 2026-12-14)
+    {"ref": "LR-MARS-ATL-LIFE", "slot": "reserve", "mfr": "MarS (m2)", "models": [], "kind": "life", "months": 180, "from": "dom",
+     "mandatory": True, "warn_months": 12,
+     "text": "MarS ATL emergency parachutes (ATL-88, ATL-88/90, ATL-88/92-S, ATL-88/98-S and the -1 ETSO versions): standard "
+             "service life 15 years from the date of manufacture. The manufacturer can extend it after inspecting and testing the "
+             "parachute, by at most 2 years at a time and to 20 years in total; it must be sent before the 15 years run out. "
+             "Record an extension as a service event ('Service life extended by the manufacturer') with the new end date.",
+     "source": "MarS a.s. Service Bulletin M ATL-02-08, Prolongation of the ATL Emergency Parachutes Service Life",
+     "source_url": "https://aeroclub.at/uploads/download/SM090301.pdf", "status": "Verified"},
+    {"ref": "LR-MARS-HARNESS-LIFE", "slot": "harness", "mfr": "MarS (m2)", "models": [], "kind": "life", "months": 180, "from": "dom",
+     "mandatory": True, "warn_months": 12,
+     "text": "MarS: maximum service life of harnesses with packing panels, containers, pilot chutes and other parts 15 years; "
+             "parts containing rubber 5 years; reserve parachutes 15 years; main canopies not specified.",
+     "source": "MarS a.s. Service Bulletin 1/01/2003, Service Life of the Parts of Parachute Equipment (10 Jan 2003) - copy held by "
+               "the APF; not yet read from a clean original, so it warns only",
+     "source_url": "https://www.apf.com.au/ArticleDocuments/1406/Sb1012003aj1_Service_Life.pdf.aspx?Embed=Y", "status": "Needs review"},
+    {"ref": "LR-PD-RESERVE-RECERT", "slot": "reserve", "mfr": "Performance Designs", "models": [], "kind": "advisory",
+     "mandatory": True,
+     "text": "PD reserves: no maximum service life is set (condition based), but after 40 repacks or 25 deployments, as logged on the "
+             "canopy's packing/deployment label, the reserve must have its permeability tested and be recertified by the factory "
+             "before further use. Check the label count at every repack.",
+     "source": "Performance Designs Ram Air Reserve Parachute Manual MAN-0012 Rev. I (canopy packing / deployment log; service life)",
+     "source_url": "https://www.performancedesigns.com/_files/ugd/cc1125_06023df2cc194effb4d165ff0c5ed2fb.pdf", "status": "Verified"},
+    {"ref": "LR-STRONG-SERVICE-LIFE", "slot": "harness", "mfr": "Strong", "models": [], "kind": "advisory", "mandatory": False,
+     "text": "Strong / Paradigm: no service life on Tandem, Para-Cushion or sport systems; airworthiness is the rigger's call at "
+             "each repack. Paradigm recommends returning the parachute to the factory every 5 to 8 years for a complete "
+             "inspection and any updates.",
+     "source": "Paradigm Parachute and Defense (Strong), Service Life of Parachute Equipment (8 Dec 2023)",
+     "source_url": "https://strongparachutes.com/Portals/strong/docs/Documentation/Repairs/Service%20Life.pdf", "status": "Verified"},
+    {"ref": "LR-STRONG-RESERVE-LIFE", "slot": "reserve", "mfr": "Strong", "models": [], "kind": "advisory", "mandatory": False,
+     "text": "Strong / Paradigm: no service life on its parachutes; factory inspection recommended every 5 to 8 years.",
+     "source": "Paradigm Parachute and Defense (Strong), Service Life of Parachute Equipment (8 Dec 2023)",
+     "source_url": "https://strongparachutes.com/Portals/strong/docs/Documentation/Repairs/Service%20Life.pdf", "status": "Verified"},
+    {"ref": "LR-PRECISION-RESERVE", "slot": "reserve", "mfr": "Precision Aerodynamics", "models": [], "kind": "advisory",
+     "mandatory": False,
+     "text": "Precision reserves carry no service life limit (FAA sets none in the USA); airworthiness is by inspection and condition. "
+             "Storage 60-80 F, 30-60% RH, no UV.",
+     "source": "Precision Aerodynamics, Extended Repack Cycles and Service Life Limitations for Precision Reserve Canopies",
+     "source_url": "https://paraorg.dfv.aero/uploads/service_life_limitations_and_extended_repack_cycles_for_precision_aerodynamics_reserve_parachute_canopies_-2-.pdf",
+     "status": "Verified"},
+    {"ref": "LR-FIREBIRD-LIFE", "slot": "harness", "mfr": "Firebird", "models": [], "kind": "advisory", "mandatory": False,
+     "text": "Firebird USA: the 20-year life some Firebird GmbH products were built with does not apply as a fixed limit; continued "
+             "use is decided by an FAA Master Rigger at each 180-day repack.",
+     "source": "Firebird USA LLC Service Bulletin SB 2018/002, Canopy, Harness and Container Life Limits",
+     "source_url": "https://www.flyfirebird.com/fb/sites/default/files/downloads/technical-data/SB-Lifelimits032018.pdf",
+     "status": "Needs review"},
+    {"ref": "LR-UPT-TANDEM-LIFETIME", "slot": "harness", "mfr": "UPT", "models": ["Tandem Vector"], "kind": "advisory",
+     "mandatory": False,
+     "text": "Relative Workshop recommended lifetimes for Tandem Vector components: suspension lines every 200-300 jumps, main "
+             "canopy after 600 jumps, drogue centreline every 300, drogue every 600, harness/container inspection every 200 and "
+             "replacement every 1000 jumps, reserve canopy limited to 20 uses.",
+     "source": "Relative Workshop PSB#081893, Recommended Lifetime on Vector Tandem Components (18 Aug 1993)",
+     "source_url": "https://www.pia.com/wp-content/uploads/SB_PSB08189318.pdf", "status": "Verified"},
     {"ref": "LR-VIGIL-LIFE", "slot": "aad", "mfr": "Vigil", "models": [], "kind": "life", "months": 240, "from": "dom",
      "mandatory": True, "warn_months": 6,
      "text": "Vigil unit service life: 20 years from the unit's date of manufacture. Past this the AAD is unusable.",

@@ -328,6 +328,11 @@ def check_rig(db: Session, r: dict, names: Names | None = None, docs: list[dict]
                 start = c.get("dom")
                 due = add_months(start, x["months"]) if start else None
                 note = ""
+                if x["kind"] == "life":
+                    # A manufacturer service-life extension (e.g. MarS factory inspection) moves the end date.
+                    ev = next((e for e in evs if e["slot"] == slot and e["kind"] == "life_extended" and e["next_due"]), None)
+                    if ev and due:
+                        due, note = ev["next_due"], f" (extended by the manufacturer {ev['done_on']:%b %Y})"
                 if x["kind"] == "battery":
                     ev = next((e for e in evs if e["slot"] == slot and e["kind"] == "battery_replaced" and e["next_due"]), None)
                     if ev:
@@ -367,6 +372,9 @@ def check_rig(db: Session, r: dict, names: Names | None = None, docs: list[dict]
                 else:
                     lvl, msg = "ok", f"Cutter life ends {due:%b %-d, %Y}."
                 items.append(_item(**base, level=lvl, title="Cutter service life", due=due.isoformat(), message=msg))
+            elif x["kind"] == "advisory":
+                # Manufacturer statement or recommendation (no hard limit the system can count): shown as information.
+                items.append(_item(**base, level="info", title="Manufacturer service-life guidance", message=x["text"]))
             elif x["kind"] == "maintenance" and c.get("dom"):
                 for age in x["ages"] or []:
                     target = add_months(c["dom"], age)

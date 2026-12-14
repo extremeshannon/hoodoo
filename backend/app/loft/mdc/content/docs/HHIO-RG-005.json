@@ -4,7 +4,7 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "002",
+  "revision": "003",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Sport (single-harness, dual-parachute) systems.",
@@ -54,6 +54,125 @@
           "status": "active"
         },
         {
+          "text": "Container/harness: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: model and type",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-014",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-015",
+          "status": "active"
+        },
+        {
+          "text": "TSO or approval marking",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-016",
+          "status": "active"
+        },
+        {
+          "text": "AAD installed (toggle; default off)",
+          "note": "When on, the AAD details below are required. Owner rule: Student rigs always need an AAD (toggle locked on).",
+          "flags": [],
+          "id": "HHIO-RG-005-A-017",
+          "status": "active"
+        },
+        {
+          "text": "AAD: manufacturer",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-018",
+          "status": "active"
+        },
+        {
+          "text": "AAD: model",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-019",
+          "status": "active"
+        },
+        {
+          "text": "AAD: serial number",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-020",
+          "status": "active"
+        },
+        {
+          "text": "AAD: date of manufacture (DOM)",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-021",
+          "status": "active"
+        },
+        {
+          "text": "AAD: battery (replacement due date / status)",
+          "note": "Only when 'AAD installed' is on. Due date and life rules come from the AD/SB & Service Life system.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-022",
+          "status": "active"
+        },
+        {
+          "text": "AAD: cutter (date of manufacture)",
+          "note": "Only when 'AAD installed' is on. For a Vigil this is required.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-023",
+          "status": "active"
+        },
+        {
+          "text": "Photo(s) of the packing data card (rigs new to HHIO)",
+          "note": "Owner rule (HHIO-RG-013 A-009): the previous seal is not recorded.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-024",
+          "status": "active"
+        },
+        {
           "text": "Rigger qualifications",
           "note": "",
           "flags": [],
@@ -82,6 +201,13 @@
           "status": "active"
         },
         {
+          "text": "Vigil AAD: find and record the cutter date of manufacture during the inspection",
+          "note": "Owner requirement. Required for every Vigil; the cutter has its own service life (tracked by the AD/SB & Service Life system).",
+          "flags": [],
+          "id": "HHIO-RG-005-A-025",
+          "status": "active"
+        },
+        {
           "text": "AD/SB compliance review",
           "note": "Dispositions per MDC-CMP-001 (including explicit N/A with reason).",
           "flags": [],
@@ -102,8 +228,8 @@
       "title": "Packing",
       "items": [
         {
-          "text": "Applicable manufacturer packing instructions",
-          "note": "",
+          "text": "Manufacturer packing instructions for the selected container/harness (linked manual)",
+          "note": "Same as HHIO-RG-013 F-001: selecting the container/harness links the matching manual, stored in Dropbox; a future check flags newer manual revisions. See MDC-MFR-001.",
           "flags": [
             "Manufacturer verification required"
           ],
@@ -183,8 +309,8 @@
           "status": "active"
         },
         {
-          "text": "Rigger seal symbol",
-          "note": "",
+          "text": "Rigger seal symbol (from the HHIO riggers database)",
+          "note": "Same as HHIO-RG-013 H-004: filled in from the rigger's record (Loft > Riggers & Certs), not typed.",
           "flags": [],
           "id": "HHIO-RG-005-D-004",
           "status": "active"
@@ -226,6 +352,13 @@
       "date": "2026-12-12",
       "by": "Owner review on the site; published by Claude",
       "summary": "Owner decision: repack interval 180 days for all reserve parachutes (configurable HHIO setting later).",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Carried over from HHIO-RG-013 (owner instruction 2026-12-14): intake identification of container/harness, reserve and AAD (AAD installed toggle; Student rigs always), packing data card photos, Vigil cutter DOM at inspection, linked manufacturer packing instructions, rigger seal symbol from the riggers database.",
       "approval": "Pending owner review"
     }
   ]

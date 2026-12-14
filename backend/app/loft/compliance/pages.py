@@ -129,16 +129,20 @@ async def rig_disposition(request: Request, rig_id: int, db: DB, user: Editor):
 async def rig_event(request: Request, rig_id: int, db: DB, user: Editor):
     f = dict(await request.form())
     r = sv.rig(db, rig_id)
-    kinds = ("maintenance", "battery_replaced", "cutter_replaced")
+    kinds = ("maintenance", "battery_replaced", "cutter_replaced", "life_extended")
     try:
         on, nd = _date(f.get("done_on")), _date(f.get("next_due"))
     except ValueError:
         return back(request, f"{BASE}/rig/{rig_id}", "Bad date.", "err")
     if not r or f.get("kind") not in kinds or not on:
         return back(request, f"{BASE}/rig/{rig_id}", "Pick what was done and when.", "err")
-    if f["kind"] == "battery_replaced" and not nd:
-        return back(request, f"{BASE}/rig/{rig_id}", "Enter the new battery due date from the service card.", "err")
-    en.add_event(db, rig_id, "aad", r.get("aad_sn") or "", f["kind"], on, nd, (f.get("note") or "").strip()[:2000], _name(user))
+    if f["kind"] in ("battery_replaced", "life_extended") and not nd:
+        return back(request, f"{BASE}/rig/{rig_id}", "Enter the new due / end date from the service card or manufacturer's letter.", "err")
+    slot = f.get("slot") if f.get("slot") in ("harness", "reserve", "main", "aad") else "aad"
+    if f["kind"] in ("battery_replaced", "cutter_replaced", "maintenance"):
+        slot = "aad"
+    en.add_event(db, rig_id, slot, r.get(f"{slot}_sn") or r.get("container_sn" if slot == "harness" else "") or "", f["kind"], on, nd,
+                 (f.get("note") or "").strip()[:2000], _name(user))
     en.run(db, rig_id)
     return back(request, f"{BASE}/rig/{rig_id}", "Service event recorded.")
 

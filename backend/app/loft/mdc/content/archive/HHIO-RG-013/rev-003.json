@@ -1,0 +1,573 @@
+{
+  "id": "HHIO-RG-013",
+  "title": "Pilot Emergency (Reserve) Parachute Packing",
+  "kind": "checklist",
+  "section": "reserve-packing",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "003",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Pilot emergency parachutes (single-harness emergency parachute assemblies worn by pilots and aircraft occupants), including the ASC jump-pilot rigs and customer pilot emergency parachutes. Separate templates per manufacturer/model as needed.",
+  "purpose": "Controlled inspection and repack workflow for pilot emergency parachutes, from intake to seal, data card and release.",
+  "interval": "180 days (owner decision; same for all reserve and emergency parachutes; matches the FAA 180-day repack requirement in 14 CFR 105.43 and 91.307). Planned as a configurable HHIO setting so other countries' intervals can be used later.",
+  "qualifications": "FAA-certificated senior or master parachute rigger with the appropriate type rating (back, seat and/or chest, per the assembly), per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer owner/packing manual for the specific pilot emergency parachute",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR 91.307, Parachutes and parachuting",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-D/section-91.307",
+      "verification": "Section to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    }
+  ],
+  "notes": [
+    "Added at owner request 2026-12-12. No manufacturer-specific tolerances, packing instructions, service-life or age limits are published in this draft; they come only from the current manufacturer documentation.",
+    "AD/SB review follows MDC-CMP-001 (explicit N/A with reason). Pilot rigs are excluded from the ASC 25-jump inspections; this checklist is their loft workflow.",
+    "Development approval statuses on this page are review markers only, not operational results."
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner request; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review: removed A-003 and D-010; B-002 set to a 180-day repack interval (configurable later); C-010, F-001, F-002 reworded per owner comments.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review of section A: intake now records manufacturer, model, serial and DOM for the container/harness (A-004..A-007) and the reserve (A-013..A-016); new 'AAD installed' toggle (A-017, default off) and AAD details when installed (A-018..A-023: manufacturer, model, serial, DOM, battery, cutter); E-003 Vigil cutter DOM must be found and recorded during inspection; A-009 now photo(s) of the packing data card for rigs new to HHIO; A-010 removed.",
+      "approval": "Pending owner review"
+    }
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Intake and identification",
+      "items": [
+        {
+          "text": "Customer / owner identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Work order identification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: model and type (back, seat or chest)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-014",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-015",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-016",
+          "status": "active"
+        },
+        {
+          "text": "TSO or approval marking",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-008",
+          "status": "active"
+        },
+        {
+          "text": "AAD installed (toggle; default off)",
+          "note": "When on, A-018 to A-023 are required and section E applies.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-017",
+          "status": "active"
+        },
+        {
+          "text": "AAD: manufacturer",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-018",
+          "status": "active"
+        },
+        {
+          "text": "AAD: model",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-019",
+          "status": "active"
+        },
+        {
+          "text": "AAD: serial number",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-020",
+          "status": "active"
+        },
+        {
+          "text": "AAD: date of manufacture (DOM)",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-021",
+          "status": "active"
+        },
+        {
+          "text": "AAD: battery (replacement due date / status)",
+          "note": "Only when 'AAD installed' (A-017) is on. Due date and life rules come from the AD/SB & Service Life system.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-022",
+          "status": "active"
+        },
+        {
+          "text": "AAD: cutter (date of manufacture)",
+          "note": "Only when 'AAD installed' (A-017) is on. For a Vigil this is required; see E-003.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-023",
+          "status": "active"
+        },
+        {
+          "text": "Photo(s) of the packing data card (rigs new to HHIO)",
+          "note": "Owner comment: the previous seal is not recorded; photograph the packing data card when the rig is new to HHIO.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Incoming photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Customer-reported discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-012",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Service life and records",
+      "items": [
+        {
+          "text": "Manufacturer service-life or age limitations",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Repack interval: 180 days",
+          "note": "Owner decision: same for all reserve parachutes. Planned as a configurable HHIO setting (other countries differ); default 180 days.",
+          "flags": [],
+          "id": "HHIO-RG-013-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Repair and alteration history",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-B-003",
+          "status": "active"
+        },
+        {
+          "text": "AD/SB compliance review",
+          "note": "Dispositions per MDC-CMP-001 (including explicit N/A with reason).",
+          "flags": [],
+          "id": "HHIO-RG-013-B-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Harness and container inspection",
+      "items": [
+        {
+          "text": "Harness webbing",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Structural stitching",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Harness hardware and adjustment",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Container fabric, seams and binding",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Grommets and stiffeners",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Ripcord handle and handle pocket",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Ripcord cable and housing",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Closing pins",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Closing loop",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-C-009",
+          "status": "active"
+        },
+        {
+          "text": "AD/SB check for this harness/container (system-generated list)",
+          "note": "Proposed: the system lists the ADs/SBs that apply to this make and model. A one-time item already signed off stays signed off; recurring items come due again. If none apply, the system shows \"AD/SB up to date\". See MDC-CMP-001.",
+          "flags": [],
+          "id": "HHIO-RG-013-C-010",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Canopy and deployment components",
+      "items": [
+        {
+          "text": "Canopy fabric",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Seams and reinforcement tapes",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Vents and skirt, where applicable",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Suspension lines",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Line attachment points and connector links",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Pilot chute and spring",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Bridle and attachments",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-007",
+          "status": "active"
+        },
+        {
+          "text": "Deployment device (bag, diaper or sleeve), where equipped",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-008",
+          "status": "active"
+        },
+        {
+          "text": "Contamination",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-D-009",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "AAD, where equipped",
+      "items": [
+        {
+          "text": "AAD identification and service status",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer AAD installation and service requirements",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-E-002",
+          "status": "active"
+        },
+        {
+          "text": "Vigil AAD: find and record the cutter date of manufacture during the inspection",
+          "note": "Owner requirement. Required for every Vigil; the cutter has its own service life (tracked by the AD/SB & Service Life system).",
+          "flags": [],
+          "id": "HHIO-RG-013-E-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "F",
+      "title": "Packing",
+      "items": [
+        {
+          "text": "Manufacturer packing instructions for the selected container/harness (linked manual)",
+          "note": "Proposed: selecting the container/harness links the matching manual, stored in Dropbox; a future check flags newer manual revisions. See MDC-MFR-001.",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-F-001",
+          "status": "active"
+        },
+        {
+          "text": "Packed in accordance with the manufacturer's instructions",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-F-002",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "G",
+      "title": "Closing and final checks",
+      "items": [
+        {
+          "text": "Ripcord pull force or functional checks required by the manufacturer",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-013-G-001",
+          "status": "active"
+        },
+        {
+          "text": "Pin and loop seating",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-002",
+          "status": "active"
+        },
+        {
+          "text": "Final assembly verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-003",
+          "status": "active"
+        },
+        {
+          "text": "Final inspection",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-G-004",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "H",
+      "title": "Seal, records and release",
+      "items": [
+        {
+          "text": "Seal",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-001",
+          "status": "active"
+        },
+        {
+          "text": "Packing data card",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-002",
+          "status": "active"
+        },
+        {
+          "text": "Rigger certificate information",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-003",
+          "status": "active"
+        },
+        {
+          "text": "Rigger seal symbol",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-004",
+          "status": "active"
+        },
+        {
+          "text": "Packing date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-005",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-006",
+          "status": "active"
+        },
+        {
+          "text": "Work order completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-007",
+          "status": "active"
+        },
+        {
+          "text": "Customer release",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-H-008",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "removed_items": [
+    {
+      "id": "HHIO-RG-013-A-003",
+      "text": "Aircraft or operator the parachute is used with, where applicable",
+      "removed_in": "002",
+      "reason": "Owner marked Remove (review 2026-12-12)."
+    },
+    {
+      "id": "HHIO-RG-013-D-010",
+      "text": "Manufacturer-required measurements and tests",
+      "removed_in": "002",
+      "reason": "Owner marked Remove (review 2026-12-12)."
+    },
+    {
+      "id": "HHIO-RG-013-A-010",
+      "text": "Previous repack date and rigger",
+      "removed_in": "003",
+      "reason": "Owner marked Remove (review 2026-12-13)."
+    }
+  ]
+}
