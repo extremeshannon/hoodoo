@@ -4,7 +4,7 @@
   "kind": "checklist",
   "section": "25-jump",
   "organization": "Alaska Skydive Center",
-  "revision": "001",
+  "revision": "002",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "UPT Sigma / Sigma II tandem systems owned by Alaska Skydive Center (instructor harness/container, drogue, main, reserve external, AAD external).",
@@ -13,10 +13,10 @@
   "qualifications": "To be confirmed by owner: FAA rigger or UPT-qualified tandem instructor/inspector designated by ASC. Manufacturer requirements to be verified in UPT Sigma documentation.",
   "references": [
     {
-      "title": "UPT Sigma II Tandem Owner's Manual, Man013 Rev 4",
+      "title": "UPT Sigma II Tandem Owner's Manual, Man013 Rev 4.2 (11 Aug 2026)",
       "publisher": "United Parachute Technologies",
-      "url": "https://uptvector.com/wp-content/uploads/2026/03/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf",
-      "verification": "Source URL located 2026-12-12; content not yet reviewed against items"
+      "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf",
+      "verification": "Read against every item 2026-12-14 (Section 5 25-jump list p.102, Section 6 care & lifespans p.135-136, Section 8 calibration p.147-150)"
     },
     {
       "title": "UPT Sigma Tandem Operations Manual, Man016 Rev 1",
@@ -41,7 +41,8 @@
     "Total equipment jumps and component jump counts are NOT entered on this checklist. They live in the equipment and component records and are updated from gear room packing and associated jump activity. The future system may display jumps since the previous inspection automatically.",
     "AD/SB compliance is NOT reviewed on this checklist. It is managed in the loft compliance system and reviewed at reserve inspection and repack, or earlier when a notice requires it. An outstanding mandatory safety requirement must still be able to prevent equipment use in the future operational system.",
     "Development approval statuses on this page are review markers only. They are not operational inspection results.",
-    "Do not disturb a sealed reserve solely to perform this routine inspection."
+    "Do not disturb a sealed reserve solely to perform this routine inspection.",
+    "UPT Man013 Rev 4.2: inspections should be done at least once per month (Section 6), the main canopy and components are 'highly recommended' to be inspected after 25 jumps (Section 5), and the drogue centerline is inspected and calibrated if needed every 25 jumps. ASC's 25-jump interval matches these."
   ],
   "sections": [
     {
@@ -320,6 +321,25 @@
           "status": "active"
         },
         {
+          "id": "ASC-MX-001-C-015",
+          "text": "Main container D-rings (closing loop path)",
+          "note": "UPT Man013 Rev 4.2 Section 5, Inspecting Main Canopy & Components (25-jump list).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 5 inspection after 25 jumps (official PDF, page 102)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=102"
+            },
+            {
+              "label": "HHIO copy of the manual, page 102",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=102"
+            }
+          ]
+        },
+        {
           "text": "Main closing system",
           "note": "",
           "flags": [],
@@ -396,13 +416,21 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-specified centerline calibration",
-          "note": "Calibration values must come from the current UPT documentation; none are published here.",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "Drogue kill line calibration: with about 10 lb of tension on both the bridle and the kill line, the lark's head knot at the bottom of the kill line attachment bridle sits above the kill line guide grommet by: new 54 in drogue 1 1/2 in (39 mm); new 60 in drogue 7 1/2 in (191 mm, factory setting)",
+          "note": "UPT Man013 Rev 4.2 Section 8 (pages 137-140 printed). Used drogues may need lengthening to shorten the trap door: ideal trap door 3/4 s, minimum 1/2 s; the kill line may be let out at most 5 in (128 mm). Shorter than 1 in: knot hits the grommet (damage). More than 2 in (51 mm) too long: drogue may not fully collapse; an overhand knot in the finger-locked section at the bag end shortens it almost 2 in. UPT: inspect and calibrate if needed every 25 jumps.",
+          "flags": [],
           "id": "ASC-MX-001-D-009",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 8 drogue kill line calibration (official PDF, page 148)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=148"
+            },
+            {
+              "label": "HHIO copy of the manual, page 148",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=148"
+            }
+          ]
         },
         {
           "text": "Drogue disk",
@@ -433,13 +461,21 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-specific wear and rejection criteria",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "Drogue component life (UPT recommended): drogue centerline replaced every 300 jumps, lower drogue bridle every 300 jumps, drogue every 600 jumps",
+          "note": "UPT Man013 Rev 4.2 Section 6, Recommended Component Lifespans. Jump counts come from the equipment records (owner rule: no jump-count entry on this checklist); the inspector checks the record, not a number written here. A rigger decides airworthiness.",
+          "flags": [],
           "id": "ASC-MX-001-D-014",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 6 component lifespans (official PDF, page 135)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            },
+            {
+              "label": "HHIO copy of the manual, page 135",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            }
+          ]
         }
       ]
     },
@@ -508,15 +544,6 @@
           "note": "",
           "flags": [],
           "id": "ASC-MX-001-E-009",
-          "status": "active"
-        },
-        {
-          "text": "Manufacturer-required functional checks",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
-          "id": "ASC-MX-001-E-010",
           "status": "active"
         }
       ]
@@ -617,13 +644,40 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-required three-ring maintenance",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "3-ring release maintenance current: UPT calls for operating the release on the ground semiannually or as needed (cable fully out, risers disconnected), inspecting the white locking loops, flexing the riser webbing and loops, cleaning and lubricating the cable with silicone, checking housings are clamped and cable ends smooth",
+          "note": "UPT Man013 Rev 4.2 Section 6, 3 Ring Release System. Semiannual, not every 25 jumps: at a 25-jump inspection confirm it was done within the last six months, or do it now. Any wear: consult UPT or a rigger before use.",
+          "flags": [],
           "id": "ASC-MX-001-F-014",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 6, 3-ring release system (official PDF, page 136)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=136"
+            },
+            {
+              "label": "HHIO copy of the manual, page 136",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=136"
+            }
+          ]
+        },
+        {
+          "id": "ASC-MX-001-F-015",
+          "text": "Main riser life (UPT recommended): main risers replaced every 600 jumps",
+          "note": "UPT Man013 Rev 4.2 Section 6, Recommended Component Lifespans. Jump count from the equipment records, not entered here.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 6 component lifespans (official PDF, page 135)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            },
+            {
+              "label": "HHIO copy of the manual, page 135",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            }
+          ]
         }
       ]
     },
@@ -729,6 +783,25 @@
           "status": "active"
         },
         {
+          "id": "ASC-MX-001-H-018",
+          "text": "Bridle attachment point on top of and inside the main canopy",
+          "note": "UPT Man013 Rev 4.2 Section 5, Inspecting Main Canopy & Components (25-jump list).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 5 inspection after 25 jumps (official PDF, page 102)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=102"
+            },
+            {
+              "label": "HHIO copy of the manual, page 102",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=102"
+            }
+          ]
+        },
+        {
           "text": "Suspension line condition",
           "note": "",
           "flags": [],
@@ -750,13 +823,19 @@
           "status": "active"
         },
         {
-          "text": "Line trim, where required",
-          "note": "",
+          "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
+          "note": "Owner direction: the trim chart is a web page in Loft > Line Set Builder (the same chart used to build lines), with a link to the original manufacturer PDF. On file today: Icarus 'Tan' 365 (V1050 tandem line, from Icarus-Tan-LineSets.xlsx) and PD Student. NOT on file: Icarus Tandem main and the PD/UPT Sigma 340 main listed on ASC Sigma-2, -4 and -5 (Sigma-1 and -3 list no main). Owner to supply the Icarus Tandem trim chart PDF.",
           "flags": [
-            "Manufacturer verification required"
+            "Additional research required"
           ],
           "id": "ASC-MX-001-H-011",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "Line Set Builder (trim charts)",
+              "url": "/loft/line-sets"
+            }
+          ]
         },
         {
           "text": "Steering toggles",
@@ -799,6 +878,25 @@
           "flags": [],
           "id": "ASC-MX-001-H-017",
           "status": "active"
+        },
+        {
+          "id": "ASC-MX-001-H-019",
+          "text": "Main canopy and line life (UPT recommended): suspension lines replaced every 350-500 jumps as needed, main canopy every 1400-1600 jumps",
+          "note": "UPT Man013 Rev 4.2 Section 6, Recommended Component Lifespans. Jump counts from the equipment records, not entered here.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Man013 Rev 4.2, Section 6 component lifespans (official PDF, page 135)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/06/Man013-Rev4-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            },
+            {
+              "label": "HHIO copy of the manual, page 135",
+              "url": "/loft/mdc/file/Man013-Rev4.2-SigmaII-Tandem-Owners-Manual.pdf#page=135"
+            }
+          ]
         }
       ]
     },
@@ -918,15 +1016,6 @@
           "status": "active"
         },
         {
-          "text": "Applicable manufacturer-required functional checks",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
-          "id": "ASC-MX-001-J-003",
-          "status": "active"
-        },
-        {
           "text": "Discrepancies documented",
           "note": "",
           "flags": [],
@@ -985,6 +1074,13 @@
       "by": "Owner direction; published by Claude",
       "summary": "Owner-directed changes: Removed total equipment jumps and manual jump-count entry (now tracked in equipment/component records via gear room packing). Removed AD/SB compliance review (now in the loft compliance system, reviewed at reserve inspection and repack). First publication in the Maintenance Development Center.",
       "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Checked against UPT Man013 Rev 4.2. D-009: calibration values and links to the manual page. D-014: UPT drogue component lifespans. F-014: UPT 3-ring maintenance (semiannual). H-011: trim chart web page + original PDF; Icarus Tandem chart needed. Removed E-010 (no separate UPT test; owner asked) and J-003 (duplicate; owner). Added from UPT's 25-jump list: main container D-rings, bridle attachment on the canopy; added UPT riser and main canopy/line lifespans.",
+      "approval": "Pending owner review"
     }
   ],
   "removed_items": [
@@ -1023,6 +1119,18 @@
       "text": "Repeated manufacturer compliance research",
       "removed_in": "001",
       "reason": "Moved to the AD/SB Library."
+    },
+    {
+      "id": "ASC-MX-001-E-010",
+      "text": "Manufacturer-required functional checks",
+      "removed_in": "002",
+      "reason": "Owner asked what these are. UPT Man013 Rev 4.2 lists no separate functional test for the drogue release at 25 jumps; its 25-jump list says to inspect the Sigma disc release system and the recoil ripcord system, which E-001 to E-009 already cover."
+    },
+    {
+      "id": "ASC-MX-001-J-003",
+      "text": "Applicable manufacturer-required functional checks",
+      "removed_in": "002",
+      "reason": "Owner review: duplicate. The manufacturer checks now sit in the steps they belong to (D-009 calibration, F-014 3-ring maintenance, E-001 to E-009 drogue release, C-015 D-rings)."
     }
   ]
 }

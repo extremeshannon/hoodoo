@@ -56,6 +56,7 @@
       <div class="mdc-item">
         <a class="iid" href="#{{ it.id }}">{{ it.id }}</a>
         <div class="txt">{{ it.text }}{% if it.note %}<div class="sub">{{ it.note }}</div>{% endif %}
+          {% if it.links %}<div class="mdc-links">{% for l in it.links %}<a class="btn sm" href="{{ l.url }}" target="_blank" rel="noopener">{{ icon('file-text') }} {{ l.label }}</a> {% endfor %}</div>{% endif %}
           {% if it.flags %}<div class="flags">{% for f in it.flags %}<span class="pill {{ 'ok' if f == 'Owner-proposed addition' else ('info' if 'verification' in f or 'research' in f else ('warn' if 'policy' in f else 'muted')) }}">{{ f }}</span>{% endfor %}{% if it.added %} <span class="sub">by {{ it.added.by }}, {{ when(it.added.at) }}</span>{% endif %}</div>{% endif %}</div>
         <div class="st">{{ devpill(row, TONE) }}{{ revbtn(it.id) }}</div>
       </div>
