@@ -4,7 +4,7 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "003",
+  "revision": "004",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Sport (single-harness, dual-parachute) systems.",
@@ -173,34 +173,6 @@
           "status": "active"
         },
         {
-          "text": "Rigger qualifications",
-          "note": "",
-          "flags": [],
-          "id": "HHIO-RG-005-A-002",
-          "status": "active"
-        },
-        {
-          "text": "Harness/container inspection completion",
-          "note": "",
-          "flags": [],
-          "id": "HHIO-RG-005-A-003",
-          "status": "active"
-        },
-        {
-          "text": "Reserve canopy inspection completion",
-          "note": "",
-          "flags": [],
-          "id": "HHIO-RG-005-A-004",
-          "status": "active"
-        },
-        {
-          "text": "AAD inspection completion",
-          "note": "",
-          "flags": [],
-          "id": "HHIO-RG-005-A-005",
-          "status": "active"
-        },
-        {
           "text": "Vigil AAD: find and record the cutter date of manufacture during the inspection",
           "note": "Owner requirement. Required for every Vigil; the cutter has its own service life (tracked by the AD/SB & Service Life system).",
           "flags": [],
@@ -330,6 +302,27 @@
           "status": "active"
         },
         {
+          "text": "Harness/container inspection completion",
+          "note": "Moved from HHIO-RG-005-A-003 (owner review 2026-12-14).",
+          "flags": [],
+          "id": "HHIO-RG-005-D-008",
+          "status": "active"
+        },
+        {
+          "text": "Reserve canopy inspection completion",
+          "note": "Moved from HHIO-RG-005-A-004 (owner review 2026-12-14).",
+          "flags": [],
+          "id": "HHIO-RG-005-D-009",
+          "status": "active"
+        },
+        {
+          "text": "AAD inspection completion",
+          "note": "Moved from HHIO-RG-005-A-005 (owner review 2026-12-14).",
+          "flags": [],
+          "id": "HHIO-RG-005-D-010",
+          "status": "active"
+        },
+        {
           "text": "Work order completion",
           "note": "",
           "flags": [],
@@ -360,6 +353,39 @@
       "by": "Owner review on the site; published by Claude",
       "summary": "Carried over from HHIO-RG-013 (owner instruction 2026-12-14): intake identification of container/harness, reserve and AAD (AAD installed toggle; Student rigs always), packing data card photos, Vigil cutter DOM at inspection, linked manufacturer packing instructions, rigger seal symbol from the riggers database.",
       "approval": "Pending owner review"
+    },
+    {
+      "rev": "004",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review: A-002 removed; inspection-completion items moved to section D: A-003 -> D-008, A-004 -> D-009, A-005 -> D-010.",
+      "approval": "Pending owner review"
+    }
+  ],
+  "removed_items": [
+    {
+      "id": "HHIO-RG-005-A-003",
+      "text": "Harness/container inspection completion",
+      "removed_in": "004",
+      "reason": "Moved to section D as HHIO-RG-005-D-008 (owner review 2026-12-14)."
+    },
+    {
+      "id": "HHIO-RG-005-A-004",
+      "text": "Reserve canopy inspection completion",
+      "removed_in": "004",
+      "reason": "Moved to section D as HHIO-RG-005-D-009 (owner review 2026-12-14)."
+    },
+    {
+      "id": "HHIO-RG-005-A-005",
+      "text": "AAD inspection completion",
+      "removed_in": "004",
+      "reason": "Moved to section D as HHIO-RG-005-D-010 (owner review 2026-12-14)."
+    },
+    {
+      "id": "HHIO-RG-005-A-002",
+      "text": "Rigger qualifications",
+      "removed_in": "004",
+      "reason": "Owner marked Remove (review 2026-12-14)."
     }
   ]
 }
