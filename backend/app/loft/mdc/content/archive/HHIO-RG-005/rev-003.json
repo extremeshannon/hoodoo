@@ -1,0 +1,365 @@
+{
+  "id": "HHIO-RG-005",
+  "title": "Sport Reserve Packing",
+  "kind": "checklist",
+  "section": "reserve-packing",
+  "organization": "Here's Hopin' It Opens",
+  "revision": "003",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "Sport (single-harness, dual-parachute) systems.",
+  "purpose": "Controlled reserve packing workflow from intake verification to seal and data card.",
+  "interval": "180 days (owner decision; same for all reserve and emergency parachutes; matches the FAA 180-day repack requirement in 14 CFR 105.43 and 91.307). Planned as a configurable HHIO setting so other countries' intervals can be used later.",
+  "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified).",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 65 Subpart F (Parachute Riggers), §§ 65.111-65.133",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-D/part-65/subpart-F",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "FAA Parachute Rigger Handbook (FAA-H-8083-17, current revision to be confirmed)",
+      "publisher": "FAA",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
+      "verification": "Current revision not yet confirmed"
+    }
+  ],
+  "notes": [
+    "No manufacturer-specific tolerances, packing instructions or acceptance criteria are published in this draft. Detailed technical requirements will be developed only from the applicable current manufacturer manuals (see Manufacturer Library).",
+    "The operational packing checklist must eventually be selected based on the installed equipment and the applicable manufacturer instructions. AD/SB review here follows the dispositions in MDC-CMP-001."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Pre-pack verification",
+      "items": [
+        {
+          "text": "Equipment intake verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-008",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: model and type",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-009",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-010",
+          "status": "active"
+        },
+        {
+          "text": "Container/harness: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-011",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-012",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-014",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-015",
+          "status": "active"
+        },
+        {
+          "text": "TSO or approval marking",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-016",
+          "status": "active"
+        },
+        {
+          "text": "AAD installed (toggle; default off)",
+          "note": "When on, the AAD details below are required. Owner rule: Student rigs always need an AAD (toggle locked on).",
+          "flags": [],
+          "id": "HHIO-RG-005-A-017",
+          "status": "active"
+        },
+        {
+          "text": "AAD: manufacturer",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-018",
+          "status": "active"
+        },
+        {
+          "text": "AAD: model",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-019",
+          "status": "active"
+        },
+        {
+          "text": "AAD: serial number",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-020",
+          "status": "active"
+        },
+        {
+          "text": "AAD: date of manufacture (DOM)",
+          "note": "Only when 'AAD installed' is on.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-021",
+          "status": "active"
+        },
+        {
+          "text": "AAD: battery (replacement due date / status)",
+          "note": "Only when 'AAD installed' is on. Due date and life rules come from the AD/SB & Service Life system.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-022",
+          "status": "active"
+        },
+        {
+          "text": "AAD: cutter (date of manufacture)",
+          "note": "Only when 'AAD installed' is on. For a Vigil this is required.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-023",
+          "status": "active"
+        },
+        {
+          "text": "Photo(s) of the packing data card (rigs new to HHIO)",
+          "note": "Owner rule (HHIO-RG-013 A-009): the previous seal is not recorded.",
+          "flags": [],
+          "id": "HHIO-RG-005-A-024",
+          "status": "active"
+        },
+        {
+          "text": "Rigger qualifications",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Harness/container inspection completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Reserve canopy inspection completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-004",
+          "status": "active"
+        },
+        {
+          "text": "AAD inspection completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Vigil AAD: find and record the cutter date of manufacture during the inspection",
+          "note": "Owner requirement. Required for every Vigil; the cutter has its own service life (tracked by the AD/SB & Service Life system).",
+          "flags": [],
+          "id": "HHIO-RG-005-A-025",
+          "status": "active"
+        },
+        {
+          "text": "AD/SB compliance review",
+          "note": "Dispositions per MDC-CMP-001 (including explicit N/A with reason).",
+          "flags": [],
+          "id": "HHIO-RG-005-A-006",
+          "status": "active"
+        },
+        {
+          "text": "Equipment compatibility",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-A-007",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Packing",
+      "items": [
+        {
+          "text": "Manufacturer packing instructions for the selected container/harness (linked manual)",
+          "note": "Same as HHIO-RG-013 F-001: selecting the container/harness links the matching manual, stored in Dropbox; a future check flags newer manual revisions. See MDC-MFR-001.",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-005-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specific packing verification points",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-005-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Reserve deployment system",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-B-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Closing and final checks",
+      "items": [
+        {
+          "text": "Final assembly verification",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-required closure and functional checks",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "HHIO-RG-005-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Final inspection",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-C-003",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Seal, records and completion",
+      "items": [
+        {
+          "text": "Reserve seal",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Packing data card",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Rigger certificate information",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Rigger seal symbol (from the HHIO riggers database)",
+          "note": "Same as HHIO-RG-013 H-004: filled in from the rigger's record (Loft > Riggers & Certs), not typed.",
+          "flags": [],
+          "id": "HHIO-RG-005-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Packing date",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Work order completion",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-005-D-007",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner spec; published by Claude",
+      "summary": "Initial working draft published in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner decision: repack interval 180 days for all reserve parachutes (configurable HHIO setting later).",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Carried over from HHIO-RG-013 (owner instruction 2026-12-14): intake identification of container/harness, reserve and AAD (AAD installed toggle; Student rigs always), packing data card photos, Vigil cutter DOM at inspection, linked manufacturer packing instructions, rigger seal symbol from the riggers database.",
+      "approval": "Pending owner review"
+    }
+  ]
+}
