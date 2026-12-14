@@ -4,11 +4,11 @@
 <div class="grid" style="grid-template-columns:1fr 340px">
   <div class="card"><h2>{{ icon('badge-check') }} Riggers &amp; Packers</h2>
     <div class="tw"><table class="t">
-      <thead><tr><th>Name</th><th>Rating</th><th>Certificate</th><th>Email</th><th class="num">Records</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Rating</th><th>Certificate</th><th>Seal symbol</th><th>Email</th><th class="num">Records</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for g in rows %}
       <tr><td><span class="av g" style="width:28px;height:28px;font-size:11px">{{ g.initials }}</span> <b>{{ g.name }}</b></td><td>{{ g.rating or '—' }}</td>
-        <td class="mono">{{ g.cert_no or '—' }}</td><td>{{ g.email or '—' }}</td><td class="num">{{ g.n_records }}</td>
+        <td class="mono">{{ g.cert_no or '—' }}</td><td class="mono">{{ g.seal_symbol or '—' }}</td><td>{{ g.email or '—' }}</td><td class="num">{{ g.n_records }}</td>
         <td>{{ pill('ok', 'Active') if g.is_active else pill('muted', 'Inactive') }}</td>
         <td><details><summary class="btn sm">Edit</summary>
           <form method="post" action="/loft/riggers/save" style="margin-top:8px;min-width:240px">
@@ -16,18 +16,20 @@
             <label class="f">Name<input name="name" value="{{ g.name }}"></label>
             <label class="f">Rating<select name="rating"><option value="">— Select rating —</option>{% for r in ratings %}<option {{ 'selected' if g.rating == r }}>{{ r }}</option>{% endfor %}{% if g.rating and g.rating not in ratings %}<option selected>{{ g.rating }}</option>{% endif %}</select></label>
             <label class="f">Certificate no.<input name="cert_no" value="{{ g.cert_no or '' }}"></label>
+            <label class="f">Seal symbol<input name="seal_symbol" maxlength="40" value="{{ g.seal_symbol or '' }}"></label>
             <label class="f">Email<input name="email" value="{{ g.email or '' }}"></label>
             <label class="f">Status<select name="is_active"><option value="1">Active</option><option value="0" {{ 'selected' if not g.is_active }}>Inactive</option></select></label>
             <button class="btn p sm">Save</button></form></details></td></tr>
-      {% else %}<tr><td colspan="7" class="empty">No riggers on file.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="8" class="empty">No riggers on file.</td></tr>{% endfor %}
       </tbody></table></div></div>
   <div class="card"><h2>{{ icon('plus') }} Add Rigger</h2>
     <form method="post" action="/loft/riggers/save">
       <label class="f">Name<input name="name" required></label>
       <label class="f">Rating<select name="rating"><option value="">— Select rating —</option>{% for r in ratings %}<option>{{ r }}</option>{% endfor %}</select></label>
       <label class="f">Certificate no.<input name="cert_no"></label>
+      <label class="f">Seal symbol<input name="seal_symbol" maxlength="40"></label>
       <label class="f">Email<input type="email" name="email"></label>
       <button class="btn p">{{ icon('save') }} Add rigger</button></form>
-    <p class="note">The rating and certificate number print on every record a rigger signs.</p></div>
+    <p class="note">The rating, certificate number and seal symbol print on every record a rigger signs.</p></div>
 </div>
 {% endblock %}

@@ -40,9 +40,13 @@
       <dt>Jumps</dt><dd>{% if r.jumps_since_inspection is not none %}{{ r.jumps_since_inspection }} since inspection{% else %}—{% endif %}</dd>
       <dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd></dl></div>
   <div class="card"><h2>{{ icon('gauge') }} AAD</h2>
-    <dl class="kv"><dt>Make</dt><dd>{{ r.aad_mfr or (r.aad if not r.aad_model else '') or '—' }}</dd><dt>Model</dt><dd>{{ r.aad_model or '—' }}</dd>
+    {% set aad_must = r.is_tandem or r.gear_type in ('tandem', 'student') %}
+    <p style="margin:0 0 8px">{% if r.aad_installed or aad_must %}<span class="pill ok">Installed</span>{% else %}<span class="pill muted">No AAD installed</span>{% endif %}
+      {% if aad_must %}<span class="note">Required ({{ r.gear_type or 'tandem' }} rig)</span>{% endif %}
+      {% if (r.aad_installed or aad_must) and 'vigil' in ((r.aad_mfr or '') ~ (r.aad_model or '') ~ (r.aad or ''))|lower and not r.aad_cutter_dom %}<span class="pill warn">Vigil cutter DOM needed at next inspection</span>{% endif %}</p>
+    {% if r.aad_installed or aad_must %}<dl class="kv"><dt>Make</dt><dd>{{ r.aad_mfr or (r.aad if not r.aad_model else '') or '—' }}</dd><dt>Model</dt><dd>{{ r.aad_model or '—' }}</dd>
       <dt>Serial</dt><dd class="mono">{{ r.aad_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.aad_dom) }}</dd>
-      <dt>Cutter date</dt><dd>{{ fd(r.aad_cutter_dom) }}</dd><dt>Battery due</dt><dd>{{ fd(r.aad_battery_change_due) }}</dd></dl></div>
+      <dt>Cutter date</dt><dd>{{ fd(r.aad_cutter_dom) }}</dd><dt>Battery due</dt><dd>{{ fd(r.aad_battery_change_due) }}</dd></dl>{% endif %}</div>
 </div>
 <div class="grid g32" style="margin-top:16px">
   <div class="card"><h2>{{ icon('book-open') }} Rigging Logbook <a class="act" href="/loft/logbook?rig={{ r.id }}">Open in logbook</a></h2>

@@ -1,0 +1,114 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% set locked = i.status == 'complete' %}
+<style>
+.ck-sec h2{margin-bottom:6px}
+.ck-row{display:grid;grid-template-columns:70px 1fr 260px;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--line,#e4e8ee)}
+.ck-row.off{opacity:.5}
+.ck-row .id{font:600 12px/1.4 ui-monospace,monospace;color:#64748b}
+.ck-row .txt b{font-weight:600}
+.ck-row .nt{font-size:12px;color:#64748b;margin-top:2px}
+.ck-res{display:flex;gap:4px;flex-wrap:wrap}
+.ck-res label{display:inline-flex;align-items:center;gap:4px;border:1px solid #cbd5e1;border-radius:8px;padding:3px 8px;font-size:13px;cursor:pointer}
+.ck-res label.on-ok{background:#e7f6ec;border-color:#3aa76d}.ck-res label.on-na{background:#eef1f5}.ck-res label.on-fail{background:#fdecec;border-color:#d64545}
+.ck-res input{margin:0}
+.ck-in{width:100%;margin-top:4px}
+.ck-prob{background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;padding:10px 14px;margin-bottom:16px}
+@media (max-width:800px){.ck-row{grid-template-columns:1fr}}
+</style>
+<div class="card" style="margin-bottom:16px">
+  <div class="hero">
+    <span class="av big" style="border-radius:12px">{{ icon('clipboard-check') }}</span>
+    <div style="flex:1"><h2 style="font-size:24px;margin:0"><a href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a> · <a class="tag" href="/loft/rigs/{{ r.id }}">{{ r.label }}</a></h2>
+      <div class="note">{{ w.customer }} · {{ w.service_labels }} · <b>{{ d.id }} rev {{ d.revision }}</b> {{ d.title }} (owner-approved)</div></div>
+    <div style="width:220px"><div class="note"><b>{{ t.done }}</b> of {{ t.total }} items checked</div>
+      <div class="meter" style="margin-top:6px"><span style="width:{{ ((t.done / t.total * 100) if t.total else 0)|round }}%"></span></div></div>
+    {{ pill('ok', 'Signed') if locked else pill('info', 'In progress') }}
+  </div>
+</div>
+
+{% if not locked %}
+<form method="post" action="/loft/inspections/{{ i.id }}/save" class="card" style="margin-bottom:16px">
+  <input type="hidden" name="wid" value="{{ w.id }}"><input type="hidden" name="mdc" value="1">
+  <div class="row" style="align-items:flex-end">
+    <label class="f" style="flex:1;margin:0">Checklist<select name="switch_doc">
+      {% for x in docs %}<option value="{{ x.id }}" {{ 'selected' if x.id == d.id }}>{{ x.title }} ({{ x.id }} rev {{ x.revision }})</option>{% endfor %}</select></label>
+    <button class="btn" onclick="return confirm('Switch checklists? Results already entered on this checklist are cleared.')">{{ icon('repeat') }} Use this checklist</button>
+  </div>
+  {% if d.id == 'HHIO-RG-006' and 'sigma' not in ((r.harness_model or '') ~ ' ' ~ (r.harness_sub_model or ''))|lower %}
+  <p class="note" style="margin:8px 0 0">This checklist is for UPT Sigma tandems. The rig record says “{{ r.container or 'no container listed' }}”; check the container and correct the rig record if needed.</p>{% endif %}
+</form>
+{% endif %}
+
+{% if not locked and problems %}
+<div class="ck-prob"><b>{{ icon('triangle-alert') }} Before signing:</b>
+  <ul style="margin:6px 0 0 18px">{% for p in problems[:6] %}<li>{{ p }}</li>{% endfor %}{% if problems|length > 6 %}<li>and {{ problems|length - 6 }} more</li>{% endif %}</ul></div>
+{% endif %}
+
+<form method="post" action="/loft/inspections/{{ i.id }}/save" id="ckf">
+<input type="hidden" name="wid" value="{{ w.id }}"><input type="hidden" name="mdc" value="1">
+{% for s in secs %}
+<div class="card ck-sec" style="margin-bottom:16px">
+  <h2>{{ s.key }}. {{ s.title }}</h2>
+  {% for it in s['items'] %}
+  {% set short = it.id.split('-')[-2] ~ '-' ~ it.id.split('-')[-1] %}
+  <div class="ck-row {{ 'off' if not it.applies }}" {% if it.aad and not it.toggle %}data-aad="1"{% endif %}>
+    <div class="id">{{ short }}</div>
+    <div class="txt"><b>{{ it.text }}</b>
+      {% if it.note %}<div class="nt">{{ it.note }}</div>{% endif %}
+      {% if it.cmp %}<div class="nt">AD/SB &amp; service life for this rig:
+        {% if CMP %}<span class="pill {{ CMP_TONE.get(CMP.level, 'muted') }}">{{ CMP_LABEL.get(CMP.level, CMP.level) }}</span>{% else %}not checked yet{% endif %}
+        · <a href="/loft/compliance/rig/{{ r.id }}" target="_blank">open the rig's AD/SB list</a></div>{% endif %}
+      {% if it.seal %}<div class="nt">Signing rigger's seal symbol: <b>{{ (rigger.seal_symbol if rigger else '') or 'not set on the rigger record' }}</b>{% if not rigger or not rigger.seal_symbol %} (<a href="/loft/riggers">set it in Riggers</a>){% endif %}</div>{% endif %}
+      {% if not it.applies %}<div class="nt"><i>{{ it.why }}: not required</i></div>{% endif %}
+    </div>
+    <div>
+      {% if it.toggle %}
+        {% if aad_req %}<span class="pill ok">AAD required ({{ r.gear_type or 'tandem' }} rig)</span><input type="hidden" name="aad_installed" value="1">
+        {% else %}<span class="ck-res"><label class="{{ 'on-ok' if aad_on }}"><input type="checkbox" name="aad_installed" value="1" id="aadtog" {{ 'checked' if aad_on }} {{ 'disabled' if locked }}> AAD installed</label></span>{% endif %}
+      {% elif it.applies or (it.why == 'No AAD installed' and not locked) %}
+        <div class="ck-res">{% for k, lab in RESULTS %}<label class="{{ 'on-' ~ k if it.r == k }}"><input type="radio" name="r__{{ it.id }}" value="{{ k }}" {{ 'checked' if it.r == k }} {{ 'disabled' if locked }}>{{ lab }}</label>{% endfor %}</div>
+        {% if it.field %}<input class="ck-in" type="{{ it.ftype }}" name="v__{{ it.id }}" value="{{ it.v }}" {{ 'disabled' if locked }} placeholder="Value">
+          {% if it.on_file and (it.on_file|string) != it.v %}<div class="nt">On rig record: {{ it.on_file }}</div>{% endif %}{% endif %}
+        <input class="ck-in" name="n__{{ it.id }}" value="{{ it.n }}" placeholder="Note (optional)" {{ 'disabled' if locked }}>
+      {% else %}<span class="note">—</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+<div class="card" style="margin-bottom:16px">
+  <h2>{{ icon('notebook-pen') }} Findings &amp; Notes</h2>
+  <textarea name="findings" rows="3" placeholder="Anything found, parts replaced, follow-up needed…" {{ 'disabled' if locked }}>{{ i.findings or '' }}</textarea>
+</div>
+<div class="sign">
+  {% if locked %}
+    <b>{{ icon('badge-check') }} Signed by {{ i.rigger_name }}</b>{% if i.rigger_cert %} · {{ i.rigger_cert }}{% endif %} on {{ ak(i.signed_at).strftime('%b %-d, %Y') }}
+    against {{ d.id }} rev {{ d.revision }}. Loft record #{{ i.record_id }} is saved and locked.
+  {% else %}
+  <div class="row" style="align-items:flex-end">
+    <label class="f" style="flex:1;margin:0">Signing rigger<select name="rigger_id"><option value="">Select…</option>
+      {% for g in riggers %}<option value="{{ g.id }}" {{ 'selected' if i.rigger_id == g.id }}>{{ g.name }}{% if g.rating %} · {{ g.rating }}{% endif %}{% if g.cert_no %} #{{ g.cert_no }}{% endif %}</option>{% endfor %}</select></label>
+    <button class="btn" name="complete" value="0">{{ icon('save') }} Save</button>
+    <button class="btn ink" name="complete" value="1" onclick="return confirm('Sign and lock this checklist? It writes a locked loft record (next reserve due in 180 days), updates the rig record with the verified values and completes the work order.')">{{ icon('badge-check') }} Sign &amp; complete</button>
+  </div>
+  <p class="note" style="margin:8px 0 0">Every item that applies needs Done/OK or N/A. Anything marked Not OK blocks signing. Verified intake values are written back to the rig record when you sign.</p>
+  {% endif %}
+</div>
+</form>
+<script>
+document.querySelectorAll('.ck-res input[type=radio]').forEach(function (x) {
+  x.addEventListener('change', function () {
+    x.closest('.ck-res').querySelectorAll('label').forEach(function (l) { l.className = ''; });
+    x.parentNode.className = 'on-' + x.value;
+  });
+});
+var t = document.getElementById('aadtog');
+if (t) t.addEventListener('change', function () {
+  document.querySelectorAll('[data-aad]').forEach(function (row) { row.classList.toggle('off', !t.checked); });
+  t.parentNode.className = t.checked ? 'on-ok' : '';
+});
+</script>
+{% endblock %}
