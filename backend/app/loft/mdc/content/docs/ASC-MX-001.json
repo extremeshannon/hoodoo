@@ -824,16 +824,30 @@
         },
         {
           "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
-          "note": "Owner direction: the trim chart is a web page in Loft > Line Set Builder (the same chart used to build lines), with a link to the original manufacturer PDF. On file today: Icarus 'Tan' 365 (V1050 tandem line, from Icarus-Tan-LineSets.xlsx) and PD Student. NOT on file: Icarus Tandem main and the PD/UPT Sigma 340 main listed on ASC Sigma-2, -4 and -5 (Sigma-1 and -3 list no main). Owner to supply the Icarus Tandem trim chart PDF.",
-          "flags": [
-            "Additional research required"
-          ],
+          "note": "Owner direction: the trim chart is a web page in Loft > Line Set Builder > Trim charts (the same chart used to build lines), with a link to the original manufacturer PDF. ASC tandem mains are all Icarus Tandem (owner, 2026-12-14): Sigma-1 = 330, Sigma-2 and -3 = 365, Sigma-4 and -5 = 400. Icarus factory charts HC217556 (Standard 6&2, cm) supplied by the owner 2026-12-14 and built as a web page; each rig page links its own size.",
+          "flags": [],
           "id": "ASC-MX-001-H-011",
           "status": "active",
           "links": [
             {
-              "label": "Line Set Builder (trim charts)",
-              "url": "/loft/line-sets"
+              "label": "Icarus Tandem trim chart web page (330 / 365 / 400)",
+              "url": "/loft/line-sets/trim-charts/icarus-tandem"
+            },
+            {
+              "label": "Icarus Tandem 330 factory chart PDF (HC217556)",
+              "url": "/loft/mdc/file/Icarus-Tandem-330-HC217556.pdf"
+            },
+            {
+              "label": "Icarus Tandem 365 factory chart PDF (HC217556)",
+              "url": "/loft/mdc/file/Icarus-Tandem-365-HC217556.pdf"
+            },
+            {
+              "label": "Icarus Tandem 400 factory chart PDF (HC217556)",
+              "url": "/loft/mdc/file/Icarus-Tandem-400-HC217556.pdf"
+            },
+            {
+              "label": "All trim charts (Line Set Builder)",
+              "url": "/loft/line-sets/trim-charts"
             }
           ]
         },
@@ -1080,6 +1094,13 @@
       "date": "2026-12-14",
       "by": "Owner review on the site; published by Claude",
       "summary": "Checked against UPT Man013 Rev 4.2. D-009: calibration values and links to the manual page. D-014: UPT drogue component lifespans. F-014: UPT 3-ring maintenance (semiannual). H-011: trim chart web page + original PDF; Icarus Tandem chart needed. Removed E-010 (no separate UPT test; owner asked) and J-003 (duplicate; owner). Added from UPT's 25-jump list: main container D-rings, bridle attachment on the canopy; added UPT riser and main canopy/line lifespans.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-14",
+      "by": "Owner supplied charts; published by Claude",
+      "summary": "H-011 (links only, wording unchanged): Icarus Tandem 330/365/400 trim chart web page and the factory PDFs (HC217556) linked; note updated for the corrected tandem mains (all Icarus Tandem).",
       "approval": "Pending owner review"
     }
   ],

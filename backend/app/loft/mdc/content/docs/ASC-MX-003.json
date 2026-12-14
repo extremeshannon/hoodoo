@@ -755,13 +755,21 @@
         },
         {
           "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
-          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. PD's official trim charts are linked below (opened and identified 2026-12-14). The web-page versions in Loft > Line Set Builder are still to be built from these PDFs.",
+          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. Web page built for the PD Student / Navigator NS-200 to NS-300 chart (LTC-070 Rev B, owner's copy; PD's site now has LTC-0014 Rev G). Sabre2 and Spectre web pages wait for copies of PD's PDFs (PD's site blocks server downloads); PD's official links are below. Rig records ASC 190-1 and 150-1 list 'NAV 190' / 'NAV 150', which the NS chart does not cover; owner says rentals are Sabre2 or Spectre, so these records may need correcting.",
           "flags": [
             "Additional research required"
           ],
           "id": "ASC-MX-003-G-014",
           "status": "active",
           "links": [
+            {
+              "label": "PD Student / Navigator NS-200 to 300 trim chart web page",
+              "url": "/loft/line-sets/trim-charts/pd-navigator-ns-200-300"
+            },
+            {
+              "label": "PD NS-200-300 chart PDF (LTC-070 Rev B, 3/15/2012, owner copy)",
+              "url": "/loft/mdc/file/PD-Navigator-NS-200-300-LTC-070-RevB.pdf"
+            },
             {
               "label": "PD Navigator 200-300 trim chart (LTC-0014 Rev G, 4/12/2023)",
               "url": "https://www.performancedesigns.com/_files/ugd/cc1125_76527a01cb5243be91ba7af3c1e1bc3d.pdf"
@@ -787,8 +795,8 @@
               "url": "https://www.performancedesigns.com/_files/ugd/cc1125_22b79c4250df4ce5b0da01574bf74c9d.pdf"
             },
             {
-              "label": "Line Set Builder (trim chart web pages)",
-              "url": "/loft/line-sets"
+              "label": "All trim charts (Line Set Builder)",
+              "url": "/loft/line-sets/trim-charts"
             }
           ]
         },
@@ -1067,6 +1075,13 @@
       "date": "2026-12-14",
       "by": "Owner direction; published by Claude",
       "summary": "Lined up with the approved tandem checklist ASC-MX-001: common items now use the same wording (and carry its approval). Tailored to ASC's fleet: Vector 3 / Vector 3 SE, PD Reserve / Optimum, Vigil (STUDENT mode on student rigs, PRO on rentals). Added Vector 3 SE pin cover check (AD 2021-09-09), Vigil self-test and cutter life (PIB-01-2026), PD reserve limits, Vector 3 pilot chute and 3-ring checks from the UPT manual. Removed B-012 (merged), D-007 and H-009 (duplicates), I-001 (duplicate, as on the tandem list). G-014: links to PD's official trim charts for the fleet mains (Navigator; Sabre2; Spectre).",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner supplied chart; published by Claude",
+      "summary": "G-014 (links only, wording unchanged): PD Student / Navigator NS-200-300 trim chart web page and PDF linked; Sabre2/Spectre pages pending PDF copies.",
       "approval": "Pending owner review"
     }
   ],

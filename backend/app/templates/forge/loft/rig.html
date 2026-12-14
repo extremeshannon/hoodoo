@@ -38,7 +38,8 @@
       <dt>Size</dt><dd>{% if r.main_size_sqft or r.main_size %}{{ r.main_size_sqft or r.main_size }} sq ft{% else %}—{% endif %}</dd>
       <dt>Serial</dt><dd class="mono">{{ r.main_sn or '—' }}</dd><dt>DOM</dt><dd>{{ fd(r.main_dom) }}</dd>
       <dt>Jumps</dt><dd>{% if r.jumps_since_inspection is not none %}{{ r.jumps_since_inspection }} since inspection{% else %}—{% endif %}</dd>
-      <dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd></dl></div>
+      <dt>Pack jobs</dt><dd>{{ r.pack_jobs_since_inspection or 0 }} since inspection</dd>
+      {% if TRIM %}<dt>Trim chart</dt><dd><a href="{{ TRIM.url }}">{{ TRIM.chart.title }} · {{ TRIM.label }}</a>{% if TRIM.pdf %} · <a href="{{ TRIM.pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</dd>{% endif %}</dl></div>
   <div class="card"><h2>{{ icon('gauge') }} AAD</h2>
     {% set aad_must = r.is_tandem or r.gear_type in ('tandem', 'student') %}
     <p style="margin:0 0 8px">{% if r.aad_installed or aad_must %}<span class="pill ok">Installed</span>{% else %}<span class="pill muted">No AAD installed</span>{% endif %}
