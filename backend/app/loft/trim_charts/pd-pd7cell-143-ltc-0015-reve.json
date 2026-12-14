@@ -1,0 +1,336 @@
+{
+ "slug": "pd-pd7cell-143-ltc-0015-reve",
+ "title": "PD PD7Cell 143",
+ "manufacturer": "Performance Designs",
+ "model": "PD7Cell",
+ "kind": "main",
+ "family": "PD7Cell",
+ "doc": "LTC-0015 Rev E",
+ "doc_date": "2025-02-25",
+ "heading": "Line Trim Chart for PD7Cell 143",
+ "files": {
+  "*": "PD-PD7Cell-143-LTC-0015-RevE.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_bbe2a993ebe0494695030fe04445aef3.pdf",
+ "product_page": "https://www.performancedesigns.com/legacy-products",
+ "legacy": true,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "units": [
+  "in",
+  "cm"
+ ],
+ "size_label": "{size}",
+ "sizes": [
+  "PD-143"
+ ],
+ "groups": [
+  {
+   "name": "Line trims and slider",
+   "rows": [
+    {
+     "line": "A1",
+     "values": {
+      "PD-143": {
+       "in": "112",
+       "cm": "284.5"
+      }
+     }
+    },
+    {
+     "line": "A1-B1",
+     "values": {
+      "PD-143": {
+       "in": "2 3/4",
+       "cm": "7.0"
+      }
+     }
+    },
+    {
+     "line": "A1-C1",
+     "values": {
+      "PD-143": {
+       "in": "9 1/4",
+       "cm": "23.5"
+      }
+     }
+    },
+    {
+     "line": "A1-D1",
+     "values": {
+      "PD-143": {
+       "in": "17 3/8",
+       "cm": "44.1"
+      }
+     }
+    },
+    {
+     "line": "A2",
+     "values": {
+      "PD-143": {
+       "in": "112",
+       "cm": "284.5"
+      }
+     }
+    },
+    {
+     "line": "A2-B2",
+     "values": {
+      "PD-143": {
+       "in": "2 3/4",
+       "cm": "7.0"
+      }
+     }
+    },
+    {
+     "line": "A2-C2",
+     "values": {
+      "PD-143": {
+       "in": "9 1/4",
+       "cm": "23.5"
+      }
+     }
+    },
+    {
+     "line": "A2-D2",
+     "values": {
+      "PD-143": {
+       "in": "17 3/8",
+       "cm": "44.1"
+      }
+     }
+    },
+    {
+     "line": "A3",
+     "values": {
+      "PD-143": {
+       "in": "112",
+       "cm": "284.5"
+      }
+     }
+    },
+    {
+     "line": "A3-B3",
+     "values": {
+      "PD-143": {
+       "in": "2 3/4",
+       "cm": "7.0"
+      }
+     }
+    },
+    {
+     "line": "A3-C3",
+     "values": {
+      "PD-143": {
+       "in": "9 1/4",
+       "cm": "23.5"
+      }
+     }
+    },
+    {
+     "line": "A3-D3",
+     "values": {
+      "PD-143": {
+       "in": "17 3/8",
+       "cm": "44.1"
+      }
+     }
+    },
+    {
+     "line": "A4",
+     "values": {
+      "PD-143": {
+       "in": "112",
+       "cm": "284.5"
+      }
+     }
+    },
+    {
+     "line": "A4-B4",
+     "values": {
+      "PD-143": {
+       "in": "2 3/4",
+       "cm": "7.0"
+      }
+     }
+    },
+    {
+     "line": "A4-C4",
+     "values": {
+      "PD-143": {
+       "in": "9 1/4",
+       "cm": "23.5"
+      }
+     }
+    },
+    {
+     "line": "A4-D4",
+     "values": {
+      "PD-143": {
+       "in": "17 3/8",
+       "cm": "44.1"
+      }
+     }
+    },
+    {
+     "line": "LST",
+     "values": {
+      "PD-143": {
+       "in": "78 5/8",
+       "cm": "199.6"
+      }
+     }
+    },
+    {
+     "line": "A4-UST1",
+     "values": {
+      "PD-143": {
+       "in": "11 3/4",
+       "cm": "29.8"
+      }
+     }
+    },
+    {
+     "line": "A4-UST2",
+     "values": {
+      "PD-143": {
+       "in": "11 3/4",
+       "cm": "29.8"
+      }
+     }
+    },
+    {
+     "line": "A4-UST3",
+     "values": {
+      "PD-143": {
+       "in": "11 3/4",
+       "cm": "29.8"
+      }
+     }
+    },
+    {
+     "line": "A4-UST4 CRW",
+     "values": {
+      "PD-143": {
+       "in": "11 3/4",
+       "cm": "29.8"
+      }
+     }
+    },
+    {
+     "line": "B STAB SLK",
+     "values": {
+      "PD-143": {
+       "in": "1/2",
+       "cm": "1.3"
+      }
+     }
+    },
+    {
+     "line": "C STAB SLK",
+     "values": {
+      "PD-143": {
+       "in": "1",
+       "cm": "2.5"
+      }
+     }
+    },
+    {
+     "line": "D STAB SLK",
+     "values": {
+      "PD-143": {
+       "in": "EVEN W/C",
+       "cm": "EVEN W/C"
+      }
+     }
+    },
+    {
+     "line": "BK-TOG*",
+     "values": {
+      "PD-143": {
+       "in": "20 1/8",
+       "cm": "51.1"
+      }
+     }
+    },
+    {
+     "line": "Standard Slider \u00b7 chord",
+     "values": {
+      "PD-143": {
+       "in": "17\" Chord",
+       "cm": "43.2 Chord"
+      }
+     }
+    },
+    {
+     "line": "Standard Slider \u00b7 span",
+     "values": {
+      "PD-143": {
+       "in": "31\" Span",
+       "cm": "78.7 Span"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "flags": [
+  {
+   "text": "A row near 'CA' could not be read reliably and is left out. See the PDF."
+  },
+  {
+   "text": "A row near 'CA-CB' could not be read reliably and is left out. See the PDF."
+  },
+  {
+   "text": "A row near 'CA-C1' could not be read reliably and is left out. See the PDF."
+  },
+  {
+   "text": "A row near 'CA-D1' could not be read reliably and is left out. See the PDF."
+  },
+  {
+   "cell": [
+    "CA-CB 2",
+    "PD-143"
+   ],
+   "text": "CA-CB 2 at PD-143: PD prints 5/8 in but 6.7 cm, which do not match (5/8 = 1.6 cm). Check with PD before building."
+  },
+  {
+   "cell": [
+    "CA-C1 9",
+    "PD-143"
+   ],
+   "text": "CA-C1 9 at PD-143: PD prints 7/8 in but 25.1 cm, which do not match (7/8 = 2.2 cm). Check with PD before building."
+  },
+  {
+   "cell": [
+    "CA-D1 18",
+    "PD-143"
+   ],
+   "text": "CA-D1 18 at PD-143: PD prints 1/8 in but 46.0 cm, which do not match (1/8 = 0.3 cm). Check with PD before building."
+  }
+ ],
+ "notes": [
+  "Values exactly as printed by PD. Differential rows (A1-B1 etc.) are differences from the A line.",
+  "PD footnote: due to development methodology, finished BK-TOG dimensions may not scale."
+ ],
+ "checked": {
+  "cells": 28,
+  "mismatched": 3
+ },
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "pd 7",
+   "pd7",
+   "7 cell",
+   "7-cell"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": [
+   "143"
+  ]
+ }
+}

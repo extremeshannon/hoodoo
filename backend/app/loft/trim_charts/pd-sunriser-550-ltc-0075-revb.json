@@ -1,0 +1,40 @@
+{
+ "slug": "pd-sunriser-550-ltc-0075-revb",
+ "title": "PD Sunriser 550",
+ "manufacturer": "Performance Designs",
+ "model": "Sunriser",
+ "kind": "main",
+ "family": "Sunriser",
+ "doc": "LTC-0075 Rev B",
+ "doc_date": "2012-09-26",
+ "heading": "Line Trim Chart for Sunriser 550",
+ "files": {
+  "*": "PD-Sunriser-550-LTC-0075-RevB.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_e6ef353b70fb41d28818b92747b55fe9.pdf",
+ "product_page": "https://www.performancedesigns.com/sunriser",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "pdf_only": true,
+ "units": [],
+ "sizes": [],
+ "groups": [],
+ "notes": [],
+ "flags": [
+  {
+   "text": "This chart's layout is too complex to convert into a web table reliably, so it is shown as the original PDF only. Use the PDF."
+  }
+ ],
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "sunriser"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": []
+ }
+}

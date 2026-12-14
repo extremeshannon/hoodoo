@@ -1,0 +1,40 @@
+{
+ "slug": "pd-lightning-pe-demotrim-176-253-ltc-0088-reva",
+ "title": "PD Lightning PE DemoTrim 176-253",
+ "manufacturer": "Performance Designs",
+ "model": "Lightning PE DemoTrim",
+ "kind": "main",
+ "family": "Lightning PE DemoTrim",
+ "doc": "LTC-0088 Rev A",
+ "doc_date": "2017-07-13",
+ "heading": "Line Trim Chart for Lightning PE DemoTrim 176-253",
+ "files": {
+  "*": "PD-Lightning-PE-DemoTrim-176-253-LTC-0088-RevA.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_20e947887948411da0b427d82a216578.pdf",
+ "product_page": "https://www.performancedesigns.com/lightning",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "pdf_only": true,
+ "units": [],
+ "sizes": [],
+ "groups": [],
+ "notes": [],
+ "flags": [
+  {
+   "text": "This chart's layout is too complex to convert into a web table reliably, so it is shown as the original PDF only. Use the PDF."
+  }
+ ],
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "lightning"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": []
+ }
+}

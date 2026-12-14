@@ -7,15 +7,17 @@
   <div class="hero"><img src="/loft/static/mascot.png" alt="" style="width:46px">
     <div style="flex:1"><h2 style="font-size:24px;margin:0">{{ c.title }} · Line Trim Chart</h2>
       <div class="note">{{ c.manufacturer }} · {{ c.heading }}{% if c.configuration %} · {{ c.configuration }}{% endif %} · Doc {{ c.doc }}{% if c.doc_date %} · dated {{ c.doc_date }}{% endif %} · units {{ c.units|join(' / ') }}</div>
-      <div class="note">{{ c.source_note }}</div></div>
+      <div class="note">{{ c.source_note }}{% if c.original_url %} · <a href="{{ c.original_url }}" target="_blank" rel="noopener">PD's original</a>{% endif %}{% if c.checked %} · {{ c.checked.cells }} values checked inch-to-cm{% endif %}</div></div>
     <div class="note right">Here's Hopin It Opens LLC<br>Parachute Loft · Wasilla, AK</div></div>
   <div class="noprint" style="margin-top:10px">Size:
     <a class="pill {{ 'ok' if not size else 'muted' }}" href="?">All</a>
-    {% for s in c.sizes %}<a class="pill {{ 'ok' if s == size else 'muted' }}" href="?size={{ s }}">{{ c.size_label.format(size=s) }}</a> {% endfor %}</div>
+    {% for s in c.sizes %}<a class="pill {{ 'ok' if s == size else 'muted' }}" href="?size={{ s|urlencode }}">{{ c.size_label.format(size=s) }}</a> {% endfor %}</div>
   {% if c.newer_url %}<p class="note" style="margin:8px 0 0">{{ icon('info') }} {{ c.newer_note }} <a href="{{ c.newer_url }}" target="_blank" rel="noopener">PD's current chart</a></p>{% endif %}
 </div>
-{% if flags %}<div class="card" style="margin-bottom:16px;border-left:4px solid #c8102e"><h2>{{ icon('triangle-alert') }} Check before building</h2>
+{% if c.flags %}<div class="card" style="margin-bottom:16px;border-left:4px solid #c8102e"><h2>{{ icon('triangle-alert') }} Check before building</h2>
   <ul style="margin:0">{% for f in c.flags %}<li>{{ f.text }}</li>{% endfor %}</ul></div>{% endif %}
+{% if c.pdf_only %}<div class="card" style="margin-bottom:16px"><p>This chart is shown as the original PDF.</p>
+  <iframe src="/loft/mdc/file/{{ file_for(c, '') }}" style="width:100%;height:80vh;border:1px solid var(--line,#ccc);border-radius:8px"></iframe></div>{% endif %}
 {% set cols = [size] if size else c.sizes %}
 {% for g in c.groups %}
 <div class="card" style="margin-bottom:16px"><h2>{{ g.name }}</h2>

@@ -1,0 +1,40 @@
+{
+ "slug": "pd-barnstormer-360-500-ltc-0076-revc",
+ "title": "PD Barnstormer 360-500",
+ "manufacturer": "Performance Designs",
+ "model": "Barnstormer",
+ "kind": "main",
+ "family": "Barnstormer",
+ "doc": "LTC-0076 Rev C",
+ "doc_date": "2012-09-26",
+ "heading": "Line Trim Chart for Barnstormer 360-500",
+ "files": {
+  "*": "PD-Barnstormer-360-500-LTC-0076-RevC.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_41ddd8c7cbc34c768b0293ec47deee19.pdf",
+ "product_page": "https://www.performancedesigns.com/barnstormer",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "pdf_only": true,
+ "units": [],
+ "sizes": [],
+ "groups": [],
+ "notes": [],
+ "flags": [
+  {
+   "text": "This chart's layout is too complex to convert into a web table reliably, so it is shown as the original PDF only. Use the PDF."
+  }
+ ],
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "barnstormer"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": []
+ }
+}

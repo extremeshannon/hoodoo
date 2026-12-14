@@ -1,0 +1,40 @@
+{
+ "slug": "pd-zero-315-325-ltc-0084-reva",
+ "title": "PD Zero 315-325",
+ "manufacturer": "Performance Designs",
+ "model": "Zero",
+ "kind": "main",
+ "family": "Zero",
+ "doc": "LTC-0084 Rev A",
+ "doc_date": "2022-05-10",
+ "heading": "Line Trim Chart for Zero 315-325",
+ "files": {
+  "*": "PD-Zero-315-325-LTC-0084-RevA.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_afc7851aa3384de0a55733861e8f3cd3.pdf",
+ "product_page": "https://www.performancedesigns.com/zero",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "pdf_only": true,
+ "units": [],
+ "sizes": [],
+ "groups": [],
+ "notes": [],
+ "flags": [
+  {
+   "text": "This chart's layout is too complex to convert into a web table reliably, so it is shown as the original PDF only. Use the PDF."
+  }
+ ],
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "zero"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": []
+ }
+}

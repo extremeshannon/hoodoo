@@ -755,40 +755,34 @@
         },
         {
           "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
-          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. Web page built for the PD Student / Navigator NS-200 to NS-300 chart (LTC-070 Rev B, owner's copy; PD's site now has LTC-0014 Rev G). Sabre2 and Spectre web pages wait for copies of PD's PDFs (PD's site blocks server downloads); PD's official links are below. Rig records ASC 190-1 and 150-1 list 'NAV 190' / 'NAV 150', which the NS chart does not cover; owner says rentals are Sabre2 or Spectre, so these records may need correcting.",
-          "flags": [
-            "Additional research required"
-          ],
+          "note": "Same wording as ASC-MX-001 H-011. ASC fleet mains (owner, 2026-12-14): student rigs PD Navigator; rental rigs PD Sabre2 or PD Spectre. All of PD's current trim charts were downloaded from PD's site on 2026-12-14 and built as web pages in Loft > Line Set Builder > Trim charts; each rig page links its own chart and size. Rig records ASC 190-1 and 150-1 list 'NAV 190' / 'NAV 150', which no Navigator chart covers (Navigator is 200-300); owner says rentals are Sabre2 or Spectre, so these records may need correcting.",
+          "flags": [],
           "id": "ASC-MX-003-G-014",
           "status": "active",
           "links": [
             {
-              "label": "PD Student / Navigator NS-200 to 300 trim chart web page",
+              "label": "PD Navigator 200-300 trim chart (LTC-0014 Rev G)",
+              "url": "/loft/line-sets/trim-charts/pd-navigator-200-300-ltc-0014-revg"
+            },
+            {
+              "label": "PD Sabre2 097-170 trim chart (LTC-0057 Rev H)",
+              "url": "/loft/line-sets/trim-charts/pd-sabre2-097-170-ltc-0057-revh"
+            },
+            {
+              "label": "PD Sabre2 190-260 trim chart (LTC-0024 Rev F)",
+              "url": "/loft/line-sets/trim-charts/pd-sabre2-190-260-ltc-0024-revf"
+            },
+            {
+              "label": "PD Spectre 097-135 trim chart (LTC-0029 Rev H)",
+              "url": "/loft/line-sets/trim-charts/pd-spectre-097-135-ltc-0029-revh"
+            },
+            {
+              "label": "PD Spectre 150-230 trim chart (LTC-0031 Rev I)",
+              "url": "/loft/line-sets/trim-charts/pd-spectre-150-230-ltc-0031-revi"
+            },
+            {
+              "label": "PD Student NS-200-300 (2012, LTC-070 Rev B, owner copy)",
               "url": "/loft/line-sets/trim-charts/pd-navigator-ns-200-300"
-            },
-            {
-              "label": "PD NS-200-300 chart PDF (LTC-070 Rev B, 3/15/2012, owner copy)",
-              "url": "/loft/mdc/file/PD-Navigator-NS-200-300-LTC-070-RevB.pdf"
-            },
-            {
-              "label": "PD Navigator 200-300 trim chart (LTC-0014 Rev G, 4/12/2023)",
-              "url": "https://www.performancedesigns.com/_files/ugd/cc1125_76527a01cb5243be91ba7af3c1e1bc3d.pdf"
-            },
-            {
-              "label": "PD Sabre2 97-170 trim chart (LTC-0057 Rev H, 4/24/2023)",
-              "url": "https://www.performancedesigns.com/_files/ugd/cc1125_679cb12021cf4c77803d3aa25b55c959.pdf"
-            },
-            {
-              "label": "PD Sabre2 190-260 trim chart (LTC-0024 Rev F, 4/24/2023)",
-              "url": "https://www.performancedesigns.com/_files/ugd/cc1125_766593c2e66143bfa19725a386961450.pdf"
-            },
-            {
-              "label": "PD Spectre 150-230 trim chart (LTC-0031 Rev I, 4/25/2023)",
-              "url": "https://www.performancedesigns.com/_files/ugd/cc1125_d073732c86aa48778c814f82043ef0fc.pdf"
-            },
-            {
-              "label": "PD Spectre 097-135 trim chart",
-              "url": "https://www.performancedesigns.com/_files/ugd/cc1125_863365c2141b4db28899bf82ba21cdee.pdf"
             },
             {
               "label": "PD: how to measure line trims",
@@ -1082,6 +1076,13 @@
       "date": "2026-12-14",
       "by": "Owner supplied chart; published by Claude",
       "summary": "G-014 (links only, wording unchanged): PD Student / Navigator NS-200-300 trim chart web page and PDF linked; Sabre2/Spectre pages pending PDF copies.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner direction; published by Claude",
+      "summary": "G-014 (links only, wording unchanged): all PD trim charts built as web pages; links now go to the Navigator, Sabre2 and Spectre chart pages (PDF copies on each page).",
       "approval": "Pending owner review"
     }
   ],

@@ -1,0 +1,40 @@
+{
+ "slug": "pd-lightning-pc-demotrim-160-253-ltc-0002-revg",
+ "title": "PD Lightning PC DemoTrim 160-253",
+ "manufacturer": "Performance Designs",
+ "model": "Lightning PC DemoTrim",
+ "kind": "main",
+ "family": "Lightning PC DemoTrim",
+ "doc": "LTC-0002 Rev G",
+ "doc_date": "2017-06-28",
+ "heading": "Line Trim Chart for Lightning PC DemoTrim 160-253",
+ "files": {
+  "*": "PD-Lightning-PC-DemoTrim-160-253-LTC-0002-RevG.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_c90ec7266d304fd893e50ad03ac666d3.pdf",
+ "product_page": "https://www.performancedesigns.com/lightning",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "pdf_only": true,
+ "units": [],
+ "sizes": [],
+ "groups": [],
+ "notes": [],
+ "flags": [
+  {
+   "text": "This chart's layout is too complex to convert into a web table reliably, so it is shown as the original PDF only. Use the PDF."
+  }
+ ],
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "lightning"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": []
+ }
+}

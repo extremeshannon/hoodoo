@@ -1,0 +1,435 @@
+{
+ "slug": "pd-cf-storm-097-107-ltc-0099-revc",
+ "title": "PD CF Storm 097-107",
+ "manufacturer": "Performance Designs",
+ "model": "CF Storm",
+ "kind": "main",
+ "family": "CF Storm",
+ "doc": "LTC-0099 Rev C",
+ "doc_date": "2009-11-09",
+ "heading": "Line Trim Chart for CF Storm 097-107",
+ "files": {
+  "*": "PD-CF-Storm-097-107-LTC-0099-RevC.pdf"
+ },
+ "original_url": "https://www.performancedesigns.com/_files/ugd/cc1125_8c0fe4c05a5446429e4f4c8691649a27.pdf",
+ "product_page": "https://www.performancedesigns.com/cfstorm",
+ "legacy": false,
+ "source_note": "Official PD chart downloaded from performancedesigns.com on 2026-12-14. Copy stored on the loft server, sign-in only.",
+ "units": [
+  "in",
+  "cm"
+ ],
+ "size_label": "{size}",
+ "sizes": [
+  "TC-097",
+  "TC-107"
+ ],
+ "groups": [
+  {
+   "name": "Line trims and slider",
+   "rows": [
+    {
+     "line": "CA1",
+     "values": {
+      "TC-097": {
+       "in": "85 5/8",
+       "cm": "217.4"
+      },
+      "TC-107": {
+       "in": "89 1/2",
+       "cm": "227.3"
+      }
+     }
+    },
+    {
+     "line": "CA1-CB1",
+     "values": {
+      "TC-097": {
+       "in": "2 3/8",
+       "cm": "6.0"
+      },
+      "TC-107": {
+       "in": "2 7/8",
+       "cm": "7.3"
+      }
+     }
+    },
+    {
+     "line": "CA1-C1",
+     "values": {
+      "TC-097": {
+       "in": "8 1/2",
+       "cm": "21.6"
+      },
+      "TC-107": {
+       "in": "9 1/2",
+       "cm": "24.1"
+      }
+     }
+    },
+    {
+     "line": "CA1-D1",
+     "values": {
+      "TC-097": {
+       "in": "16 1/4",
+       "cm": "41.4"
+      },
+      "TC-107": {
+       "in": "17 1/2",
+       "cm": "44.5"
+      }
+     }
+    },
+    {
+     "line": "A2",
+     "values": {
+      "TC-097": {
+       "in": "86 1/4",
+       "cm": "219.2"
+      },
+      "TC-107": {
+       "in": "90 5/8",
+       "cm": "230.2"
+      }
+     }
+    },
+    {
+     "line": "A2-B2",
+     "values": {
+      "TC-097": {
+       "in": "2 1/8",
+       "cm": "5.3"
+      },
+      "TC-107": {
+       "in": "2 1/2",
+       "cm": "6.4"
+      }
+     }
+    },
+    {
+     "line": "A2-C2",
+     "values": {
+      "TC-097": {
+       "in": "7 5/8",
+       "cm": "19.3"
+      },
+      "TC-107": {
+       "in": "8",
+       "cm": "20.3"
+      }
+     }
+    },
+    {
+     "line": "A2-D2",
+     "values": {
+      "TC-097": {
+       "in": "15 3/8",
+       "cm": "39.0"
+      },
+      "TC-107": {
+       "in": "16 1/4",
+       "cm": "41.3"
+      }
+     }
+    },
+    {
+     "line": "A3",
+     "values": {
+      "TC-097": {
+       "in": "86 1/4",
+       "cm": "219.2"
+      },
+      "TC-107": {
+       "in": "90 3/4",
+       "cm": "230.5"
+      }
+     }
+    },
+    {
+     "line": "A3-B3",
+     "values": {
+      "TC-097": {
+       "in": "2 1/8",
+       "cm": "5.3"
+      },
+      "TC-107": {
+       "in": "2 1/4",
+       "cm": "5.7"
+      }
+     }
+    },
+    {
+     "line": "A3-C3",
+     "values": {
+      "TC-097": {
+       "in": "6 7/8",
+       "cm": "17.6"
+      },
+      "TC-107": {
+       "in": "7 1/2",
+       "cm": "19.1"
+      }
+     }
+    },
+    {
+     "line": "A3-D3",
+     "values": {
+      "TC-097": {
+       "in": "14 3/8",
+       "cm": "36.5"
+      },
+      "TC-107": {
+       "in": "15 1/2",
+       "cm": "39.4"
+      }
+     }
+    },
+    {
+     "line": "CA4",
+     "values": {
+      "TC-097": {
+       "in": "85 3/4",
+       "cm": "218.0"
+      },
+      "TC-107": {
+       "in": "90",
+       "cm": "228.6"
+      }
+     }
+    },
+    {
+     "line": "CA4-CB4",
+     "values": {
+      "TC-097": {
+       "in": "2 1/4",
+       "cm": "5.7"
+      },
+      "TC-107": {
+       "in": "2 1/2",
+       "cm": "6.4"
+      }
+     }
+    },
+    {
+     "line": "CA4-C4",
+     "values": {
+      "TC-097": {
+       "in": "6 1/2",
+       "cm": "16.6"
+      },
+      "TC-107": {
+       "in": "7 1/4",
+       "cm": "18.4"
+      }
+     }
+    },
+    {
+     "line": "CA4-D4",
+     "values": {
+      "TC-097": {
+       "in": "13 1/4",
+       "cm": "33.6"
+      },
+      "TC-107": {
+       "in": "14 1/2",
+       "cm": "36.8"
+      }
+     }
+    },
+    {
+     "line": "LST",
+     "values": {
+      "TC-097": {
+       "in": "54 5/8",
+       "cm": "138.7"
+      },
+      "TC-107": {
+       "in": "57 3/8",
+       "cm": "145.6"
+      }
+     }
+    },
+    {
+     "line": "CA4-UST1",
+     "values": {
+      "TC-097": {
+       "in": "9 1/4",
+       "cm": "23.4"
+      },
+      "TC-107": {
+       "in": "9 3/4",
+       "cm": "24.9"
+      }
+     }
+    },
+    {
+     "line": "CA4-UST2",
+     "values": {
+      "TC-097": {
+       "in": "8 3/4",
+       "cm": "22.4"
+      },
+      "TC-107": {
+       "in": "9 3/8",
+       "cm": "23.8"
+      }
+     }
+    },
+    {
+     "line": "CA4-UST3",
+     "values": {
+      "TC-097": {
+       "in": "8 3/4",
+       "cm": "22.3"
+      },
+      "TC-107": {
+       "in": "9 3/8",
+       "cm": "23.7"
+      }
+     }
+    },
+    {
+     "line": "CA4-UST4",
+     "values": {
+      "TC-097": {
+       "in": "9",
+       "cm": "23.0"
+      },
+      "TC-107": {
+       "in": "9 5/8",
+       "cm": "24.5"
+      }
+     }
+    },
+    {
+     "line": "A STAB SLK",
+     "values": {
+      "TC-097": {
+       "in": "3/8 to 3/4",
+       "cm": ".95 to 1.91"
+      },
+      "TC-107": {
+       "in": "3/8 to 3/4",
+       "cm": ".95 to 1.91"
+      }
+     }
+    },
+    {
+     "line": "B STAB SLK",
+     "values": {
+      "TC-097": {
+       "in": "1/2",
+       "cm": "1.3"
+      },
+      "TC-107": {
+       "in": "1/2",
+       "cm": "1.3"
+      }
+     }
+    },
+    {
+     "line": "C STAB SLK",
+     "values": {
+      "TC-097": {
+       "in": "1",
+       "cm": "2.5"
+      },
+      "TC-107": {
+       "in": "1",
+       "cm": "2.5"
+      }
+     }
+    },
+    {
+     "line": "D STAB SLK",
+     "values": {
+      "TC-097": {
+       "in": "1 1/2",
+       "cm": "3.8"
+      },
+      "TC-107": {
+       "in": "1 1/2",
+       "cm": "3.8"
+      }
+     }
+    },
+    {
+     "line": "BRIDLE",
+     "values": {
+      "TC-097": {
+       "in": "79",
+       "cm": "200.7"
+      },
+      "TC-107": {
+       "in": "79",
+       "cm": "200.7"
+      }
+     }
+    },
+    {
+     "line": "BK-TOG*",
+     "values": {
+      "TC-097": {
+       "in": "19 7/8",
+       "cm": "50.4"
+      },
+      "TC-107": {
+       "in": "21",
+       "cm": "53.2"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 chord",
+     "values": {
+      "TC-097": {
+       "in": "23\" Chord",
+       "cm": "58.4 Chord"
+      },
+      "TC-107": {
+       "in": "23\" Chord",
+       "cm": "58.4 Chord"
+      }
+     }
+    },
+    {
+     "line": "Channel Slider \u00b7 span",
+     "values": {
+      "TC-097": {
+       "in": "31\" Span",
+       "cm": "78.7 Span"
+      },
+      "TC-107": {
+       "in": "31\" Span",
+       "cm": "78.7 Span"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "flags": [],
+ "notes": [
+  "Values exactly as printed by PD. Differential rows (A1-B1 etc.) are differences from the A line.",
+  "PD footnote: due to development methodology, finished BK-TOG dimensions may not scale."
+ ],
+ "checked": {
+  "cells": 58,
+  "mismatched": 0
+ },
+ "match": {
+  "mfr": [
+   "pd",
+   "performance"
+  ],
+  "model": [
+   "cf"
+  ],
+  "exclude": [],
+  "require": [],
+  "sizes": [
+   "97",
+   "107"
+  ]
+ }
+}
