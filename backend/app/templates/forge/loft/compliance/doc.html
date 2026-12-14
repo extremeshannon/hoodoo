@@ -20,7 +20,7 @@
       <dt>Deadline</dt><dd>{{ DEADLINES.get(d.deadline_kind, d.deadline_kind) }}{% if d.deadline_date %} {{ fd(d.deadline_date) }}{% endif %}</dd>
       <dt>Required action</dt><dd>{{ d.action or '—' }}</dd>
       {% if d.life_rule %}<dt>Life rule</dt><dd>Checked by <a href="/loft/compliance/rules#{{ d.life_rule }}">{{ d.life_rule }}</a></dd>{% endif %}
-      <dt>Source</dt><dd>{% if d.source_url %}<a href="{{ d.source_url }}" target="_blank" rel="noopener">{{ d.source_url }} {{ icon('external-link') }}</a>{% else %}—{% endif %}{% if d.file_path %}<div class="sub">File: {{ d.file_path }}</div>{% endif %}</dd>
+      <dt>Original document</dt><dd>{% if d.source_url %}<a class="btn sm" href="{{ d.source_url }}" target="_blank" rel="noopener">{{ icon('file-text') }} {{ 'Open PDF' if d.source_url.lower().endswith('.pdf') else 'Open page' }}</a><div class="sub mono">{{ d.source_url }}</div>{% else %}<span class="pill warn">No official link found</span>{% endif %}{% if d.file_path %}<div class="sub">File: {{ d.file_path }}</div>{% endif %}</dd>
       {% if d.regulatory_status %}<dt>Regulatory status</dt><dd>{{ d.regulatory_status }}</dd>{% endif %}
       {% if d.notes %}<dt>Notes</dt><dd>{{ d.notes }}</dd>{% endif %}
       {% if d.superseded_by %}<dt>Superseded by</dt><dd><a href="/loft/compliance/library/{{ d.superseded_by }}">{{ d.superseded_by }}</a></dd>{% endif %}

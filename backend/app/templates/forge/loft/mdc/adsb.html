@@ -2,18 +2,21 @@
 {% from "loft/mdc/_macros.html" import doctable %}
 {% block mdc %}
 <div class="card"><h2>{{ icon('shield-check') }} AD / Service Bulletin Library — Development</h2>
-<div class="mdc-notes"><p>{{ icon('triangle-alert') }} {{ LIB.note }}</p><p>{{ icon('info') }} Regulatory status is recorded as found. A manufacturer bulletin is not treated as FAA-mandated unless an FAA AD makes it so.</p></div>
+<div class="mdc-notes"><p>{{ icon('triangle-alert') }} {{ LIB.note }}</p><p>{{ icon('file-text') }} Every entry links to its original document: FAA ADs to the official Federal Register publication (govinfo.gov PDF), bulletins to the manufacturer's PDF or the PIA bulletin library copy.</p><p>{{ icon('info') }} Regulatory status is recorded as found. A manufacturer bulletin is not treated as FAA-mandated unless an FAA AD makes it so.</p></div>
 {{ doctable(DOCS, S, TONE) }}</div>
 <div class="card" style="margin-top:16px">
   <h2>{{ icon('list') }} Compliance Documents <span class="act">{{ LIB.entries|length }} entries · updated {{ LIB.updated }}</span></h2>
-  <div class="bar noprint"><input type="search" placeholder="Filter by manufacturer, number, title…" data-tablefilter="#adsb-t"><select data-colfilter="#adsb-t" data-col="3"><option value="">All categories</option>{% for c in LIB.entries|map(attribute='category')|unique|sort %}<option>{{ c }}</option>{% endfor %}</select></div>
-  <div class="tw"><table class="t" id="adsb-t"><thead><tr><th>Ref</th><th>Manufacturer</th><th>Document</th><th>Category</th><th>Issued</th><th>Regulatory status</th><th>Research status</th></tr></thead><tbody>
+  <div class="bar noprint"><input type="search" placeholder="Filter by manufacturer, number, title…" data-tablefilter="#adsb-t"><select data-colfilter="#adsb-t" data-col="4"><option value="">All categories</option>{% for c in LIB.entries|map(attribute='category')|unique|sort %}<option>{{ c }}</option>{% endfor %}</select></div>
+  <div class="tw"><table class="t" id="adsb-t"><thead><tr><th>Ref</th><th>Manufacturer</th><th>Document</th><th>Original</th><th>Category</th><th>Issued</th><th>Regulatory status</th><th>Research status</th></tr></thead><tbody>
   {% for e in LIB.entries %}
   <tr id="{{ e.ref }}"><td class="tag">{{ e.ref }}</td><td>{{ e.manufacturer }}</td>
-    <td><b>{{ e.number }}</b> {{ e.title }}<div class="sub">{{ e.type }}{% if e.source_url %} · <a href="{{ e.source_url }}" target="_blank" rel="noopener">source {{ icon('external-link') }}</a>{% endif %}{% if e.index_url %} · <a href="{{ e.index_url }}" target="_blank" rel="noopener">index</a>{% endif %}</div>
+    <td><b>{{ e.number }}</b> {{ e.title }}<div class="sub">{{ e.type }}</div>
       <details class="mdc-more"><summary>All fields</summary><dl class="kv">
         {% for k, label in [('aliases','Aliases'),('revision','Revision'),('effective_date','Effective date'),('models','Affected models'),('serials','Affected serial numbers'),('mfg_dates','Affected manufacture dates'),('applicability','Applicability'),('required_action','Required action'),('deadline','Compliance deadline'),('interval','Compliance interval'),('recurrence','One-time / recurring'),('regulatory_basis','Regulatory basis'),('supersedes','Supersedes'),('superseded_by','Superseded by'),('pdf','Original PDF'),('last_verified','Last verification'),('reviewer','Reviewer'),('approval','Approval')] %}
         <dt>{{ label }}</dt><dd>{{ e[k] or '—' }}</dd>{% endfor %}</dl></details></td>
+    <td style="white-space:nowrap">{% if e.source_url %}<a class="btn sm" href="{{ e.source_url }}" target="_blank" rel="noopener">{{ icon('file-text') }} {{ 'Open PDF' if e.source_url.lower().endswith('.pdf') else 'Open page' }}</a>
+      {% if e.index_url %}<div class="sub"><a href="{{ e.index_url }}" target="_blank" rel="noopener">{{ 'Federal Register' if 'federalregister.gov' in e.index_url else 'Listing' }} {{ icon('external-link') }}</a></div>{% endif %}
+      {% else %}<span class="pill warn">No official link found</span>{% endif %}</td>
     <td>{{ e.category }}</td><td class="mono">{{ e.issue_date }}</td>
     <td><span class="pill {{ 'bad' if 'FAA AD' in e.regulatory_status and 'superseded' not in e.regulatory_status else 'muted' }}">{{ e.regulatory_status }}</span></td>
     <td><span class="pill {{ 'ok' if e.research_status.startswith('Verified') else ('muted' if e.research_status.startswith('Superseded') else 'warn') }}">{{ e.research_status }}</span></td></tr>
