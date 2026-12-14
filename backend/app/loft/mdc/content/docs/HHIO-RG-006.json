@@ -1,14 +1,14 @@
 {
   "id": "HHIO-RG-006",
-  "title": "Tandem Reserve Packing",
+  "title": "UPT Sigma Tandem Reserve Packing",
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "004",
+  "revision": "005",
   "status": "Working draft",
   "approval": "Not approved",
-  "applicable_equipment": "Tandem systems. Built for the UPT Sigma / Sigma II (the only tandem system in use at ASC); other tandem systems get their own template later.",
-  "purpose": "Tandem-specific reserve packing workflow with manufacturer-specific tandem requirements and compatibility checks.",
+  "applicable_equipment": "UPT Sigma / Sigma II tandem systems only (the tandem system in use at ASC). Other tandem systems will get their own reserve packing documents.",
+  "purpose": "Reserve packing workflow for UPT Sigma tandem systems, with the Sigma-specific requirements from UPT's current manuals.",
   "interval": "180 days (owner decision; same for all reserve and emergency parachutes; matches the FAA 180-day repack requirement in 14 CFR 105.43 and 91.307). Planned as a configurable HHIO setting so other countries' intervals can be used later.",
   "qualifications": "FAA-certificated parachute rigger (senior or master) with the appropriate type rating, per 14 CFR Part 65 Subpart F (to be verified). Tandem manufacturer qualification requirements to be verified.",
   "references": [
@@ -309,12 +309,64 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-required closure and functional checks",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "Sigma closing and functional checks (UPT Man013 Rev 4.2, Section 4: C-004 to C-009)",
+          "note": "Owner asked what specific things need to be done: they are listed below, taken word for word in substance from the manual.",
+          "flags": [],
           "id": "HHIO-RG-006-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Pull-up cord threaded through the AAD cutter before passing through flap #1",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Closing loop length: with flap #1 pressed firmly down and adequate pull on the pull-up cord, the top of the loop extends 1/4 in beyond bound flap #1",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Skyhook: green flex tab in the green pocket, Skyhook flat across flap #2, red lanyard folded fully into the red pocket",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Red lanyard attached to the Skyhook with no tension or excessive slack, held with a single 4.75 lb safety/seal thread tied with a surgeon's knot",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Pull-up cord routed straight through the reserve pilot chute; no material caught inside or under the pilot chute or between the coils",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Reserve pin passed through the marine eye or Spectra ripcord first, then into the closing loop; pin checked through the pin check window",
+          "note": "Source: UPT Sigma II Tandem Owner's Manual Man013 Rev 4.2, Section 4, Packing the Reserve Canopy. Pin check window: Section 1.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "id": "HHIO-RG-006-C-009",
           "status": "active"
         },
         {
@@ -409,6 +461,13 @@
       "date": "2026-12-14",
       "by": "Owner review on the site; published by Claude",
       "summary": "Owner review: removed A-002, A-003 and B-002; A-009 is now the Sigma 25-jump inspection (manufacturer-specific checks live there; Sigma only for now). Proposed from UPT Man013 Rev 4.2: reserve component use limits (reserve canopy 25 uses / 40 pack jobs, reserve pilot chute and Skyhook/RSL 25 uses, VR-360 without placard re-certified after 20 years) and AAD in tandem mode. References updated to Man013 Rev 4.2 and INSTRUCT-067 Rev 1.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "005",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review: document is now specific to UPT Sigma tandems (title was 'Tandem Reserve Packing'; other tandem systems get their own documents later). C-002 researched: Sigma-specific closing checks from UPT Man013 Rev 4.2 Section 4 added as C-004..C-009.",
       "approval": "Pending owner review"
     }
   ],
