@@ -57,6 +57,7 @@
     <div class="id">{{ short }}</div>
     <div class="txt"><b>{{ it.text }}</b>
       {% if it.note %}<div class="nt">{{ it.note }}</div>{% endif %}
+      {% if it.links %}<div class="nt">{% for l in it.links %}<a class="btn sm" href="{{ l.url }}" target="_blank" rel="noopener">{{ icon('file-text') }} {{ l.label }}</a> {% endfor %}</div>{% endif %}
       {% if it.cmp %}<div class="nt">AD/SB &amp; service life for this rig:
         {% if CMP %}<span class="pill {{ CMP_TONE.get(CMP.level, 'muted') }}">{{ CMP_LABEL.get(CMP.level, CMP.level) }}</span>{% else %}not checked yet{% endif %}
         · <a href="/loft/compliance/rig/{{ r.id }}" target="_blank">open the rig's AD/SB list</a></div>{% endif %}

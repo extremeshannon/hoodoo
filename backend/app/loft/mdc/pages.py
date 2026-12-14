@@ -10,7 +10,7 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from markupsafe import Markup
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,20 @@ def page(request: Request, tpl: str, user: User, sec: str, title: str, db: Sessi
 
 def _name(u: User) -> str:
     return u.full_name or u.username or (u.email or "").split("@")[0]
+
+
+FILES = st.CONTENT / "files"  # manufacturer manuals kept on the server only (not in the public repo; see .gitignore)
+
+
+@router.get("/file/{name}")
+def manual_file(name: str, user: Reader):
+    """Login-gated copy of a manufacturer document, so inspectors have it at hand if the maker's link moves."""
+    if not re.fullmatch(r"[A-Za-z0-9._-]+\.pdf", name):
+        raise HTTPException(status_code=404)
+    f = FILES / name
+    if not f.is_file():
+        raise HTTPException(status_code=404, detail="Copy not on this server yet; use the official link.")
+    return FileResponse(f, media_type="application/pdf", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("")
