@@ -1,0 +1,914 @@
+{
+  "id": "ASC-MX-003",
+  "title": "Student/Fleet Parachute System – 25-Jump Inspection",
+  "kind": "checklist",
+  "section": "25-jump",
+  "organization": "Alaska Skydive Center",
+  "revision": "002",
+  "status": "Working draft",
+  "approval": "Not approved",
+  "applicable_equipment": "All Alaska Skydive Center student and fleet (rental) parachute systems. Student-specific items apply when the rig is in student configuration.",
+  "purpose": "Routine dropzone inspection of a student or fleet rig every 25 jumps. One checklist for both (owner decision 2026-12-12).",
+  "interval": "Every 25 jumps (proposed owner policy, not a verified manufacturer requirement).",
+  "qualifications": "To be confirmed by owner.",
+  "references": [
+    {
+      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
+      "publisher": "Per equipment",
+      "url": "",
+      "verification": "To be identified per installed equipment (Manufacturer Library)"
+    },
+    {
+      "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
+      "publisher": "FAA / eCFR",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-105/subpart-C",
+      "verification": "Section list confirmed 2026-12-12; text to be reviewed before approval"
+    },
+    {
+      "title": "FAA Parachute Rigger Handbook (FAA-H-8083-17, current revision to be confirmed)",
+      "publisher": "FAA",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
+      "verification": "Current revision not yet confirmed"
+    }
+  ],
+  "notes": [
+    "Total equipment jumps and component jump counts are NOT entered on this checklist. They live in the equipment and component records and are updated from gear room packing and associated jump activity. The future system may display jumps since the previous inspection automatically.",
+    "AD/SB compliance is NOT reviewed on this checklist. It is managed in the loft compliance system and reviewed at reserve inspection and repack, or earlier when a notice requires it. An outstanding mandatory safety requirement must still be able to prevent equipment use in the future operational system.",
+    "Development approval statuses on this page are review markers only. They are not operational inspection results.",
+    "Do not disturb a sealed reserve solely to perform this routine inspection."
+  ],
+  "sections": [
+    {
+      "key": "A",
+      "title": "Inspection identification",
+      "items": [
+        {
+          "text": "Equipment identification",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-A-001",
+          "status": "active"
+        },
+        {
+          "text": "Inspection date",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-A-002",
+          "status": "active"
+        },
+        {
+          "text": "Inspector",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-A-003",
+          "status": "active"
+        },
+        {
+          "text": "Previous unresolved discrepancies",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-A-004",
+          "status": "active"
+        },
+        {
+          "text": "Student equipment configuration",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-A-005",
+          "status": "active"
+        },
+        {
+          "text": "Rig configuration in use: student or fleet",
+          "note": "Added in rev 002 for the Student/Fleet merge.",
+          "flags": [],
+          "id": "ASC-MX-003-A-006",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "B",
+      "title": "Harness assembly",
+      "items": [
+        {
+          "text": "Left and right main lift webs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-001",
+          "status": "active"
+        },
+        {
+          "text": "Adjustable main lift web assemblies, where equipped",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-002",
+          "status": "active"
+        },
+        {
+          "text": "Shoulder webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-003",
+          "status": "active"
+        },
+        {
+          "text": "Lateral webbing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-004",
+          "status": "active"
+        },
+        {
+          "text": "Chest strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-005",
+          "status": "active"
+        },
+        {
+          "text": "Left leg strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-006",
+          "status": "active"
+        },
+        {
+          "text": "Right leg strap",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-007",
+          "status": "active"
+        },
+        {
+          "text": "Harness structural stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-008",
+          "status": "active"
+        },
+        {
+          "text": "Harness junctions",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-009",
+          "status": "active"
+        },
+        {
+          "text": "Adjustment hardware",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-010",
+          "status": "active"
+        },
+        {
+          "text": "Hardware corrosion",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-011",
+          "status": "active"
+        },
+        {
+          "text": "Hardware deformation",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-012",
+          "status": "active"
+        },
+        {
+          "text": "Webbing abrasion",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-013",
+          "status": "active"
+        },
+        {
+          "text": "Webbing contamination",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-014",
+          "status": "active"
+        },
+        {
+          "text": "Elastic keepers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-015",
+          "status": "active"
+        },
+        {
+          "text": "Leg pads",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-016",
+          "status": "active"
+        },
+        {
+          "text": "Back pad",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-B-017",
+          "status": "active"
+        },
+        {
+          "text": "Webbing keepers",
+          "note": "Carried over from ASC-MX-004-B-009 in rev 002.",
+          "flags": [],
+          "id": "ASC-MX-003-B-018",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "C",
+      "title": "Container assembly",
+      "items": [
+        {
+          "text": "Main container fabric",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-001",
+          "status": "active"
+        },
+        {
+          "text": "Reserve container exterior",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-002",
+          "status": "active"
+        },
+        {
+          "text": "Container seams",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-003",
+          "status": "active"
+        },
+        {
+          "text": "Container binding",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-004",
+          "status": "active"
+        },
+        {
+          "text": "Flap stiffeners",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-005",
+          "status": "active"
+        },
+        {
+          "text": "Grommets",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-006",
+          "status": "active"
+        },
+        {
+          "text": "Main closing loop",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-007",
+          "status": "active"
+        },
+        {
+          "text": "Main closing pin",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-008",
+          "status": "active"
+        },
+        {
+          "text": "Main pilot chute pouch",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-009",
+          "status": "active"
+        },
+        {
+          "text": "Main riser covers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-010",
+          "status": "active"
+        },
+        {
+          "text": "Reserve flap security",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-C-011",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "D",
+      "title": "Student-specific equipment (student configuration only)",
+      "items": [
+        {
+          "text": "Instructor-assist deployment system, where equipped",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-001",
+          "status": "active"
+        },
+        {
+          "text": "Secondary deployment handle, where equipped",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-002",
+          "status": "active"
+        },
+        {
+          "text": "Student deployment handle",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-003",
+          "status": "active"
+        },
+        {
+          "text": "Handle retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-004",
+          "status": "active"
+        },
+        {
+          "text": "Instructor-accessible deployment components",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-005",
+          "status": "active"
+        },
+        {
+          "text": "Adjustable harness functionality",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-006",
+          "status": "active"
+        },
+        {
+          "text": "Student AAD configuration",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-007",
+          "status": "active"
+        },
+        {
+          "text": "Student-specific equipment modifications",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-008",
+          "status": "active"
+        },
+        {
+          "text": "Student equipment compatibility",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-D-009",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "E",
+      "title": "Main deployment system",
+      "items": [
+        {
+          "text": "Pilot chute fabric",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-001",
+          "status": "active"
+        },
+        {
+          "text": "Pilot chute mesh",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-002",
+          "status": "active"
+        },
+        {
+          "text": "Pilot chute handle",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-003",
+          "status": "active"
+        },
+        {
+          "text": "Pilot chute stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-004",
+          "status": "active"
+        },
+        {
+          "text": "Kill line, where equipped",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-005",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-specified kill-line calibration",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "ASC-MX-003-E-006",
+          "status": "active"
+        },
+        {
+          "text": "Bridle condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-007",
+          "status": "active"
+        },
+        {
+          "text": "Bridle attachment",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-008",
+          "status": "active"
+        },
+        {
+          "text": "Deployment bag",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-009",
+          "status": "active"
+        },
+        {
+          "text": "Deployment bag grommets",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-010",
+          "status": "active"
+        },
+        {
+          "text": "Line stow retainers",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-E-011",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "F",
+      "title": "Main risers and release system",
+      "items": [
+        {
+          "text": "Left main riser",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-001",
+          "status": "active"
+        },
+        {
+          "text": "Right main riser",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-002",
+          "status": "active"
+        },
+        {
+          "text": "Three-ring hardware",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-003",
+          "status": "active"
+        },
+        {
+          "text": "Three-ring release loops",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-004",
+          "status": "active"
+        },
+        {
+          "text": "Riser stitching",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-005",
+          "status": "active"
+        },
+        {
+          "text": "Cutaway handle",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-006",
+          "status": "active"
+        },
+        {
+          "text": "Cutaway cables",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-007",
+          "status": "active"
+        },
+        {
+          "text": "Cutaway housings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-008",
+          "status": "active"
+        },
+        {
+          "text": "Steering toggles",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-009",
+          "status": "active"
+        },
+        {
+          "text": "Toggle retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-010",
+          "status": "active"
+        },
+        {
+          "text": "Guide rings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-011",
+          "status": "active"
+        },
+        {
+          "text": "RSL attachment",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-F-012",
+          "status": "active"
+        },
+        {
+          "text": "Manufacturer-required three-ring maintenance",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "ASC-MX-003-F-013",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "G",
+      "title": "Main canopy",
+      "items": [
+        {
+          "text": "Upper surface",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-001",
+          "status": "active"
+        },
+        {
+          "text": "Lower surface",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-002",
+          "status": "active"
+        },
+        {
+          "text": "Cell openings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-003",
+          "status": "active"
+        },
+        {
+          "text": "Accessible internal ribs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-004",
+          "status": "active"
+        },
+        {
+          "text": "Crossports",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-005",
+          "status": "active"
+        },
+        {
+          "text": "Load-bearing seams",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-006",
+          "status": "active"
+        },
+        {
+          "text": "Line attachment points",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-007",
+          "status": "active"
+        },
+        {
+          "text": "A-line condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-008",
+          "status": "active"
+        },
+        {
+          "text": "B-line condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-009",
+          "status": "active"
+        },
+        {
+          "text": "C-line condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-010",
+          "status": "active"
+        },
+        {
+          "text": "D-line condition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-011",
+          "status": "active"
+        },
+        {
+          "text": "Steering lines",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-012",
+          "status": "active"
+        },
+        {
+          "text": "Brake settings",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-013",
+          "status": "active"
+        },
+        {
+          "text": "Line trim, where required",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "ASC-MX-003-G-014",
+          "status": "active"
+        },
+        {
+          "text": "Connector links or approved soft links",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-015",
+          "status": "active"
+        },
+        {
+          "text": "Slider fabric",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-016",
+          "status": "active"
+        },
+        {
+          "text": "Slider grommets",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-017",
+          "status": "active"
+        },
+        {
+          "text": "Slider stops, where equipped",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-G-018",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "H",
+      "title": "Reserve and AAD — external inspection",
+      "items": [
+        {
+          "text": "Reserve ripcord handle",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-001",
+          "status": "active"
+        },
+        {
+          "text": "Handle retention",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-002",
+          "status": "active"
+        },
+        {
+          "text": "Accessible reserve cable",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-003",
+          "status": "active"
+        },
+        {
+          "text": "Accessible reserve housing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-004",
+          "status": "active"
+        },
+        {
+          "text": "Reserve closing pin",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-005",
+          "status": "active"
+        },
+        {
+          "text": "Visible reserve closing loop",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-006",
+          "status": "active"
+        },
+        {
+          "text": "Reserve seal",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-007",
+          "status": "active"
+        },
+        {
+          "text": "Reserve packing data card and currency",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-008",
+          "status": "active"
+        },
+        {
+          "text": "RSL",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-009",
+          "status": "active"
+        },
+        {
+          "text": "Accessible MARD components",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-010",
+          "status": "active"
+        },
+        {
+          "text": "AAD display",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-011",
+          "status": "active"
+        },
+        {
+          "text": "AAD operating status",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-012",
+          "status": "active"
+        },
+        {
+          "text": "Appropriate AAD configuration (student or experienced mode, per rig assignment)",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-H-013",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "key": "I",
+      "title": "Final inspection",
+      "items": [
+        {
+          "text": "Manufacturer-required functional checks",
+          "note": "",
+          "flags": [
+            "Manufacturer verification required"
+          ],
+          "id": "ASC-MX-003-I-001",
+          "status": "active"
+        },
+        {
+          "text": "Correct assembly and routing",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-002",
+          "status": "active"
+        },
+        {
+          "text": "Component compatibility",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-003",
+          "status": "active"
+        },
+        {
+          "text": "Discrepancies documented",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-004",
+          "status": "active"
+        },
+        {
+          "text": "Corrective actions documented",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-005",
+          "status": "active"
+        },
+        {
+          "text": "Required photographs",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-006",
+          "status": "active"
+        },
+        {
+          "text": "Inspector authorization",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-007",
+          "status": "active"
+        },
+        {
+          "text": "Equipment disposition",
+          "note": "",
+          "flags": [],
+          "id": "ASC-MX-003-I-008",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "rev": "000",
+      "date": "2026-12 (pre-site)",
+      "by": "Owner + ChatGPT",
+      "summary": "Initial working draft developed outside the site.",
+      "approval": "Not approved"
+    },
+    {
+      "rev": "001",
+      "date": "2026-12-12",
+      "by": "Owner direction; published by Claude",
+      "summary": "Owner-directed changes: Removed total equipment jumps and manual jump-count entry (now tracked in equipment/component records via gear room packing). Removed AD/SB compliance review (now in the loft compliance system, reviewed at reserve inspection and repack). First publication in the Maintenance Development Center.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "002",
+      "date": "2026-12-12",
+      "by": "Owner request (Shannon); published by Claude",
+      "summary": "Merged ASC-MX-004 (Rental) into this checklist and renamed it 'Student/Fleet Parachute System – 25-Jump Inspection' (was 'Student Parachute System – 25-Jump Inspection'). Section D renamed to apply to student configuration only. Added ASC-MX-003-A-006 (rig configuration) and ASC-MX-003-B-018 (webbing keepers, from ASC-MX-004-B-009). Changed ASC-MX-003-H-013 from 'Appropriate student AAD configuration' to 'Appropriate AAD configuration (student or experienced mode, per rig assignment)'. ASC-MX-004 retired. Reason: owner decision that student and fleet rigs use the same checklist.",
+      "approval": "Pending owner review"
+    }
+  ],
+  "removed_items": [
+    {
+      "id": "ASC-MX-003-A-R01",
+      "text": "Total jumps on the rig",
+      "removed_in": "001",
+      "reason": "Moved to equipment record (gear room packing/jump activity)."
+    },
+    {
+      "id": "ASC-MX-003-A-R02",
+      "text": "Total jumps on individual components",
+      "removed_in": "001",
+      "reason": "Moved to component records."
+    },
+    {
+      "id": "ASC-MX-003-A-R03",
+      "text": "Manual jump-count entry",
+      "removed_in": "001",
+      "reason": "Removed; counts come from gear room packing and jump activity."
+    },
+    {
+      "id": "ASC-MX-003-A-R04",
+      "text": "AD compliance review",
+      "removed_in": "001",
+      "reason": "Moved to the loft compliance system (MDC-CMP-001)."
+    },
+    {
+      "id": "ASC-MX-003-A-R05",
+      "text": "Service bulletin compliance review",
+      "removed_in": "001",
+      "reason": "Moved to the loft compliance system (MDC-CMP-001)."
+    },
+    {
+      "id": "ASC-MX-003-A-R06",
+      "text": "Repeated manufacturer compliance research",
+      "removed_in": "001",
+      "reason": "Moved to the AD/SB Library."
+    }
+  ]
+}
