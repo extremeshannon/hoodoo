@@ -4,7 +4,7 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "002",
+  "revision": "003",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Pilot emergency parachutes (single-harness emergency parachute assemblies worn by pilots and aircraft occupants), including the ASC jump-pilot rigs and customer pilot emergency parachutes. Separate templates per manufacturer/model as needed.",
@@ -56,6 +56,13 @@
       "by": "Owner review on the site; published by Claude",
       "summary": "Owner review: removed A-003 and D-010; B-002 set to a 180-day repack interval (configurable later); C-010, F-001, F-002 reworded per owner comments.",
       "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner review of section A: intake now records manufacturer, model, serial and DOM for the container/harness (A-004..A-007) and the reserve (A-013..A-016); new 'AAD installed' toggle (A-017, default off) and AAD details when installed (A-018..A-023: manufacturer, model, serial, DOM, battery, cutter); E-003 Vigil cutter DOM must be found and recorded during inspection; A-009 now photo(s) of the packing data card for rigs new to HHIO; A-010 removed.",
+      "approval": "Pending owner review"
     }
   ],
   "sections": [
@@ -78,31 +85,59 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer",
+          "text": "Container/harness: manufacturer",
           "note": "",
           "flags": [],
           "id": "HHIO-RG-013-A-004",
           "status": "active"
         },
         {
-          "text": "Model and type (back, seat or chest)",
+          "text": "Container/harness: model and type (back, seat or chest)",
           "note": "",
           "flags": [],
           "id": "HHIO-RG-013-A-005",
           "status": "active"
         },
         {
-          "text": "Serial number",
+          "text": "Container/harness: serial number",
           "note": "",
           "flags": [],
           "id": "HHIO-RG-013-A-006",
           "status": "active"
         },
         {
-          "text": "Date of manufacture",
+          "text": "Container/harness: date of manufacture (DOM)",
           "note": "",
           "flags": [],
           "id": "HHIO-RG-013-A-007",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: manufacturer",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-013",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: model",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-014",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: serial number",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-015",
+          "status": "active"
+        },
+        {
+          "text": "Reserve: date of manufacture (DOM)",
+          "note": "",
+          "flags": [],
+          "id": "HHIO-RG-013-A-016",
           "status": "active"
         },
         {
@@ -113,17 +148,59 @@
           "status": "active"
         },
         {
-          "text": "Existing seal and packing data card",
-          "note": "",
+          "text": "AAD installed (toggle; default off)",
+          "note": "When on, A-018 to A-023 are required and section E applies.",
           "flags": [],
-          "id": "HHIO-RG-013-A-009",
+          "id": "HHIO-RG-013-A-017",
           "status": "active"
         },
         {
-          "text": "Previous repack date and rigger",
-          "note": "",
+          "text": "AAD: manufacturer",
+          "note": "Only when 'AAD installed' (A-017) is on.",
           "flags": [],
-          "id": "HHIO-RG-013-A-010",
+          "id": "HHIO-RG-013-A-018",
+          "status": "active"
+        },
+        {
+          "text": "AAD: model",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-019",
+          "status": "active"
+        },
+        {
+          "text": "AAD: serial number",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-020",
+          "status": "active"
+        },
+        {
+          "text": "AAD: date of manufacture (DOM)",
+          "note": "Only when 'AAD installed' (A-017) is on.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-021",
+          "status": "active"
+        },
+        {
+          "text": "AAD: battery (replacement due date / status)",
+          "note": "Only when 'AAD installed' (A-017) is on. Due date and life rules come from the AD/SB & Service Life system.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-022",
+          "status": "active"
+        },
+        {
+          "text": "AAD: cutter (date of manufacture)",
+          "note": "Only when 'AAD installed' (A-017) is on. For a Vigil this is required; see E-003.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-023",
+          "status": "active"
+        },
+        {
+          "text": "Photo(s) of the packing data card (rigs new to HHIO)",
+          "note": "Owner comment: the previous seal is not recorded; photograph the packing data card when the rig is new to HHIO.",
+          "flags": [],
+          "id": "HHIO-RG-013-A-009",
           "status": "active"
         },
         {
@@ -342,6 +419,13 @@
           ],
           "id": "HHIO-RG-013-E-002",
           "status": "active"
+        },
+        {
+          "text": "Vigil AAD: find and record the cutter date of manufacture during the inspection",
+          "note": "Owner requirement. Required for every Vigil; the cutter has its own service life (tracked by the AD/SB & Service Life system).",
+          "flags": [],
+          "id": "HHIO-RG-013-E-003",
+          "status": "active"
         }
       ]
     },
@@ -478,6 +562,12 @@
       "text": "Manufacturer-required measurements and tests",
       "removed_in": "002",
       "reason": "Owner marked Remove (review 2026-12-12)."
+    },
+    {
+      "id": "HHIO-RG-013-A-010",
+      "text": "Previous repack date and rigger",
+      "removed_in": "003",
+      "reason": "Owner marked Remove (review 2026-12-13)."
     }
   ]
 }
