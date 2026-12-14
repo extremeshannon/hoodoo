@@ -19,11 +19,12 @@
   {% if not comp.mfr_ok %}<p class="note">{{ pill('warn', 'Name not recognised') }} '{{ comp.mfr_raw }} {{ comp.model_raw }}' <a href="/loft/compliance/names">map it</a></p>{% endif %}
   {% for i in its %}{{ finding(i, r, can_edit, DISPOSITIONS, riggers, TONE, LABEL, comp.sn) }}{% else %}<p class="note">No AD/SB or service-life findings for this component.</p>{% endfor %}
   {% if slot == 'aad' and can_edit %}
-  <details style="margin-top:10px"><summary class="btn sm">{{ icon('plus') }} Record AAD service (battery, maintenance, cutter)</summary>
+  <details style="margin-top:10px"><summary class="btn sm">{{ icon('plus') }} Record service (AAD battery, maintenance, cutter; manufacturer life extension)</summary>
     <form method="post" action="/loft/compliance/rig/{{ r.id }}/event" class="grid g2" style="margin-top:8px;gap:8px">
-      <label class="f">What was done<select name="kind"><option value="battery_replaced">Battery replaced (factory)</option><option value="maintenance">Maintenance done (CYPRES 4/8 or 5/10 yr)</option><option value="cutter_replaced">Cutter replaced</option></select></label>
+      <label class="f">What was done<select name="kind"><option value="battery_replaced">Battery replaced (factory)</option><option value="maintenance">Maintenance done (CYPRES 4/8 or 5/10 yr)</option><option value="cutter_replaced">Cutter replaced</option><option value="life_extended">Service life extended by the manufacturer</option></select></label>
+      <label class="f">Component (for a life extension)<select name="slot"><option value="aad">AAD</option><option value="reserve">Reserve</option><option value="harness">Harness / container</option><option value="main">Main</option></select></label>
       <label class="f">Date done<input type="date" name="done_on" required></label>
-      <label class="f">New battery due date / new cutter DOM<input type="date" name="next_due"></label>
+      <label class="f">New battery due date / new cutter DOM / new life end date<input type="date" name="next_due"></label>
       <label class="f">Note<input name="note" placeholder="Service card / RMA no."></label>
       <div><button class="btn p sm">{{ icon('check') }} Save</button></div></form></details>{% endif %}
 </div>{% endif %}{% endfor %}
@@ -31,7 +32,7 @@
 <div class="grid g2">
   <div class="card"><h2>{{ icon('history') }} Compliance records</h2>
     <div class="list">{% for x in H.dispositions %}<div><span class="tag">{{ x.doc_ref }}</span><span class="grow"><b>{{ x.disposition }}</b> · {{ SLOT_NAME[x.slot] }}{% if x.component_sn %} SN {{ x.component_sn }}{% endif %}{% if x.note %} · {{ x.note }}{% endif %}<div class="sub">{{ fd(x.done_on) }} · {{ x.rigger or '' }} · entered by {{ x.user_name }}</div></span></div>{% else %}<div class="empty">None yet.</div>{% endfor %}</div></div>
-  <div class="card"><h2>{{ icon('gauge') }} AAD service events</h2>
+  <div class="card"><h2>{{ icon('gauge') }} Service events</h2>
     <div class="list">{% for e in H.events %}<div><span class="grow"><b>{{ e.kind.replace('_', ' ') }}</b> {{ fd(e.done_on) }}{% if e.next_due %} · {{ 'new cutter DOM' if e.kind == 'cutter_replaced' else 'next due' }} {{ fd(e.next_due) }}{% endif %}{% if e.note %} · {{ e.note }}{% endif %}<div class="sub">{{ e.user_name }}</div></span></div>{% else %}<div class="empty">None recorded.</div>{% endfor %}</div>
     {% if H.log %}<h3 style="margin-top:12px">Out-of-service changes</h3><div class="list">{% for l in H.log %}<div><span class="grow">{{ l.action }}: {{ l.detail }}<div class="sub">{{ ak(l.created_at).strftime('%b %-d, %Y %H:%M') }}</div></span></div>{% endfor %}</div>{% endif %}</div>
 </div>
