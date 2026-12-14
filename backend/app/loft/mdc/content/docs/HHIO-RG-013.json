@@ -4,7 +4,7 @@
   "kind": "checklist",
   "section": "reserve-packing",
   "organization": "Here's Hopin' It Opens",
-  "revision": "003",
+  "revision": "004",
   "status": "Working draft",
   "approval": "Not approved",
   "applicable_equipment": "Pilot emergency parachutes (single-harness emergency parachute assemblies worn by pilots and aircraft occupants), including the ASC jump-pilot rigs and customer pilot emergency parachutes. Separate templates per manufacturer/model as needed.",
@@ -62,6 +62,13 @@
       "date": "2026-12-14",
       "by": "Owner review on the site; published by Claude",
       "summary": "Owner review of section A: intake now records manufacturer, model, serial and DOM for the container/harness (A-004..A-007) and the reserve (A-013..A-016); new 'AAD installed' toggle (A-017, default off) and AAD details when installed (A-018..A-023: manufacturer, model, serial, DOM, battery, cutter); E-003 Vigil cutter DOM must be found and recorded during inspection; A-009 now photo(s) of the packing data card for rigs new to HHIO; A-010 removed.",
+      "approval": "Pending owner review"
+    },
+    {
+      "rev": "004",
+      "date": "2026-12-14",
+      "by": "Owner review on the site; published by Claude",
+      "summary": "Owner comments: E-001 AAD section follows the 'AAD installed' toggle (toggle for all parachutes except Tandem and Student rigs, where an AAD is always required); B-001 service-life limits now come from the AD/SB & Service Life system (sourced manufacturer limits and recommendations); B-004 and C-010 point to the live AD/SB system; G-001 pull force only from the linked manufacturer manual; H-004 rigger seal symbol from the riggers database.",
       "approval": "Pending owner review"
     }
   ],
@@ -224,10 +231,10 @@
       "title": "Service life and records",
       "items": [
         {
-          "text": "Manufacturer service-life or age limitations",
-          "note": "",
+          "text": "Manufacturer service-life or age limitations (checked by the AD/SB & Service Life system)",
+          "note": "Hard limits and recommendations come only from manufacturer documents (SB, AD, manual or written policy) and are listed under Loft > AD/SB & Service Life > Service-Life Rules. Hard limits ground the rig; recommendations show as information. Found so far: MarS ATL emergency 15 yr (factory extension to 20 max), Vigil and CYPRES AAD limits, PD reserve 40 repacks / 25 deployments then factory recert, Strong/Paradigm no limit (factory inspection every 5-8 yr recommended), Precision no limit, Firebird no fixed limit. Other makers: no official limit found yet.",
           "flags": [
-            "Manufacturer verification required"
+            "Additional research required"
           ],
           "id": "HHIO-RG-013-B-001",
           "status": "active"
@@ -247,8 +254,8 @@
           "status": "active"
         },
         {
-          "text": "AD/SB compliance review",
-          "note": "Dispositions per MDC-CMP-001 (including explicit N/A with reason).",
+          "text": "AD/SB compliance review (system list by manufacturer and model)",
+          "note": "Live: the AD/SB & Service Life system matches every library entry to this rig's makes, models, DOMs and serials. A one-time item signed off stays signed off; recurring items come due again; none open = 'AD/SB up to date'.",
           "flags": [],
           "id": "HHIO-RG-013-B-004",
           "status": "active"
@@ -324,7 +331,7 @@
         },
         {
           "text": "AD/SB check for this harness/container (system-generated list)",
-          "note": "Proposed: the system lists the ADs/SBs that apply to this make and model. A one-time item already signed off stays signed off; recurring items come due again. If none apply, the system shows \"AD/SB up to date\". See MDC-CMP-001.",
+          "note": "Live (Dec 13): the AD/SB & Service Life system makes this list automatically. One-time items already signed off stay signed off, recurring items come due again, and 'AD/SB up to date' shows when none are open.",
           "flags": [],
           "id": "HHIO-RG-013-C-010",
           "status": "active"
@@ -405,8 +412,8 @@
       "title": "AAD, where equipped",
       "items": [
         {
-          "text": "AAD identification and service status",
-          "note": "",
+          "text": "AAD identification and service status (only when 'AAD installed' is on)",
+          "note": "Owner rule: the 'AAD installed' toggle applies to all parachutes except Tandem and Student rigs, where an AAD is always required. Data comes from intake A-017 to A-023 and the AD/SB & Service Life system (unit life, battery, cutter, maintenance).",
           "flags": [],
           "id": "HHIO-RG-013-E-001",
           "status": "active"
@@ -457,7 +464,7 @@
       "items": [
         {
           "text": "Ripcord pull force or functional checks required by the manufacturer",
-          "note": "",
+          "note": "Values (pull force, functional checks) come only from the manufacturer's manual for the selected container, linked per F-001. No generic figure is published here.",
           "flags": [
             "Manufacturer verification required"
           ],
@@ -513,8 +520,8 @@
           "status": "active"
         },
         {
-          "text": "Rigger seal symbol",
-          "note": "",
+          "text": "Rigger seal symbol (from the HHIO riggers database)",
+          "note": "Owner comment: filled in from the rigger's record (Loft > Riggers & Certs), not typed.",
           "flags": [],
           "id": "HHIO-RG-013-H-004",
           "status": "active"
