@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.database import get_db
 from app.deps import oauth2_scheme
@@ -62,7 +63,7 @@ def out(x):
 def _rig_brief(r: dict) -> dict:
     keys = ("id", "label", "owner", "owner_id", "is_dz_rig", "container", "container_sn", "reserve_name", "reserve_sn", "main_name", "aad_name",
             "reserve_packed", "reserve_due", "reserve_days", "reserve_rigger", "last_pack_job", "state", "out_of_service", "aad_battery_change_due",
-            "is_active")
+            "is_active", "aad_installed", "gear_type", "aad_cutter_dom")
     return {k: r.get(k) for k in keys}
 
 
@@ -300,7 +301,11 @@ def open_inspection(wid: int, db: DB, user: Editor):
         raise HTTPException(status_code=400, detail="Link a rig to this work order before inspecting (on the website).")
     i = sv.inspection_for(db, wid)
     r = sv.rig(db, w["rig_id"])
-    return out({"inspection": i, "steps": _steps(i), "rig": _rig_brief(r) if r else None, "work_order": _wo_brief(sv.work_order(db, wid))})
+    from app.loft import checklists as ck
+    if r and ck.ensure_started(db, i, r):
+        i = sv.inspection_for(db, wid)
+    return out({"inspection": i, "steps": _steps(i), "rig": _rig_brief(r) if r else None, "work_order": _wo_brief(sv.work_order(db, wid)),
+                "checklist": ck.payload(db, i, r) if r else None})
 
 
 class InspectionBody(BaseModel):
@@ -342,6 +347,70 @@ def sign_inspection(iid: int, body: InspectionBody, db: DB, user: Editor):
     try:
         sv.save_inspection(db, iid, _data(body))
         rec = sv.complete_inspection(db, iid, _name(user))
+    except ValueError as e:
+        db.rollback()
+        raise _bad(e)
+    return {"ok": True, "record_id": rec}
+
+
+# ------------------------------------------------------------------ approved MDC reserve checklists (RG-005 / RG-006 / RG-013)
+class ChecklistBody(BaseModel):
+    results: dict[str, dict] = Field(default_factory=dict)  # {item_id: {"r": "ok"|"na"|"fail", "v": value, "n": note}}
+    aad_installed: bool = False
+    findings: str = ""
+    rigger_id: int | None = None
+
+
+class SwitchBody(BaseModel):
+    doc: str
+
+
+def _run(db: Session, iid: int):
+    i = db.execute(text("SELECT * FROM loft.inspections WHERE id = :id"), {"id": iid}).mappings().first()
+    if not i:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+    i = dict(i)
+    return i, sv.rig(db, i["rig_id"])
+
+
+@router.get("/inspections/{iid}/checklist")
+def checklist_get(iid: int, db: DB, user: Reader):
+    from app.loft import checklists as ck
+    i, r = _run(db, iid)
+    return out(ck.payload(db, i, r) or {})
+
+
+@router.post("/inspections/{iid}/checklist/doc")
+def checklist_switch(iid: int, body: SwitchBody, db: DB, user: Editor):
+    from app.loft import checklists as ck
+    try:
+        ck.start(db, iid, body.doc)
+    except ValueError as e:
+        raise _bad(e)
+    i, r = _run(db, iid)
+    return out(ck.payload(db, i, r))
+
+
+@router.put("/inspections/{iid}/checklist")
+def checklist_save(iid: int, body: ChecklistBody, db: DB, user: Editor):
+    from app.loft import checklists as ck
+    i, r = _run(db, iid)
+    try:
+        ck.save(db, i, r, results=body.results, aad_installed=body.aad_installed, findings=body.findings, rigger_id=body.rigger_id)
+    except ValueError as e:
+        raise _bad(e)
+    i, r = _run(db, iid)
+    return out(ck.payload(db, i, r))
+
+
+@router.post("/inspections/{iid}/checklist/sign")
+def checklist_sign(iid: int, body: ChecklistBody, db: DB, user: Editor):
+    """Save, then sign: every item that applies must be OK or N/A; writes the locked loft record and completes the WO."""
+    from app.loft import checklists as ck
+    i, r = _run(db, iid)
+    try:
+        ck.save(db, i, r, results=body.results, aad_installed=body.aad_installed, findings=body.findings, rigger_id=body.rigger_id)
+        rec = ck.sign(db, iid, _name(user))
     except ValueError as e:
         db.rollback()
         raise _bad(e)

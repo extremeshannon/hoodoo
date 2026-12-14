@@ -176,6 +176,13 @@ def save_rig(db: Session, rig_id: int | None, form: dict, owner_id: int | None, 
     else:  # no loft customer picked: keep whatever SkyForge member the rig already belongs to
         member = db.execute(text("SELECT customer_id FROM loft.rigs WHERE id = :id"), {"id": rig_id}).scalar() if rig_id else None
     vals.update({"owner_id": owner_id, "is_dz_rig": is_dz, "customer_id": None if is_dz else member})
+    # Gear type + AAD toggle (owner rule: tandem and student rigs always carry an AAD; others toggle, default off).
+    gt = (form.get("gear_type") or "").strip()
+    if "gear_type" in form:
+        vals["gear_type"] = gt if gt in {"student", "rental", "tandem", "pilot_rig"} else None
+    if "aad_present" in form:  # the edit form was used (it always sends this marker)
+        must = gt in ("tandem", "student") or (rig_id and db.execute(text("SELECT is_tandem FROM loft.rigs WHERE id = :id"), {"id": rig_id}).scalar())
+        vals["aad_installed"] = bool(must) or form.get("aad_installed") == "1"
     if rig_id:
         sets = ", ".join(f"{k} = :{k}" for k in vals)
         db.execute(text(f"UPDATE loft.rigs SET {sets}, updated_at = now() WHERE id = :id"), {**vals, "id": rig_id})
@@ -470,13 +477,16 @@ def save_inspection(db: Session, iid: int, data: dict) -> None:
     db.commit()
 
 
-def complete_inspection(db: Session, iid: int, user_name: str) -> int:
+def complete_inspection(db: Session, iid: int, user_name: str, mdc: str | None = None) -> int:
+    """Sign an inspection. `mdc` names the approved checklist (doc + revision) whose items were already checked."""
     i = _one(db, "SELECT * FROM loft.inspections WHERE id = :id", {"id": iid})
     if not i:
         raise ValueError("Inspection not found")
     if i["status"] == "complete":
         raise ValueError("Already signed")
-    missing = [label for k, label in CHECKLIST if not (i["checklist"] or {}).get(k)
+    if i.get("mdc_doc") and not mdc:
+        raise ValueError(f"This reserve repack runs on checklist {i['mdc_doc']}. Sign it from that checklist.")
+    missing = [] if mdc else [label for k, label in CHECKLIST if not (i["checklist"] or {}).get(k)
                and not (i["kind"] != "reserve" and k == "reserve_pack") and not (i["kind"] == "reserve" and k == "main_pack")]
     if missing:
         raise ValueError(f"{len(missing)} checklist step(s) still open: {missing[0]}")
@@ -485,6 +495,9 @@ def complete_inspection(db: Session, iid: int, user_name: str) -> int:
         raise ValueError("Pick the signing rigger")
     w = work_order(db, i["work_order_id"]) if i["work_order_id"] else None
     findings = (i["findings"] or "").strip()
+    if mdc:
+        findings = (f"Checklist {mdc} completed and signed." + (f" Seal symbol {g['seal_symbol']}." if g and g.get("seal_symbol") else "")
+                    + (f" {findings}" if findings else ""))
     rec = add_record(db, rig_id=i["rig_id"], kind=i["kind"], pack_date=today(), by_name=g["name"],
                      by_cert=cert_of(g),
                      service=(w["service_labels"] if w else dict(SERVICES)[i["kind"]]), notes=findings, user_name=user_name, commit=False)

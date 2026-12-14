@@ -229,11 +229,16 @@ async def customer_active(request: Request, cid: int, db: DB, user: Editor):
 
 
 # ------------------------------------------------------------------ rigs
+def _gear_types():
+    from app.loft.checklists import GEAR_TYPES
+    return GEAR_TYPES
+
+
 @router.get("/rigs/new")
 def rig_new(request: Request, db: DB, user: Reader, owner: int = 0):
     _ready(db)
     return render(request, "rig_edit", "customers", user, title="Add Equipment", r={"owner_id": owner or None},
-                  customers=sv.customers(db, keep_id=owner or None), fields=sv.RIG_FIELDS)
+                  customers=sv.customers(db, keep_id=owner or None), fields=sv.RIG_FIELDS, gear_types=_gear_types())
 
 
 @router.get("/rigs/{rig_id}")
@@ -244,7 +249,7 @@ def rig_profile(request: Request, rig_id: int, db: DB, user: Reader, edit: int =
         raise HTTPException(status_code=404)
     if edit:
         return render(request, "rig_edit", "customers", user, title=f"Edit {r['label']}", r=r,
-                      customers=sv.customers(db, keep_id=r.get("owner_id")), fields=sv.RIG_FIELDS)
+                      customers=sv.customers(db, keep_id=r.get("owner_id")), fields=sv.RIG_FIELDS, gear_types=_gear_types())
     from app.loft.compliance import engine as cmp
     cres = cmp.results(db).get(rig_id) if cmp.available(db) else None
     return render(request, "rig", "customers", user, title=r["label"], r=r, log=sv.logbook(db, rig_id=rig_id, limit=100),
@@ -392,6 +397,23 @@ def inspect(request: Request, wid: int, db: DB, user: Reader, tab: str = "checkl
         return back(request, f"/loft/work-orders/{wid}", "Link a rig to this work order before inspecting.", "err")
     i = sv.inspection_for(db, wid)
     r = sv.rig(db, w["rig_id"])
+    if i["kind"] == "reserve":
+        from app.loft import checklists as ck
+        docs = ck.available_docs(db)
+        if ck.ensure_started(db, i, r):
+            i = sv.inspection_for(db, wid)
+        d = ck.approved_doc(db, i["mdc_doc"], i["mdc_revision"]) if i.get("mdc_doc") else None
+        if d:
+            secs, aad_on = ck.build(db, d, r, i)
+            cres = None
+            from app.loft.compliance import engine as cmp
+            if cmp.available(db):
+                cres = cmp.results(db).get(r["id"])
+            rg = next((g for g in sv.riggers(db, active_only=False) if g["id"] == i["rigger_id"]), None)
+            return render(request, "inspect_mdc", "work_orders", user, title="Reserve Packing Checklist", w=w, r=r, i=i, d=d,
+                          secs=secs, aad_on=aad_on, aad_req=ck.aad_required(r), t=ck.tally(secs), docs=docs, RESULTS=ck.RESULTS,
+                          problems=ck.problems(db, secs, aad_on, r), riggers=sv.riggers(db), rigger=rg, CMP=cres,
+                          CMP_TONE=cmp.TONE, CMP_LABEL=cmp.LABEL, vigil=ck.is_vigil(r))
     cl = i["checklist"] or {}
     steps = [(k, l) for k, l in sv.CHECKLIST if not (i["kind"] != "reserve" and k == "reserve_pack") and not (i["kind"] == "reserve" and k == "main_pack")]
     done = sum(1 for k, _ in steps if cl.get(k))
@@ -404,6 +426,8 @@ async def inspection_save(request: Request, iid: int, db: DB, user: Editor):
     form = await request.form()
     f = dict(form)
     wid = _int(f.get("wid")) or 0
+    if f.get("mdc") == "1":
+        return _mdc_save(request, iid, wid, form, db, user)
     pick = lambda pre, keys: {k: (f.get(f"{pre}_{k}") or "").strip() for k in keys}  # noqa: E731
     data = {"checklist": {k: True for k in form.getlist("check")},
             "main": pick("main", ["model", "sn", "dom", "condition", "trim", "porosity"]),
@@ -419,6 +443,31 @@ async def inspection_save(request: Request, iid: int, db: DB, user: Editor):
     except ValueError as e:
         return back(request, f"/loft/work-orders/{wid}/inspect", str(e), "err")
     return back(request, f"/loft/work-orders/{wid}/inspect", "Draft saved.")
+
+
+def _mdc_save(request: Request, iid: int, wid: int, form, db: Session, user) -> RedirectResponse:
+    """Save (or sign) an operational MDC reserve checklist run."""
+    from app.loft import checklists as ck
+    url = f"/loft/work-orders/{wid}/inspect"
+    i = sv.inspection_for(db, wid)
+    if not i or i["id"] != iid:
+        return back(request, url, "Inspection not found.", "err")
+    try:
+        if form.get("switch_doc"):
+            if i["status"] == "complete":
+                raise ValueError("This checklist is signed and locked")
+            ck.start(db, iid, form.get("switch_doc"))
+            return back(request, url, "Checklist changed.")
+        r = sv.rig(db, i["rig_id"])
+        ck.save(db, i, r, form=form, aad_installed=form.get("aad_installed") == "1", findings=form.get("findings") or "",
+                rigger_id=_int(form.get("rigger_id")))
+        if form.get("complete") != "1":
+            return back(request, url, "Checklist saved.")
+        rec = ck.sign(db, iid, _user(user)["name"])
+    except ValueError as e:
+        db.rollback()
+        return back(request, url, str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", f"Checklist signed. Loft record #{rec} saved, the rig record is updated and the work order is complete.")
 
 
 # ------------------------------------------------------------------ logbook & riggers
@@ -463,11 +512,11 @@ async def rigger_save(request: Request, db: DB, user: Editor):
     if rating and rating not in RIGGER_RATINGS:
         return back(request, "/loft/riggers", "Pick a rating from the list.", "err")
     p = {"n": name, "c": f.get("cert_no", "").strip() or None, "r": rating, "e": f.get("email", "").strip() or None,
-         "a": f.get("is_active") == "1"}
+         "a": f.get("is_active") == "1", "s": (f.get("seal_symbol") or "").strip()[:40] or None}
     if _int(f.get("id")):
-        db.execute(text("UPDATE loft.riggers SET name=:n, cert_no=:c, rating=:r, email=:e, is_active=:a WHERE id=:id"), {**p, "id": _int(f.get("id"))})
+        db.execute(text("UPDATE loft.riggers SET name=:n, cert_no=:c, rating=:r, email=:e, is_active=:a, seal_symbol=:s WHERE id=:id"), {**p, "id": _int(f.get("id"))})
     else:
-        db.execute(text("INSERT INTO loft.riggers (dropzone_id, name, cert_no, rating, email, is_active, created_at) VALUES (1, :n, :c, :r, :e, true, now())"), p)
+        db.execute(text("INSERT INTO loft.riggers (dropzone_id, name, cert_no, rating, email, is_active, seal_symbol, created_at) VALUES (1, :n, :c, :r, :e, true, :s, now())"), p)
     db.commit()
     return back(request, "/loft/riggers", "Rigger saved.")
 

@@ -193,6 +193,8 @@ def components(r: dict, names: Names) -> list[dict]:
     for slot, (mfr, model, sn, dom) in raw.items():
         if not any((mfr, model, sn, dom)):
             continue
+        if slot == "aad" and r.get("aad_installed") is False:  # owner toggle: no AAD in this rig
+            continue
         c = names.resolve(mfr, model)
         c.update({"slot": slot, "slot_name": SLOT_NAME[slot], "sn": (sn or "").strip(), "dom": _d(dom)})
         if slot == "aad":
