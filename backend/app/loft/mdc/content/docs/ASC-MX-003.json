@@ -4,20 +4,14 @@
   "kind": "checklist",
   "section": "25-jump",
   "organization": "Alaska Skydive Center",
-  "revision": "002",
+  "revision": "003",
   "status": "Working draft",
   "approval": "Not approved",
-  "applicable_equipment": "All Alaska Skydive Center student and fleet (rental) parachute systems. Student-specific items apply when the rig is in student configuration.",
+  "applicable_equipment": "Alaska Skydive Center student and fleet (rental) rigs: UPT Vector 3 and Vector 3 SE containers, Performance Designs reserves (PD Reserve / PDR and PD Optimum), Vigil AAD in every rig (Vigil II, II+, 2+ or Cuatro). Student rigs: Vigil in STUDENT mode; rental (fleet) rigs: Vigil in PRO mode.",
   "purpose": "Routine dropzone inspection of a student or fleet rig every 25 jumps. One checklist for both (owner decision 2026-12-12).",
   "interval": "Every 25 jumps (proposed owner policy, not a verified manufacturer requirement).",
   "qualifications": "To be confirmed by owner.",
   "references": [
-    {
-      "title": "Manufacturer manuals for the installed harness/container, canopies, AAD and components",
-      "publisher": "Per equipment",
-      "url": "",
-      "verification": "To be identified per installed equipment (Manufacturer Library)"
-    },
     {
       "title": "14 CFR Part 105 Subpart C (Parachute Equipment and Packing), §§ 105.41-105.49",
       "publisher": "FAA / eCFR",
@@ -29,6 +23,42 @@
       "publisher": "FAA",
       "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/parachute_rigger_handbook",
       "verification": "Current revision not yet confirmed"
+    },
+    {
+      "title": "UPT Vector 3 Owner's Manual MAN-004 Rev 7.7 (15 Jul 2021)",
+      "publisher": "United Parachute Technologies",
+      "url": "https://uptvector.com/wp-content/uploads/2018/09/Manual_Vector_3_MAN-004.pdf",
+      "verification": "Read 2026-12-14 (inspection, 3-ring maintenance, pilot chute)"
+    },
+    {
+      "title": "Vigil Cuatro User's Manual US v2022.01",
+      "publisher": "AAD nv/sa (Vigil)",
+      "url": "https://www.vigil.aero/_files/ugd/ac507a_8280b8209b27422ba54730e8efa91960.pdf",
+      "verification": "Read 2026-12-14 (modes, self tests, battery, cutter)"
+    },
+    {
+      "title": "Vigil II User's Manual US v II.0.6",
+      "publisher": "AAD nv/sa (Vigil)",
+      "url": "https://www.vigil.aero/_files/ugd/ac507a_69678dad1982444d848c3d4c75badb26.pdf",
+      "verification": "Located 2026-12-14"
+    },
+    {
+      "title": "Vigil PIB-01-2026 Rev 1, Vigil Cutter Service Life (6 May 2026)",
+      "publisher": "AAD nv/sa (Vigil)",
+      "url": "https://www.pia.com/wp-content/uploads/PIB-01-2026-Vigil-Cutter-Service-Life-Rev.-1.pdf",
+      "verification": "Read 2026-12-14"
+    },
+    {
+      "title": "Performance Designs Ram Air Reserve Manual MAN-0012 Rev I",
+      "publisher": "Performance Designs",
+      "url": "",
+      "verification": "Copy on file; repack/deployment log read 2026-12-14"
+    },
+    {
+      "title": "FAA AD 2021-09-09 (Vector 3 SE reserve pin cover)",
+      "publisher": "FAA",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2021-04-22/pdf/2021-08460.pdf",
+      "verification": "Verified 2026-12-12"
     }
   ],
   "notes": [
@@ -57,8 +87,8 @@
           "status": "active"
         },
         {
-          "text": "Inspector",
-          "note": "",
+          "text": "Inspector identification",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 A-003 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-A-003",
           "status": "active"
@@ -71,8 +101,8 @@
           "status": "active"
         },
         {
-          "text": "Student equipment configuration",
-          "note": "",
+          "text": "Applicable equipment configuration (UPT Vector 3 / Vector 3 SE, PD Reserve or Optimum, Vigil)",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 A-005 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-A-005",
           "status": "active"
@@ -161,29 +191,29 @@
           "status": "active"
         },
         {
-          "text": "Hardware corrosion",
-          "note": "",
+          "text": "Hardware corrosion and deformation",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 B-020 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-B-011",
           "status": "active"
         },
         {
-          "text": "Hardware deformation",
-          "note": "",
-          "flags": [],
-          "id": "ASC-MX-003-B-012",
-          "status": "active"
-        },
-        {
-          "text": "Webbing abrasion",
-          "note": "",
+          "text": "Abrasion and fraying",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 B-017 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-B-013",
           "status": "active"
         },
         {
-          "text": "Webbing contamination",
-          "note": "",
+          "id": "ASC-MX-003-B-019",
+          "text": "Cuts and damaged fibers",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 B-018 (owner direction 2026-12-14).",
+          "flags": [],
+          "status": "active"
+        },
+        {
+          "text": "Heat and chemical contamination",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 B-019 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-B-014",
           "status": "active"
@@ -210,8 +240,8 @@
           "status": "active"
         },
         {
-          "text": "Webbing keepers",
-          "note": "Carried over from ASC-MX-004-B-009 in rev 002.",
+          "text": "Webbing retainers",
+          "note": "Carried over from ASC-MX-004-B-009 in rev 002. Wording now matches the approved tandem checklist ASC-MX-001 B-014 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-B-018",
           "status": "active"
@@ -298,6 +328,29 @@
           "flags": [],
           "id": "ASC-MX-003-C-011",
           "status": "active"
+        },
+        {
+          "id": "ASC-MX-003-C-012",
+          "text": "Vector 3 SE (student containers): reserve pin cover has the modified bottom tuck tab (UPT INSTRUCT-064) or the replacement pin cover flap (INSTRUCT-065); the cover tucks fully and stays closed",
+          "note": "Physical check only. FAA AD 2021-09-09 covers Vector 3 SE sizes V3SE-360-1/-2/-3, V3SE-361, V3SE-364, V3SE-364-1 built May 2013 to January 2021; whether the AD is complied with is tracked in the AD/SB & Service Life system, not reviewed here (owner rule).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "FAA AD 2021-09-09 (Federal Register PDF)",
+              "url": "https://www.govinfo.gov/content/pkg/FR-2021-04-22/pdf/2021-08460.pdf"
+            },
+            {
+              "label": "UPT INSTRUCT-064 Rev 1 (tuck tab modification)",
+              "url": "https://uptvector.com/wp-content/uploads/2021/02/INSTRUCT.-V3SE-Reserve-Pin-Cover-Field-Modification-REV-1.pdf"
+            },
+            {
+              "label": "UPT INSTRUCT-065 Rev 1 (pin cover flap replacement)",
+              "url": "https://uptvector.com/wp-content/uploads/2026/07/INSTRUCT-065-V3SE-Reserve-Pin-Cover-Installation-REV-1.pdf"
+            }
+          ]
         }
       ]
     },
@@ -348,13 +401,6 @@
           "status": "active"
         },
         {
-          "text": "Student AAD configuration",
-          "note": "",
-          "flags": [],
-          "id": "ASC-MX-003-D-007",
-          "status": "active"
-        },
-        {
           "text": "Student-specific equipment modifications",
           "note": "",
           "flags": [],
@@ -382,11 +428,21 @@
           "status": "active"
         },
         {
-          "text": "Pilot chute mesh",
-          "note": "",
+          "text": "Pilot chute mesh and the seam joining mesh to fabric (replace the pilot chute if the mesh is torn or badly frayed)",
+          "note": "UPT Vector 3 manual MAN-004 Rev 7.7, Inspecting your Vector 3.",
           "flags": [],
           "id": "ASC-MX-003-E-002",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Vector 3 manual MAN-004 Rev 7.7, Inspecting your Vector 3 (official PDF, page 86)",
+              "url": "https://uptvector.com/wp-content/uploads/2018/09/Manual_Vector_3_MAN-004.pdf#page=86"
+            },
+            {
+              "label": "HHIO copy, page 86",
+              "url": "/loft/mdc/file/UPT-Vector3-MAN-004-Rev7.7.pdf#page=86"
+            }
+          ]
         },
         {
           "text": "Pilot chute handle",
@@ -403,20 +459,38 @@
           "status": "active"
         },
         {
-          "text": "Kill line, where equipped",
-          "note": "",
+          "text": "Pilot chute centerline (kill line): firmly sewn at each end, no broken stitches or torn fabric",
+          "note": "UPT Vector 3 manual MAN-004 Rev 7.7, Inspecting your Vector 3.",
           "flags": [],
           "id": "ASC-MX-003-E-005",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Vector 3 manual MAN-004 Rev 7.7, Inspecting your Vector 3 (official PDF, page 86)",
+              "url": "https://uptvector.com/wp-content/uploads/2018/09/Manual_Vector_3_MAN-004.pdf#page=86"
+            },
+            {
+              "label": "HHIO copy, page 86",
+              "url": "/loft/mdc/file/UPT-Vector3-MAN-004-Rev7.7.pdf#page=86"
+            }
+          ]
         },
         {
-          "text": "Manufacturer-specified kill-line calibration",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "Collapsible pilot chute cocks correctly: green marking visible in the kill line verification window when cocked",
+          "note": "UPT Vector 3 manual MAN-004 Rev 7.7, Preparing the main pilot chute. UPT publishes no numeric kill line length for the Vector 3 collapsible pilot chute; the check is the verification window.",
+          "flags": [],
           "id": "ASC-MX-003-E-006",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Vector 3 manual MAN-004 Rev 7.7, Preparing the main pilot chute (official PDF, page 63)",
+              "url": "https://uptvector.com/wp-content/uploads/2018/09/Manual_Vector_3_MAN-004.pdf#page=63"
+            },
+            {
+              "label": "HHIO copy, page 63",
+              "url": "/loft/mdc/file/UPT-Vector3-MAN-004-Rev7.7.pdf#page=63"
+            }
+          ]
         },
         {
           "text": "Bridle condition",
@@ -427,16 +501,23 @@
         },
         {
           "text": "Bridle attachment",
-          "note": "",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 G-004 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-E-008",
           "status": "active"
         },
         {
-          "text": "Deployment bag",
-          "note": "",
+          "text": "Deployment bag fabric",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 G-001 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-E-009",
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-003-E-012",
+          "text": "Deployment bag stitching",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 G-002 (owner direction 2026-12-14).",
+          "flags": [],
           "status": "active"
         },
         {
@@ -509,8 +590,8 @@
           "status": "active"
         },
         {
-          "text": "Cutaway housings",
-          "note": "",
+          "text": "Cutaway cable housings",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 F-009 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-F-008",
           "status": "active"
@@ -544,13 +625,21 @@
           "status": "active"
         },
         {
-          "text": "Manufacturer-required three-ring maintenance",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
+          "text": "3-ring release maintenance current (UPT: at least every 6 months): release operated on the ground, white locking loops not frayed, risers and loops flexed, cable cleaned and lubricated with silicone, cable ends smooth, housings clamped with less than 1/2 in downward movement and housing ends even with or up to 1 in longer than the top of the large ring, end fittings secure",
+          "note": "UPT Vector 3 manual MAN-004 Rev 7.7, Periodic maintenance for the Booth 3-Ring release system (also required after winter storage, water landings, dragging or heavy dust/sand). At a 25-jump inspection confirm it was done in the last six months, or do it now.",
+          "flags": [],
           "id": "ASC-MX-003-F-013",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "UPT Vector 3 manual MAN-004 Rev 7.7, 3-ring periodic maintenance (official PDF, page 88)",
+              "url": "https://uptvector.com/wp-content/uploads/2018/09/Manual_Vector_3_MAN-004.pdf#page=88"
+            },
+            {
+              "label": "HHIO copy, page 88",
+              "url": "/loft/mdc/file/UPT-Vector3-MAN-004-Rev7.7.pdf#page=88"
+            }
+          ]
         }
       ]
     },
@@ -601,10 +690,19 @@
           "status": "active"
         },
         {
-          "text": "Line attachment points",
-          "note": "",
+          "text": "Suspension line attachment points",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 H-007 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-G-007",
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-003-G-019",
+          "text": "Bridle attachment point on top of the main canopy",
+          "note": "Same item as ASC-MX-001 H-018 (from UPT's 25-jump list).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
           "status": "active"
         },
         {
@@ -636,8 +734,8 @@
           "status": "active"
         },
         {
-          "text": "Steering lines",
-          "note": "",
+          "text": "Steering line condition",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 H-009 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-G-012",
           "status": "active"
@@ -650,13 +748,19 @@
           "status": "active"
         },
         {
-          "text": "Line trim, where required",
-          "note": "",
+          "text": "Line trim checked against the manufacturer's trim chart for the installed main canopy (make, model and size from the rig record)",
+          "note": "Same wording as ASC-MX-001 H-011: trim charts are web pages in Loft > Line Set Builder with a link to the original PDF. Charts for ASC's student and rental mains still need to be added (owner to confirm which main canopies are in the fleet).",
           "flags": [
-            "Manufacturer verification required"
+            "Additional research required"
           ],
           "id": "ASC-MX-003-G-014",
-          "status": "active"
+          "status": "active",
+          "links": [
+            {
+              "label": "Line Set Builder (trim charts)",
+              "url": "/loft/line-sets"
+            }
+          ]
         },
         {
           "text": "Connector links or approved soft links",
@@ -673,6 +777,13 @@
           "status": "active"
         },
         {
+          "id": "ASC-MX-003-G-020",
+          "text": "Slider tapes",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 H-014 (owner direction 2026-12-14).",
+          "flags": [],
+          "status": "active"
+        },
+        {
           "text": "Slider grommets",
           "note": "",
           "flags": [],
@@ -680,8 +791,8 @@
           "status": "active"
         },
         {
-          "text": "Slider stops, where equipped",
-          "note": "",
+          "text": "Slider bumpers, where applicable",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 H-017 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-G-018",
           "status": "active"
@@ -707,8 +818,8 @@
           "status": "active"
         },
         {
-          "text": "Accessible reserve cable",
-          "note": "",
+          "text": "Accessible reserve ripcord cable",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 I-003 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-H-003",
           "status": "active"
@@ -749,15 +860,8 @@
           "status": "active"
         },
         {
-          "text": "RSL",
-          "note": "",
-          "flags": [],
-          "id": "ASC-MX-003-H-009",
-          "status": "active"
-        },
-        {
-          "text": "Accessible MARD components",
-          "note": "",
+          "text": "Accessible MARD/Skyhook components",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 I-010 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-H-010",
           "status": "active"
@@ -777,10 +881,68 @@
           "status": "active"
         },
         {
-          "text": "Appropriate AAD configuration (student or experienced mode, per rig assignment)",
-          "note": "",
+          "text": "Vigil mode matches the rig: STUDENT on student rigs, PRO on rental (fleet) rigs (shown on the Vigil display after start-up)",
+          "note": "Owner rule 2026-12-14. Vigil Cuatro manual US v2022.01 section 3.3 (PRO activates at 1100 ft above 115 ft/s; STUDENT at 1300 ft). The selected mode stays on the display until the unit is switched off.",
           "flags": [],
           "id": "ASC-MX-003-H-013",
+          "status": "active",
+          "links": [
+            {
+              "label": "Vigil Cuatro User's Manual US v2022.01, activation modes (official PDF, page 14)",
+              "url": "https://www.vigil.aero/_files/ugd/ac507a_8280b8209b27422ba54730e8efa91960.pdf#page=14"
+            },
+            {
+              "label": "HHIO copy, page 14",
+              "url": "/loft/mdc/file/Vigil-Cuatro-Users-Manual-US-v2022.01.pdf#page=14"
+            },
+            {
+              "label": "Vigil II User's Manual US v II.0.6 (official PDF)",
+              "url": "https://www.vigil.aero/_files/ugd/ac507a_69678dad1982444d848c3d4c75badb26.pdf"
+            }
+          ]
+        },
+        {
+          "id": "ASC-MX-003-H-014",
+          "text": "Vigil start-up self-test passes: BAT OK and CUT OK shown; no Bat Low, Bat Rpl or Cut Err",
+          "note": "Vigil Cuatro manual section 3.5.3: Bat Low = replace the battery as soon as possible; Bat Rpl = battery replaced before the next jump (unit will not switch on); Cut Err = cutter replaced before the next jump. Battery and cutter replacement: rigger / Vigil service.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "Vigil Cuatro manual, self tests (official PDF, page 19)",
+              "url": "https://www.vigil.aero/_files/ugd/ac507a_8280b8209b27422ba54730e8efa91960.pdf#page=19"
+            },
+            {
+              "label": "HHIO copy, page 19",
+              "url": "/loft/mdc/file/Vigil-Cuatro-Users-Manual-US-v2022.01.pdf#page=19"
+            }
+          ]
+        },
+        {
+          "id": "ASC-MX-003-H-015",
+          "text": "Vigil cutter date of manufacture is on the rig record and the cutter is inside its service life (20 years + 6 months from the cutter DOM)",
+          "note": "Vigil PIB-01-2026 Rev 1 (6 May 2026). The cutter sits inside the sealed reserve container: its DOM is read and recorded at the reserve inspection (HHIO reserve checklists require it for every Vigil) and checked here from the record. If the cutter life ends before the next repack, it is replaced at the current repack. Vigil II with a cutter more than 6 months older than the unit: unit goes back to the factory.",
+          "flags": [
+            "Proposed by Claude (not in owner draft)"
+          ],
+          "status": "active",
+          "links": [
+            {
+              "label": "Vigil PIB-01-2026 Rev 1, cutter service life (PDF)",
+              "url": "https://www.pia.com/wp-content/uploads/PIB-01-2026-Vigil-Cutter-Service-Life-Rev.-1.pdf"
+            }
+          ]
+        },
+        {
+          "id": "ASC-MX-003-H-016",
+          "text": "PD reserve (PD Reserve / PDR or Optimum): the reserve record shows it under PD's 40 repacks / 25 deployments before permeability testing",
+          "note": "Performance Designs reserve manual MAN-0012 Rev I, Canopy packing / deployment log. Counts come from the reserve record and the canopy's log label at repack, not entered here (owner rule).",
+          "flags": [
+            "Proposed by Claude (not in owner draft)",
+            "Manufacturer verification required"
+          ],
           "status": "active"
         }
       ]
@@ -790,17 +952,8 @@
       "title": "Final inspection",
       "items": [
         {
-          "text": "Manufacturer-required functional checks",
-          "note": "",
-          "flags": [
-            "Manufacturer verification required"
-          ],
-          "id": "ASC-MX-003-I-001",
-          "status": "active"
-        },
-        {
-          "text": "Correct assembly and routing",
-          "note": "",
+          "text": "Correct accessible routing and assembly",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 J-002 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-I-002",
           "status": "active"
@@ -827,10 +980,17 @@
           "status": "active"
         },
         {
-          "text": "Required photographs",
-          "note": "",
+          "text": "Required photographs attached",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 J-006 (owner direction 2026-12-14).",
           "flags": [],
           "id": "ASC-MX-003-I-006",
+          "status": "active"
+        },
+        {
+          "id": "ASC-MX-003-I-009",
+          "text": "Inspection record completed",
+          "note": "Wording now matches the approved tandem checklist ASC-MX-001 J-007 (owner direction 2026-12-14).",
+          "flags": [],
           "status": "active"
         },
         {
@@ -871,6 +1031,13 @@
       "by": "Owner request (Shannon); published by Claude",
       "summary": "Merged ASC-MX-004 (Rental) into this checklist and renamed it 'Student/Fleet Parachute System – 25-Jump Inspection' (was 'Student Parachute System – 25-Jump Inspection'). Section D renamed to apply to student configuration only. Added ASC-MX-003-A-006 (rig configuration) and ASC-MX-003-B-018 (webbing keepers, from ASC-MX-004-B-009). Changed ASC-MX-003-H-013 from 'Appropriate student AAD configuration' to 'Appropriate AAD configuration (student or experienced mode, per rig assignment)'. ASC-MX-004 retired. Reason: owner decision that student and fleet rigs use the same checklist.",
       "approval": "Pending owner review"
+    },
+    {
+      "rev": "003",
+      "date": "2026-12-14",
+      "by": "Owner direction; published by Claude",
+      "summary": "Lined up with the approved tandem checklist ASC-MX-001: common items now use the same wording (and carry its approval). Tailored to ASC's fleet: Vector 3 / Vector 3 SE, PD Reserve / Optimum, Vigil (STUDENT mode on student rigs, PRO on rentals). Added Vector 3 SE pin cover check (AD 2021-09-09), Vigil self-test and cutter life (PIB-01-2026), PD reserve limits, Vector 3 pilot chute and 3-ring checks from the UPT manual. Removed B-012 (merged), D-007 and H-009 (duplicates), I-001 (duplicate, as on the tandem list).",
+      "approval": "Pending owner review"
     }
   ],
   "removed_items": [
@@ -909,6 +1076,30 @@
       "text": "Repeated manufacturer compliance research",
       "removed_in": "001",
       "reason": "Moved to the AD/SB Library."
+    },
+    {
+      "id": "ASC-MX-003-B-012",
+      "text": "Hardware deformation",
+      "removed_in": "003",
+      "reason": "Merged into B-011 'Hardware corrosion and deformation' (same wording as the approved tandem checklist)."
+    },
+    {
+      "id": "ASC-MX-003-D-007",
+      "text": "Student AAD configuration",
+      "removed_in": "003",
+      "reason": "Duplicate of H-013 (Vigil mode), which now names the exact mode for student and rental rigs."
+    },
+    {
+      "id": "ASC-MX-003-H-009",
+      "text": "RSL",
+      "removed_in": "003",
+      "reason": "Duplicate of F-012 'RSL attachment'; the Skyhook is checked in H-010."
+    },
+    {
+      "id": "ASC-MX-003-I-001",
+      "text": "Manufacturer-required functional checks",
+      "removed_in": "003",
+      "reason": "Same as ASC-MX-001 J-003, which the owner removed as a duplicate: manufacturer checks sit in their own steps (E-006 pilot chute, F-013 3-ring maintenance, H-013 to H-016 Vigil)."
     }
   ]
 }
