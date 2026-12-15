@@ -1,11 +1,11 @@
-"""getoutaviation.com support: public data for the website, the booking form, staff sign-in and the Website Inbox.
+"""getoutaviation.com support: public data for the website, the message form, staff sign-in and the Website Inbox.
 
 Public (no sign-in), proxied to getoutaviation.com by the host nginx:
-  GET  /api/goa/public/aircraft             GOA's aircraft: tail, year, make/model, engine, role, status (nothing else)
+  GET  /api/goa/public/aircraft             GOA's aircraft: tail, role and photo only (specs: /api/goa/staff/aircraft, signed in)
   GET  /api/goa/public/aircraft/{id}/photo  that aircraft's photo
   GET  /api/goa/public/weather              Palmer (PAAQ) METAR from aviationweather.gov, cached 10 minutes
-  GET  /api/goa/public/form-token           spam-check time stamp for the booking form
-  POST /api/goa/public/book                 booking / contact request -> GOA Website Inbox (+ email alert)
+  GET  /api/goa/public/form-token           spam-check time stamp for the message form
+  POST /api/goa/public/book                 website message -> GOA Website Inbox (+ email alert)
 
 Staff:
   GET/POST /goa/login    sign in with a SkyForge account (admin or chief pilot)    POST /goa/logout
@@ -68,18 +68,30 @@ def _engine(a: dict) -> str:
 
 @router.get("/api/goa/public/aircraft")
 def public_aircraft(db: DB):
+    """Public: no specs (Shannon, Dec 2026). Signed-in GOA staff get them from /api/goa/staff/aircraft."""
     if not sv.available(db):
         return JSONResponse({"aircraft": []})
-    rows = sv._rows(db, """SELECT a.id, a.tail_number, a.year, a.make, a.model, a.engine_model, a.status, a.jump_plane,
-                                  sp.engine_hp, (sp.photo_path IS NOT NULL AND sp.photo_path <> '') AS has_photo
+    rows = sv._rows(db, """SELECT a.id, a.tail_number, a.jump_plane, (sp.photo_path IS NOT NULL AND sp.photo_path <> '') AS has_photo
                            FROM goa.aircraft a LEFT JOIN goa.aircraft_specs sp ON sp.aircraft_id = a.id
                            WHERE a.status <> 'inactive' ORDER BY a.display_order NULLS LAST, a.tail_number""")
-    out = [{"id": r["id"], "tail": r["tail_number"], "year": r["year"], "make": r["make"], "model": r["model"],
-            "engine": _engine(r), "jump_plane": r["jump_plane"],
-            "role": "Jump Ship / Utility" if r["jump_plane"] else "Training / Utility",
-            "status_label": "In service" if r["status"] == "active" else "In maintenance",
+    out = [{"id": r["id"], "tail": r["tail_number"], "role": "Jump Ship / Utility" if r["jump_plane"] else "Training / Utility",
             "photo": f"/api/goa/public/aircraft/{r['id']}/photo" if r["has_photo"] else None} for r in rows]
-    return JSONResponse({"aircraft": out}, headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"})
+    return JSONResponse({"aircraft": out}, headers={"Cache-Control": "public, max-age=300"})
+
+
+def staff_aircraft(db: Session) -> list[dict]:
+    if not sv.available(db):
+        return []
+    rows = sv._rows(db, """SELECT a.id, a.tail_number, a.year, a.make, a.model, a.serial_number, a.engine_model, a.status,
+                                  a.current_hobbs, a.current_tach, sp.engine_hp
+                           FROM goa.aircraft a LEFT JOIN goa.aircraft_specs sp ON sp.aircraft_id = a.id
+                           WHERE a.status <> 'inactive' ORDER BY a.display_order NULLS LAST, a.tail_number""")
+    def hrs(r):
+        parts = [f"Hobbs {r['current_hobbs']}" if r["current_hobbs"] is not None else "", f"Tach {r['current_tach']}" if r["current_tach"] is not None else ""]
+        return " · ".join(p for p in parts if p)
+    return [{"id": r["id"], "tail": r["tail_number"], "year": r["year"], "make": r["make"], "model": r["model"],
+             "serial": r["serial_number"], "engine": _engine(r), "hours": hrs(r),
+             "status_label": "In service" if r["status"] == "active" else "In maintenance"} for r in rows]
 
 
 @router.get("/api/goa/public/aircraft/{aid:int}/photo")
@@ -151,7 +163,7 @@ def public_weather():
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=300"})
 
 
-# ------------------------------------------------------------------ booking form
+# ------------------------------------------------------------------ message form
 @router.get("/api/goa/public/form-token")
 def form_token():
     return JSONResponse({"ft": spamguard.form_token()}, headers={"Cache-Control": "no-store"})
@@ -161,9 +173,9 @@ def _notify(row: dict) -> None:
     from app.hhio import mail as hm
     if not hm.enabled():
         return
-    rows = [("Name", row["name"]), ("Email", row["email"]), ("Phone", row["phone"] or ""), ("Service", row["service"] or ""),
-            ("Preferred date", str(row["preferred_date"] or "")), ("Message", row["message"] or "")]
-    hm.send_alert(f"Booking request: {row['service'] or 'Get Out Aviation'} from {row['name']}", rows, row["email"], INBOX_URL,
+    rows = [("Name", row["name"]), ("Email", row["email"]), ("Phone", row["phone"] or ""), ("Inquiry about", row["service"] or ""),
+            ("Message", row["message"] or "")]
+    hm.send_alert(f"Website message from {row['name']}" + (f" ({row['service']})" if row["service"] else ""), rows, row["email"], INBOX_URL,
                   brand="Get Out Aviation · website", from_name="Get Out Aviation Website", to=NOTIFY_TO or None, accent="#B31942")
 
 
@@ -176,10 +188,10 @@ async def book(request: Request, db: DB, background: BackgroundTasks):
     def answer(ok: bool, msg: str, status: int = 200):
         if wants_json:
             return JSONResponse({"ok": ok, "message" if ok else "error": msg}, status_code=status)
-        return RedirectResponse("/booking?sent=1" if ok else "/booking?error=" + quote(msg), status_code=303)
+        return RedirectResponse(("/about?sent=1" if ok else "/about?error=" + quote(msg)) + "#message", status_code=303)
 
     if form.get("website"):  # honeypot
-        return answer(True, "Thanks! We got your request.")
+        return answer(True, "Thanks! We got your message.")
     v = {k: str(form.get(k) or "").strip() for k in ("name", "email", "phone", "service", "preferred_date", "message")}
     if not v["name"] or not v["email"] or "@" not in v["email"]:
         return answer(False, "Please give your name and a working email address.", 400)
@@ -201,7 +213,7 @@ async def book(request: Request, db: DB, background: BackgroundTasks):
         logger.info("goa booking #%s held as spam: %s", rid, spam)
     else:
         background.add_task(_notify, row)
-    return answer(True, "Thanks! We got your request and will be in touch soon.")
+    return answer(True, "Thanks! We got your message and will be in touch soon.")
 
 
 # ------------------------------------------------------------------ static (logo, icons)

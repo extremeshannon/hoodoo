@@ -5,17 +5,17 @@
   <div class="bar">
     <a class="btn sm {{ 'p' if not spam }}" href="/goa/inbox">Inbox</a>
     <a class="btn sm {{ 'p' if spam }}" href="/goa/inbox?show=spam">Spam ({{ n_spam }})</a>
-    <span class="sp"></span><a class="btn sm" href="https://getoutaviation.com/booking" target="_blank" rel="noopener">{{ icon('external-link') }} Booking page</a>
+    <span class="sp"></span><a class="btn sm" href="https://getoutaviation.com/about#message" target="_blank" rel="noopener">{{ icon('external-link') }} Message form</a>
   </div>
   {% if not rows %}
-  <p class="note">{{ 'No spam.' if spam else 'No booking requests yet. Requests from the Book a Flight form on getoutaviation.com show up here.' }}</p>
+  <p class="note">{{ 'No spam.' if spam else 'No messages yet. Messages from the form on getoutaviation.com show up here.' }}</p>
   {% endif %}
   {% for r in rows %}
   <div class="req {{ r.status }}">
     <div class="req-h">
       <b>{{ r.name }}</b>
       {% if r.service %}{{ pill('info', r.service) }}{% endif %}
-      {% if spam %}{{ pill('bad', 'Spam') }}{% else %}{{ pill({'new':'warn','replied':'info','booked':'ok','closed':''}[r.status], r.status|title) }}{% endif %}
+      {% if spam %}{{ pill('bad', 'Spam') }}{% else %}{{ pill({'new':'warn','replied':'info','booked':'ok','closed':''}[r.status], {'booked':'Done'}.get(r.status, r.status|title)) }}{% endif %}
       <span class="sp"></span><small>{{ r.created_at.astimezone(sv.AK).strftime('%b %-d, %Y %-I:%M %p') }}</small>
     </div>
     <div class="req-b">
@@ -32,7 +32,7 @@
       {% if spam %}
       <button class="btn sm" name="do" value="not_spam">Not spam</button>
       {% else %}
-      {% for k, l in [('replied','Replied'),('booked','Booked'),('closed','Close'),('new','Mark new')] if k != r.status %}
+      {% for k, l in [('replied','Replied'),('closed','Close'),('new','Mark new')] if k != r.status %}
       <button class="btn sm {{ 'p' if k == 'booked' }}" name="do" value="{{ k }}">{{ l }}</button>
       {% endfor %}
       <button class="btn sm" name="do" value="spam">Spam</button>

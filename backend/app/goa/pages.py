@@ -9,7 +9,7 @@ import io
 from typing import Annotated, Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.backends import BACKENDS
@@ -559,6 +559,13 @@ def _inbox_reader(request: Request, db: DB, token: Annotated[str | None, Depends
 
 
 InboxReader = Annotated[User, Depends(_inbox_reader)]
+
+
+@router.get("/api/goa/staff/aircraft")
+def staff_aircraft_api(user: Reader, db: DB):
+    """Aircraft specs for the getoutaviation.com home page, only for signed-in GOA staff (goa.view)."""
+    from app.goa.site import staff_aircraft
+    return JSONResponse({"aircraft": staff_aircraft(db)}, headers={"Cache-Control": "private, no-store", "Vary": "Cookie"})
 
 
 @router.get("/goa/inbox", response_class=HTMLResponse)
