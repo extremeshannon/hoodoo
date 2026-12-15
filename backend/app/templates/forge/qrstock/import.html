@@ -1,0 +1,16 @@
+{% extends "qrstock/base.html" %}
+{% block body %}
+<div class="grid g2">
+  <div class="card"><h2>{{ icon('import') }} Import parts from a spreadsheet</h2>
+    <p>Save your list as CSV with a header row. Only <b>name</b> is required. A <b>box</b> column puts the part in that box (by box code or name); boxes that don't exist yet are made for you. Leave <b>code</b> empty to get the next QR code. A row whose code is already on file updates that part, and its qty becomes a count.</p>
+    <p class="mono" style="font-size:12px">{{ cols|join(', ') }}</p>
+    <form method="post" action="{{ base }}/import" enctype="multipart/form-data">
+      <label class="f">CSV file<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="btn p">{{ icon('upload') }} Import</button></form>
+    <p><a href="{{ base }}/import/template.csv">{{ icon('download') }} Download a template</a></p></div>
+  <div class="card"><h2>{{ icon('download') }} Export</h2>
+    <p>Every part with its stock, box, supplier and restock link, in the same columns as the import.</p>
+    <a class="btn" href="{{ base }}/export.csv">{{ icon('file-spreadsheet') }} Download parts CSV</a>
+    <a class="btn" href="{{ base }}/restock?export=1">{{ icon('shopping-cart') }} Download restock list</a></div>
+</div>
+{% endblock %}

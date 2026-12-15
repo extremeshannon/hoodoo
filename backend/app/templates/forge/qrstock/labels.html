@@ -1,0 +1,19 @@
+{% extends "qrstock/base.html" %}
+{% block body %}
+<div class="grid g3">
+  <div class="card"><h2>{{ icon('cog') }} Machine labels</h2>
+    <form method="get"><input type="hidden" name="kind" value="machine">
+      <label class="f">Size<select name="size">{% for k, s in sizes.items() %}<option value="{{ k }}" {{ 'selected' if k == 'big' }}>{{ s[0] }}</option>{% endfor %}</select></label>
+      <button class="btn p">{{ icon('printer') }} All machines</button></form></div>
+  <div class="card"><h2>{{ icon('boxes') }} Box labels</h2>
+    <form method="get"><input type="hidden" name="kind" value="bin">
+      <label class="f">Size<select name="size">{% for k, s in sizes.items() %}<option value="{{ k }}" {{ 'selected' if k == 'box' }}>{{ s[0] }}</option>{% endfor %}</select></label>
+      <button class="btn p">{{ icon('printer') }} All boxes</button></form></div>
+  <div class="card"><h2>{{ icon('package') }} Part labels</h2>
+    <form method="get"><input type="hidden" name="kind" value="item">
+      <label class="f">Which parts<select name="box"><option value="0">All parts</option>{% for bx in bins %}<option value="{{ bx.id }}">In {{ bx.code }} · {{ bx.name }}</option>{% endfor %}</select></label>
+      <label class="f">Size<select name="size">{% for k, s in sizes.items() %}<option value="{{ k }}" {{ 'selected' if k == 'sq1' }}>{{ s[0] }}</option>{% endfor %}</select></label>
+      <button class="btn p">{{ icon('printer') }} Make labels</button></form></div>
+</div>
+<p class="note">Labels open as a print page. Print at 100% (no "fit to page"). Use "Sheet" for plain letter paper or Avery 5160; use the label-printer option to get one label per page for a Dymo/Brother/Zebra printer.</p>
+{% endblock %}

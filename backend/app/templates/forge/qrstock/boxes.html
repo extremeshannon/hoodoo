@@ -1,0 +1,15 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+{% include "qrstock/_scan.html" %}
+<div class="grid" style="grid-template-columns:1fr 360px">
+  <div class="card"><h2>{{ icon('boxes') }} Boxes &amp; Bins <a class="act" href="{{ base }}/labels?kind=bin">{{ icon('printer') }} Print box labels</a></h2>
+    <form method="get" class="row noprint" style="gap:8px;margin-bottom:10px"><input name="q" value="{{ q }}" placeholder="Search name, code, location"><button class="btn sm">Search</button></form>
+    <div class="tw"><table class="t"><thead><tr><th>QR</th><th>Box</th><th>Type</th><th>Location</th><th class="num">Parts</th><th></th></tr></thead><tbody>
+    {% for b in rows %}<tr><td class="mono"><a href="{{ base }}/boxes/{{ b.id }}">{{ b.code }}</a></td><td><a href="{{ base }}/boxes/{{ b.id }}"><b>{{ b.name }}</b></a></td>
+      <td>{{ b.bin_type }}</td><td>{{ b.location or '—' }}</td><td class="num">{{ b.n_items }}</td><td>{% if b.n_low %}{{ pill('warn', b.n_low ~ ' low') }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No boxes yet. Add your first Plano box on the right.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><h2>{{ icon('plus') }} Add Box</h2>{% with b = None %}{% include "qrstock/_box_form.html" %}{% endwith %}</div>
+</div>
+{% endblock %}

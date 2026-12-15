@@ -1,0 +1,44 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+<div class="grid" style="grid-template-columns:1fr 340px">
+  <div>
+  <div class="card"><h2>{{ icon('boxes') }} {{ b.name }} <a class="act" href="?edit=1">{{ icon('pencil') }} Edit box</a></h2>
+    {% if edit %}{% include "qrstock/_box_form.html" %}{% else %}
+    <dl class="kv"><dt>QR code</dt><dd class="mono">{{ b.code }}</dd><dt>Type</dt><dd>{{ b.bin_type }}{% if b.compartments %}, {{ b.compartments }} compartments{% endif %}</dd>
+      <dt>Location</dt><dd>{{ b.location or '—' }}</dd>{% if b.notes %}<dt>Notes</dt><dd>{{ b.notes }}</dd>{% endif %}</dl>{% endif %}
+  </div>
+  <div class="card" style="margin-top:16px"><h2>{{ icon('layout-grid') }} What's inside ({{ b['items']|length }})
+      <a class="act" href="{{ base }}/labels?kind=item&box={{ b.id }}&size=sq1">{{ icon('printer') }} Print compartment labels</a></h2>
+    <div class="slots">
+    {% for i in b['items'] %}
+      <a class="slot {{ 'low' if i.min_qty is not none and i.qty <= i.min_qty }}" href="{{ base }}/parts/{{ i.id }}" style="text-decoration:none;color:inherit">
+        <div class="n">{{ 'SLOT ' ~ i.compartment if i.compartment else 'NO SLOT' }} · {{ i.code }}</div>
+        <b>{{ i.name }}</b>{% if i.part_number %}<br><span class="mono">{{ i.part_number }}</span>{% endif %}
+        <div>{{ qf(i.qty) }} {{ i.unit }}{% if i.min_qty is not none %} <small>(min {{ qf(i.min_qty) }})</small>{% endif %}</div></a>
+    {% else %}<p class="empty">Nothing in this box yet. Add its parts below.</p>{% endfor %}
+    </div></div>
+  <div class="card noprint" style="margin-top:16px"><h2>{{ icon('plus') }} Add a part to this box</h2>
+    <form method="post" action="{{ base }}/parts/save">
+      <input type="hidden" name="bin_id" value="{{ b.id }}"><input type="hidden" name="from_box" value="1">
+      <div class="grid g3" style="gap:10px">
+        <label class="f">Name<input name="name" required placeholder="AN3-5A bolt"></label>
+        <label class="f">Part number<input name="part_number" placeholder="AN3-5A"></label>
+        <label class="f">Compartment<input name="compartment" placeholder="1"></label>
+        <label class="f">Category<select name="category">{% for c in sv.CATEGORIES %}<option {{ 'selected' if c == 'Hardware' }}>{{ c }}</option>{% endfor %}</select></label>
+        <label class="f">Qty on hand<input name="qty" inputmode="decimal"></label>
+        <label class="f">Unit<select name="unit">{% for u in sv.UNITS %}<option>{{ u }}</option>{% endfor %}</select></label>
+        <label class="f">Minimum (restock at)<input name="min_qty" inputmode="decimal"></label>
+        <label class="f">Supplier<input name="supplier" placeholder="Aircraft Spruce"></label>
+        <label class="f">Restock link<input name="restock_url" placeholder="https://…"></label>
+      </div>
+      <label class="f">Info (size, spec, use)<input name="description" placeholder="10-32 thread, 5/8&quot; grip, drilled shank"></label>
+      <button class="btn p">{{ icon('save') }} Add part (code {{ next_item }})</button></form></div>
+  </div>
+  <div class="card"><h2>{{ icon('qr-code') }} Box Label</h2>
+    <div class="qrbox">{{ qr(label_url(b.code)) }}</div>
+    <p class="mono" style="margin:8px 0 4px">{{ b.code }}</p><p class="note">{{ label_url(b.code) }}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="{{ base }}/labels?kind=bin&ids={{ b.id }}">{{ icon('printer') }} Print box label</a>
+      <a class="btn sm" href="{{ base }}/code/{{ b.code }}.png" download>{{ icon('download') }} PNG</a></div></div>
+</div>
+{% endblock %}

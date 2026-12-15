@@ -1,0 +1,53 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+{% set lo = it.min_qty is not none and it.qty <= it.min_qty %}
+{% set open_rs = it['restock']|selectattr('status','in',['Needed','Ordered'])|list %}
+<div class="grid" style="grid-template-columns:1fr 340px">
+  <div>
+  <div class="card"><h2>{{ icon('package') }} {{ it.name }} {% if lo %}{{ pill('warn','Low') }}{% endif %}{% if open_rs %} {{ pill('info', 'Restock: ' ~ open_rs[0].status) }}{% endif %}
+      <a class="act" href="?edit=1">{{ icon('pencil') }} Edit</a></h2>
+    {% if edit %}{% include "qrstock/_part_form.html" %}{% else %}
+    <div class="row" style="gap:24px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+      <div><div class="big-qty">{{ qf(it.qty) }} <small style="font-size:18px">{{ it.unit }}</small></div><small>on hand{% if it.min_qty is not none %} · restock at {{ qf(it.min_qty) }}{% endif %}</small></div>
+      <div><b>{% if it.bin_code %}<a href="{{ base }}/boxes/{{ it.bin_id }}">{{ it.bin_code }} · {{ it.bin_name }}</a>{% if it.compartment %}, slot {{ it.compartment }}{% endif %}{% else %}{{ it.location or 'No location set' }}{% endif %}</b><br><small>where it lives</small></div>
+    </div>
+    <div class="quick noprint">
+      <form method="post" action="{{ base }}/parts/{{ it.id }}/move"><input type="hidden" name="reason" value="used"><input type="hidden" name="amount" value="1"><button class="btn">{{ icon('circle-minus') }} Used 1</button></form>
+      <details style="grid-column:span 2"><summary class="btn" style="width:100%">{{ icon('arrow-up-down') }} Use / receive / count…</summary>
+        <form method="post" action="{{ base }}/parts/{{ it.id }}/move" style="margin-top:8px">
+          <div class="row" style="gap:8px"><select name="reason"><option value="used">Used</option><option value="received">Received (delivery)</option><option value="count">Count (set on hand)</option></select>
+            <input name="amount" inputmode="decimal" placeholder="Qty" required style="width:90px"></div>
+          <input name="note" placeholder="Note (work order, tail number…)" style="margin-top:8px">
+          <button class="btn p sm" style="margin-top:8px">Save</button></form></details>
+    </div>
+    <div class="row noprint" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+      {% if it.restock_url %}<a class="btn p" target="_blank" rel="noopener" href="{{ it.restock_url }}">{{ icon('shopping-cart') }} Restock from {{ it.supplier or 'supplier' }}</a>{% endif %}
+      {% if not open_rs %}<form method="post" action="{{ base }}/parts/{{ it.id }}/restock" style="display:inline"><button class="btn">{{ icon('clipboard-plus') }} Request restock{% if it.reorder_qty %} ({{ qf(it.reorder_qty) }}){% endif %}</button></form>{% endif %}
+    </div>
+    <dl class="kv" style="margin-top:14px">
+      <dt>QR code</dt><dd class="mono">{{ it.code }}</dd><dt>Category</dt><dd>{{ it.category }}</dd>
+      {% if it.part_number %}<dt>Part number</dt><dd class="mono">{{ it.part_number }}</dd>{% endif %}
+      {% if it.manufacturer %}<dt>Manufacturer</dt><dd>{{ it.manufacturer }}</dd>{% endif %}
+      {% if it.description %}<dt>Info</dt><dd style="white-space:pre-line">{{ it.description }}</dd>{% endif %}
+      {% if it.specs %}<dt>Specs</dt><dd style="white-space:pre-line">{{ it.specs }}</dd>{% endif %}
+      {% if it.supplier %}<dt>Supplier</dt><dd>{{ it.supplier }}</dd>{% endif %}
+      {% if it.unit_cost_cents is not none %}<dt>Unit cost</dt><dd>${{ '%.2f'|format(it.unit_cost_cents / 100) }}</dd>{% endif %}
+      {% if it.reorder_qty is not none %}<dt>Reorder qty</dt><dd>{{ qf(it.reorder_qty) }} {{ it.unit }}</dd>{% endif %}
+      {% if it.notes %}<dt>Notes</dt><dd style="white-space:pre-line">{{ it.notes }}</dd>{% endif %}
+    </dl>{% endif %}
+  </div>
+  <div class="card" style="margin-top:16px"><h2>{{ icon('history') }} Stock History</h2>
+    <div class="tw"><table class="t"><thead><tr><th>When</th><th>What</th><th class="num">Change</th><th class="num">After</th><th>Note</th><th>Who</th></tr></thead><tbody>
+    {% for m in it['moves'] %}<tr><td>{{ m.at.strftime('%b %-d, %Y %H:%M') }}</td><td>{{ m.reason|title }}</td><td class="num">{{ '+' if m.delta > 0 }}{{ qf(m.delta) }}</td><td class="num">{{ qf(m.qty_after) }}</td><td>{{ m.note or '' }}</td><td>{{ m.user_name or '' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No stock changes yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+  <div class="card"><h2>{{ icon('qr-code') }} Part Label</h2>
+    <div class="qrbox">{{ qr(label_url(it.code)) }}</div>
+    <p class="mono" style="margin:8px 0 4px">{{ it.code }}</p><p class="note">{{ label_url(it.code) }}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="{{ base }}/labels?kind=item&ids={{ it.id }}&size=sq1">{{ icon('printer') }} Small label</a>
+      <a class="btn sm" href="{{ base }}/labels?kind=item&ids={{ it.id }}">{{ icon('printer') }} Wide label</a>
+      <a class="btn sm" href="{{ base }}/code/{{ it.code }}.png" download>{{ icon('download') }} PNG</a></div></div>
+</div>
+{% endblock %}

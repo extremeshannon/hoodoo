@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ B.name }} labels</title>
+<style>
+@page{ {% if sheet %}size:letter;margin:0.5in 0.19in{% else %}size:{{ S[1] }}in {{ S[2] }}in;margin:0{% endif %} }
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;color:#000}
+.bar{padding:10px 14px;background:#14232D;color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.bar a,.bar button{color:#14232D;background:#fff;border:0;border-radius:6px;padding:6px 10px;font:600 13px system-ui;text-decoration:none;cursor:pointer}
+.sheet{display:flex;flex-wrap:wrap;{% if sheet %}gap:0 0.125in;width:8.12in;{% endif %}padding:{{ '0' if sheet else '12px' }}}
+.lb{width:{{ S[1] }}in;height:{{ S[2] }}in;overflow:hidden;display:flex;align-items:center;gap:0.06in;padding:0.05in;break-inside:avoid;page-break-inside:avoid;{% if not sheet %}page-break-after:always;{% endif %}}
+.screen .lb{outline:1px dashed #bbb;margin:0 6px 6px 0}
+.lb svg.qr{height:100%;width:auto;flex:none;display:block}
+.lb .tx{min-width:0;line-height:1.1}
+.lb .code{font:700 {{ 9 if S[2] <= 1 else 12 }}pt/1.1 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+.lb .nm{font-weight:700;font-size:{{ 7.5 if S[2] <= 1 else 11 }}pt;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lb .sb{font-size:{{ 6.5 if S[2] <= 1 else 9 }}pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .br{font-size:6pt;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.lb.square{flex-direction:column;justify-content:center;gap:0.02in;padding:0.04in}
+.lb.square svg.qr{height:auto;width:{{ (S[1] - 0.22)|round(2) }}in}
+.lb.square .code{font-size:{{ 5.5 if S[1] <= 1 else 8 }}pt;text-align:center}
+@media print{.bar{display:none}.screen .lb{outline:0;margin:0}.sheet{padding:0}}
+</style></head>
+<body class="screen">
+<div class="bar"><b>{{ rows|length }} label{{ 's' if rows|length != 1 }}</b> · {{ S[0] }}
+  <button onclick="print()">Print</button>
+  {% if sheet %}<a href="?{{ request.query_params|string|replace('sheet=1','sheet=0') }}">One per page (label printer)</a>{% else %}<a href="?{{ request.query_params }}&sheet=1">Sheet (letter paper)</a>{% endif %}
+  <a href="{{ base }}/labels">Back</a></div>
+<div class="sheet">
+{% for r in rows %}
+  <div class="lb {{ S[3] }}">{{ qr(r.url) }}
+    {% if S[3] == 'square' %}<div class="code">{{ r.code }}</div>
+    {% else %}<div class="tx"><div class="br">{{ B.short or B.name }}</div><div class="code">{{ r.code }}</div><div class="nm">{{ r.name }}</div>
+      {% if r.sub %}<div class="sb">{{ r.sub }}</div>{% endif %}{% if r.extra %}<div class="sb">{{ r.extra }}</div>{% endif %}</div>{% endif %}
+  </div>
+{% else %}<p style="padding:20px">Nothing to print yet.</p>{% endfor %}
+</div>
+</body></html>

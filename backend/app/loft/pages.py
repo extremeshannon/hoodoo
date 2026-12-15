@@ -52,6 +52,7 @@ NAV = [
     ("logbook", "Rigging Logbook", "book-open", "/loft/logbook"),
     ("line_sets", "Line Sets", "layers", "/loft/line-sets"),
     ("riggers", "Riggers & Certs", "badge-check", "/loft/riggers"),
+    ("qr", "QR & Stock", "qr-code", "/loft/qr"),
     ("website", "Website Inbox", "globe", "/loft/website"),
     ("compliance", "AD/SB & Service Life", "shield-check", "/loft/compliance"),
     ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),

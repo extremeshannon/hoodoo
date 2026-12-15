@@ -1,0 +1,33 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import tile %}
+{% block body %}
+{% include "qrstock/_scan.html" %}
+{% set c = d.c %}
+<div class="tiles">
+  {{ tile(c.machines, "Machines", "cog", "", base ~ "/machines") }}
+  {{ tile(c.machines_down, "Machines Needing Service", "wrench", "warn" if c.machines_down else "", base ~ "/machines") }}
+  {{ tile(c.bins, "Boxes & Bins", "boxes", "ink", base ~ "/boxes") }}
+  {{ tile(c.items, "Parts & Materials", "package", "", base ~ "/parts") }}
+  {{ tile(c.low, "Low Stock", "triangle-alert", "bad" if c.low else "", base ~ "/parts?low=1") }}
+  {{ tile(c.restock, "On Restock List", "shopping-cart", "warn" if c.restock else "", base ~ "/restock") }}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>{{ icon('triangle-alert') }} Low Stock <a class="act" href="{{ base }}/restock">Restock list</a></h2>
+    <div class="tw"><table class="t"><thead><tr><th>Part</th><th>Box</th><th class="num">On hand</th><th class="num">Min</th><th></th></tr></thead><tbody>
+    {% for i in d.low %}<tr><td><a href="{{ base }}/parts/{{ i.id }}"><b>{{ i.name }}</b></a><br><span class="mono">{{ i.code }}</span></td>
+      <td class="mono">{{ i.bin_code or '—' }}{% if i.compartment %} · {{ i.compartment }}{% endif %}</td><td class="num">{{ qf(i.qty) }}</td><td class="num">{{ qf(i.min_qty) }}</td>
+      <td>{% if i.restock_url %}<a class="btn sm" target="_blank" rel="noopener" href="{{ i.restock_url }}">{{ icon('external-link') }} Buy</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Nothing is under its minimum. Set a minimum on a part to watch it.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><h2>{{ icon('history') }} Recent Stock Changes</h2>
+    <div class="tw"><table class="t"><thead><tr><th>When</th><th>Part</th><th class="num">Change</th><th class="num">After</th><th>Who</th></tr></thead><tbody>
+    {% for m in d.moves %}<tr><td>{{ m.at.strftime('%b %-d %H:%M') }}</td><td><a href="{{ base }}/parts/{{ m.item_id }}">{{ m.name }}</a></td>
+      <td class="num">{{ '+' if m.delta > 0 }}{{ qf(m.delta) }}</td><td class="num">{{ qf(m.qty_after) }} {{ m.unit }}</td><td>{{ m.user_name or '—' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No stock changes yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('qr-code') }} How the QR codes work</h2>
+  <p>Every machine, box and part gets its own code ({{ sv.PREFIX[side] }}-M-001 for machines, {{ sv.PREFIX[side] }}-B-001 for boxes, {{ sv.PREFIX[side] }}-P-0001 for parts). The printed QR holds <span class="mono">{{ sv.LABEL_BASE[side] }}/q/CODE</span>. Scan it with a phone camera and it opens that page here (sign in once). From a part's page you can take stock out, add a delivery, count it, open the supplier's restock link, or put it on the restock list.</p>
+  <p class="note">Plano 3700 boxes: label the box end with a box label, then put a 1" square label in each compartment. The box page shows every compartment and what's in it.</p>
+</div>
+{% endblock %}

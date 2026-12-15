@@ -1,0 +1,26 @@
+{% set v = it or {} %}
+<form method="post" action="{{ base }}/parts/save">
+  {% if it %}<input type="hidden" name="id" value="{{ it.id }}">{% endif %}
+  <div class="grid g3" style="gap:10px">
+    <label class="f">Name<input name="name" required value="{{ v.name or '' }}"></label>
+    <label class="f">QR code<input name="code" value="{{ v.code or '' }}" placeholder="{{ next_code or 'auto' }}"></label>
+    <label class="f">Category<select name="category">{% for c in sv.CATEGORIES %}<option {{ 'selected' if v.category == c }}>{{ c }}</option>{% endfor %}</select></label>
+    <label class="f">Part number<input name="part_number" value="{{ v.part_number or '' }}"></label>
+    <label class="f">Manufacturer<input name="manufacturer" value="{{ v.manufacturer or '' }}"></label>
+    <label class="f">Unit<select name="unit">{% for u in sv.UNITS %}<option {{ 'selected' if v.unit == u }}>{{ u }}</option>{% endfor %}</select></label>
+    {% if not it %}<label class="f">Qty on hand<input name="qty" inputmode="decimal"></label>{% endif %}
+    <label class="f">Minimum (restock at)<input name="min_qty" inputmode="decimal" value="{{ qf(v.min_qty) if v.min_qty is not none and v.min_qty is defined else '' }}"></label>
+    <label class="f">Reorder qty<input name="reorder_qty" inputmode="decimal" value="{{ qf(v.reorder_qty) if v.reorder_qty is not none and v.reorder_qty is defined else '' }}"></label>
+    <label class="f">Supplier<input name="supplier" value="{{ v.supplier or '' }}"></label>
+    <label class="f">Restock link<input name="restock_url" value="{{ v.restock_url or '' }}" placeholder="https://…"></label>
+    <label class="f">Unit cost ($)<input name="unit_cost" inputmode="decimal" value="{{ '%.2f'|format(v.unit_cost_cents / 100) if v.unit_cost_cents is not none and v.unit_cost_cents is defined else '' }}"></label>
+    <label class="f">Box<select name="bin_id"><option value="">— Not in a box —</option>{% for bx in bins %}<option value="{{ bx.id }}" {{ 'selected' if v.bin_id == bx.id }}>{{ bx.code }} · {{ bx.name }}</option>{% endfor %}</select></label>
+    <label class="f">Compartment<input name="compartment" value="{{ v.compartment or '' }}"></label>
+    <label class="f">Other location<input name="location" value="{{ v.location or '' }}" placeholder="Shelf, drawer, rack"></label>
+  </div>
+  <label class="f">Info (what it is, size, spec)<textarea name="description" rows="2">{{ v.description or '' }}</textarea></label>
+  <label class="f">Specs / torque / notes for use<textarea name="specs" rows="2">{{ v.specs or '' }}</textarea></label>
+  <label class="f">Notes<textarea name="notes" rows="2">{{ v.notes or '' }}</textarea></label>
+  {% if it %}<label class="f">On file<select name="is_active"><option value="1">Active</option><option value="0" {{ 'selected' if not it.is_active }}>Inactive</option></select></label>{% endif %}
+  <button class="btn p">{{ icon('save') }} Save part</button>
+</form>

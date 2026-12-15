@@ -1,0 +1,18 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% macro st(s) %}{{ pill({'In service':'ok','Needs service':'warn','Out of service':'bad'}.get(s,'muted'), s) }}{% endmacro %}
+{% block body %}
+{% include "qrstock/_scan.html" %}
+<div class="grid" style="grid-template-columns:1fr 360px">
+  <div class="card"><h2>{{ icon('cog') }} Machines
+      <a class="act" href="{{ base }}/labels?kind=machine">{{ icon('printer') }} Print all machine labels</a></h2>
+    <form method="get" class="row noprint" style="gap:8px;margin-bottom:10px"><input name="q" value="{{ q }}" placeholder="Search name, code, make, model">
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input style="width:auto" type="checkbox" name="show_inactive" value="1" {{ "checked" if show_inactive }}> Show inactive</label><button class="btn sm">Search</button></form>
+    <div class="tw"><table class="t"><thead><tr><th>QR</th><th>Machine</th><th>Make / model</th><th>Location</th><th>Status</th></tr></thead><tbody>
+    {% for m in rows %}<tr><td class="mono"><a href="{{ base }}/machines/{{ m.id }}">{{ m.code }}</a></td><td><a href="{{ base }}/machines/{{ m.id }}"><b>{{ m.name }}</b></a>{% if m.kind %}<br><small>{{ m.kind }}</small>{% endif %}</td>
+      <td>{{ m.make or '' }} {{ m.model or '' }}</td><td>{{ m.location or '—' }}</td><td>{{ st(m.status) }}{% if not m.is_active %} {{ pill('muted','Inactive') }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No machines yet. Add the first one on the right.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><h2>{{ icon('plus') }} Add Machine</h2>{% with m = None %}{% include "qrstock/_machine_form.html" %}{% endwith %}</div>
+</div>
+{% endblock %}

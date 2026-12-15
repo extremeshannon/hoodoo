@@ -35,9 +35,24 @@ DEFAULTS: dict[str, dict] = {
         "accent": "#49B3D8",
         "accent_text": "#14232D",
     },
+    # Get Out Aviation (the aircraft company). Only QR & Stock lives here for now; its own app comes with the
+    # Get Out Aviation rebuild. Brand colours are placeholders until the mockup arrives.
+    "goa": {
+        "key": "goa",
+        "label": "GOA",
+        "name": "Get Out Aviation",
+        "short": "GOA",
+        "company": "GET OUT<br>AVIATION",
+        "tagline": "Aircraft Parts & Hardware",
+        "division": "Aviation",
+        "home": "/goa/qr",
+        "icon": "send",
+        "accent": "#E0A526",
+        "accent_text": "#14232D",
+    },
 }
 
-ORDER = ["forge", "loft"]
+ORDER = ["forge", "loft", "goa"]
 COOKIE = "hf_side"
 
 

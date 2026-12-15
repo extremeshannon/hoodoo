@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · {{ B.name }}</title>
+{% if B.logo %}<link rel="icon" href="{{ B.logo }}">{% endif %}
+<link rel="stylesheet" href="/loft/static/loft.css?v=3">
+<style>
+:root{--glacier:{{ B.accent }};--glacier-d:{{ B.accent_d or B.accent }}}
+.qrbox svg.qr{width:100%;height:auto;display:block}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;width:170px}
+.big-qty{font:800 44px/1 var(--hf)}
+.scanbar{display:flex;gap:8px;margin-bottom:14px}.scanbar input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.quick form{display:contents}
+.quick .btn{justify-content:center;padding:14px 8px;font-size:15px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.slot{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.slot .n{font:700 12px var(--hf);color:var(--slate);letter-spacing:.06em}
+.slot.low{border-color:var(--warn);background:var(--warn-bg)}
+.lf-brand .ph{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--glacier);color:var(--ink)}
+@media (max-width:820px){.quick .btn{padding:16px 6px}.qrbox{width:140px}}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="lf">
+  <aside class="lf-side">
+    <a class="lf-brand" href="{{ B.home }}" style="text-decoration:none">
+      {% if B.logo %}<img src="{{ B.logo }}" alt="{{ B.logo_alt or B.name }}">{% else %}<span class="ph">{{ icon(B.icon or 'qr-code') }}</span>{% endif %}
+      <span><b>{{ (B.company or B.name)|safe }}</b><small>{{ (B.tagline or '')|upper }}</small></span>
+    </a>
+    <button type="button" class="lf-menu" aria-label="Menu" onclick="this.closest('.lf-side').classList.toggle('open')">{{ icon('menu') }} Menu</button>
+    {% include "_backend_toggle.html" %}
+    <nav class="lf-nav">
+      {% if B.home != base %}<a href="{{ B.home }}">{{ icon('arrow-left') }}{{ B.label }} home</a>{% endif %}
+      <div class="sec">QR &amp; STOCK</div>
+      {% for key, label, ic, href in NAV %}
+      <a href="{{ base }}{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="foot"><a href="/login" onclick="event.preventDefault();fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>location.href='/login')">{{ icon('log-out') }} Sign out</a></div>
+  </aside>
+  <main class="lf-main">
+    <header class="lf-top">
+      <h1 class="t">{{ title }}</h1>
+      <div class="div"><b>{{ B.short or B.label }}</b> | QR &amp; Stock</div>
+      <div class="me"><span class="av">{{ U.initials }}</span><span><b style="color:var(--ink)">{{ U.name }}</b><br>{{ U.role }}</span></div>
+    </header>
+    <div class="lf-body">
+      {% if FLASH %}<div class="flash {{ FLASH[0] }}">{{ FLASH[1] }}</div>{% endif %}
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

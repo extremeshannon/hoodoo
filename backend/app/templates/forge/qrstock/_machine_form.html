@@ -1,0 +1,19 @@
+<form method="post" action="{{ base }}/machines/save">
+  {% if m %}<input type="hidden" name="id" value="{{ m.id }}">{% endif %}
+  <div class="grid g2" style="gap:10px">
+    <label class="f">Name<input name="name" required value="{{ m.name if m else '' }}" placeholder="Juki DDL-8700"></label>
+    <label class="f">QR code<input name="code" value="{{ m.code if m else '' }}" placeholder="{{ next_code or 'auto' }}"></label>
+    <label class="f">Type<input name="kind" value="{{ m.kind or '' if m else '' }}" placeholder="sewing, bartack, laser, compressor…"></label>
+    <label class="f">Status<select name="status">{% for s in sv.MACHINE_STATUSES %}<option {{ 'selected' if m and m.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="f">Make<input name="make" value="{{ m.make or '' if m else '' }}"></label>
+    <label class="f">Model<input name="model" value="{{ m.model or '' if m else '' }}"></label>
+    <label class="f">Serial no.<input name="serial" value="{{ m.serial or '' if m else '' }}"></label>
+    <label class="f">Location<input name="location" value="{{ m.location or '' if m else '' }}" placeholder="Loft bench 2"></label>
+    <label class="f">Manual link<input name="manual_url" value="{{ m.manual_url or '' if m else '' }}" placeholder="https://…"></label>
+    <label class="f">Parts / supplies link<input name="parts_url" value="{{ m.parts_url or '' if m else '' }}" placeholder="https://…"></label>
+  </div>
+  <label class="f">Settings (needle, thread, tension, stitch length…)<textarea name="settings" rows="3">{{ m.settings or '' if m else '' }}</textarea></label>
+  <label class="f">Notes<textarea name="notes" rows="2">{{ m.notes or '' if m else '' }}</textarea></label>
+  {% if m %}<label class="f">On file<select name="is_active"><option value="1">Active</option><option value="0" {{ 'selected' if not m.is_active }}>Inactive</option></select></label>{% endif %}
+  <button class="btn p">{{ icon('save') }} Save machine</button>
+</form>

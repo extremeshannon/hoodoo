@@ -1,0 +1,13 @@
+<form method="post" action="{{ base }}/boxes/save">
+  {% if b %}<input type="hidden" name="id" value="{{ b.id }}">{% endif %}
+  <label class="f">Name<input name="name" required value="{{ b.name if b else '' }}" placeholder="AN bolts 3-4 / Safety wire &amp; cotter pins"></label>
+  <div class="grid g2" style="gap:10px">
+    <label class="f">QR code<input name="code" value="{{ b.code if b else '' }}" placeholder="{{ next_code or 'auto' }}"></label>
+    <label class="f">Type<select name="bin_type">{% for t in sv.BIN_TYPES %}<option {{ 'selected' if (b and b.bin_type == t) }}>{{ t }}</option>{% endfor %}</select></label>
+    <label class="f">Compartments<input name="compartments" inputmode="numeric" value="{{ b.compartments or '' if b else '' }}" placeholder="up to 24"></label>
+    <label class="f">Location<input name="location" value="{{ b.location or '' if b else '' }}" placeholder="Hangar shelf A"></label>
+  </div>
+  <label class="f">Notes<textarea name="notes" rows="2">{{ b.notes or '' if b else '' }}</textarea></label>
+  {% if b %}<label class="f">On file<select name="is_active"><option value="1">Active</option><option value="0" {{ 'selected' if not b.is_active }}>Inactive</option></select></label>{% endif %}
+  <button class="btn p">{{ icon('save') }} Save box</button>
+</form>

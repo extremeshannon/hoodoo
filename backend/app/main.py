@@ -309,6 +309,9 @@ app.include_router(forge_router, prefix="/api")
 app.include_router(forge_command_router, prefix="/api")
 app.include_router(forge_north_api_stubs_router)
 from app.loft.pages import router as loft_router, legacy_router as loft_legacy_router  # noqa: E402
+from app.qrstock.pages import router as qrstock_router  # noqa: E402
+
+app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
 app.include_router(loft_router)
 app.include_router(loft_legacy_router)
 from app.loft.api import router as loft_api_router  # noqa: E402

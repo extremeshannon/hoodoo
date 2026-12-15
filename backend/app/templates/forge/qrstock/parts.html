@@ -1,0 +1,25 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+{% include "qrstock/_scan.html" %}
+{% if new %}<div class="card" style="margin-bottom:16px"><h2>{{ icon('plus') }} Add Part or Material</h2>{% with it = None %}{% include "qrstock/_part_form.html" %}{% endwith %}</div>{% endif %}
+<div class="card"><h2>{{ icon('package') }} Parts &amp; Materials ({{ rows|length }})
+    <a class="act" href="?new=1">{{ icon('plus') }} Add part</a></h2>
+  <form method="get" class="row noprint" style="gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    <input name="q" value="{{ q }}" placeholder="Search name, code, part number, maker" style="min-width:220px">
+    <select name="cat"><option value="">All categories</option>{% for c in sv.CATEGORIES %}<option {{ 'selected' if cat == c }}>{{ c }}</option>{% endfor %}</select>
+    <select name="box"><option value="0">All boxes</option>{% for bx in bins %}<option value="{{ bx.id }}" {{ 'selected' if box == bx.id }}>{{ bx.code }} · {{ bx.name }}</option>{% endfor %}</select>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input style="width:auto" type="checkbox" name="low" value="1" {{ 'checked' if low }}> Low only</label>
+    <button class="btn sm">Filter</button>
+    <a class="btn sm" href="{{ base }}/labels?kind=item{% if box %}&box={{ box }}{% endif %}">{{ icon('printer') }} Labels</a></form>
+  <div class="tw"><table class="t"><thead><tr><th>QR</th><th>Part</th><th>Category</th><th>Box · slot</th><th class="num">On hand</th><th class="num">Min</th><th>Supplier</th><th></th></tr></thead><tbody>
+  {% for i in rows %}{% set lo = i.min_qty is not none and i.qty <= i.min_qty %}
+    <tr><td class="mono"><a href="{{ base }}/parts/{{ i.id }}">{{ i.code }}</a></td>
+      <td><a href="{{ base }}/parts/{{ i.id }}"><b>{{ i.name }}</b></a>{% if i.part_number %}<br><span class="mono">{{ i.part_number }}</span>{% endif %}</td>
+      <td>{{ i.category }}</td><td class="mono">{% if i.bin_code %}<a href="{{ base }}/boxes/{{ i.bin_id }}">{{ i.bin_code }}</a>{% if i.compartment %} · {{ i.compartment }}{% endif %}{% else %}{{ i.location or '—' }}{% endif %}</td>
+      <td class="num">{{ qf(i.qty) }} {{ i.unit }}</td><td class="num">{{ qf(i.min_qty) if i.min_qty is not none else '—' }}</td>
+      <td>{% if i.restock_url %}<a target="_blank" rel="noopener" href="{{ i.restock_url }}">{{ i.supplier or 'Restock link' }}</a>{% else %}{{ i.supplier or '—' }}{% endif %}</td>
+      <td>{% if i.restock_status %}{{ pill('info', i.restock_status) }}{% elif lo %}{{ pill('warn','Low') }}{% endif %}{% if not i.is_active %} {{ pill('muted','Inactive') }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No parts match. <a href="?new=1">Add one</a>, or bring in a list on <a href="{{ base }}/import">Import</a>.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

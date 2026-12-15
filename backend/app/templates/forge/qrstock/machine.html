@@ -1,0 +1,42 @@
+{% extends "qrstock/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+<div class="grid" style="grid-template-columns:1fr 340px">
+  <div>
+  <div class="card">
+    <h2>{{ icon('cog') }} {{ m.name }} {{ pill({'In service':'ok','Needs service':'warn','Out of service':'bad'}.get(m.status,'muted'), m.status) }}
+      <a class="act" href="?edit=1">{{ icon('pencil') }} Edit</a></h2>
+    {% if edit %}{% include "qrstock/_machine_form.html" %}{% else %}
+    <dl class="kv">
+      <dt>QR code</dt><dd class="mono">{{ m.code }}</dd>
+      <dt>Type</dt><dd>{{ m.kind or '—' }}</dd>
+      <dt>Make / model</dt><dd>{{ m.make or '' }} {{ m.model or '' }}</dd>
+      <dt>Serial no.</dt><dd class="mono">{{ m.serial or '—' }}</dd>
+      <dt>Location</dt><dd>{{ m.location or '—' }}</dd>
+      {% if m.equipment_code %}<dt>Forge equipment</dt><dd><a href="/forge/equipment/{{ m.equipment_code }}">{{ m.equipment_code }} (maintenance &amp; settings)</a></dd>{% endif %}
+    </dl>
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+      {% if m.manual_url %}<a class="btn" target="_blank" rel="noopener" href="{{ m.manual_url }}">{{ icon('book-open') }} Manual</a>{% endif %}
+      {% if m.parts_url %}<a class="btn" target="_blank" rel="noopener" href="{{ m.parts_url }}">{{ icon('shopping-cart') }} Parts &amp; supplies</a>{% endif %}
+    </div>
+    {% if m.settings %}<h3 style="margin-top:14px">Settings</h3><p style="white-space:pre-line">{{ m.settings }}</p>{% endif %}
+    {% if m.notes %}<h3 style="margin-top:14px">Notes</h3><p style="white-space:pre-line">{{ m.notes }}</p>{% endif %}
+    {% endif %}
+  </div>
+  <div class="card" style="margin-top:16px"><h2>{{ icon('notebook-pen') }} Log</h2>
+    <form method="post" action="{{ base }}/machines/{{ m.id }}/log" class="noprint">
+      <label class="f">What happened<textarea name="note" rows="2" required placeholder="Oiled and cleaned / Skipping stitches on thick webbing / New needle 135x17 #22"></textarea></label>
+      <div class="row" style="gap:8px"><select name="kind"><option value="note">Note</option><option value="service">Service done</option><option value="issue">Problem (marks Needs service)</option></select>
+        <button class="btn p sm">{{ icon('save') }} Log it</button></div></form>
+    <div class="tw" style="margin-top:10px"><table class="t"><tbody>
+    {% for l in m.log %}<tr><td style="width:120px">{{ l.at.strftime('%b %-d, %Y') }}</td><td>{{ pill({'service':'ok','issue':'bad','status':'info'}.get(l.kind,'muted'), l.kind|title) }}</td><td style="white-space:pre-line">{{ l.note }}</td><td>{{ l.user_name or '' }}</td></tr>
+    {% else %}<tr><td class="empty">Nothing logged yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  </div>
+  <div class="card"><h2>{{ icon('qr-code') }} QR Label</h2>
+    <div class="qrbox">{{ qr(label_url(m.code)) }}</div>
+    <p class="mono" style="margin:8px 0 4px">{{ m.code }}</p><p class="note">{{ label_url(m.code) }}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn sm" href="{{ base }}/labels?kind=machine&ids={{ m.id }}">{{ icon('printer') }} Print label</a>
+      <a class="btn sm" href="{{ base }}/code/{{ m.code }}.png" download>{{ icon('download') }} PNG</a></div></div>
+</div>
+{% endblock %}
