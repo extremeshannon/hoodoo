@@ -6,7 +6,7 @@ from sqlalchemy import Integer, func, select
 from sqlalchemy.orm import Session
 
 
-def next_number(db: Session, column, prefix: str) -> str:
+def next_number(db: Session, column, prefix: str, start: int = 1) -> str:
     """One past the highest existing PREFIX-nnnnnn.
 
     Counting rows reused a number as soon as any row was removed, or when rows with another number
@@ -14,4 +14,4 @@ def next_number(db: Session, column, prefix: str) -> str:
     """
     pattern = f"^{prefix}-([0-9]+)$"
     top = db.scalar(select(func.max(func.cast(func.substring(column, pattern), Integer))).where(column.op("~")(pattern)))
-    return f"{prefix}-{int(top or 0) + 1:06d}"
+    return f"{prefix}-{max(int(top or 0) + 1, start):06d}"

@@ -56,10 +56,10 @@ def _money(value) -> Decimal:
     return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def _number(db: Session, model, prefix: str) -> str:
+def _number(db: Session, model, prefix: str, start: int = 1) -> str:
     from app.mfg.numbering import next_number
 
-    return next_number(db, model.number, prefix)
+    return next_number(db, model.number, prefix, start)
 
 
 def _settings(db: Session) -> MfgSalesSettings:
@@ -359,7 +359,7 @@ def create_invoice(db: Session, payload: dict) -> MfgInvoice:
     kind = payload.get("kind") or "standard"
     if kind not in {"standard", "deposit", "progress", "partial", "final", "credit", "refund"}:
         raise SalesError("Invoice kind is not configured")
-    invoice = MfgInvoice(number=_number(db, MfgInvoice, "INV"), customer_id=customer_id, sales_order_id=None if order is None else order.id, kind=kind, jurisdiction=payload.get("jurisdiction") or (None if order is None else db.get(MfgQuote, order.quote_id).jurisdiction if order.quote_id else None), shipping_amount=_money(payload.get("shipping_amount") or 0), notes=payload.get("notes"))
+    invoice = MfgInvoice(number=_number(db, MfgInvoice, "HO", 100001), customer_id=customer_id, sales_order_id=None if order is None else order.id, kind=kind, jurisdiction=payload.get("jurisdiction") or (None if order is None else db.get(MfgQuote, order.quote_id).jurisdiction if order.quote_id else None), shipping_amount=_money(payload.get("shipping_amount") or 0), notes=payload.get("notes"))
     db.add(invoice)
     db.flush()
     taxable = Decimal("0.00")
