@@ -56,6 +56,74 @@ table.t td:first-child,table.t td.mono{white-space:nowrap}
 .scans .fn{padding:6px 8px;font-size:12px;color:var(--slate)}
 details.form{margin-bottom:12px}
 @media (max-width:1100px){.lf-body .grid{grid-template-columns:1fr!important}.hdr{grid-template-columns:1fr}}
+
+/* ---- Dark theme (Shannon, Dec 2026): Midnight Navy page, navy panels, Ivory text, Aircraft Silver muted, Old Glory Red accents.
+   Only the GOA pages load this block; Forge and Loft keep their own look. Text/background pairs checked for WCAG AA. */
+:root{color-scheme:dark;
+  --bg:#071526;--panel:#0D2140;--panel-2:#122B50;--panel-h:#163360;
+  --ink:#F4F1E8;--ink-2:#D7DEE8;--white:#0D2140;--ice:#122B50;--ice-2:#071526;--slate:#A8B2BE;--line:#23406A;--muted:#A8B2BE;--muted-bg:#1A3358;
+  --glacier-d:#F2899F;
+  --ok:#4CC98A;--ok-bg:rgba(76,201,138,.14);--warn:#F2B544;--warn-bg:rgba(242,181,68,.14);--bad:#FF7A7A;--bad-bg:rgba(255,122,122,.14);
+  --info:#8EC5FF;--info-bg:rgba(142,197,255,.14)}
+body{background:var(--bg);color:var(--ink)}
+a{color:#9CC9FF}
+.lf-main{background:var(--bg)}
+.lf-top{background:#0A1C36;border-bottom-color:var(--glacier)}
+.lf-top h1.t,.lf-top .div,.lf-top .div b{color:var(--ink)}
+.lf-top .me span{color:var(--slate)}
+.av{background:var(--goa-blue);color:#fff;border:1px solid #2B4F82}
+.card,.tile,.ac,.step,.scans a,.req,fieldset,.rates{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.tile .ic{background:var(--panel-2);color:#F2899F}
+.tile.ink .ic{background:var(--goa-blue);color:#fff}
+.tile b,.tile strong{color:var(--ink)}
+.ac .ph,.hdr .photo{background-color:var(--panel-2);color:var(--slate)}
+.ac .tn,.hdr .tn{color:var(--ink)}
+.ac .mm,.lock,.scans .fn,.note,small{color:var(--slate)}
+a.ac:hover{border-color:var(--glacier);background:var(--panel-h)}
+h1,h2,h3,h4{color:var(--ink)}
+table.t th{background:#0A1C36;color:var(--slate);border-bottom:1px solid var(--line)}
+table.t td{border-bottom:1px solid #1B355C;color:var(--ink)}
+table.t tr:hover td{background:var(--panel-h)}
+table.t tr.sel td{background:var(--panel-2)}
+.list>div{border-bottom-color:#1B355C}
+.btn{background:var(--panel-2);border-color:#2E4F7D;color:var(--ink)}
+.btn:hover{background:var(--panel-h);text-decoration:none}
+.btn.p{background:var(--glacier);border-color:#D8325C;color:#fff}
+.btn.p:hover{background:#C91F4B}
+.btn.ink{background:var(--goa-blue);border-color:#2B4F82;color:#fff}
+input,select,textarea{background:#091A33;color:var(--ink);border:1px solid #33557F}
+input::placeholder,textarea::placeholder{color:#7D8CA0}
+input:focus,select:focus,textarea:focus{outline:2px solid #F2899F;outline-offset:1px;border-color:#F2899F}
+select option{background:#0D2140;color:var(--ink)}
+.tabs{border-bottom-color:var(--line)}
+.tabs a{color:var(--slate)}
+.tabs a.on,.tabs a:hover{color:var(--ink);border-color:var(--glacier)}
+.pill{background:var(--muted-bg);color:var(--ink-2)}
+.pill.ok{background:var(--ok-bg);color:#6FDCA3}
+.pill.warn{background:var(--warn-bg);color:#F7C76A}
+.pill.bad{background:var(--bad-bg);color:#FF9A9A}
+.pill.info,.pill.open{background:var(--info-bg);color:#A9D3FF}
+.flash.ok{background:var(--ok-bg);color:#8BE5B5;border-color:rgba(76,201,138,.4)}
+.flash.err{background:var(--bad-bg);color:#FFB0B0;border-color:rgba(255,122,122,.4)}
+.ground{background:var(--bad-bg);border-color:var(--bad)}
+.ground h3{color:#FF9A9A}
+.step.done{background:var(--ok-bg);border-color:rgba(76,201,138,.4)}
+.sign{background:var(--panel-2);border-color:#F2899F}
+.donut::after{background:var(--panel)}
+hr{border-color:var(--line)}
+/* sidebar: keep the logo and labels inside the bar at every width */
+.lf-side{overflow-x:hidden;border-right:1px solid #18355E}
+.lf-brand{padding:14px 14px 12px;min-width:0}
+.lf-brand img.goa-logo{display:block;max-width:100%}
+.lf-brand small{white-space:normal;font-size:10.5px;letter-spacing:.1em;line-height:1.3;overflow-wrap:anywhere}
+.lf-nav{overflow-x:hidden}
+.lf-nav .sec{color:#A8B2BE;padding-left:12px}
+@media (max-width:820px){
+  .lf-brand{flex-direction:row;align-items:center;justify-content:flex-start}
+  .lf-brand img.goa-logo{width:auto;height:40px;max-width:60vw;margin:0}
+  .lf-brand small{display:none}
+  .lf-menu{background:var(--panel-2);border-color:#2E4F7D}
+}
 </style>
 {% block head %}{% endblock %}
 </head>
@@ -84,7 +152,7 @@ details.form{margin-bottom:12px}
     <header class="lf-top">
       <h1 class="t">{{ title }}</h1>
       <div class="div"><b>{{ B.short or B.label }}</b> | Aircraft Records</div>
-      <div class="me"><span class="av">{{ U.initials }}</span><span><b style="color:var(--ink)">{{ U.name }}</b><br>{{ U.role }}</span></div>
+      <div class="me"><span class="av">{{ U.initials }}</span><span><b>{{ U.name }}</b><br>{{ U.role }}</span></div>
     </header>
     <div class="lf-body">
       {% if FLASH %}<div class="flash {{ FLASH[0] }}">{{ FLASH[1] }}</div>{% endif %}
