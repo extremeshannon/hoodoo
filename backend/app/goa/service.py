@@ -591,6 +591,9 @@ async def comply_ad(db: Session, aid: int, adid: int, form, uploads: list, user:
     m = mechanic(db, integer(form.get("mechanic_id")))
     nd = done + timedelta(days=round((ad["interval_months"] or 0) * 30.44)) if ad["is_recurring"] and ad["interval_months"] else None
     nh = (Decimal(str(hobbs)) + ad["interval_hours"]) if ad["is_recurring"] and ad["interval_hours"] and hobbs is not None else None
+    if ad["is_recurring"] and not (ad["interval_months"] or ad["interval_hours"]):
+        # No interval on file: leave the next-due values for whoever keeps the AD list to set.
+        nd, nh = day(form.get("next_due_date"), "Next due date") or ad["next_due_date"], num(form.get("next_due_hours"), "Next due hours") or ad["next_due_hours"]
     db.execute(text("""UPDATE goa.ads SET last_complied_date = :d, last_complied_hobbs = :h, last_complied_tach = :t, complied_by = :m,
         compliance = CASE WHEN is_recurring THEN 'recurring' ELSE 'complied' END, compliance_method = :cm, next_due_date = :nd, next_due_hours = :nh,
         status_override = 'ok', last_logbook_entry_id = :e, updated_at = now() WHERE id = :id"""),

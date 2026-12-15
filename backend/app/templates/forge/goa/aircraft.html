@@ -134,6 +134,7 @@
         <label class="f">Mechanic {{ m.mech_select(mechanics) }}</label>
         <div class="fg"><label class="f">Date <input type="date" name="entry_date" value="{{ today }}"></label><label class="f">Hobbs <input name="hobbs_time" value="{{ a.current_hobbs or '' }}"></label><label class="f">Tach <input name="tach_time" value="{{ a.current_tach or '' }}"></label></div>
         <label class="f">Method of compliance <textarea name="compliance_method" rows="2">{{ ad.compliance_method or '' }}</textarea></label>
+        {% if ad.is_recurring and not (ad.interval_hours or ad.interval_months) %}<div class="fg"><label class="f">Next due date <input type="date" name="next_due_date"></label><label class="f">Next due hours <input name="next_due_hours"></label></div>{% endif %}
         <label class="f">Scans <input type="file" name="files" multiple></label>
         <button class="btn p sm">Sign compliance entry</button></form></details>{% endif %}
       {% if CAN.maint %}<details class="form"><summary class="btn sm">Edit</summary>{% include "goa/_ad_form.html" %}</details>{% endif %}</td></tr>
