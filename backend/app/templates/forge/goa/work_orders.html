@@ -1,0 +1,11 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="card">
+  <div class="bar"><a class="btn sm {{ 'p' if show != 'all' }}" href="?">Open</a><a class="btn sm {{ 'p' if show == 'all' }}" href="?show=all">All</a><span class="sp"></span>
+    {% if CAN.maint and fleet %}<form class="row" style="gap:6px" onsubmit="event.preventDefault();location.href='/goa/aircraft/'+this.ac.value+'?tab=work_orders'">
+      <select name="ac">{% for x in fleet %}<option value="{{ x.id }}">{{ x.tail_number }}</option>{% endfor %}</select><button class="btn p sm">{{ icon('plus') }} New work order</button></form>{% endif %}</div>
+  {% set show_tail = True %}{% include "goa/_wo_table.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · {{ B.name }}</title>
+<link rel="stylesheet" href="/loft/static/loft.css?v=3">
+<style>
+:root{--glacier:{{ B.accent }};--glacier-d:#A8761A;--ice:#FBF3E2;--ice-2:#FBF9F4}
+.lf-brand .ph{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--glacier);color:var(--ink)}
+.lf-body .grid>*{min-width:0}
+.acs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:16px}
+.ac{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--ink);display:flex;flex-direction:column}
+a.ac:hover{border-color:var(--glacier);text-decoration:none}
+.ac .ph{aspect-ratio:16/9;background:var(--ice) center/cover no-repeat;display:grid;place-items:center;color:var(--glacier-d)}
+.ac .ph .i{width:40px;height:40px}
+.ac .bd{padding:12px 14px;display:grid;gap:6px}
+.ac .tn{font:800 22px/1 var(--hf);letter-spacing:.02em}
+.ac .mm{color:var(--slate);font-size:12.5px}
+.ac .st{display:flex;gap:6px;flex-wrap:wrap}
+.hdr{display:grid;grid-template-columns:260px 1fr auto;gap:18px;align-items:start}
+.hdr .photo{aspect-ratio:16/10;border-radius:10px;background:var(--ice) center/cover no-repeat;display:grid;place-items:center;color:var(--glacier-d)}
+.hdr .photo .i{width:46px;height:46px}
+.hdr .tn{font:800 34px/1 var(--hf);letter-spacing:.02em}
+.ground{border:2px solid var(--bad);background:var(--bad-bg);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.ground h3{color:var(--bad);text-transform:uppercase;font-size:16px;margin-bottom:4px}
+.lock{color:var(--slate);font-size:12px}
+.pre{white-space:pre-line}
+.scans{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.scans a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.scans img{width:100%;display:block}
+.scans .fn{padding:6px 8px;font-size:12px;color:var(--slate)}
+details.form{margin-bottom:12px}
+@media (max-width:1100px){.lf-body .grid{grid-template-columns:1fr!important}.hdr{grid-template-columns:1fr}}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="lf">
+  <aside class="lf-side">
+    <a class="lf-brand" href="{{ B.home }}" style="text-decoration:none">
+      <span class="ph">{{ icon(B.icon or 'send') }}</span>
+      <span><b>{{ (B.company or B.name)|safe }}</b><small>{{ (B.tagline or '')|upper }}</small></span>
+    </a>
+    <button type="button" class="lf-menu" aria-label="Menu" onclick="this.closest('.lf-side').classList.toggle('open')">{{ icon('menu') }} Menu</button>
+    {% include "_backend_toggle.html" %}
+    <nav class="lf-nav">
+      <div class="sec">AIRCRAFT</div>
+      {% for key, label, ic, href in NAV %}
+      <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="foot"><a href="/login" onclick="event.preventDefault();fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>location.href='/login')">{{ icon('log-out') }} Sign out</a></div>
+  </aside>
+  <main class="lf-main">
+    <header class="lf-top">
+      <h1 class="t">{{ title }}</h1>
+      <div class="div"><b>{{ B.short or B.label }}</b> | Aircraft Records</div>
+      <div class="me"><span class="av">{{ U.initials }}</span><span><b style="color:var(--ink)">{{ U.name }}</b><br>{{ U.role }}</span></div>
+    </header>
+    <div class="lf-body">
+      {% if FLASH %}<div class="flash {{ FLASH[0] }}">{{ FLASH[1] }}</div>{% endif %}
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

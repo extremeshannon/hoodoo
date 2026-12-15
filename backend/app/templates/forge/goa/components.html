@@ -1,0 +1,10 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="card">
+  {% set show_tail = True %}{% include "goa/_comp_table.html" %}
+  {% if CAN.maint %}<details class="form" style="margin-top:12px"><summary class="btn p sm">{{ icon('plus') }} Add engine, prop or component</summary>{% set c = {'time_basis': 'hobbs', 'status': 'in_service'} %}{% include "goa/_comp_form.html" %}</details>{% endif %}
+  <p class="note">Hours since new / overhaul count up from the baseline using the aircraft's Hobbs (or Tach). Spare parts and hardware live in <a href="/goa/qr">QR &amp; Stock</a>.</p>
+</div>
+{% endblock %}

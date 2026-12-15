@@ -1,0 +1,7 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Book</th><th>Entry</th><th class="num">Hobbs</th><th class="num">Tach</th><th>Mechanic</th><th>Scans</th></tr></thead><tbody>
+{% for e in entries %}<tr><td><a href="/goa/logbook/{{ e.id }}">{{ d(e.entry_date) }}</a></td><td>{{ sv.label(sv.BOOKS, e.book_type) }}</td>
+  <td><a href="/goa/logbook/{{ e.id }}" style="color:var(--ink)">{{ e.description|truncate(140) }}</a>{% if e.amends_entry_id %} {{ pill('info', 'Amendment') }}{% endif %}{% if e.amendments %} {{ pill('warn', 'Amended') }}{% endif %}{% if e.visible_to_pilots %} {{ pill('muted', 'Pilots see') }}{% endif %}</td>
+  <td class="num">{{ m.n(e.hobbs_time) }}</td><td class="num">{{ m.n(e.tach_time) }}</td><td>{{ e.mechanic_name or '—' }}{% if e.mechanic_rating %}<div class="sub">{{ e.mechanic_rating }}</div>{% endif %}</td><td class="num">{{ e.files or '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No entries.</td></tr>{% endfor %}
+</tbody></table></div>

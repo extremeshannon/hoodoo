@@ -1,0 +1,25 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="grid g32">
+<form method="post" action="/goa/aircraft/{{ a.id }}/logbook/new" enctype="multipart/form-data" class="card">
+  <h2>{{ icon('notebook-pen') }} {{ 'Amending entry' if am else 'New logbook entry' }} · {{ a.tail_number }}</h2>
+  {% if not CAN.sign %}<p class="flash err">Only a chief pilot or admin can enter logbook entries.</p>{% endif %}
+  {% if am %}<input type="hidden" name="amends_entry_id" value="{{ am.id }}"><div class="sign" style="margin-bottom:12px"><b>Amends the {{ d(am.entry_date) }} entry:</b><div class="pre note">{{ am.description }}</div></div>{% endif %}
+  <div class="fg"><label class="f">Logbook <select name="book_type">{{ m.opts(sv.BOOKS if a.is_multi_engine else sv.BOOKS[:3], book) }}</select></label>
+    <label class="f">Type <select name="entry_type">{{ m.opts(sv.ENTRY_TYPES, 'amendment' if am else 'maintenance') }}</select></label>
+    <label class="f">Date <input type="date" name="entry_date" value="{{ today }}" required></label>
+    <label class="f">Hobbs <input name="hobbs_time" inputmode="decimal" value="{{ a.current_hobbs or '' }}"></label>
+    <label class="f">Tach <input name="tach_time" inputmode="decimal" value="{{ a.current_tach or '' }}"></label></div>
+  <label class="f">Mechanic who did and signs for the work {{ m.mech_select(mechanics) }}</label>
+  <label class="f">Work performed (the entry text) <textarea name="description" rows="8" required></textarea></label>
+  <label class="f">Scans of the signed page (optional) <input type="file" name="files" multiple accept="image/*,.pdf"></label>
+  <div class="chk"><label><input type="checkbox" name="visible_to_pilots" value="1"> Pilots can see this entry</label></div>
+  <button class="btn p">{{ icon('save') }} Save signed entry</button>
+</form>
+<div class="card"><h2>{{ icon('info') }} How entries work</h2>
+  <p class="note">The entry is the mechanic's sign-off. A chief pilot or admin enters it and picks the mechanic from the list; nobody types a signature.</p>
+  <p class="note">Once saved, the entry is locked. To correct it, open the entry and choose "Amend".</p></div>
+</div>
+{% endblock %}

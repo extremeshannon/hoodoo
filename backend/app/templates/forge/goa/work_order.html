@@ -1,0 +1,72 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+{% set closed = w.status in ('completed', 'cancelled') %}
+<div class="grid g32">
+<div>
+<div class="card"><h2>{{ icon('clipboard-list') }} {{ sv.wo_no(w.id) }} · <a href="/goa/aircraft/{{ a.id }}">{{ a.tail_number }}</a> {{ m.st(w.status, sv.WO_STATUSES) }}{% if CAN.maint and not closed %}<a class="act" href="?edit=1">{{ icon('pencil') }} Edit</a>{% endif %}</h2>
+  {% if edit and CAN.maint and not closed %}
+  <form method="post" action="/goa/work-orders/{{ w.id }}">
+    <label class="f">Title <input name="title" value="{{ w.title }}" required></label>
+    <div class="fg"><label class="f">Type <select name="wo_type">{{ m.opts(sv.WO_TYPES, w.wo_type) }}</select></label><label class="f">Priority <select name="priority">{{ m.opts(sv.PRIORITIES, w.priority) }}</select></label>
+      <label class="f">Status <select name="status">{{ m.opts(sv.WO_STATUSES[:4], w.status) }}</select></label><label class="f">Mechanic {{ m.mech_select(mechanics, False, w.mechanic_id) }}</label>
+      <label class="f">Due <input type="date" name="due_date" value="{{ w.due_date or '' }}"></label><label class="f">Start <input type="date" name="scheduled_start" value="{{ w.scheduled_start or '' }}"></label>
+      <label class="f">End <input type="date" name="scheduled_end" value="{{ w.scheduled_end or '' }}"></label><label class="f">Est. hours <input name="est_hours" value="{{ w.est_hours or '' }}"></label>
+      <label class="f">Hobbs <input name="hobbs_at" value="{{ w.hobbs_at or '' }}"></label>
+      <label class="f">Squawk <select name="squawk_id"><option value="">—</option>{% for q in squawks %}<option value="{{ q.id }}" {{ 'selected' if w.squawk_id == q.id }}>{{ sv.sq_no(q.id) }} {{ q.title }}</option>{% endfor %}{% if w.squawk_id and w.squawk_id not in squawks|map(attribute='id')|list %}<option value="{{ w.squawk_id }}" selected>{{ sv.sq_no(w.squawk_id) }}</option>{% endif %}</select></label>
+      <label class="f">Inspection <select name="inspection_id"><option value="">—</option>{% for i in inspections %}<option value="{{ i.id }}" {{ 'selected' if w.inspection_id == i.id }}>{{ i.name }}</option>{% endfor %}</select></label>
+      <label class="f">AD / SB <select name="ad_id"><option value="">—</option>{% for x in ads %}<option value="{{ x.id }}" {{ 'selected' if w.ad_id == x.id }}>{{ x.ad_number }}</option>{% endfor %}</select></label></div>
+    <label class="f">Description <textarea name="description" rows="4">{{ w.description or '' }}</textarea></label>
+    <div class="chk"><label><input type="checkbox" name="maintenance_hold" value="1" {{ 'checked' if w.maintenance_hold }}> Maintenance hold</label></div>
+    <button class="btn p sm">Save</button> <a class="btn sm" href="?">Cancel</a></form>
+  {% else %}
+  <h3 style="font-size:20px;margin-bottom:8px">{{ w.title }}</h3>
+  {% if w.description %}<p class="pre">{{ w.description }}</p>{% endif %}
+  <dl class="kv"><dt>Type</dt><dd>{{ sv.label(sv.WO_TYPES, w.wo_type) }}</dd><dt>Priority</dt><dd>{{ m.st(w.priority, sv.PRIORITIES) }}{% if w.maintenance_hold %} {{ pill('bad', 'Maintenance hold') }}{% endif %}</dd>
+    <dt>Mechanic</dt><dd>{{ w.mechanic_name or '—' }}</dd><dt>Due</dt><dd>{{ d(w.due_date) }}</dd>
+    {% if w.scheduled_start %}<dt>Scheduled</dt><dd>{{ d(w.scheduled_start) }} – {{ d(w.scheduled_end) }}</dd>{% endif %}
+    <dt>Opened</dt><dd>{{ w.created_at.astimezone(sv.AK).strftime('%b %-d, %Y') }} by {{ w.created_by_name or '—' }}</dd>
+    {% if w.signed_at %}<dt>Signed off</dt><dd>{{ w.signed_name }} {{ w.signed_cert or '' }} · {{ w.signed_at.astimezone(sv.AK).strftime('%b %-d, %Y') }}{% if w.logbook_entry_id %} · <a href="/goa/logbook/{{ w.logbook_entry_id }}">logbook entry</a>{% endif %}</dd>{% endif %}</dl>
+  {% if w.work_performed %}<h3 style="margin-top:12px">Work performed</h3><p class="pre">{{ w.work_performed }}</p>{% endif %}
+  {% endif %}
+</div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('package') }} Parts <a class="act" href="/goa/qr/parts">Parts on the shelf (QR &amp; Stock)</a></h2>
+  <div class="tw"><table class="t"><thead><tr><th>Part</th><th class="num">Qty</th><th class="num">Unit cost</th><th>Status</th></tr></thead><tbody>
+  {% for p in w.parts %}<tr><td>{{ p.description }}{% if p.part_number %}<div class="sub">P/N {{ p.part_number }}</div>{% endif %}</td><td class="num">{{ p.qty|float }}</td><td class="num">{{ '$%.2f'|format(p.unit_cost|float) if p.unit_cost is not none else '' }}</td>
+    <td>{% if CAN.maint and not closed %}<form method="post" action="/goa/wo-parts/{{ p.id }}"><select name="status" onchange="this.form.submit()">{{ m.opts(sv.PART_STATUSES, p.status) }}</select></form>{% else %}{{ sv.label(sv.PART_STATUSES, p.status) }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="empty">No parts.</td></tr>{% endfor %}</tbody></table></div>
+  {% if CAN.maint and not closed %}<form method="post" action="/goa/work-orders/{{ w.id }}/parts" class="fg" style="margin-top:10px">
+    <label class="f">Description <input name="description" required></label><label class="f">Part number <input name="part_number"></label><label class="f">Qty <input name="qty" value="1"></label>
+    <label class="f">Unit cost <input name="unit_cost"></label><label class="f">Status <select name="status">{{ m.opts(sv.PART_STATUSES, 'needed') }}</select></label><div><button class="btn sm" style="margin-top:18px">Add part</button></div></form>{% endif %}
+</div>
+<div class="card" style="margin-top:16px"><h2>{{ icon('clock') }} Labor</h2>
+  <div class="tw"><table class="t"><thead><tr><th>Date</th><th>Mechanic</th><th class="num">Hours</th><th>Notes</th></tr></thead><tbody>
+  {% for l in w.labor %}<tr><td>{{ d(l.work_date) }}</td><td>{{ l.mechanic_name or '—' }}</td><td class="num">{{ l.hours|float }}</td><td>{{ l.notes or '' }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No hours logged.</td></tr>{% endfor %}
+  {% if w.labor %}<tr><td colspan="2"><b>Total</b></td><td class="num"><b>{{ w.labor|sum(attribute='hours')|float }}</b></td><td></td></tr>{% endif %}</tbody></table></div>
+  {% if CAN.maint and not closed %}<form method="post" action="/goa/work-orders/{{ w.id }}/labor" class="fg" style="margin-top:10px">
+    <label class="f">Date <input type="date" name="work_date" value="{{ today }}"></label><label class="f">Mechanic {{ m.mech_select(mechanics, False, w.mechanic_id) }}</label><label class="f">Hours <input name="hours" required></label>
+    <label class="f">Notes <input name="notes"></label><div><button class="btn sm" style="margin-top:18px">Log hours</button></div></form>{% endif %}
+</div>
+</div>
+<div>
+  {% if not closed and CAN.sign %}
+  <div class="card"><h2>{{ icon('circle-check') }} Complete &amp; Sign Off</h2>
+    {% if a.grounding and a.grounding.work_order_id == w.id %}<p class="note">{{ a.tail_number }} is grounded for this work order. Use "Return to service" on the <a href="/goa/aircraft/{{ a.id }}">aircraft page</a>; it signs this work order off too.</p>
+    {% else %}
+    <form method="post" action="/goa/work-orders/{{ w.id }}/complete" enctype="multipart/form-data" class="sign">
+      <p class="note" style="margin-top:0">Completing makes the signed logbook entry for the mechanic you pick.</p>
+      <label class="f">Mechanic {{ m.mech_select(mechanics, True, w.mechanic_id) }}</label>
+      <div class="fg"><label class="f">Logbook <select name="book_type">{{ m.opts(sv.BOOKS if a.is_multi_engine else sv.BOOKS[:3], 'airframe') }}</select></label><label class="f">Date <input type="date" name="entry_date" value="{{ today }}"></label>
+        <label class="f">Hobbs <input name="hobbs_time" value="{{ a.current_hobbs or '' }}"></label><label class="f">Tach <input name="tach_time" value="{{ a.current_tach or '' }}"></label></div>
+      <label class="f">Work performed <textarea name="work_performed" rows="5" required></textarea></label>
+      <label class="f">Scans <input type="file" name="files" multiple></label>
+      <div class="chk"><label><input type="checkbox" name="close_squawks" value="1" checked> Close the linked squawks</label><label><input type="checkbox" name="visible_to_pilots" value="1"> Pilots can see the entry</label></div>
+      <button class="btn p">Complete work order</button></form>{% endif %}
+  </div>{% endif %}
+  {% if not closed and CAN.maint %}<form method="post" action="/goa/work-orders/{{ w.id }}/cancel" style="margin-top:12px" onsubmit="return confirm('Cancel this work order?')"><button class="btn sm">{{ icon('circle-x') }} Cancel work order</button></form>{% endif %}
+  <div class="card" style="margin-top:16px"><h2>{{ icon('triangle-alert') }} Squawks</h2>
+    <div class="list">{% for q in w.squawks %}<div><span class="grow"><a href="/goa/aircraft/{{ a.id }}?tab=squawks#sq{{ q.id }}">{{ sv.sq_no(q.id) }} {{ q.title }}</a><div class="sub">{{ q.reporter_name or '' }} · {{ d(q.squawk_date) }}</div></span>{{ m.st(q.status, sv.SQ_STATUSES) }}</div>{% else %}<p class="note">None linked.</p>{% endfor %}</div></div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="grid g32">
+<div class="card"><h2>{{ icon('book-open') }} {{ d(e.entry_date) }} · {{ sv.label(sv.BOOKS, e.book_type) }} <a class="act" href="/goa/aircraft/{{ a.id }}?tab=logbook">Back to logbooks</a></h2>
+  {% if am %}<div class="sign" style="margin-bottom:12px">Amends the <a href="/goa/logbook/{{ am.id }}">{{ d(am.entry_date) }} entry</a>.</div>{% endif %}
+  {% for x in e.amended_by %}<div class="flash err">Amended on {{ d(x.entry_date) }}: <a href="/goa/logbook/{{ x.id }}">see the amending entry</a>.</div>{% endfor %}
+  <p class="pre" style="font-size:15px">{{ e.description }}</p>
+  <dl class="kv"><dt>Type</dt><dd>{{ sv.label(sv.ENTRY_TYPES, e.entry_type) or '—' }}</dd><dt>Hobbs</dt><dd>{{ m.n(e.hobbs_time, '%.2f') }}</dd><dt>Tach</dt><dd>{{ m.n(e.tach_time, '%.2f') }}</dd>
+    <dt>Mechanic</dt><dd>{{ e.mechanic_name or '—' }} {{ e.mechanic_rating or '' }}</dd>
+    {% if e.work_order_id %}<dt>Work order</dt><dd><a href="/goa/work-orders/{{ e.work_order_id }}">{{ sv.wo_no(e.work_order_id) }}</a></dd>{% endif %}
+    <dt>Entered by</dt><dd>{{ e.created_by_name or '—' }}{% if e.created_at %} · {{ e.created_at.astimezone(sv.AK).strftime('%b %-d, %Y %H:%M') }}{% endif %}</dd></dl>
+  <p class="lock">{% if e.locked_at %}{{ icon('lock') }} Signed and locked {{ e.locked_at.astimezone(sv.AK).strftime('%b %-d, %Y') }}{% endif %}</p>
+  <div class="row noprint" style="gap:8px">
+    {% if CAN.sign %}<a class="btn" href="/goa/aircraft/{{ a.id }}/logbook/new?amends={{ e.id }}">{{ icon('pencil') }} Amend</a>{% endif %}
+    {% if CAN.maint %}<form method="post" action="/goa/logbook/{{ e.id }}/visibility"><input type="hidden" name="on" value="{{ '0' if e.visible_to_pilots else '1' }}"><button class="btn">{{ icon('eye') }} {{ 'Hide from pilots' if e.visible_to_pilots else 'Let pilots see it' }}</button></form>{% endif %}
+    <button class="btn" onclick="print()">{{ icon('printer') }} Print</button></div>
+</div>
+<div class="card"><h2>{{ icon('file-image') }} Scans ({{ e.files|length }})</h2>
+  {% if CAN.sign %}<form method="post" action="/goa/logbook/{{ e.id }}/files" enctype="multipart/form-data" class="row noprint" style="gap:8px;margin-bottom:12px"><input type="file" name="files" multiple style="flex:1"><button class="btn sm">{{ icon('upload') }} Add</button></form>{% endif %}
+  <div class="scans">{% for f in e.files %}<a href="/goa/files/{{ f.file_rel_path }}" target="_blank">{% if sv.is_image(f.file_rel_path) %}<img src="/goa/files/{{ f.file_rel_path }}" loading="lazy" alt="">{% endif %}<div class="fn">{{ f.seq_letter }} · {{ f.original_name or 'file' }}</div></a>{% else %}<p class="note">No scans.</p>{% endfor %}</div>
+</div>
+</div>
+{% endblock %}

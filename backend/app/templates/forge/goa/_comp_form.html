@@ -1,0 +1,16 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<form method="post" action="/goa/components{% if c.id %}/{{ c.id }}{% endif %}">
+  <div class="fg"><label class="f">Name <input name="name" value="{{ c.name or '' }}" required placeholder="Engine, Propeller, Magneto…"></label>
+    <label class="f">Kind <select name="kind">{{ m.opts(sv.COMP_KINDS, c.kind or 'component') }}</select></label><label class="f">Position <input name="position" value="{{ c.position or '' }}"></label>
+    <label class="f">Aircraft <select name="aircraft_id"><option value="">Spare / not installed</option>{% for x in fleet %}<option value="{{ x.id }}" {{ 'selected' if c.aircraft_id == x.id }}>{{ x.tail_number }}</option>{% endfor %}</select></label>
+    <label class="f">Make <input name="make" value="{{ c.make or '' }}"></label><label class="f">Model <input name="model" value="{{ c.model or '' }}"></label>
+    <label class="f">Part number <input name="part_number" value="{{ c.part_number or '' }}"></label><label class="f">Serial <input name="serial_number" value="{{ c.serial_number or '' }}"></label>
+    <label class="f">TBO (h) <input name="tbo_hours" value="{{ c.tbo_hours or '' }}"></label><label class="f">Life limit (h) <input name="limit_hours" value="{{ c.limit_hours or '' }}"></label>
+    <label class="f">Limit (months) <input name="limit_months" value="{{ c.limit_months or '' }}"></label><label class="f">Limit (cycles) <input name="limit_cycles" value="{{ c.limit_cycles or '' }}"></label>
+    <label class="f">Hours from <select name="time_basis"><option value="hobbs" {{ 'selected' if c.time_basis != 'tach' }}>Hobbs</option><option value="tach" {{ 'selected' if c.time_basis == 'tach' }}>Tach</option></select></label>
+    <label class="f">Installed <input type="date" name="installed_date" value="{{ c.installed_date or '' }}"></label><label class="f">Last overhaul <input type="date" name="last_overhaul_date" value="{{ c.last_overhaul_date or '' }}"></label>
+    <label class="f">Baseline date <input type="date" name="baseline_date" value="{{ c.baseline_date or today }}"></label><label class="f">Aircraft hours at baseline <input name="baseline_aircraft_hours" value="{{ c.baseline_aircraft_hours or '' }}"></label>
+    <label class="f">TSN at baseline <input name="baseline_tsn" value="{{ c.baseline_tsn or '' }}"></label><label class="f">TSO at baseline <input name="baseline_tso" value="{{ c.baseline_tso or '' }}"></label>
+    <label class="f">Status <select name="status">{{ m.opts(sv.COMP_STATUSES, c.status or 'in_service') }}</select></label></div>
+  <div class="chk"><label><input type="checkbox" name="life_limited" value="1" {{ 'checked' if c.life_limited }}> Life-limited part</label></div>
+  <label class="f">Notes <textarea name="notes" rows="2">{{ c.notes or '' }}</textarea></label><button class="btn p sm">Save</button></form>

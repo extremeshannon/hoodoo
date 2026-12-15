@@ -1,0 +1,9 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<form method="post" action="/goa/aircraft/{{ a.id }}/inspections" style="min-width:320px">{% if i.id %}<input type="hidden" name="inspection_id" value="{{ i.id }}">{% endif %}
+  <div class="fg"><label class="f">Name <input name="name" value="{{ i.name or '' }}" required></label><label class="f">Regulation <input name="reg_ref" value="{{ i.reg_ref or '' }}"></label>
+    <label class="f">Every (hours) <input name="interval_hours" value="{{ i.interval_hours or '' }}"></label><label class="f">Every (months) <input name="interval_months" value="{{ i.interval_months or '' }}"></label>
+    <label class="f">Hours from <select name="time_basis"><option value="hobbs" {{ 'selected' if i.time_basis != 'tach' }}>Hobbs</option><option value="tach" {{ 'selected' if i.time_basis == 'tach' }}>Tach</option></select></label>
+    <label class="f">Last done <input type="date" name="last_done_date" value="{{ i.last_done_date or '' }}"></label><label class="f">Last done hours <input name="last_done_hours" value="{{ i.last_done_hours or '' }}"></label>
+    <label class="f">Next due (override) <input type="date" name="next_due_date" value="{{ i.next_due_date or '' }}"></label><label class="f">Next due hours (override) <input name="next_due_hours" value="{{ i.next_due_hours or '' }}"></label>
+    <label class="f">Warn days <input name="warn_days" value="{{ i.warn_days or 30 }}"></label><label class="f">Warn hours <input name="warn_hours" value="{{ i.warn_hours or 10 }}"></label></div>
+  <label class="f">Notes <textarea name="notes" rows="2">{{ i.notes or '' }}</textarea></label><button class="btn p sm">Save</button></form>

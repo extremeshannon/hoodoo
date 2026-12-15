@@ -1,0 +1,11 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="card">
+  <div class="bar">{% for k, l in [('open','Open'),('in_progress','In Progress'),('deferred','Deferred'),('closed','Resolved'),('all','All')] %}<a class="btn sm {{ 'p' if show == k }}" href="?show={{ k }}">{{ l }}</a>{% endfor %}
+    <span class="sp"></span><a class="btn sm" href="/goa/squawks.csv">{{ icon('download') }} CSV</a></div>
+  {% set show_tail = True %}{% set full = True %}{% include "goa/_squawk_table.html" %}
+  <p class="note">Pilots can also report squawks from SkyForge for jump planes; those show "via SkyForge". To report one here, open the aircraft.</p>
+</div>
+{% endblock %}

@@ -100,11 +100,6 @@ def q_code_hhio(code: str, db: DB):
     return _resolve(code, db)
 
 
-@router.get("/goa")
-def goa_home():
-    return RedirectResponse("/goa/qr", status_code=302)
-
-
 # ------------------------------------------------------------------ overview
 @router.get("/{side}/qr")
 def home(request: Request, side: str, db: DB, user: Reader):

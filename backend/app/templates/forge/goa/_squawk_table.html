@@ -1,0 +1,19 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<div class="tw"><table class="t"><thead><tr><th>#</th>{% if show_tail %}<th>Aircraft</th>{% endif %}<th>Squawk</th><th>Priority</th><th>Status</th>{% if full %}<th>Resolution</th>{% endif %}{% if CAN.maint %}<th></th>{% endif %}</tr></thead><tbody>
+{% for q in squawks %}<tr id="sq{{ q.id }}"><td class="mono">{{ sv.sq_no(q.id) }}</td>{% if show_tail %}<td class="tag"><a href="/goa/aircraft/{{ q.aircraft_id }}?tab=squawks">{{ q.tail_number }}</a></td>{% endif %}
+  <td><b>{{ q.title }}</b>{% if q.description %}<div class="sub pre">{{ q.description }}</div>{% endif %}
+    <div class="sub">{{ d(q.squawk_date) }} · {{ q.reporter_name or '—' }}{% if q.source %} ({{ sv.label(sv.SOURCES, q.source) }}){% endif %}{% if q.reported_via == 'skyforge' %} · via SkyForge{% endif %}{% if q.system %} · {{ q.system }}{% endif %}{% if q.hobbs_at %} · {{ m.n(q.hobbs_at) }} h{% endif %}</div>
+    {% if q.work_order_id %}<div class="sub"><a href="/goa/work-orders/{{ q.work_order_id }}">{{ sv.wo_no(q.work_order_id) }}</a></div>{% endif %}</td>
+  <td>{{ m.st(q.priority, sv.PRIORITIES) }}</td><td>{{ m.st(q.status, sv.SQ_STATUSES) }}{% if q.closed_date %}<div class="sub">{{ d(q.closed_date) }}</div>{% endif %}</td>
+  {% if full %}<td class="sub pre">{{ q.resolution or '' }}</td>{% endif %}
+  {% if CAN.maint %}<td class="noprint"><details class="form"><summary class="btn sm">Update</summary>
+    <form method="post" action="/goa/squawks/{{ q.id }}" style="min-width:280px"><input type="hidden" name="next" value="{{ request.url.path }}?{{ request.url.query }}">
+      <div class="fg"><label class="f">Status <select name="status">{{ m.opts(sv.SQ_STATUSES, q.status) }}</select></label><label class="f">Priority <select name="priority">{{ m.opts(sv.PRIORITIES, q.priority) }}</select></label></div>
+      <label class="f">Resolution / action taken <textarea name="resolution" rows="2">{{ q.resolution or '' }}</textarea></label>
+      <button class="btn p sm">Save</button></form>
+    {% if not q.work_order_id and q.status != 'closed' %}<form method="post" action="/goa/aircraft/{{ q.aircraft_id }}/work-orders" style="margin-top:6px">
+      <input type="hidden" name="title" value="{{ q.title[:160] }}"><input type="hidden" name="description" value="{{ q.description or '' }}"><input type="hidden" name="squawk_id" value="{{ q.id }}">
+      <input type="hidden" name="priority" value="{{ q.priority }}"><button class="btn sm">{{ icon('clipboard-plus') }} Open work order</button></form>{% endif %}
+  </details></td>{% endif %}</tr>
+{% else %}<tr><td colspan="7" class="empty">No squawks.</td></tr>{% endfor %}
+</tbody></table></div>

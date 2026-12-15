@@ -1,0 +1,13 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+{% if CAN.report %}<details class="form noprint"><summary class="btn p sm">{{ icon('plus') }} Report a squawk</summary>
+<form method="post" action="/goa/aircraft/{{ a.id }}/squawks">
+  <div class="fg"><label class="f">Title <input name="title" required maxlength="255"></label>
+    <label class="f">System <select name="system"><option value="">—</option>{% for x in sv.SYSTEMS %}<option>{{ x }}</option>{% endfor %}</select></label>
+    <label class="f">Priority <select name="priority">{{ m.opts(sv.PRIORITIES, 'normal') }}</select></label>
+    <label class="f">Reported as <select name="source">{{ m.opts(sv.SOURCES, 'pilot') }}</select></label>
+    <label class="f">Date <input type="date" name="squawk_date" value="{{ today }}"></label>
+    <label class="f">Hobbs <input name="hobbs_at" inputmode="decimal" value="{{ a.current_hobbs or '' }}"></label></div>
+  <label class="f">What's wrong <textarea name="description" rows="3"></textarea></label>
+  <button class="btn p sm">Report squawk</button>
+  <p class="note">A critical squawk doesn't ground the aircraft by itself. Use Ground Aircraft if it isn't safe to fly.</p>
+</form></details>{% endif %}

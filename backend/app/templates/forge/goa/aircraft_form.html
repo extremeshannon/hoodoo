@@ -1,0 +1,39 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+{% set sp = a.specs %}
+<form method="post" action="{{ '/goa/aircraft/%d/edit' % a.id if a.id else '/goa/aircraft/new' }}" class="card">
+  {% if not CAN.admin %}<p class="flash err">Only a GOA admin can change aircraft details.</p>{% endif %}
+  <fieldset><legend>Aircraft</legend><div class="fg">
+    <label class="f">Tail number <input name="tail_number" value="{{ a.tail_number or '' }}" required></label>
+    <label class="f">Year <input name="year" value="{{ a.year or '' }}" inputmode="numeric"></label>
+    <label class="f">Make <input name="make" value="{{ a.make or '' }}"></label><label class="f">Model <input name="model" value="{{ a.model or '' }}"></label>
+    <label class="f">Serial number <input name="serial_number" value="{{ a.serial_number or '' }}"></label>
+    <label class="f">Status <select name="status">{{ m.opts(sv.STATUSES, a.status) }}</select></label>
+    <label class="f">Hobbs <input name="current_hobbs" value="{{ a.current_hobbs or '' }}"></label><label class="f">Hobbs as of <input type="date" name="hobbs_as_of_date" value="{{ a.hobbs_as_of_date or '' }}"></label>
+    <label class="f">Tach <input name="current_tach" value="{{ a.current_tach or '' }}"></label><label class="f">Tach as of <input type="date" name="tach_as_of_date" value="{{ a.tach_as_of_date or '' }}"></label>
+    <label class="f">List order <input name="display_order" value="{{ a.display_order if a.display_order is not none else '' }}"></label></div>
+    <div class="chk"><label><input type="checkbox" name="jump_plane" value="1" {{ 'checked' if a.jump_plane }}> Jump plane (show in SkyForge)</label>
+      <label><input type="checkbox" name="is_multi_engine" value="1" {{ 'checked' if a.is_multi_engine }}> Twin engine</label>
+      <label><input type="checkbox" name="has_floats" value="1" {{ 'checked' if a.has_floats }}> Floats</label></div>
+    {% if a.grounding %}<p class="note">{{ a.tail_number }} is grounded; it stays "Grounded" until it's returned to service.</p>{% endif %}
+  </fieldset>
+  {% for grp, parts in [('Engine & propeller', [('engine', 'Engine'), ('prop', 'Propeller')]), ('Twin: engines & propellers', [('left_engine','Left engine'),('right_engine','Right engine'),('left_prop','Left prop'),('right_prop','Right prop')])] %}
+  {% if loop.index == 1 or a.is_multi_engine %}
+  <fieldset><legend>{{ grp }}</legend>
+    {% for p, lab in parts %}<div class="fg">
+      <label class="f">{{ lab }} make <input name="{{ p }}_make" value="{{ a[p ~ '_make'] or '' }}"></label><label class="f">Model <input name="{{ p }}_model" value="{{ a[p ~ '_model'] or '' }}"></label>
+      <label class="f">Serial <input name="{{ p }}_serial" value="{{ a[p ~ '_serial'] or '' }}"></label><label class="f">Total time <input name="{{ p }}_tt" value="{{ a[p ~ '_tt'] or '' }}"></label>
+      {% set k = p ~ ('_tsmoh' if 'engine' in p else '_tso') %}<label class="f">{{ 'SMOH' if 'engine' in p else 'TSO' }} <input name="{{ k }}" value="{{ a[k] or '' }}"></label></div>{% endfor %}
+  </fieldset>
+  {% else %}{% for p, lab in parts %}{% for suf in ['_make','_model','_serial','_tt', ('_tsmoh' if 'engine' in p else '_tso')] %}<input type="hidden" name="{{ p ~ suf }}" value="{{ a[p ~ suf] if a[p ~ suf] is not none else '' }}">{% endfor %}{% endfor %}{% endif %}
+  {% endfor %}
+  <fieldset><legend>Specifications</legend><div class="fg">
+    {% for k, lab in [('home_airport','Home airport'),('category','Category'),('primary_use','Primary use'),('jump_door','Jump door'),('fuel_type','Fuel type'),('fuel_capacity_gal','Fuel capacity (gal)'),('usable_fuel_gal','Usable fuel (gal)'),('fuel_burn_gph','Fuel burn (gph)'),('fuel_arm_in','Fuel arm (in)'),('mtow_lbs','MTOW (lb)'),('empty_weight_lbs','Empty weight (lb)'),('empty_arm_in','Empty arm (in)'),('engine_hp','Engine HP'),('tbo_hours','TBO (h)'),('cruise_ktas','Cruise (KTAS)'),('climb_fpm','Climb (fpm)'),('service_ceiling_ft','Ceiling (ft)'),('range_nm','Range (nm)'),('wingspan','Wingspan'),('length','Length'),('height','Height')] %}
+    <label class="f">{{ lab }} <input name="spec_{{ k }}" value="{{ sp[k] if sp[k] is not none else '' }}"></label>{% endfor %}</div>
+    <label class="f">Spec notes <textarea name="spec_notes" rows="2">{{ sp.notes or '' }}</textarea></label></fieldset>
+  <label class="f">Aircraft notes <textarea name="notes" rows="3">{{ a.notes or '' }}</textarea></label>
+  <div class="row" style="gap:8px"><button class="btn p">{{ icon('save') }} Save</button><a class="btn" href="{{ '/goa/aircraft/%d' % a.id if a.id else '/goa' }}">Cancel</a></div>
+</form>
+{% endblock %}

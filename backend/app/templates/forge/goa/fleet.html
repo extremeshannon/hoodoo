@@ -1,0 +1,48 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="tiles">
+  {{ tile(counts.aircraft, 'Aircraft in Fleet', 'send') }}
+  {{ tile(counts.grounded, 'Grounded', 'ban', 'bad' if counts.grounded else 'ok') }}
+  {{ tile(counts.jump, 'Jump Planes (shown in SkyForge)', 'share-2') }}
+  {{ tile(counts.squawks, 'Open Squawks', 'triangle-alert', 'warn' if counts.squawks else 'ok', '/goa/squawks') }}
+  {{ tile(counts.wos, 'Open Work Orders', 'clipboard-list', '', '/goa/work-orders') }}
+  {{ tile(due|selectattr('state','equalto','overdue')|list|length, 'Overdue Items', 'clock', 'bad' if due|selectattr('state','equalto','overdue')|list else 'ok', '/goa/compliance') }}
+</div>
+<div class="bar"><h2 style="font-size:18px;text-transform:uppercase">{{ icon('send') }} Aircraft</h2><span class="sp"></span>
+  {% if CAN.admin %}<a class="btn p" href="/goa/aircraft/new">{{ icon('plus') }} Add Aircraft</a>{% endif %}</div>
+<div class="acs">
+{% for a in fleet %}
+  <a class="ac" href="/goa/aircraft/{{ a.id }}">
+    <div class="ph" {% if a.photo_path %}style="background-image:url('/goa/aircraft/{{ a.id }}/photo')"{% endif %}>{% if not a.photo_path %}{{ icon('send') }}{% endif %}</div>
+    <div class="bd">
+      <div class="row" style="justify-content:space-between;align-items:center"><span class="tn">{{ a.tail_number }}</span>{{ m.acstatus(a) }}</div>
+      <div class="mm">{{ a.year or '' }} {{ a.make or '' }} {{ a.model or '' }}{% if a.serial_number %} · S/N {{ a.serial_number }}{% endif %}</div>
+      <div class="mm">Hobbs <b class="mono">{{ m.n(a.current_hobbs) }}</b> · Tach <b class="mono">{{ m.n(a.current_tach) }}</b>{% if a.hobbs_as_of_date %} · as of {{ d(a.hobbs_as_of_date) }}{% endif %}</div>
+      <div class="st">
+        {% if a.jump_plane %}{{ pill('info', 'Jump plane') }}{% endif %}
+        {% if a.open_squawks %}{{ pill('bad' if a.critical_squawks else 'warn', '%d open squawk%s' % (a.open_squawks, '' if a.open_squawks == 1 else 's')) }}{% endif %}
+        {% if a.overdue %}{{ pill('bad', '%d overdue' % a.overdue) }}{% endif %}
+        {% if a.due_soon %}{{ pill('warn', '%d due soon' % a.due_soon) }}{% endif %}
+        {% if a.open_wos %}{{ pill('muted', '%d work order%s' % (a.open_wos, '' if a.open_wos == 1 else 's')) }}{% endif %}
+      </div>
+    </div>
+  </a>
+{% else %}<div class="card empty">No aircraft yet.</div>{% endfor %}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>{{ icon('clock') }} Coming Due <a class="act" href="/goa/compliance">All due items</a></h2>
+    <div class="tw"><table class="t"><thead><tr><th>Aircraft</th><th>Item</th><th>Due</th><th class="num">Hours left</th><th>Status</th></tr></thead><tbody>
+    {% for x in due %}<tr><td class="tag">{{ x.tail }}</td><td><a href="{{ x.href }}">{{ x.name }}</a><div class="sub">{{ x.kind }}</div></td><td>{{ d(x.due_date) }}{% if x.due_hours is not none %}<div class="sub">at {{ m.n(x.due_hours) }} h</div>{% endif %}</td>
+      <td class="num">{{ m.n(x.hours_left) }}</td><td>{{ m.due(x.state) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Nothing tracked yet. Add inspections, ADs or components on each aircraft.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card"><h2>{{ icon('triangle-alert') }} Open Squawks <a class="act" href="/goa/squawks">All squawks</a></h2>
+    <div class="tw"><table class="t"><thead><tr><th>#</th><th>Aircraft</th><th>Squawk</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    {% for q in squawks %}<tr><td class="mono">{{ sv.sq_no(q.id) }}</td><td class="tag">{{ q.tail_number }}</td><td><a href="/goa/aircraft/{{ q.aircraft_id }}?tab=squawks#sq{{ q.id }}">{{ q.title }}</a><div class="sub">{{ d(q.squawk_date) }} · {{ q.reporter_name or '' }}{% if q.reported_via == 'skyforge' %} · via SkyForge{% endif %}</div></td>
+      <td>{{ m.st(q.priority, sv.PRIORITIES) }}</td><td>{{ m.st(q.status, sv.SQ_STATUSES) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No open squawks.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

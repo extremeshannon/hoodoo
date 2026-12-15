@@ -1,0 +1,9 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<form method="post" action="/goa/aircraft/{{ a.id }}/work-orders" style="min-width:320px">
+  <label class="f">Title <input name="title" required maxlength="160"></label>
+  <div class="fg"><label class="f">Type <select name="wo_type">{{ m.opts(sv.WO_TYPES, 'corrective') }}</select></label><label class="f">Priority <select name="priority">{{ m.opts(sv.PRIORITIES, 'normal') }}</select></label>
+    <label class="f">Mechanic {{ m.mech_select(mechanics, False) }}</label><label class="f">Due <input type="date" name="due_date"></label>
+    <label class="f">From squawk <select name="squawk_id"><option value="">—</option>{% for q in squawks or [] %}<option value="{{ q.id }}">{{ sv.sq_no(q.id) }} {{ q.title }}</option>{% endfor %}</select></label></div>
+  <label class="f">Description <textarea name="description" rows="3"></textarea></label>
+  <div class="chk"><label><input type="checkbox" name="maintenance_hold" value="1"> Maintenance hold</label></div>
+  <button class="btn p sm">Open work order</button></form>

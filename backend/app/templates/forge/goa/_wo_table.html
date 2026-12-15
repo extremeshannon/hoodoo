@@ -1,0 +1,7 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<div class="tw"><table class="t"><thead><tr><th>#</th>{% if show_tail %}<th>Aircraft</th>{% endif %}<th>Work order</th><th>Type</th><th>Mechanic</th><th>Due</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+{% for w in wos %}<tr><td class="mono"><a href="/goa/work-orders/{{ w.id }}">{{ sv.wo_no(w.id) }}</a></td>{% if show_tail %}<td class="tag">{{ w.tail_number }}</td>{% endif %}
+  <td><a href="/goa/work-orders/{{ w.id }}" style="color:var(--ink)"><b>{{ w.title }}</b></a>{% if w.maintenance_hold %} {{ pill('bad', 'Hold') }}{% endif %}</td><td>{{ sv.label(sv.WO_TYPES, w.wo_type) }}</td>
+  <td>{{ w.mechanic_name or '—' }}</td><td>{{ d(w.due_date) }}</td><td>{{ m.st(w.priority, sv.PRIORITIES) }}</td><td>{{ m.st(w.status, sv.WO_STATUSES) }}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">No work orders.</td></tr>{% endfor %}
+</tbody></table></div>

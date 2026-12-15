@@ -1,0 +1,21 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="grid g32">
+<div class="card"><h2>{{ icon('wrench') }} Mechanics</h2>
+  <div class="tw"><table class="t"><thead><tr><th>Name</th><th>Certificate</th><th>Company</th><th>Contact</th><th></th></tr></thead><tbody>
+  {% for x in mechs %}<tr {% if not x.active %}style="opacity:.55"{% endif %}><td><b>{{ x.name }}</b>{% if not x.active %} {{ pill('muted', 'Inactive') }}{% endif %}</td><td>{{ x.cert_type }} {{ x.cert_number or '' }}{% if x.has_ia %} {{ pill('info', 'IA') }}{% endif %}</td>
+    <td>{{ x.company or '' }}</td><td>{{ x.phone or '' }}{% if x.email %}<div class="sub">{{ x.email }}</div>{% endif %}</td><td>{% if CAN.admin %}<a class="btn sm" href="?edit={{ x.id }}">Edit</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No mechanics yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="note">Mechanics don't need a login. Chief pilots and admins pick them when entering logbook entries, which records their name and certificate on the entry.</p></div>
+{% if CAN.admin %}{% set x = (mechs|selectattr('id','equalto',edit)|first) if edit else {} %}{% set x = x or {} %}
+<form method="post" action="/goa/mechanics" class="card"><h2>{{ icon('plus') }} {{ 'Edit mechanic' if x.id else 'Add mechanic' }}</h2>{% if x.id %}<input type="hidden" name="id" value="{{ x.id }}">{% endif %}
+  <label class="f">Name <input name="name" value="{{ x.name or '' }}" required></label>
+  <div class="fg"><label class="f">Certificate <select name="cert_type">{% for c in sv.CERT_TYPES %}<option {{ 'selected' if x.cert_type == c }}>{{ c }}</option>{% endfor %}</select></label><label class="f">Cert number <input name="cert_number" value="{{ x.cert_number or '' }}"></label></div>
+  <label class="f">Company <input name="company" value="{{ x.company or '' }}"></label>
+  <div class="fg"><label class="f">Phone <input name="phone" value="{{ x.phone or '' }}"></label><label class="f">Email <input name="email" value="{{ x.email or '' }}"></label></div>
+  <div class="chk"><label><input type="checkbox" name="has_ia" value="1" {{ 'checked' if x.has_ia }}> Inspection Authorization (IA)</label>{% if x.id %}<label><input type="checkbox" name="active" value="1" {{ 'checked' if x.active }}> Active</label>{% endif %}</div>
+  <label class="f">Notes <input name="notes" value="{{ x.notes or '' }}"></label><button class="btn p">Save</button></form>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+{% set sp = a.specs %}
+<div class="card" style="margin-bottom:14px">
+  <div class="hdr">
+    <div class="photo" {% if sp.photo_path %}style="background-image:url('/goa/aircraft/{{ a.id }}/photo')"{% endif %}>{% if not sp.photo_path %}{{ icon('send') }}{% endif %}</div>
+    <div>
+      <div class="row" style="align-items:center;gap:10px"><span class="tn">{{ a.tail_number }}</span>{{ m.acstatus(a) }}{% if a.jump_plane %}{{ pill('info', 'Jump plane · shown in SkyForge') }}{% endif %}</div>
+      <p style="margin:6px 0 10px;font-size:15px">{{ a.year or '' }} {{ a.make or '' }} {{ a.model or '' }}{% if a.serial_number %} · S/N <b>{{ a.serial_number }}</b>{% endif %}{% if sp.home_airport %} · Based {{ sp.home_airport }}{% endif %}</p>
+      <dl class="kv"><dt>Hobbs</dt><dd class="mono"><b>{{ m.n(a.current_hobbs, '%.2f') }}</b>{% if a.hobbs_as_of_date %} <span class="note">as of {{ d(a.hobbs_as_of_date) }}</span>{% endif %}</dd>
+        <dt>Tach</dt><dd class="mono"><b>{{ m.n(a.current_tach, '%.2f') }}</b>{% if a.tach_as_of_date %} <span class="note">as of {{ d(a.tach_as_of_date) }}</span>{% endif %}</dd></dl>
+    </div>
+    <div class="row noprint" style="flex-direction:column;gap:8px;align-items:stretch;min-width:200px">
+      {% if CAN.admin %}<a class="btn" href="/goa/aircraft/{{ a.id }}?edit=1">{{ icon('pencil') }} Edit aircraft</a>{% endif %}
+      {% if CAN.sign %}<a class="btn" href="/goa/aircraft/{{ a.id }}/logbook/new">{{ icon('notebook-pen') }} New logbook entry</a>{% endif %}
+      {% if CAN.admin %}<form method="post" action="/goa/aircraft/{{ a.id }}/jump"><input type="hidden" name="on" value="{{ '0' if a.jump_plane else '1' }}">
+        <button class="btn" style="width:100%">{{ icon('share-2') }} {{ 'Hide from SkyForge (jump plane off)' if a.jump_plane else 'Show in SkyForge (jump plane on)' }}</button></form>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if a.grounding %}
+<div class="ground">
+  <h3>{{ icon('ban') }} Grounded since {{ a.grounding.grounded_at.strftime('%b %-d, %Y %H:%M') }}</h3>
+  <div><b>{{ a.grounding.reason }}</b>{% if a.grounding.details %} — {{ a.grounding.details }}{% endif %}</div>
+  <div class="note">By {{ a.grounding.grounded_by_name or '—' }}{% if a.grounding.grounded_via == 'skyforge' %} (from SkyForge){% endif %}{% if a.grounding.work_order_id %} · <a href="/goa/work-orders/{{ a.grounding.work_order_id }}">{{ sv.wo_no(a.grounding.work_order_id) }}</a>{% endif %}</div>
+  {% if CAN.sign %}
+  <details class="form" style="margin-top:10px"><summary class="btn ink">{{ icon('circle-check') }} Return to service…</summary>
+    <form method="post" action="/goa/aircraft/{{ a.id }}/rts" enctype="multipart/form-data" class="sign">
+      <p class="note" style="margin-top:0">This makes a signed airframe logbook entry for the mechanic you pick. Only a chief pilot or admin can return an aircraft to service.</p>
+      <div class="fg"><label class="f">Mechanic {{ m.mech_select(mechanics) }}</label>
+        <label class="f">Date <input type="date" name="entry_date" value="{{ today }}"></label>
+        <label class="f">Hobbs <input name="hobbs_time" inputmode="decimal" value="{{ a.current_hobbs or '' }}"></label>
+        <label class="f">Tach <input name="tach_time" inputmode="decimal" value="{{ a.current_tach or '' }}"></label></div>
+      <label class="f">Corrective action and return-to-service statement <textarea name="rts_notes" rows="4" required></textarea></label>
+      <label class="f">Scans (optional) <input type="file" name="files" multiple></label>
+      <div class="chk"><label><input type="checkbox" name="confirm" value="1" required> The work is recorded and the aircraft is airworthy</label></div>
+      <button class="btn p">{{ icon('circle-check') }} Return {{ a.tail_number }} to service</button>
+    </form></details>
+  {% else %}<p class="note">Only a chief pilot or admin can return it to service.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="tabs noprint">{% for k, l in TABS %}<a class="{{ 'on' if tab == k }}" href="/goa/aircraft/{{ a.id }}?tab={{ k }}">{{ l }}</a>{% endfor %}</div>
+
+{% if tab == 'overview' %}
+<div class="grid g32">
+  <div>
+    <div class="card"><h2>{{ icon('triangle-alert') }} Open Squawks <a class="act" href="?tab=squawks">All squawks</a></h2>
+      {% include "goa/_squawk_add.html" %}
+      {% include "goa/_squawk_table.html" %}
+    </div>
+    <div class="card" style="margin-top:16px"><h2>{{ icon('clock') }} Coming Due <a class="act" href="/goa/compliance?tail={{ a.tail_number }}">Due list</a></h2>
+      <div class="tw"><table class="t"><thead><tr><th>Item</th><th>Due</th><th class="num">Hours left</th><th>Status</th></tr></thead><tbody>
+      {% for x in due %}<tr><td><a href="{{ x.href }}">{{ x.name }}</a><div class="sub">{{ x.kind }}</div></td><td>{{ d(x.due_date) }}{% if x.due_hours is not none %}<div class="sub">at {{ m.n(x.due_hours) }} h</div>{% endif %}</td><td class="num">{{ m.n(x.hours_left) }}</td><td>{{ m.due(x.state) }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Nothing tracked yet. Add the <a href="?tab=inspections">inspections</a>, ADs and components.</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    <div class="card" style="margin-top:16px"><h2>{{ icon('book-open') }} Recent Logbook Entries <a class="act" href="?tab=logbook">All entries</a></h2>
+      {% set entries = recent %}{% include "goa/_entry_table.html" %}</div>
+  </div>
+  <div>
+    {% if not a.grounding and CAN.ground %}
+    <div class="card" style="margin-bottom:16px"><h2>{{ icon('ban') }} Ground Aircraft</h2>
+      <details class="form"><summary class="btn">{{ icon('ban') }} Ground {{ a.tail_number }}…</summary>
+      <form method="post" action="/goa/aircraft/{{ a.id }}/ground">
+        <label class="f">Reason <input name="reason" required maxlength="200"></label>
+        <label class="f">Details <textarea name="details" rows="2"></textarea></label>
+        <label class="f">Related squawk <select name="squawk_id"><option value="">—</option>{% for q in squawks %}<option value="{{ q.id }}">{{ sv.sq_no(q.id) }} {{ q.title }}</option>{% endfor %}</select></label>
+        <div class="chk"><label><input type="checkbox" name="create_wo" value="1" checked> Open a work order</label></div>
+        <button class="btn ink">Ground aircraft</button>
+        <p class="note">Any pilot or mechanic can ground. A grounded aircraft drops off the SkyForge manifest.</p>
+      </form></details></div>
+    {% endif %}
+    <div class="card"><h2>{{ icon('gauge') }} Hours</h2>
+      {% if CAN.maint %}<form method="post" action="/goa/aircraft/{{ a.id }}/hours" class="fg">
+        <label class="f">Hobbs <input name="hobbs" inputmode="decimal" value="{{ a.current_hobbs or '' }}"></label>
+        <label class="f">Tach <input name="tach" inputmode="decimal" value="{{ a.current_tach or '' }}"></label>
+        <label class="f">As of <input type="date" name="as_of" value="{{ today }}"></label>
+        <div><button class="btn sm" style="margin-top:18px">Update hours</button></div></form>{% endif %}
+      <p class="note">SkyForge flight logs for jump planes keep these hours current.</p></div>
+    <div class="card" style="margin-top:16px"><h2>{{ icon('cog') }} Engine & Propeller</h2>
+      <dl class="kv">
+      {% for p, lab in ([('left_engine','Left engine'),('right_engine','Right engine'),('left_prop','Left prop'),('right_prop','Right prop')] if a.is_multi_engine else [('engine','Engine'),('prop','Propeller')]) %}
+        <dt>{{ lab }}</dt><dd>{{ a[p ~ '_make'] or '' }} {{ a[p ~ '_model'] or '—' }}{% if a[p ~ '_serial'] %}<br><span class="note">S/N {{ a[p ~ '_serial'] }}</span>{% endif %}
+          <br><span class="note">TT {{ m.n(a[p ~ '_tt']) }} · {{ 'SMOH' if 'engine' in p else 'TSO' }} {{ m.n(a[p ~ ('_tsmoh' if 'engine' in p else '_tso')]) }}</span></dd>
+      {% endfor %}</dl></div>
+    <div class="card" style="margin-top:16px"><h2>{{ icon('file-text') }} Specifications</h2>
+      <dl class="kv">
+        {% for k, lab in [('category','Category'),('primary_use','Use'),('jump_door','Jump door'),('fuel_type','Fuel'),('fuel_capacity_gal','Fuel capacity (gal)'),('usable_fuel_gal','Usable fuel (gal)'),('fuel_burn_gph','Burn (gph)'),('mtow_lbs','MTOW (lb)'),('empty_weight_lbs','Empty weight (lb)'),('empty_arm_in','Empty arm (in)'),('engine_hp','HP'),('tbo_hours','TBO (h)'),('cruise_ktas','Cruise (KTAS)'),('range_nm','Range (nm)')] %}
+          {% if sp[k] is not none and sp[k] != '' %}<dt>{{ lab }}</dt><dd>{{ sp[k] }}</dd>{% endif %}{% endfor %}
+        {% if a.has_floats %}<dt>Floats</dt><dd>Yes</dd>{% endif %}
+      </dl>
+      {% if sp.notes %}<p class="note pre">{{ sp.notes }}</p>{% endif %}
+      {% if CAN.maint %}<form method="post" action="/goa/aircraft/{{ a.id }}/photo" enctype="multipart/form-data" class="row" style="gap:8px;margin-top:10px">
+        <input type="file" name="photo" accept="image/*" style="flex:1"><button class="btn sm">{{ icon('camera') }} Photo</button></form>{% endif %}
+    </div>
+    {% if wos %}<div class="card" style="margin-top:16px"><h2>{{ icon('clipboard-list') }} Open Work Orders</h2>
+      <div class="list">{% for w in wos %}<div><span class="grow"><a href="/goa/work-orders/{{ w.id }}">{{ sv.wo_no(w.id) }} {{ w.title }}</a><div class="sub">{{ w.mechanic_name or 'Unassigned' }}{% if w.due_date %} · due {{ d(w.due_date) }}{% endif %}</div></span>{{ m.st(w.status, sv.WO_STATUSES) }}</div>{% endfor %}</div></div>{% endif %}
+    {% if a.notes %}<div class="card" style="margin-top:16px"><h2>{{ icon('sticky-note') }} Notes</h2><p class="pre" style="margin:0">{{ a.notes }}</p></div>{% endif %}
+  </div>
+</div>
+
+{% elif tab == 'logbook' %}
+<div class="card">
+  <form class="bar" method="get"><input type="hidden" name="tab" value="logbook">
+    <select name="book" onchange="this.form.submit()"><option value="">All logbooks</option>{{ m.opts(sv.BOOKS, book) }}</select>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search entries or mechanic"><button class="btn sm">Search</button>
+    <span class="sp"></span><a class="btn sm" href="/goa/aircraft/{{ a.id }}/logbook.csv?book={{ book }}">{{ icon('download') }} CSV</a>
+    {% if CAN.sign %}<a class="btn p sm" href="/goa/aircraft/{{ a.id }}/logbook/new?book={{ book or 'airframe' }}">{{ icon('notebook-pen') }} New entry</a>{% endif %}</form>
+  {% include "goa/_entry_table.html" %}
+  <p class="note">Each entry is the mechanic's sign-off, entered by a chief pilot or admin. Saved entries are locked; to correct one, add an amending entry from it.</p>
+</div>
+
+{% elif tab == 'squawks' %}
+<div class="card">
+  <div class="bar"><a class="btn sm {{ 'p' if show != 'all' }}" href="?tab=squawks">Open</a><a class="btn sm {{ 'p' if show == 'all' }}" href="?tab=squawks&show=all">All</a></div>
+  {% include "goa/_squawk_add.html" %}
+  {% set full = True %}{% include "goa/_squawk_table.html" %}
+</div>
+
+{% elif tab == 'ads' %}
+<div class="card">
+  {% if CAN.maint %}<details class="form"><summary class="btn p sm">{{ icon('plus') }} Add AD / SB</summary>{% set ad = {} %}{% include "goa/_ad_form.html" %}</details>{% endif %}
+  <div class="tw"><table class="t"><thead><tr><th>Number</th><th>Title</th><th>Applies to</th><th>Compliance</th><th>Last complied</th><th>Next due</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for ad in ads %}<tr id="ad{{ ad.id }}"><td class="tag">{{ ad.doc_type }} {{ ad.ad_number }}</td><td>{{ ad.title or '' }}{% if ad.compliance_method %}<div class="sub">{{ ad.compliance_method }}</div>{% endif %}</td>
+    <td>{{ sv.label(sv.AD_CATEGORIES, ad.category) }}{% if ad.applicability %}<div class="sub">{{ ad.applicability }}</div>{% endif %}</td>
+    <td>{{ sv.label(sv.AD_COMPLIANCE, ad.compliance) or '—' }}{% if ad.is_recurring %}<div class="sub">every {% if ad.interval_hours %}{{ m.n(ad.interval_hours) }} h{% endif %}{% if ad.interval_hours and ad.interval_months %} / {% endif %}{% if ad.interval_months %}{{ ad.interval_months }} mo{% endif %}</div>{% endif %}</td>
+    <td>{{ d(ad.last_complied_date) }}{% if ad.last_complied_hobbs %}<div class="sub">{{ m.n(ad.last_complied_hobbs) }} h · {{ ad.complied_by or '' }}</div>{% endif %}{% if ad.last_logbook_entry_id %}<div class="sub"><a href="/goa/logbook/{{ ad.last_logbook_entry_id }}">logbook entry</a></div>{% endif %}</td>
+    <td>{{ d(ad.next_due_date) }}{% if ad.next_due_hours %}<div class="sub">{{ m.n(ad.next_due_hours) }} h</div>{% endif %}</td><td>{{ m.due(ad.state) }}</td>
+    <td class="noprint">{% if CAN.sign %}<details class="form"><summary class="btn sm">Comply</summary>
+      <form method="post" action="/goa/aircraft/{{ a.id }}/ads/{{ ad.id }}/comply" enctype="multipart/form-data" class="sign" style="min-width:320px">
+        <label class="f">Mechanic {{ m.mech_select(mechanics) }}</label>
+        <div class="fg"><label class="f">Date <input type="date" name="entry_date" value="{{ today }}"></label><label class="f">Hobbs <input name="hobbs_time" value="{{ a.current_hobbs or '' }}"></label><label class="f">Tach <input name="tach_time" value="{{ a.current_tach or '' }}"></label></div>
+        <label class="f">Method of compliance <textarea name="compliance_method" rows="2">{{ ad.compliance_method or '' }}</textarea></label>
+        <label class="f">Scans <input type="file" name="files" multiple></label>
+        <button class="btn p sm">Sign compliance entry</button></form></details>{% endif %}
+      {% if CAN.maint %}<details class="form"><summary class="btn sm">Edit</summary>{% include "goa/_ad_form.html" %}</details>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No ADs or SBs on file.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% elif tab == 'inspections' %}
+<div class="card">
+  {% if CAN.maint %}<div class="bar"><details class="form"><summary class="btn p sm">{{ icon('plus') }} Add inspection</summary>{% set i = {'time_basis': 'hobbs'} %}{% include "goa/_insp_form.html" %}</details>
+    <form method="post" action="/goa/aircraft/{{ a.id }}/inspections"><input type="hidden" name="standard" value="1"><button class="btn sm">Add the standard list (annual, 100-hr, ELT, transponder, pitot-static, oil)</button></form></div>{% endif %}
+  <div class="tw"><table class="t"><thead><tr><th>Inspection</th><th>Interval</th><th>Last done</th><th>Next due</th><th class="num">Hours left</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for i in inspections %}<tr><td><b>{{ i.name }}</b>{% if i.reg_ref %}<div class="sub">{{ i.reg_ref }}</div>{% endif %}</td>
+    <td>{% if i.interval_hours %}{{ m.n(i.interval_hours) }} h {{ i.time_basis }}{% endif %}{% if i.interval_hours and i.interval_months %} / {% endif %}{% if i.interval_months %}{{ i.interval_months }} mo{% endif %}</td>
+    <td>{{ d(i.last_done_date) }}{% if i.last_done_hours %}<div class="sub">{{ m.n(i.last_done_hours) }} h · {{ i.last_mechanic_name or '' }}</div>{% endif %}{% if i.last_logbook_entry_id %}<div class="sub"><a href="/goa/logbook/{{ i.last_logbook_entry_id }}">logbook entry</a></div>{% endif %}</td>
+    <td>{{ d(i.next_due_date) }}{% if i.next_due_hours %}<div class="sub">{{ m.n(i.next_due_hours) }} h</div>{% endif %}</td><td class="num">{{ m.n(i.hours_left) }}</td><td>{{ m.due(i.state) }}</td>
+    <td class="noprint">{% if CAN.sign %}<details class="form"><summary class="btn sm">Sign off</summary>
+      <form method="post" action="/goa/aircraft/{{ a.id }}/inspections/{{ i.id }}/sign" enctype="multipart/form-data" class="sign" style="min-width:320px">
+        <label class="f">Mechanic {{ m.mech_select(mechanics) }}</label>
+        <div class="fg"><label class="f">Date <input type="date" name="entry_date" value="{{ today }}"></label><label class="f">{{ i.time_basis|title }} <input name="hours" value="{{ i.current or '' }}"></label></div>
+        <label class="f">Logbook text <textarea name="description" rows="3" placeholder="{{ i.name }} completed{% if i.reg_ref %} per {{ i.reg_ref }}{% endif %}."></textarea></label>
+        <label class="f">Scans <input type="file" name="files" multiple></label>
+        <button class="btn p sm">Sign inspection</button></form></details>{% endif %}
+      {% if CAN.maint %}<details class="form"><summary class="btn sm">Edit</summary>{% include "goa/_insp_form.html" %}</details>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">No inspections tracked yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% elif tab == 'work_orders' %}
+<div class="card">
+  <div class="bar"><a class="btn sm {{ 'p' if show != 'all' }}" href="?tab=work_orders">Open</a><a class="btn sm {{ 'p' if show == 'all' }}" href="?tab=work_orders&show=all">All</a><span class="sp"></span>
+  {% if CAN.maint %}<details class="form"><summary class="btn p sm">{{ icon('plus') }} New work order</summary>{% include "goa/_wo_new.html" %}</details>{% endif %}</div>
+  {% include "goa/_wo_table.html" %}
+</div>
+
+{% elif tab == 'components' %}
+<div class="card">
+  <div class="bar"><span class="sp"></span><a class="btn sm" href="/goa/components">All components</a></div>
+  {% set comps = components %}{% include "goa/_comp_table.html" %}
+  {% if CAN.maint %}<details class="form" style="margin-top:12px"><summary class="btn p sm">{{ icon('plus') }} Add engine, prop or component</summary>{% set c = {'aircraft_id': a.id, 'time_basis': 'hobbs', 'status': 'in_service'} %}{% set fleet = [a] %}{% include "goa/_comp_form.html" %}</details>{% endif %}
+</div>
+
+{% elif tab == 'stc' %}
+<div class="card">
+  {% if CAN.maint %}<details class="form"><summary class="btn p sm">{{ icon('plus') }} Add STC / Form 337</summary>
+    <form method="post" action="/goa/aircraft/{{ a.id }}/stc" enctype="multipart/form-data">
+      <div class="fg"><label class="f">Type <select name="record_type"><option value="stc">STC</option><option value="form337">Form 337</option></select></label>
+        <label class="f">STC number <input name="stc_number"></label><label class="f">337 number <input name="form337_number"></label>
+        <label class="f">Date installed <input type="date" name="entry_date"></label><label class="f">Approval date <input type="date" name="approval_date"></label>
+        <label class="f">Field approval <input name="field_approval"></label></div>
+      <label class="f">Title <input name="title"></label><label class="f">Description <textarea name="description" rows="2"></textarea></label>
+      <label class="f">Documents <input type="file" name="files" multiple></label><button class="btn p sm">Save</button></form></details>{% endif %}
+  <div class="tw"><table class="t"><thead><tr><th>Type</th><th>Number</th><th>Title</th><th>Dates</th><th>Documents</th></tr></thead><tbody>
+  {% for r in stcs %}<tr><td>{{ 'STC' if r.record_type == 'stc' else 'Form 337' }}</td><td class="tag">{{ r.stc_number or r.form337_number or '—' }}</td>
+    <td>{{ r.title or '' }}{% if r.description %}<div class="sub pre">{{ r.description }}</div>{% endif %}{% if r.field_approval %}<div class="sub">Field approval: {{ r.field_approval }}</div>{% endif %}</td>
+    <td>{{ d(r.entry_date) }}{% if r.approval_date %}<div class="sub">approved {{ d(r.approval_date) }}</div>{% endif %}</td>
+    <td>{% for f in r.files %}<a href="/goa/files/{{ f.file_rel_path }}" target="_blank">{{ f.original_filename or 'file' }}</a><br>{% else %}—{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No STCs or 337s on file.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% elif tab == 'documents' %}
+<div class="card">
+  {% if CAN.maint %}<details class="form"><summary class="btn p sm">{{ icon('upload') }} Add document</summary>
+    <form method="post" action="/goa/aircraft/{{ a.id }}/documents" enctype="multipart/form-data">
+      <div class="fg"><label class="f">Category <select name="category">{{ m.opts(sv.DOC_CATEGORIES, 'other') }}</select></label><label class="f">Title <input name="title" required></label>
+        <label class="f">Issued <input type="date" name="issued_on"></label><label class="f">Expires <input type="date" name="expires_on"></label></div>
+      <label class="f">Description <input name="description"></label><label class="f">File <input type="file" name="file"></label><button class="btn p sm">Save</button></form></details>{% endif %}
+  <div class="tw"><table class="t"><thead><tr><th>Category</th><th>Document</th><th>Issued</th><th>Expires</th><th>Status</th></tr></thead><tbody>
+  {% for x in docs %}<tr><td>{{ sv.label(sv.DOC_CATEGORIES, x.category) }}</td><td>{% if x.file_path %}<a href="/goa/files/{{ x.file_path }}" target="_blank">{{ x.title }}</a>{% else %}{{ x.title }}{% endif %}{% if x.description %}<div class="sub">{{ x.description }}</div>{% endif %}</td>
+    <td>{{ d(x.issued_on) }}</td><td>{{ d(x.expires_on) }}</td><td>{{ m.due(x.state) if x.expires_on else '' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No documents yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+{% elif tab == 'history' %}
+<div class="grid g2">
+<div class="card"><h2>{{ icon('history') }} Record History</h2>
+  <div class="tw"><table class="t"><thead><tr><th>When</th><th>What</th><th>Who</th></tr></thead><tbody>
+  {% for h in hist %}<tr><td>{{ h.created_at.astimezone(sv.AK).strftime('%b %-d, %Y %H:%M') }}</td><td><b>{{ h.entity_type|replace('_', ' ')|title }}</b> {{ h.action }}{% if h.details %}<div class="sub">{{ h.details }}</div>{% endif %}</td><td>{{ h.user_name or '' }}{% if h.via != 'goa' %}<div class="sub">via {{ h.via }}</div>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="3" class="empty">No changes recorded yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+<div class="card"><h2>{{ icon('ban') }} Groundings</h2>
+  <div class="tw"><table class="t"><thead><tr><th>Grounded</th><th>Reason</th><th>Returned to service</th></tr></thead><tbody>
+  {% for g in groundings %}<tr><td>{{ g.grounded_at.astimezone(sv.AK).strftime('%b %-d, %Y') }}<div class="sub">{{ g.grounded_by_name or '' }}</div></td><td>{{ g.reason }}</td>
+    <td>{% if g.rts_at %}{{ g.rts_at.astimezone(sv.AK).strftime('%b %-d, %Y') }}<div class="sub">{{ g.rts_name or '' }} {{ g.rts_cert or '' }}{% if g.logbook_entry_id %} · <a href="/goa/logbook/{{ g.logbook_entry_id }}">entry</a>{% endif %}</div>{% else %}<span class="pill bad">Still grounded</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="3" class="empty">Never grounded.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</div>
+{% endif %}
+{% endblock %}

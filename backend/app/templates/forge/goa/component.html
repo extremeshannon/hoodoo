@@ -1,0 +1,23 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+<div class="grid g32">
+<div class="card"><h2>{{ icon('cog') }} {{ c.name }} {% if c.status != 'in_service' %}{{ m.st(c.status, sv.COMP_STATUSES) }}{% else %}{{ m.due(c.state) }}{% endif %}{% if CAN.maint %}<a class="act" href="?edit=1">{{ icon('pencil') }} Edit</a>{% endif %}</h2>
+  {% if edit and CAN.maint %}{% include "goa/_comp_form.html" %}{% else %}
+  <dl class="kv"><dt>Kind</dt><dd>{{ sv.label(sv.COMP_KINDS, c.kind) }}{% if c.position %} · {{ c.position }}{% endif %}</dd><dt>Aircraft</dt><dd>{% if c.aircraft_id %}<a href="/goa/aircraft/{{ c.aircraft_id }}">{{ c.tail_number }}</a>{% else %}Spare{% endif %}</dd>
+    <dt>Make / model</dt><dd>{{ c.make or '' }} {{ c.model or '—' }}</dd><dt>Part / serial</dt><dd>{{ c.part_number or '—' }} / {{ c.serial_number or '—' }}</dd>
+    <dt>TSN</dt><dd>{{ m.n(c.tsn) }}</dd><dt>TSO</dt><dd>{{ m.n(c.tso) }}</dd><dt>Limits</dt><dd>{% if c.tbo_hours %}TBO {{ m.n(c.tbo_hours) }} h · {% endif %}{% if c.limit_hours %}{{ m.n(c.limit_hours) }} h · {% endif %}{% if c.limit_months %}{{ c.limit_months }} mo · {% endif %}{% if c.limit_cycles %}{{ c.limit_cycles }} cycles{% endif %}</dd>
+    <dt>Hours left</dt><dd>{{ m.n(c.hours_left) }}{% if c.due_date %} · calendar {{ d(c.due_date) }}{% endif %}</dd><dt>Installed</dt><dd>{{ d(c.installed_date) }}</dd><dt>Last overhaul</dt><dd>{{ d(c.last_overhaul_date) }}</dd></dl>
+  {% if c.notes %}<p class="pre note">{{ c.notes }}</p>{% endif %}{% endif %}
+</div>
+<div class="card"><h2>{{ icon('history') }} Events</h2>
+  {% if CAN.maint %}<details class="form"><summary class="btn sm">{{ icon('plus') }} Record an event</summary>
+    <form method="post" action="/goa/components/{{ c.id }}/events"><div class="fg"><label class="f">What <select name="event">{{ m.opts(sv.COMP_EVENTS, 'inspected') }}</select></label>
+      <label class="f">Date <input type="date" name="event_date" value="{{ today }}"></label><label class="f">Aircraft hours <input name="aircraft_hours"></label>
+      <label class="f">Installed on <select name="aircraft_id"><option value="">—</option>{% for x in fleet %}<option value="{{ x.id }}">{{ x.tail_number }}</option>{% endfor %}</select></label><label class="f">By <input name="performed_by"></label></div>
+      <label class="f">Notes <textarea name="notes" rows="2"></textarea></label><button class="btn p sm">Save</button></form></details>{% endif %}
+  <div class="list">{% for e in c.events %}<div><span class="grow"><b>{{ e.event|title }}</b> · {{ d(e.event_date) }}<div class="sub">{% if e.aircraft_hours %}{{ m.n(e.aircraft_hours) }} h · {% endif %}{% if e.tsn is not none %}TSN {{ m.n(e.tsn) }} · {% endif %}{{ e.performed_by or '' }} {{ e.notes or '' }}</div></span></div>{% else %}<p class="note">No events.</p>{% endfor %}</div>
+</div>
+</div>
+{% endblock %}

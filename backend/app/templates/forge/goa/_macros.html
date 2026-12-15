@@ -1,0 +1,13 @@
+{% macro due(state) %}<span class="pill {{ sv.TONE.get(state, '') or 'muted' }}">{{ sv.DUE_LABEL.get(state, state) }}</span>{% endmacro %}
+{% macro st(key, options) %}<span class="pill {{ sv.TONE.get(key, '') or 'muted' }}">{{ sv.label(options, key) }}</span>{% endmacro %}
+{% macro acstatus(a) %}{% if a.status == 'maintenance' %}<span class="pill bad">Grounded</span>{% elif a.status == 'inactive' %}<span class="pill muted">Inactive</span>{% else %}<span class="pill ok">Airworthy</span>{% endif %}{% endmacro %}
+{% macro photo_url(a, photo_path) %}{% if photo_path %}/goa/aircraft/{{ a.id }}/photo{% endif %}{% endmacro %}
+{% macro mech_select(mechanics, required=True, sel=None) %}
+<select name="mechanic_id" {{ 'required' if required }}>
+  <option value="">— Pick the mechanic —</option>
+  {% for m in mechanics %}<option value="{{ m.id }}" {{ 'selected' if sel == m.id }}>{{ m.name }} · {{ m.cert_type }}{% if m.cert_number %} {{ m.cert_number }}{% endif %}{% if m.has_ia %} IA{% endif %}</option>{% endfor %}
+</select>
+{% if not mechanics %}<p class="note">No mechanics on file yet. <a href="/goa/mechanics">Add one</a> first.</p>{% endif %}
+{% endmacro %}
+{% macro opts(options, sel) %}{% for k, l in options %}<option value="{{ k }}" {{ 'selected' if sel == k }}>{{ l }}</option>{% endfor %}{% endmacro %}
+{% macro n(v, fmt='%.1f') %}{{ (fmt|format(v|float)) if v is not none else '—' }}{% endmacro %}

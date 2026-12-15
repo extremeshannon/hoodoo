@@ -1,0 +1,17 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% import "goa/_macros.html" as m with context %}
+{% block body %}
+{% set od = items|selectattr('state','equalto','overdue')|list %}{% set ds = items|selectattr('state','equalto','due')|list %}
+<div class="tiles">
+  {{ tile(od|length, 'Overdue', 'circle-x', 'bad' if od else 'ok') }}{{ tile(ds|length, 'Due Soon', 'clock', 'warn' if ds else 'ok') }}{{ tile(items|length, 'Tracked Items', 'list-checks') }}
+</div>
+<div class="card">
+  <div class="bar"><form method="get"><select name="tail" onchange="this.form.submit()"><option value="">All aircraft</option>{% for x in fleet %}<option {{ 'selected' if tail == x.tail_number }}>{{ x.tail_number }}</option>{% endfor %}</select></form>
+    <span class="sp"></span><a class="btn sm" href="/goa/compliance.csv">{{ icon('download') }} CSV</a><button class="btn sm" onclick="print()">{{ icon('printer') }} Print</button></div>
+  <div class="tw"><table class="t"><thead><tr><th>Aircraft</th><th>Type</th><th>Item</th><th>Due date</th><th class="num">Due hours</th><th class="num">Hours left</th><th>Status</th></tr></thead><tbody>
+  {% for x in items %}<tr><td class="tag">{{ x.tail }}</td><td>{{ x.kind }}</td><td><a href="{{ x.href }}">{{ x.name }}</a></td><td>{{ d(x.due_date) }}</td><td class="num">{{ m.n(x.due_hours) }}</td><td class="num">{{ m.n(x.hours_left) }}</td><td>{{ m.due(x.state) }}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">Nothing tracked yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="note">Inspections, ADs/SBs with a due date or hours, document expiry and engine/prop/component limits for active aircraft.</p>
+</div>
+{% endblock %}

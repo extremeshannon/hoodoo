@@ -1,0 +1,8 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<div class="tw"><table class="t"><thead><tr><th>Component</th>{% if show_tail %}<th>Aircraft</th>{% endif %}<th>Make / Model</th><th>Serial</th><th class="num">TSN</th><th class="num">TSO</th><th class="num">Hours left</th><th>Status</th></tr></thead><tbody>
+{% for c in comps %}<tr><td><a href="/goa/components/{{ c.id }}"><b>{{ c.name }}</b></a><div class="sub">{{ sv.label(sv.COMP_KINDS, c.kind) }}{% if c.position %} · {{ c.position }}{% endif %}</div></td>
+  {% if show_tail %}<td class="tag">{{ c.tail_number or 'Spare' }}</td>{% endif %}<td>{{ c.make or '' }} {{ c.model or '' }}{% if c.part_number %}<div class="sub">P/N {{ c.part_number }}</div>{% endif %}</td><td>{{ c.serial_number or '—' }}</td>
+  <td class="num">{{ m.n(c.tsn) }}</td><td class="num">{{ m.n(c.tso) }}</td><td class="num">{{ m.n(c.hours_left) }}{% if c.due_date %}<div class="sub">{{ d(c.due_date) }}</div>{% endif %}</td>
+  <td>{% if c.status != 'in_service' %}{{ m.st(c.status, sv.COMP_STATUSES) }}{% else %}{{ m.due(c.state) }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">No engines, props or components tracked yet.</td></tr>{% endfor %}
+</tbody></table></div>

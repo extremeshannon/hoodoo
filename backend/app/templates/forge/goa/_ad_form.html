@@ -1,0 +1,15 @@
+{% from "loft/_m.html" import pill, d %}{% import "goa/_macros.html" as m with context %}
+<form method="post" action="/goa/aircraft/{{ a.id }}/ads" style="min-width:320px">{% if ad.id %}<input type="hidden" name="ad_id" value="{{ ad.id }}">{% endif %}
+  <div class="fg"><label class="f">Type <select name="doc_type"><option {{ 'selected' if ad.doc_type != 'SB' }}>AD</option><option {{ 'selected' if ad.doc_type == 'SB' }}>SB</option></select></label>
+    <label class="f">Number <input name="ad_number" value="{{ ad.ad_number or '' }}" required></label>
+    <label class="f">Applies to <select name="category">{{ m.opts(sv.AD_CATEGORIES, ad.category or 'airframe') }}</select></label>
+    <label class="f">Effective <input type="date" name="effective_date" value="{{ ad.effective_date or '' }}"></label>
+    <label class="f">Compliance <select name="compliance"><option value="">—</option>{{ m.opts(sv.AD_COMPLIANCE, ad.compliance) }}</select></label></div>
+  <label class="f">Title <input name="title" value="{{ ad.title or '' }}"></label>
+  <label class="f">Applicability <input name="applicability" value="{{ ad.applicability or '' }}"></label>
+  <label class="f">Method of compliance <textarea name="compliance_method" rows="2">{{ ad.compliance_method or '' }}</textarea></label>
+  <div class="chk"><label><input type="checkbox" name="is_recurring" value="1" {{ 'checked' if ad.is_recurring }}> Recurring</label><label><input type="checkbox" name="maintenance_hold" value="1" {{ 'checked' if ad.maintenance_hold }}> Maintenance hold</label></div>
+  <div class="fg"><label class="f">Every (hours) <input name="interval_hours" value="{{ ad.interval_hours or '' }}"></label><label class="f">Every (months) <input name="interval_months" value="{{ ad.interval_months or '' }}"></label>
+    <label class="f">Next due date <input type="date" name="next_due_date" value="{{ ad.next_due_date or '' }}"></label><label class="f">Next due hours <input name="next_due_hours" value="{{ ad.next_due_hours or '' }}"></label></div>
+  <label class="f">Notes <textarea name="notes" rows="2">{{ ad.notes or '' }}</textarea></label>
+  <button class="btn p sm">Save</button></form>
