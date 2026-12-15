@@ -296,6 +296,15 @@ def fin_quote_page(db: Session, qid: str) -> dict[str, Any] | None:
     return {"title": f"Quote {qid}", "sub": "quotes", "q": q, **_base(db)}
 
 
+def _invoice_email(db: Session, customer_id) -> str:
+    try:
+        from app.mfg.invoice_doc import customer_contact
+
+        return customer_contact(db, customer_id)["email"]
+    except Exception:  # page still renders without it
+        return ""
+
+
 def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
     from decimal import Decimal
 
@@ -321,6 +330,7 @@ def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
         "kind": row.kind.replace("_", " ").title(),
         "customer": _cust_name(db, row.customer_id),
         "customer_id": str(row.customer_id),
+        "email": _invoice_email(db, row.customer_id),
         "order": so.number if so else "",
         "issued": live.fmt_date(row.issued_at),
         "due": live.fmt_date(row.due_on),

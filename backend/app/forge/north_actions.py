@@ -416,6 +416,32 @@ def issue_invoice(request: Request, number: str, db: Session = Depends(get_db), 
     return _run(request, f"/forge/financials/invoices/{number}", go)
 
 
+@router.post("/invoices/{number}/send")
+def send_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
+    """Approve & Email: issues a draft (due on receipt) and emails the PDF to the customer. On an issued invoice it emails it again."""
+    from app.mfg.invoice_doc import email_invoice
+    from app.mfg.sales import issue_invoice as issue
+
+    inv = _invoice(db, number)
+    url = f"/forge/financials/invoices/{number}"
+
+    def go() -> str:
+        if inv.status == "void":
+            raise ValueError("a void invoice can't be sent")
+        was_draft = inv.status == "draft"
+        if was_draft:
+            if inv.due_on is None:
+                inv.due_on = date.today()
+            issue(db, inv.id)
+        ok, info = email_invoice(db, inv)
+        done = f"Invoice {number} approved and issued. " if was_draft else ""
+        if ok:
+            return f"{done}Emailed to {info}"
+        return f"{done}Email NOT sent: {info}"
+
+    return _run(request, url, go)
+
+
 @router.post("/invoices/{number}/void")
 def void_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.approve"))):
     from app.mfg.sales import void_invoice as svc

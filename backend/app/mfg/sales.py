@@ -551,6 +551,12 @@ def invoice_pdf(db: Session, invoice_id) -> bytes:
     invoice = db.get(MfgInvoice, invoice_id)
     if invoice is None:
         raise SalesError("Invoice not found", 404)
+    try:
+        from app.mfg.invoice_doc import invoice_pdf as branded
+
+        return branded(db, invoice)
+    except ImportError:
+        pass
     from app.mfg.inventory import _pdf
 
     customer = db.get(MfgCustomer, invoice.customer_id)

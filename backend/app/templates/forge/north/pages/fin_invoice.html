@@ -8,9 +8,11 @@
 <div class="crumbs"><a href="/forge/financials">Financials &amp; Fulfillment</a>{{ icon('chevron-right','xs') }}<a href="/forge/financials/invoices">Invoices</a>{{ icon('chevron-right','xs') }}<span>Invoice {{ v.no }}</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
-  <div class="page-tt"><h1>Invoice {{ v.no }} <span class="fqs">{{ v.status }}</span></h1><p>{{ v.kind }} &nbsp;•&nbsp; <a class="olink" href="/forge/customers/{{ v.customer_id }}">{{ v.customer }}</a>{% if v.order %} &nbsp;•&nbsp; Order <a class="olink" href="/forge/orders/{{ v.order }}">{{ v.order }}</a>{% endif %}</p></div>
+  <div class="page-tt"><h1>Invoice {{ v.no }} <span class="fqs">{{ v.status }}</span></h1><p>{{ v.kind }} &nbsp;•&nbsp; {% if v.email %}{{ v.email }} &nbsp;•&nbsp; {% endif %}<a class="olink" href="/forge/customers/{{ v.customer_id }}">{{ v.customer }}</a>{% if v.order %} &nbsp;•&nbsp; Order <a class="olink" href="/forge/orders/{{ v.order }}">{{ v.order }}</a>{% endif %}</p></div>
   <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('arrow-left') }} Back to Invoices</a><a class="btn" href="/forge/actions/invoices/{{ v.no }}/pdf">{{ icon('download') }} PDF</a>
-    {% if v.status_raw == 'draft' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/issue"><button class="btn btn-primary" type="submit">{{ icon('send') }} Issue Invoice</button></form>{% endif %}
+    {% if v.status_raw == 'draft' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/send" onsubmit="return confirm('Approve invoice {{ v.no }} and email it to {{ v.customer }}{% if v.email %} ({{ v.email }}){% endif %}? It locks once issued (void to change).')"><button class="btn btn-primary" type="submit">{{ icon('send') }} Approve &amp; Email to Customer</button></form>
+    <form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/issue"><button class="btn" type="submit">{{ icon('check') }} Issue without email</button></form>{% endif %}
+    {% if v.status_raw == 'issued' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/send" onsubmit="return confirm('Email invoice {{ v.no }} to {{ v.customer }} again?')"><button class="btn" type="submit">{{ icon('send') }} Email Again</button></form>{% endif %}
     {% if v.status_raw == 'issued' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/void" onsubmit="return confirm('Void invoice {{ v.no }}? This cannot be undone.')"><button class="btn" type="submit">{{ icon('ban') }} Void</button></form>{% endif %}
   </div>
 </div>

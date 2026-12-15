@@ -84,7 +84,8 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
 
 
 def send_document(*, to: str, subject: str, html_body: str, text_body: str, attachment: bytes | None = None,
-                  filename: str = "document.pdf", bcc_loft: bool = True) -> bool:
+                  filename: str = "document.pdf", bcc_loft: bool = True,
+                  from_name: str = "Here's Hopin It Opens") -> bool:
     """Send a customer document (an invoice) from the loft mailbox, PDF attached. A copy goes to the loft (Bcc)."""
     c = _cfg()
     to = " ".join((to or "").split())[:254]
@@ -95,7 +96,7 @@ def send_document(*, to: str, subject: str, html_body: str, text_body: str, atta
         return False
     msg = EmailMessage()
     msg["Subject"] = " ".join(subject.split())[:200]
-    msg["From"] = formataddr(("Here's Hopin It Opens", c["user"]))
+    msg["From"] = formataddr((from_name, c["user"]))
     msg["To"] = to
     msg["Reply-To"] = c["user"]
     if bcc_loft and c["to"].lower() != to.lower():
