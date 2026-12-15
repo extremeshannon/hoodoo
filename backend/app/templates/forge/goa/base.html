@@ -46,7 +46,7 @@ details.form{margin-bottom:12px}
     {% include "_backend_toggle.html" %}
     <nav class="lf-nav">
       <div class="sec">AIRCRAFT</div>
-      {% for key, label, ic, href in NAV %}
+      {% for key, label, ic, href in NAV if key != 'qr' or CAN.qr %}
       <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}</a>
       {% endfor %}
     </nav>

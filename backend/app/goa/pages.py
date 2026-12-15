@@ -57,7 +57,9 @@ def uname(user: User) -> str:
 
 def can(db: Session, user: User) -> dict:
     codes = permission_codes(db, user.id)
-    return {k: user_can(codes, f"goa.{k}") for k in ("view", "report", "ground", "maint", "sign", "admin")}
+    out = {k: user_can(codes, f"goa.{k}") for k in ("view", "report", "ground", "maint", "sign", "admin")}
+    out["qr"] = user_can(codes, "mfg.view")  # QR & Stock is a Forge-wide page
+    return out
 
 
 def render(request: Request, db: Session, tpl: str, active: str, user: User, title: str, **ctx) -> HTMLResponse:
