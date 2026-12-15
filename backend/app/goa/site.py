@@ -3,7 +3,7 @@
 Public (no sign-in), proxied to getoutaviation.com by the host nginx:
   GET  /api/goa/public/aircraft             GOA's aircraft: tail, year, make/model, engine, role, status (nothing else)
   GET  /api/goa/public/aircraft/{id}/photo  that aircraft's photo
-  GET  /api/goa/public/weather              Wasilla (PAWS) METAR from aviationweather.gov, cached 10 minutes
+  GET  /api/goa/public/weather              Palmer (PAAQ) METAR from aviationweather.gov, cached 10 minutes
   GET  /api/goa/public/form-token           spam-check time stamp for the booking form
   POST /api/goa/public/book                 booking / contact request -> GOA Website Inbox (+ email alert)
 
@@ -96,7 +96,7 @@ def public_photo(aid: int, db: DB):
 # ------------------------------------------------------------------ weather
 _wx: dict = {"at": 0.0, "data": None}
 _wx_lock = threading.Lock()
-METAR_URL = "https://aviationweather.gov/api/data/metar?ids=PAWS&format=json"
+METAR_URL = "https://aviationweather.gov/api/data/metar?ids=PAAQ&format=json"
 _COVER = {"CLR": "Clear", "SKC": "Clear", "CAVOK": "Clear", "FEW": "Mostly Clear", "SCT": "Partly Cloudy", "BKN": "Mostly Cloudy", "OVC": "Overcast", "OVX": "Obscured"}
 _DIRS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 
@@ -130,7 +130,7 @@ def _parse_metar(m: dict) -> dict:
     if isinstance(ts, (int, float)):
         observed = datetime.fromtimestamp(ts, AK).strftime("%-I:%M %p %Z")
     return {"ok": True, "temp_f": temp_f, "wind": wind, "vis": vis, "alt": alt, "sky": sky, "observed": observed,
-            "raw": m.get("rawOb") or "", "station": "PAWS"}
+            "raw": m.get("rawOb") or "", "station": "PAAQ"}
 
 
 @router.get("/api/goa/public/weather")
@@ -146,7 +146,7 @@ def public_weather():
                 if data:
                     _wx["data"], _wx["at"] = _parse_metar(data[0]), time.time()
             except Exception as e:  # network, JSON, unexpected fields: keep the last good one
-                logger.warning("PAWS METAR fetch failed: %s", e)
+                logger.warning("PAAQ METAR fetch failed: %s", e)
         data = _wx["data"] or {"ok": False}
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=300"})
 
