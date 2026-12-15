@@ -52,7 +52,7 @@ button:hover{filter:brightness(1.07)}
         Forgot it? <a href="https://skyforgeak.com/forgot-password">Reset it on SkyForge</a>.</p>
     </form>
   </div>
-  <p class="foot"><a href="https://getoutaviation.com/">← getoutaviation.com</a></p>
+  <p class="foot">{% if request.headers.get('host','').split(':')[0] == 'forge.hoodooak.com' %}<a href="/login?next=/goa">Hoodoo Forge staff sign in</a> · {% endif %}<a href="https://getoutaviation.com/">← getoutaviation.com</a></p>
 </main>
 </body>
 </html>
