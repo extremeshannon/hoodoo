@@ -40,8 +40,11 @@ def enabled() -> bool:
     return bool(_cfg()["password"])
 
 
-def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None = None, link: str | None = None) -> bool:
-    """Send one alert to the loft mailbox. Returns True when Bluehost accepted it."""
+def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None = None, link: str | None = None, *,
+               brand: str = "Here's Hopin It Opens · website", from_name: str = "HHIO Website", to: str | None = None,
+               accent: str = "#49B3D8") -> bool:
+    """Send one alert to the loft mailbox (or `to`). Returns True when Bluehost accepted it.
+    Get Out Aviation's website uses this too, with its own brand line and sender name."""
     c = _cfg()
     subject = " ".join(subject.split())[:200]  # visitor text: no line breaks in mail headers
     reply_to = " ".join((reply_to or "").split())[:254] or None
@@ -56,15 +59,15 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
         f'<td style="padding:6px 0;white-space:pre-wrap">{html.escape(v)}</td></tr>' for k, v in rows if v)
     body = (
         '<div style="font-family:Arial,Helvetica,sans-serif;color:#14232D;max-width:620px">'
-        '<div style="border-bottom:3px solid #49B3D8;padding:12px 0;font-weight:bold;font-size:18px">Here\'s Hopin It Opens · website</div>'
+        f'<div style="border-bottom:3px solid {accent};padding:12px 0;font-weight:bold;font-size:18px">{html.escape(brand)}</div>'
         f'<h2 style="font-size:18px;margin:16px 0 8px">{html.escape(subject)}</h2><table style="border-collapse:collapse;font-size:15px">{cells}</table>'
-        + (f'<p style="margin:20px 0"><a href="{html.escape(link)}" style="background:#49B3D8;color:#fff;text-decoration:none;'
+        + (f'<p style="margin:20px 0"><a href="{html.escape(link)}" style="background:{accent};color:#fff;text-decoration:none;'
            'padding:10px 16px;border-radius:6px;font-weight:bold">Open the Website Inbox</a></p>' if link else "")
         + "</div>")
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = formataddr(("HHIO Website", c["user"]))
-    msg["To"] = c["to"]
+    msg["From"] = formataddr((from_name, c["user"]))
+    msg["To"] = to or c["to"]
     msg["Message-ID"] = make_msgid(domain="heres-hopin-it-opens.com")
     if reply_to:
         msg["Reply-To"] = reply_to

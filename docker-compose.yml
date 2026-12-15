@@ -68,6 +68,8 @@ services:
       - ./admin.html:/app/admin.html
       - ./suit.html:/app/suit.html
       - /home/ubuntu/hoodoo-secrets/hhio-mail:/run/secrets/hhio:ro
+      # Get Out Aviation staff sign in with SkyForge accounts: dsn for the goa_auth login (SkyForge ops/goa_auth_skyforge.sql).
+      - /home/ubuntu/hoodoo-secrets/goa-auth:/run/secrets/goa_auth:ro
       # Stripe keys as files (test_* now, live_* when the store opens). See backend/app/payments_stripe.py.
       - /home/ubuntu/hoodoo-secrets/stripe:/run/secrets/stripe:ro
       - ./suit.css:/app/suit.css

@@ -45,6 +45,7 @@ NAV = [
     ("compliance", "Due & Compliance", "shield-check", "/goa/compliance"),
     ("components", "Engines, Props & Parts", "cog", "/goa/components"),
     ("mechanics", "Mechanics", "wrench", "/goa/mechanics"),
+    ("inbox", "Website Inbox", "mail", "/goa/inbox"),
     ("qr", "QR & Stock", "qr-code", "/goa/qr"),
 ]
 TABS = [("overview", "Overview"), ("logbook", "Logbooks"), ("squawks", "Squawks"), ("ads", "ADs & SBs"), ("inspections", "Inspections"),
@@ -59,6 +60,7 @@ def can(db: Session, user: User) -> dict:
     codes = permission_codes(db, user.id)
     out = {k: user_can(codes, f"goa.{k}") for k in ("view", "report", "ground", "maint", "sign", "admin")}
     out["qr"] = user_can(codes, "mfg.view")  # QR & Stock is a Forge-wide page
+    out["inbox"] = out["sign"]  # website requests: chief pilots and admins
     return out
 
 
@@ -69,10 +71,22 @@ def render(request: Request, db: Session, tpl: str, active: str, user: User, tit
     except AssertionError:
         pass
     name = uname(user)
+    from app.goa.site import inbox_new
+    perms = can(db, user)
+    goa_only = bool(request.session.get("goa_only"))
     body = _env.get_template(f"goa/{tpl}.html").render(
-        request=request, icon=icon, B=BACKENDS["goa"], NAV=NAV, active=active, title=title, sv=sv, CAN=can(db, user),
-        U={"name": name, "initials": sv.initials(name), "role": user.role.title()}, FLASH=flash, today=sv.today(), **ctx)
+        request=request, icon=icon, B=BACKENDS["goa"], NAV=NAV, active=active, title=title, sv=sv, CAN=perms, GOA_ONLY=goa_only,
+        INBOX_NEW=inbox_new(db) if perms["inbox"] else 0,
+        U={"name": name, "initials": sv.initials(name), "role": _role_label(db, user, goa_only)}, FLASH=flash, today=sv.today(), **ctx)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
+
+
+def _role_label(db: Session, user: User, goa_only: bool) -> str:
+    if not goa_only:
+        return user.role.title()
+    from sqlalchemy import text as _t
+    r = db.execute(_t("SELECT goa_role FROM goa.staff_links WHERE user_id = :u"), {"u": user.id}).scalar()
+    return {"goa_admin": "GOA Admin", "goa_chief_pilot": "Chief Pilot"}.get(r or "", "Staff")
 
 
 def back(request: Request, url: str, msg: str, kind: str = "ok") -> RedirectResponse:
@@ -537,3 +551,40 @@ def squawks_csv(db: DB, user: Reader):
     return _csv("goa-squawks", ["Number", "Aircraft", "Date", "Title", "Priority", "Status", "System", "Reported by", "Via", "Resolution", "Closed"],
                 [[sv.sq_no(q["id"]), q["tail_number"], q["squawk_date"], q["title"], q["priority"], q["status"], q["system"] or "",
                   q["reporter_name"] or "", q["reported_via"], q["resolution"] or "", q["closed_date"] or ""] for q in sv.squawks(db, None, "", 100000)])
+
+
+# ------------------------------------------------------------------ Website Inbox (getoutaviation.com booking form)
+def _inbox_reader(request: Request, db: DB, token: Annotated[str | None, Depends(oauth2_scheme)]) -> User:
+    return _staff(db, request, token, "goa.sign")
+
+
+InboxReader = Annotated[User, Depends(_inbox_reader)]
+
+
+@router.get("/goa/inbox", response_class=HTMLResponse)
+def inbox(request: Request, db: DB, user: InboxReader, show: str = ""):
+    from app.goa import site
+    spam = show == "spam"
+    return render(request, db, "inbox", "inbox", user, "Website Inbox", rows=site.inbox_rows(db, spam), spam=spam,
+                  n_spam=int(db.execute(__import__("sqlalchemy").text("SELECT COUNT(*) FROM goa.web_requests WHERE spam_reason IS NOT NULL")).scalar() or 0))
+
+
+@router.post("/goa/inbox/{rid:int}")
+async def inbox_update(request: Request, rid: int, db: DB, user: Signer):
+    from sqlalchemy import text as _t
+    f = await request.form()
+    act = str(f.get("do") or "")
+    if act in ("new", "replied", "booked", "closed"):
+        db.execute(_t("UPDATE goa.web_requests SET status = :s, read_at = COALESCE(read_at, now()), handled_by_name = :n WHERE id = :i"),
+                   {"s": act, "n": uname(user), "i": rid})
+        msg = "Marked " + {"new": "new", "replied": "replied", "booked": "booked", "closed": "closed"}[act]
+    elif act == "spam":
+        db.execute(_t("UPDATE goa.web_requests SET spam_reason = 'Marked as spam by ' || :n WHERE id = :i"), {"n": uname(user), "i": rid})
+        msg = "Moved to Spam"
+    elif act == "not_spam":
+        db.execute(_t("UPDATE goa.web_requests SET spam_reason = NULL WHERE id = :i"), {"i": rid})
+        msg = "Moved back to the inbox"
+    else:
+        raise HTTPException(status_code=400)
+    db.commit()
+    return back(request, "/goa/inbox" + ("?show=spam" if act == "not_spam" else ""), msg)

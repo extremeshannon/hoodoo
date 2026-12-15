@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff Sign In · Get Out Aviation</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/goa/static/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/goa/static/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#B31942;--blue:#0A3161;--navy:#071526;--ivory:#F4F1E8;--silver:#A8B2BE}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;font:15px/1.5 Inter,system-ui,sans-serif;color:#0f1b2d;
+  background:radial-gradient(ellipse at 50% 0%,#0d3a72 0%,var(--blue) 30%,var(--navy) 75%)}
+.box{width:100%;max-width:420px}
+.logo{display:block;width:100%;max-width:380px;height:auto;margin:0 auto 18px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.card{background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden}
+.card h1{margin:0;padding:16px 22px;background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;font:italic 800 28px/1 "Barlow Condensed",sans-serif;
+  text-transform:uppercase;letter-spacing:.02em;border-bottom:4px solid var(--red)}
+form{padding:20px 22px 22px;display:grid;gap:14px}
+label{display:grid;gap:5px;font-weight:600;font-size:13.5px;color:#33435a}
+input{font:16px Inter,sans-serif;padding:11px 12px;border:1px solid #c5cfdb;border-radius:7px}
+input:focus{outline:3px solid rgba(179,25,66,.3);border-color:var(--red)}
+button{font:700 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:13px;border-radius:7px;border:1px solid #d8325c;
+  color:#fff;background:linear-gradient(180deg,#c91f4b,var(--red) 55%,#7d0f2c);cursor:pointer}
+button:hover{filter:brightness(1.07)}
+.msg{margin:0;padding:10px 12px;border-radius:7px;font-size:14px}
+.msg.bad{background:#fbe7ea;color:#8f1435;border:1px solid #f1c2cc}
+.msg.ok{background:#e9f6ee;color:#1d6b3e;border:1px solid #bfe3cc}
+.note{margin:0;font-size:13px;color:#5b6b80}
+.foot{text-align:center;margin-top:16px;font-size:13px}
+.foot a{color:#d7dee8}
+.tag{display:block;text-align:center;color:var(--silver);font:600 14px "Barlow Condensed",sans-serif;letter-spacing:.3em;text-transform:uppercase;margin:-6px 0 14px}
+</style>
+</head>
+<body>
+<main class="box">
+  <img class="logo" src="/goa/static/goa-horizontal.png" alt="Get Out Aviation · Freedom to Fly" width="380" height="120">
+  <span class="tag">Aircraft Records · Staff</span>
+  <div class="card">
+    <h1>Staff Sign In</h1>
+    <form method="post" action="/goa/login" autocomplete="on">
+      {% if error %}<p class="msg bad" role="alert">{{ error }}</p>{% endif %}
+      {% if request.query_params.get('out') %}<p class="msg ok">You're signed out.</p>{% endif %}
+      {% if request.query_params.get('ended') %}<p class="msg bad">Your Get Out Aviation access has ended. Ask an admin if this is wrong.</p>{% endif %}
+      {% if not ready %}<p class="msg bad">Sign-in with SkyForge accounts isn't set up on this server yet.</p>{% endif %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>SkyForge username<input name="username" value="{{ login }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign In</button>
+      <p class="note">Use your SkyForge (skyforgeak.com) username and password. Admins and chief pilots have access.
+        Forgot it? <a href="https://skyforgeak.com/forgot-password">Reset it on SkyForge</a>.</p>
+    </form>
+  </div>
+  <p class="foot"><a href="https://getoutaviation.com/">← getoutaviation.com</a></p>
+</main>
+</body>
+</html>

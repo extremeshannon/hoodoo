@@ -1,0 +1,52 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill %}
+{% block body %}
+<div class="card">
+  <div class="bar">
+    <a class="btn sm {{ 'p' if not spam }}" href="/goa/inbox">Inbox</a>
+    <a class="btn sm {{ 'p' if spam }}" href="/goa/inbox?show=spam">Spam ({{ n_spam }})</a>
+    <span class="sp"></span><a class="btn sm" href="https://getoutaviation.com/booking" target="_blank" rel="noopener">{{ icon('external-link') }} Booking page</a>
+  </div>
+  {% if not rows %}
+  <p class="note">{{ 'No spam.' if spam else 'No booking requests yet. Requests from the Book a Flight form on getoutaviation.com show up here.' }}</p>
+  {% endif %}
+  {% for r in rows %}
+  <div class="req {{ r.status }}">
+    <div class="req-h">
+      <b>{{ r.name }}</b>
+      {% if r.service %}{{ pill('info', r.service) }}{% endif %}
+      {% if spam %}{{ pill('bad', 'Spam') }}{% else %}{{ pill({'new':'warn','replied':'info','booked':'ok','closed':''}[r.status], r.status|title) }}{% endif %}
+      <span class="sp"></span><small>{{ r.created_at.astimezone(sv.AK).strftime('%b %-d, %Y %-I:%M %p') }}</small>
+    </div>
+    <div class="req-b">
+      <div class="req-c">
+        <a href="mailto:{{ r.email }}?subject={{ ('Get Out Aviation: ' ~ (r.service or 'your request'))|urlencode }}">{{ icon('mail') }} {{ r.email }}</a>
+        {% if r.phone %}<a href="tel:{{ r.phone }}">{{ icon('phone') }} {{ r.phone }}</a>{% endif %}
+        {% if r.preferred_date %}<span>{{ icon('calendar') }} Wants {{ r.preferred_date.strftime('%a %b %-d, %Y') }}</span>{% endif %}
+      </div>
+      {% if r.message %}<p class="pre">{{ r.message }}</p>{% endif %}
+      {% if spam %}<p class="note">{{ r.spam_reason }}</p>{% endif %}
+      {% if r.handled_by_name %}<p class="note">Last updated by {{ r.handled_by_name }}</p>{% endif %}
+    </div>
+    <form class="req-a" method="post" action="/goa/inbox/{{ r.id }}">
+      {% if spam %}
+      <button class="btn sm" name="do" value="not_spam">Not spam</button>
+      {% else %}
+      {% for k, l in [('replied','Replied'),('booked','Booked'),('closed','Close'),('new','Mark new')] if k != r.status %}
+      <button class="btn sm {{ 'p' if k == 'booked' }}" name="do" value="{{ k }}">{{ l }}</button>
+      {% endfor %}
+      <button class="btn sm" name="do" value="spam">Spam</button>
+      {% endif %}
+    </form>
+  </div>
+  {% endfor %}
+</div>
+<style>
+.req{border:1px solid var(--line);border-left:5px solid var(--goa-silver);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.req.new{border-left-color:var(--glacier)}.req.booked{border-left-color:var(--ok)}
+.req-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.req-h b{font-size:15px}.req-h small{color:var(--slate)}
+.req-c{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}.req-c>*{display:inline-flex;gap:6px;align-items:center}
+.req-b p{margin:6px 0}
+.req-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+{% endblock %}

@@ -54,6 +54,8 @@ def is_staff_only_path(path: str, host: str | None = None) -> bool:
         return True
     if path.startswith("/manufacturing") or path.startswith("/forge") or path == "/loft" or path.startswith("/loft/"):
         return True
+    if path in ("/goa/login", "/goa/logout") or path.startswith("/goa/static/"):
+        return False
     if path == "/goa" or path.startswith("/goa/"):
         return True
     if path.startswith("/api/"):

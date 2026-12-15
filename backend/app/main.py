@@ -148,6 +148,10 @@ _settings = get_settings()
 def _deny_shop_page(path: str, query: str, detail: str):
     if path.startswith("/3d/") or path.startswith("/data/") or path.startswith("/js/"):
         return JSONResponse({"detail": detail}, status_code=401)
+    if path == "/goa" or path.startswith("/goa/"):
+        from urllib.parse import quote as _q
+        nxt = path + ("?" + query if query else "")
+        return RedirectResponse("/goa/login?next=" + _q(nxt, safe="/"), status_code=302)
     return RedirectResponse(login_redirect_url(path, query), status_code=302)
 
 
@@ -181,6 +185,37 @@ def _cached_asset_role(session: dict) -> str | None:
         _asset_role_cache.clear()
     _asset_role_cache[key] = (now, role)
     return role
+
+
+_GOA_ONLY_OK = ("/goa", "/api/goa/", "/loft/static/", "/forge/north/static/")
+
+
+def _goa_recheck(session: dict) -> bool:
+    from app.goa import staff_auth
+    with SessionLocal() as db:
+        try:
+            return staff_auth.recheck(db, session.get("uid"))
+        except Exception:  # never lock staff out on an unexpected error here; the role check still applies
+            db.rollback()
+            return True
+
+
+@app.middleware("http")
+async def goa_only_sessions(request, call_next):
+    """Staff who signed in to Get Out Aviation with a SkyForge account may use the GOA pages only, and lose access
+    as soon as SkyForge no longer gives them the admin or chief pilot role (checked every few minutes)."""
+    session = request.scope.get("session") or {}
+    if session.get("goa_only") and session.get("uid"):
+        path = request.url.path
+        if not (path == "/goa" or path.startswith(_GOA_ONLY_OK)):
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": "Not found"}, status_code=404)
+            return RedirectResponse("/goa", status_code=302)
+        if not (path.startswith("/goa/static/") or path.startswith(("/loft/static/", "/forge/north/static/"))):
+            if not await run_in_threadpool(_goa_recheck, session):
+                session.clear()
+                return RedirectResponse("/goa/login?ended=1", status_code=302)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -313,6 +348,8 @@ from app.qrstock.pages import router as qrstock_router  # noqa: E402
 
 app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
 from app.goa.pages import router as goa_router, api_router as goa_api_router  # noqa: E402
+from app.goa.site import router as goa_site_router  # noqa: E402
+app.include_router(goa_site_router)
 app.include_router(goa_router)
 app.include_router(goa_api_router)
 app.include_router(loft_router)

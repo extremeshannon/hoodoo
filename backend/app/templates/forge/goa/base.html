@@ -3,10 +3,34 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ title }} · {{ B.name }}</title>
+<link rel="icon" href="/goa/static/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/goa/static/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/loft/static/loft.css?v=3">
 <style>
-:root{--glacier:{{ B.accent }};--glacier-d:#A8761A;--ice:#FBF3E2;--ice-2:#FBF9F4}
-.lf-brand .ph{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--glacier);color:var(--ink)}
+/* Get Out Aviation brand (style guide GOA-000-10): Old Glory Red #B31942, Old Glory Blue #0A3161, Midnight Navy #071526,
+   Vintage Ivory #F4F1E8, Aircraft Silver #A8B2BE. Headings Barlow Condensed, body Inter, data IBM Plex Mono. */
+:root{--glacier:#B31942;--glacier-d:#8f1435;--ink:#071526;--ink-2:#0A3161;--ice:#F4F1E8;--ice-2:#F1F4F8;--slate:#4B5563;--line:#D9DEE6;
+  --goa-blue:#0A3161;--hf:"Barlow Condensed","Arial Narrow",sans-serif;--goa-silver:#A8B2BE;--mf:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+.lf-side{background:linear-gradient(180deg,#071526 0%,#0A3161 100%);color:#D7DEE8}
+.lf-brand{flex-direction:column;align-items:stretch;gap:4px;padding:14px 12px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+.lf-brand img.goa-logo{width:100%;max-width:210px;height:auto;margin:0 auto}
+.lf-brand small{color:var(--goa-silver);text-align:center;letter-spacing:.14em}
+.lf-nav .sec{color:#8EA0B5}
+.lf-nav a{color:#D7DEE8}
+.lf-nav a:hover{background:rgba(255,255,255,.08)}
+.lf-nav a.on{background:var(--glacier);color:#fff;box-shadow:inset 4px 0 0 #fff}
+.lf-nav a .cnt{margin-left:auto;background:#fff;color:var(--glacier);border-radius:99px;font:700 11px/1 var(--bf);padding:3px 7px}
+.lf-nav a.on .cnt{background:#071526;color:#fff}
+.lf-side .foot{border-top:1px solid rgba(255,255,255,.12)}
+.lf-side .foot a,.lf-side .foot button{color:#D7DEE8;background:none;border:0;font:inherit;cursor:pointer;display:flex;gap:8px;align-items:center;padding:0}
+.lf-top{border-bottom:3px solid var(--glacier);box-shadow:inset 0 -6px 0 -3px var(--goa-blue)}
+.lf-top h1.t{font-style:italic;font-weight:800;text-transform:uppercase;color:#071526}
+.btn.p{color:#fff}
+.av.g{color:#fff}
+.tabs a.on{color:#071526}
+input:focus,select:focus,textarea:focus{outline-color:rgba(179,25,66,.35)}
+.lf-body .mono,.lf-body td.mono,.tn{font-family:var(--mf)}
+.lf-brand .ph{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--glacier);color:#fff}
 .lf-body .grid>*{min-width:0}
 .acs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:16px}
 .ac{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;color:var(--ink);display:flex;flex-direction:column}
@@ -14,13 +38,13 @@ a.ac:hover{border-color:var(--glacier);text-decoration:none}
 .ac .ph{aspect-ratio:16/9;background:var(--ice) center/cover no-repeat;display:grid;place-items:center;color:var(--glacier-d)}
 .ac .ph .i{width:40px;height:40px}
 .ac .bd{padding:12px 14px;display:grid;gap:6px}
-.ac .tn{font:800 22px/1 var(--hf);letter-spacing:.02em}
+.ac .tn{font:600 22px/1 var(--mf);letter-spacing:.02em;color:#071526}
 .ac .mm{color:var(--slate);font-size:12.5px}
 .ac .st{display:flex;gap:6px;flex-wrap:wrap}
 .hdr{display:grid;grid-template-columns:260px 1fr auto;gap:18px;align-items:start}
 .hdr .photo{aspect-ratio:16/10;border-radius:10px;background:var(--ice) center/cover no-repeat;display:grid;place-items:center;color:var(--glacier-d)}
 .hdr .photo .i{width:46px;height:46px}
-.hdr .tn{font:800 34px/1 var(--hf);letter-spacing:.02em}
+.hdr .tn{font:600 32px/1 var(--mf);letter-spacing:.02em;color:#071526}
 .ground{border:2px solid var(--bad);background:var(--bad-bg);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .ground h3{color:var(--bad);text-transform:uppercase;font-size:16px;margin-bottom:4px}
 .lock{color:var(--slate);font-size:12px}
@@ -39,18 +63,22 @@ details.form{margin-bottom:12px}
 <div class="lf">
   <aside class="lf-side">
     <a class="lf-brand" href="{{ B.home }}" style="text-decoration:none">
-      <span class="ph">{{ icon(B.icon or 'send') }}</span>
-      <span><b>{{ (B.company or B.name)|safe }}</b><small>{{ (B.tagline or '')|upper }}</small></span>
+      <img class="goa-logo" src="/goa/static/goa-wings.png" alt="Get Out Aviation" width="210" height="70">
+      <small>{{ (B.tagline or '')|upper }}</small>
     </a>
     <button type="button" class="lf-menu" aria-label="Menu" onclick="this.closest('.lf-side').classList.toggle('open')">{{ icon('menu') }} Menu</button>
-    {% include "_backend_toggle.html" %}
+    {% if not GOA_ONLY %}{% include "_backend_toggle.html" %}{% endif %}
     <nav class="lf-nav">
       <div class="sec">AIRCRAFT</div>
-      {% for key, label, ic, href in NAV if key != 'qr' or CAN.qr %}
-      <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}</a>
+      {% for key, label, ic, href in NAV if (key != 'qr' or CAN.qr) and (key != 'inbox' or CAN.inbox) %}
+      <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}{% if key == 'inbox' and INBOX_NEW %}<span class="cnt">{{ INBOX_NEW }}</span>{% endif %}</a>
       {% endfor %}
     </nav>
+    {% if GOA_ONLY %}
+    <form class="foot" method="post" action="/goa/logout"><button type="submit">{{ icon('log-out') }} Sign out</button></form>
+    {% else %}
     <div class="foot"><a href="/login" onclick="event.preventDefault();fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>location.href='/login')">{{ icon('log-out') }} Sign out</a></div>
+    {% endif %}
   </aside>
   <main class="lf-main">
     <header class="lf-top">
