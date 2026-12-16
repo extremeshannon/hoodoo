@@ -40,7 +40,7 @@ img{max-width:100%}
 /* hero */
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(7,18,27,0) 58%,rgba(7,18,27,.82) 80%,#07121B),linear-gradient(90deg,rgba(5,12,20,.72),rgba(5,12,20,.35) 38%,rgba(5,12,20,0) 58%),#08131F url(hero.jpg?v=1) calc(100% + 130px) bottom/cover no-repeat;border-bottom:1px solid var(--line)}
 .hero .wrap{position:relative;padding-top:76px;padding-bottom:70px}
-.hero.sm{background:linear-gradient(90deg,rgba(5,12,20,.8),rgba(5,12,20,.4) 45%,rgba(5,12,20,.1) 70%),#08131F url(hero.jpg?v=1) right 62%/cover no-repeat}
+.hero.sm{background:linear-gradient(90deg,rgba(5,12,20,.85),rgba(5,12,20,.6) 50%,rgba(5,12,20,.3) 80%),#08131F url(hero.jpg?v=1) right 62%/cover no-repeat}
 .hero .chute{display:none}
 .hero.sm .wrap{padding-top:52px;padding-bottom:46px}
 .eyebrow{font:700 17px/1 "HHC",sans-serif;letter-spacing:.32em;color:var(--acc);text-transform:uppercase;margin:0 0 14px}
@@ -272,7 +272,7 @@ table.t td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
   .form .two,.opts{grid-template-columns:1fr}
   .chute{opacity:1;width:124px;right:2px;top:96px}
   .hero:not(.sm){background:linear-gradient(180deg,rgba(5,12,20,.55),rgba(5,12,20,.15) 40%,rgba(5,12,20,0) 60%),#07121B url(hero.jpg?v=1) 57% top/auto 470px no-repeat}
-  .hero.sm{background-position:center,90% 60%}
+  .hero.sm{background:linear-gradient(180deg,rgba(5,12,20,.55),rgba(5,12,20,.72)),#08131F url(hero.jpg?v=1) 90% 60%/cover no-repeat}
   .hero .wrap{padding-top:44px;padding-bottom:56px}
   .rule:before,.rule:after{flex-basis:44px}
   .eyebrow{font-size:14px;letter-spacing:.28em;max-width:62%}
@@ -292,3 +292,7 @@ table.t td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
   .next h3,.mission h3{border:0;padding:0}
   .hide-s{display:none}
 }
+
+/* readability over the photo (Shannon 2026-12-16) */
+.hero .h1,.hero .lead,.hero p{text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 18px rgba(0,0,0,.55)}
+.hero .lead{color:#F2F8FB}
