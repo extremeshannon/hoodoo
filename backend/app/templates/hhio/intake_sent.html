@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Rig checked in · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+{% if res %}
+{% call m.hero("Work order " ~ res.wo, "Your rig is checked in", "It's in the loft queue. We sent " ~ res.email ~ " your work order" ~ (" and a link to set your password, so you can follow every stage of the work in My Loft." if res.new_account else ". Log in to My Loft to follow every stage of the work.")) %}
+<div class="row">
+  {% if res.new_account %}<span class="btn lg ghost" style="cursor:default">{{ icon('mail') }} Check your email to set your password</span>
+  {% else %}<a class="btn lg" href="{{ u('/login') }}">{{ icon('user') }} Open My Loft</a>{% endif %}
+  <a class="btn ghost lg" href="{{ u() }}">Back to Home</a>
+</div>
+<p style="margin-top:18px;color:#DDE9F0">No email in a few minutes? Check spam, or call {{ PHONE }}.</p>
+{% endcall %}
+{% else %}
+{% call m.hero("Parachute loft drop-off", "Thanks, we've got it", "The loft will look it over and get back to you by email or phone.") %}
+<div class="row"><a class="btn ghost lg" href="{{ u() }}">Back to Home</a></div>
+{% endcall %}
+{% endif %}
+{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="next">
+    <h3>The stages of your work order</h3>
+    <div>{{ icon('clipboard-list') }}<p style="margin:0"><b>1. Received</b><span>Your rig is checked in and waiting in the queue.</span></p></div>
+    <div>{{ icon('calendar-days') }}<p style="margin:0"><b>2. Scheduled · 3. In the works</b><span>A rigger is assigned and works through inspection and packing.</span></p></div>
+    <div>{{ icon('circle-check') }}<p style="margin:0"><b>4. Ready for pickup</b><span>We'll let you know, and your invoice shows in My Loft.</span></p></div>
+  </div>
+</div>
+{% endblock %}

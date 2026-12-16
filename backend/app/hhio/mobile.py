@@ -23,6 +23,8 @@ from app.loft import service as sv
 from app.models import User
 from app.security import create_access_token
 
+from app.hhio.intake import STAGES  # noqa: E402
+
 router = APIRouter(prefix="/hhio", tags=["hhio-mobile"])
 DB = Annotated[Session, Depends(get_db)]
 Me = Annotated[User, Depends(get_current_user)]
@@ -48,7 +50,9 @@ def _record(x: dict) -> dict:
 
 def _order(w: dict) -> dict:
     return {"id": w["id"], "no": w["no"], "rig": w.get("rig_label"), "services": w["service_labels"], "status": w["st"][0],
-            "tone": w["st"][1], "created": w["created_at"].isoformat() if w.get("created_at") else None, "due": _d(w.get("due_date"))}
+            "tone": w["st"][1], "created": w["created_at"].isoformat() if w.get("created_at") else None, "due": _d(w.get("due_date")),
+            "stage": w.get("stage"), "stage_name": w.get("stage_name"), "stages": STAGES,
+            "checks_done": (w.get("checks") or (None, None))[0], "checks_total": (w.get("checks") or (None, None))[1]}
 
 
 def _invoice(i: dict) -> dict:

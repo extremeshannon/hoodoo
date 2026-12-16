@@ -1,6 +1,10 @@
 {% extends "loft/base.html" %}
 {% from "loft/_m.html" import pill, tile, d %}
 {% block body %}
+<div class="card" style="margin-bottom:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">{{ icon('qr-code') }}
+  <div style="flex:1;min-width:240px"><b>Rig drop-off form</b><div class="note">Customers scan the manifest QR code, fill in their rig + photos, and a customer, rig and work order are made for them automatically.</div></div>
+  <a class="btn p" href="/loft/intake-qr" target="_blank">{{ icon('printer') }} Print manifest QR code</a>
+  <a class="btn" href="https://www.heres-hopin-it-opens.com/intake" target="_blank">Open the form</a></div>
 <div class="tiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px">
   {{ tile(box.n_new, "New gear requests", "send", "warn" if box.n_new else "", "#requests") }}
   {{ tile(box.n_unread, "Unread messages", "mail", "warn" if box.n_unread else "", "#messages") }}

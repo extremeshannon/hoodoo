@@ -338,8 +338,9 @@ def wo_detail(request: Request, wid: int, db: DB, user: Reader):
     if w["rig_id"]:
         from sqlalchemy import text
         insp = db.execute(text("SELECT * FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1"), {"w": wid}).mappings().first()
+    from app.hhio import intake as ik
     return render(request, "work_order", "work_orders", user, title=w["no"], w=w, r=sv.rig(db, w["rig_id"]) if w["rig_id"] else None,
-                  insp=insp, statuses=sv.STATUSES, lines=bl.lines(db, wid), events=bl.events(db, wid), lock=bl.invoice_lock(db, w),
+                  insp=insp, intake=ik.for_work_order(db, wid), statuses=sv.STATUSES, lines=bl.lines(db, wid), events=bl.events(db, wid), lock=bl.invoice_lock(db, w),
                   money=bl.money, edit=False)
 
 
@@ -605,11 +606,48 @@ async def website_request(request: Request, qid: int, action: str, db: DB, user:
     raise HTTPException(status_code=404)
 
 
+@router.get("/intakes/{iid}/{kind}")
+def intake_photo(iid: int, kind: str, db: DB, user: Reader):
+    from app.hhio import intake as ik
+    q = ik._one(db, "SELECT * FROM loft.intakes WHERE id = :id", {"id": iid}) if kind in ("rig", "card") and ik.available(db) else None
+    p = ik.photo_path(q[f"{kind}_photo"]) if q else None
+    if not p:
+        raise HTTPException(status_code=404)
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/intake-qr")
+def intake_qr(request: Request, user: Reader, size: str = "letter"):
+    from app.qrstock import qr
+    url = "https://www.heres-hopin-it-opens.com/intake?src=manifest"
+    return HTMLResponse(_env.get_template("loft/intake_qr.html").render(qr=qr.svg(url, error="q"), url=url, half=size == "half"))
+
+
+@router.get("/intake-qr.png")
+def intake_qr_png(user: Reader):
+    from fastapi.responses import Response
+    from app.qrstock import qr
+    return Response(qr.png("https://www.heres-hopin-it-opens.com/intake?src=manifest", scale=20), media_type="image/png",
+                    headers={"Content-Disposition": 'attachment; filename="hhio-intake-qr.png"'})
+
+
 @router.post("/website/spam/{kind}/{item_id}/{action}")
 async def website_spam(request: Request, kind: str, item_id: int, action: str, db: DB, user: Editor):
     from app.hhio import service as hs
     if action not in ("spam", "not-spam"):
         raise HTTPException(status_code=404)
+    if kind == "intake" and action == "not-spam":  # a real rig drop-off: make its customer, rig and work order now
+        from app.hhio import intake as ik
+        from app.hhio import mail as hm
+        try:
+            res = ik.process(db, item_id)
+        except ValueError as e:
+            db.rollback()
+            return back(request, "/loft/website#spam", str(e), "err")
+        if hm.enabled():
+            subject, html_body, text_body = ik.customer_email(res, "https://www.heres-hopin-it-opens.com")
+            hm.send_document(to=res["email"], subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+        return back(request, f"/loft/work-orders/{res['wid']}", f"Intake released: {res['wo']} created and the customer was emailed.")
     try:
         hs.set_spam(db, kind, item_id, action == "spam", _user(user)["name"])
     except ValueError:

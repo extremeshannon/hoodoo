@@ -45,12 +45,39 @@
     </div>
     {% else %}<div class="card empty" style="margin-bottom:34px">No rigs on file yet. Send a gear request and the loft will add your rig when it comes in.</div>{% endif %}
 
+    {% set active = me.orders|selectattr('stage', 'ne', none)|rejectattr('stage', 'equalto', 3)|list %}
+    {% if active %}
+    <h2 class="h2 l" style="font-size:30px">In the Loft Now</h2>
+    <div class="grid g2" style="margin-bottom:34px">
+      {% for w in active %}
+      <div class="card jobc">
+        <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3 style="margin:0">{{ w.no }}</h3><span style="color:var(--mut)">{{ w.rig_label or '' }}</span>
+          <span class="pill info" style="margin-left:auto">{{ w.stage_name }}</span></div>
+        <p style="margin:6px 0 0;color:var(--mut);font-size:14.5px">{{ w.service_labels }} · checked in {{ w.created_at.strftime('%b %-d, %Y') }}</p>
+        <ol class="stages">{% for s in STAGES %}<li class="{{ 'done' if loop.index0 < w.stage else ('now' if loop.index0 == w.stage) }}"><i></i><span>{{ s }}</span></li>{% endfor %}</ol>
+        {% if w.checks %}<p style="margin:0;font-size:14px;color:var(--mut)">Inspection &amp; packing: {{ w.checks[0] }} of {{ w.checks[1] }} checks done</p>{% endif %}
+        {% if w.intake and (w.intake.rig_photo or w.intake.card_photo) %}<div class="jobph">
+          {% if w.intake.rig_photo %}<a href="{{ u('/account/intake/%d/rig' % w.intake.id) }}" target="_blank"><img src="{{ u('/account/intake/%d/rig' % w.intake.id) }}" alt="Rig photo"></a>{% endif %}
+          {% if w.intake.card_photo %}<a href="{{ u('/account/intake/%d/card' % w.intake.id) }}" target="_blank"><img src="{{ u('/account/intake/%d/card' % w.intake.id) }}" alt="Data card photo"></a>{% endif %}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <style>
+    .stages{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0;margin:18px 0 10px;counter-reset:st}
+    .stages li{position:relative;text-align:center;font-size:12.5px;color:var(--dim)}
+    .stages li i{display:block;height:6px;border-radius:3px;background:var(--line);margin-bottom:8px}
+    .stages li.done i{background:var(--ok)}.stages li.done{color:var(--mut)}
+    .stages li.now i{background:var(--acc);box-shadow:0 0 10px rgba(47,208,242,.6)}.stages li.now{color:#fff;font-weight:700}
+    .jobph{display:flex;gap:10px;margin-top:12px}.jobph img{width:110px;height:82px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+    </style>
+    {% endif %}
+
     {% if me.orders %}
     <h2 class="h2 l" style="font-size:30px">Loft Jobs</h2>
     <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
       <table class="t"><tr><th>Job</th><th>Rig</th><th>Services</th><th>Status</th><th>Date</th></tr>
       {% for w in me.orders %}<tr><td>{{ w.no }}</td><td>{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td>
-        <td><span class="pill {{ w.st[1] if w.st[1] != 'bad' else 'warn' }}">{{ 'Scheduled' if w.overdue else w.st[0] }}</span></td>
+        <td><span class="pill {{ w.st[1] if w.st[1] != 'bad' else 'warn' }}">{{ w.stage_name if w.stage is not none else w.st[0] }}</span></td>
         <td>{{ (w.completed_at or w.created_at).strftime('%b %-d, %Y') }}</td></tr>{% endfor %}
       </table>
     </div>

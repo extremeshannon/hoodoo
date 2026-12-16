@@ -26,6 +26,7 @@ from app.hhio import mail as hm
 from app.models import User
 from app import forgeid
 from app import spamguard
+from app.hhio import intake as ik
 
 logger = logging.getLogger("hoodoo.hhio")
 
@@ -384,7 +385,7 @@ async def register_post(request: Request, db: DB, user: Viewer, background: Back
 def account(request: Request, db: DB, user: Viewer):
     if not user:
         return go(request, "/login")
-    return render(request, "account", user, "account", me=hs.my_loft(db, user), today=sv.today())
+    return render(request, "account", user, "account", me=hs.my_loft(db, user), today=sv.today(), STAGES=ik.STAGES)
 
 
 # ------------------------------------------------------------------ pay an invoice online (private link, no login)
@@ -460,3 +461,122 @@ def account_invoice_pdf(request: Request, iid: int, db: DB, user: Viewer):
         raise HTTPException(status_code=404)
     return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{inv["invoice_number"]}.pdf"',
                                                                   "Cache-Control": "private, no-store"})
+
+
+# ------------------------------------------------------------------ rig intake (manifest QR code -> /intake?src=manifest)
+SITE_URL = os.getenv("HHIO_SITE_URL", "https://www.heres-hopin-it-opens.com").rstrip("/")
+LOFT_URL = os.getenv("HHIO_LOFT_URL", "https://forge.hoodooak.com/loft").rstrip("/")
+
+
+def _intake_mail(res: dict, background: BackgroundTasks) -> None:
+    if not hm.enabled():
+        logger.info("intake %s: mail is off, nothing sent", res["wo"])
+        return
+    who = res["name"] or res["email"]
+    background.add_task(hm.send_alert, f"New work order {res['wo']}: {who} checked in a rig", ik.staff_rows(res), res["email"],
+                        f"{LOFT_URL}/work-orders/{res['wid']}", link_label="Open the work order")
+    subject, html_body, text_body = ik.customer_email(res, SITE_URL)
+    background.add_task(hm.send_document, to=res["email"], subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+
+
+@router.get("/intake")
+def intake_form(request: Request, user: Viewer, src: str = ""):
+    return render(request, "intake", user, "intake", groups=ik.GROUPS, src=src[:40], rig={}, pre=[])
+
+
+@router.post("/intake")
+async def intake_post(request: Request, db: DB, user: Viewer, background: BackgroundTasks):
+    form = await _form(request)
+    _limit(request, "intake", 8)
+    vals = {k: str(form.get(k) or "") for k in ("name", "email", "phone", "message", "src")}
+    rig = {f: str(form.get(f) or "") for f in ik.FIELDS}
+    services = [str(s) for s in form.getlist("services")]
+    photos = {}
+    for k in ("rig", "card"):
+        up = form.get(f"{k}_photo")
+        if up is not None and hasattr(up, "read"):
+            data = await up.read()
+            if data:
+                photos[k] = (data, up.filename or "")
+    spam = _spam(form, {k: vals[k] for k in ("name", "email", "phone", "message")}, user)
+    src = "manifest" if vals["src"] == "manifest" else "web"
+    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else None)
+    try:
+        iid = ik.submit(db, name=vals["name"], email=vals["email"], phone=vals["phone"], services=services, message=vals["message"],
+                        rig=rig, photos=photos, source=src, ip=ip, spam_reason=spam)
+    except ValueError as e:
+        db.rollback()
+        return render(request, "intake", user, "intake", groups=ik.GROUPS, src=vals["src"], v=vals, rig=rig, pre=services,
+                      error=str(e), had_photos=bool(photos), status=400)
+    if spam:
+        logger.info("hhio intake #%s held as spam: %s", iid, spam)
+        return render(request, "intake_sent", user, "intake", res=None)
+    try:
+        res = ik.process(db, iid)
+    except Exception:  # noqa: BLE001 - the intake is saved; staff get told so nothing is lost
+        db.rollback()
+        logger.exception("hhio intake #%s could not be turned into a work order", iid)
+        _notify(f"Rig intake #{iid} needs a look (no work order made)", [("Name", vals["name"]), ("Email", vals["email"]),
+                ("Phone", vals["phone"]), ("What to do", "The intake is saved. Open the Website Inbox and make the work order by hand.")],
+                vals["email"], background)
+        return render(request, "intake_sent", user, "intake", res=None)
+    _intake_mail(res, background)
+    return render(request, "intake_sent", user, "intake", res=res)
+
+
+@router.get("/account/intake/{iid}/{kind}")
+def account_intake_photo(request: Request, iid: int, kind: str, db: DB, user: Viewer):
+    if not user or kind not in ("rig", "card"):
+        raise HTTPException(status_code=404)
+    c = hs.customer_for(db, user.id)
+    q = ik._one(db, "SELECT * FROM loft.intakes WHERE id = :id", {"id": iid}) if c and c["portal_status"] == "linked" else None
+    p = ik.photo_path(q[f"{kind}_photo"]) if q and q["customer_id"] == c["id"] else None
+    if not p:
+        raise HTTPException(status_code=404)
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=3600"})
+
+
+# ------------------------------------------------------------------ set / reset password (links from email)
+@router.get("/set-password")
+def set_password_form(request: Request, db: DB, user: Viewer, token: str = ""):
+    u = ik.token_user(db, token) if token else None
+    return render(request, "set_password", user, "login", ok=bool(u), token=token, email=u.email if u else "")
+
+
+@router.post("/set-password")
+async def set_password_post(request: Request, db: DB, user: Viewer):
+    form = await _form(request)
+    _limit(request, "setpw", 10)
+    token, pw = str(form.get("token") or ""), str(form.get("password") or "")
+    u = ik.token_user(db, token) if token else None
+    if not u:
+        return render(request, "set_password", user, "login", ok=False, token="", email="", status=400)
+    if pw != str(form.get("password2") or ""):
+        return render(request, "set_password", user, "login", ok=True, token=token, email=u.email, error="The two passwords don't match.", status=400)
+    try:
+        u = ik.set_password(db, token, pw)
+    except ValueError as e:
+        db.rollback()
+        return render(request, "set_password", user, "login", ok=True, token=token, email=u.email, error=str(e), status=400)
+    if u.role != "customer":  # staff logins may use a second step: send them through Log In
+        return go(request, "/login", "Password saved. Log in with your new password.")
+    request.session["uid"] = str(u.id)
+    request.session["role"] = u.role
+    request.session["cv"] = u.credential_version
+    return go(request, "/account", "Password saved. Welcome to My Loft!")
+
+
+@router.get("/forgot")
+def forgot_form(request: Request, user: Viewer):
+    return render(request, "forgot", user, "login", sent=False)
+
+
+@router.post("/forgot")
+async def forgot_post(request: Request, db: DB, user: Viewer, background: BackgroundTasks):
+    form = await _form(request)
+    _limit(request, "forgot", 5)
+    found = ik.forgot(db, str(form.get("email") or ""))
+    if found and hm.enabled():
+        subject, html_body, text_body = ik.forgot_email(found[0], found[1], SITE_URL)
+        background.add_task(hm.send_document, to=found[0].email, subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+    return render(request, "forgot", user, "login", sent=True)

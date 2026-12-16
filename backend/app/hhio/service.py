@@ -82,6 +82,8 @@ def my_loft(db: Session, user: User) -> dict:
     out["rigs"] = rigs
     out["history"] = sv.records(db, owner_id=c["id"], limit=40)
     out["orders"] = [w for w in sv.work_orders(db, customer_id=c["id"])][:20]
+    from app.hhio import intake as ik
+    ik.add_stages(db, out["orders"])
     from app.loft import billing as bl
     out["invoices"] = bl.invoices(db, customer_id=c["id"], portal=True)[:30]
     from app.loft import paylink
@@ -150,6 +152,8 @@ def inbox(db: Session) -> dict:
                            SELECT 'request', id, name, email, phone, 'Gear request', message, gear, spam_reason, created_at
                            FROM loft.service_requests WHERE spam_reason IS NOT NULL
                            ORDER BY created_at DESC LIMIT 100""")
+    from app.hhio import intake as ik
+    spam = sorted(spam + ik.spam_list(db), key=lambda s: s["created_at"], reverse=True)
     pending = sv._rows(db, """SELECT c.*, u.email AS login_email, u.full_name AS login_name, u.created_at AS login_created,
                                      (SELECT COUNT(*) FROM loft.rigs r WHERE r.owner_id = c.id AND r.is_active) AS n_rigs
                               FROM loft.customers c JOIN public.users u ON u.id = c.portal_user_id

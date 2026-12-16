@@ -25,7 +25,7 @@
         <button class="btn lg" type="submit">Log In {{ icon('arrow-right') }}</button>
       </form>
       {% endif %}
-      <p style="margin:16px 0 0;color:var(--mut);font-size:14.5px">Forgot your password? Call {{ PHONE }} or email <a href="mailto:{{ EMAIL }}">{{ EMAIL }}</a> and we'll reset it.</p>
+      <p style="margin:16px 0 0;color:var(--mut);font-size:14.5px"><a href="{{ u('/forgot') }}"><b>Forgot your password?</b></a> We'll email you a link to choose a new one.</p>
       <p style="margin:10px 0 0">New here? <a href="{{ u('/register') }}"><b>Create an account</b></a></p>
     </div>
   </div>

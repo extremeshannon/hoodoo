@@ -42,7 +42,7 @@ def enabled() -> bool:
 
 def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None = None, link: str | None = None, *,
                brand: str = "Here's Hopin It Opens · website", from_name: str = "HHIO Website", to: str | None = None,
-               accent: str = "#49B3D8") -> bool:
+               accent: str = "#49B3D8", link_label: str = "Open the Website Inbox") -> bool:
     """Send one alert to the loft mailbox (or `to`). Returns True when Bluehost accepted it.
     Get Out Aviation's website uses this too, with its own brand line and sender name."""
     c = _cfg()
@@ -53,7 +53,7 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
     if not c["password"]:
         logger.info("hhio alert not sent (no mailbox password on the server): %s", subject)
         return False
-    text = "\n".join(f"{k}: {v}" for k, v in rows if v) + (f"\n\nOpen the Website Inbox: {link}" if link else "")
+    text = "\n".join(f"{k}: {v}" for k, v in rows if v) + (f"\n\n{link_label}: {link}" if link else "")
     cells = "".join(
         f'<tr><td style="padding:6px 12px 6px 0;color:#526675;vertical-align:top;white-space:nowrap">{html.escape(k)}</td>'
         f'<td style="padding:6px 0;white-space:pre-wrap">{html.escape(v)}</td></tr>' for k, v in rows if v)
@@ -62,7 +62,7 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
         f'<div style="border-bottom:3px solid {accent};padding:12px 0;font-weight:bold;font-size:18px">{html.escape(brand)}</div>'
         f'<h2 style="font-size:18px;margin:16px 0 8px">{html.escape(subject)}</h2><table style="border-collapse:collapse;font-size:15px">{cells}</table>'
         + (f'<p style="margin:20px 0"><a href="{html.escape(link)}" style="background:{accent};color:#fff;text-decoration:none;'
-           'padding:10px 16px;border-radius:6px;font-weight:bold">Open the Website Inbox</a></p>' if link else "")
+           f'padding:10px 16px;border-radius:6px;font-weight:bold">{html.escape(link_label)}</a></p>' if link else "")
         + "</div>")
     msg = EmailMessage()
     msg["Subject"] = subject
