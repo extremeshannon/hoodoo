@@ -347,6 +347,10 @@ from app.loft.pages import router as loft_router, legacy_router as loft_legacy_r
 from app.qrstock.pages import router as qrstock_router  # noqa: E402
 
 app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
+from app.helpcenter.pages import forge_help_router, goa_help_router, loft_help_router  # noqa: E402
+app.include_router(forge_help_router)  # Help Center per side: /forge/help, /loft/help, /goa/help
+app.include_router(loft_help_router)
+app.include_router(goa_help_router)
 from app.goa.pages import router as goa_router, api_router as goa_api_router  # noqa: E402
 from app.goa.site import router as goa_site_router  # noqa: E402
 app.include_router(goa_site_router)

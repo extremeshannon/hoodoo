@@ -1,0 +1,61 @@
+{# Shared Help Center body. Renders inside each side's own shell (north / loft / goa). #}
+<div class="hc{% if H_DARK %} hc-dark{% endif %}" id="top" style="--hc-acc:{{ H_ACC or H_B.accent or '#49B3D8' }};--hc-acc-ink:{{ H_ACC_INK or H_B.accent_text or '#fff' }}">
+  <div class="hc-top">
+    <form class="hc-search" method="get" action="{{ H_BASE }}">
+      {{ icon('search') }}<input type="search" name="q" value="{{ Q }}" placeholder="Search {{ H_B.label or 'this side' }} help…" aria-label="Search help">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {% if SEC %}<a class="hc-home" href="{{ H_BASE }}">{{ icon('arrow-left') }} All help</a>{% endif %}
+  </div>
+  <div class="hc-grid">
+    <nav class="hc-toc" aria-label="Help sections">
+      <div class="hc-toc-h">{{ (H_B.name or 'Help')|striptags }}</div>
+      {% for s in H_SECTIONS %}
+      <a href="{{ H_BASE }}/{{ s.key }}" class="{{ 'on' if SEC and SEC.key == s.key }}">{{ icon(s.icon or 'circle-help') }}<span>{{ s.title }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="hc-main">
+    {% if HITS is not none %}
+      <h2 class="hc-h">{{ HITS|length }} result{{ '' if HITS|length == 1 else 's' }} for “{{ Q }}”</h2>
+      {% for h in HITS %}
+      <a class="hc-hit" href="{{ H_BASE }}/{{ h.section.key }}#{{ h.article.slug }}"><b>{{ h.article.title }}</b><small>{{ h.section.title }}</small><span>{{ h.snippet }}</span></a>
+      {% else %}
+      <p class="hc-muted">Nothing matched. Try fewer or shorter words, or pick a section on the left.</p>
+      {% endfor %}
+    {% elif SEC %}
+      <header class="hc-sec">
+        <div><h2>{{ icon(SEC.icon or 'circle-help') }} {{ SEC.title }}</h2><p>{{ SEC.summary }}</p></div>
+        {% if SEC.href %}<a class="btn p" href="{{ SEC.href }}">Open {{ SEC.open_label or SEC.title }} {{ icon('arrow-right') }}</a>{% endif %}
+      </header>
+      {% if SEC.articles|length > 1 %}
+      <ul class="hc-jump">{% for a in SEC.articles %}<li><a href="#{{ a.slug }}">{{ a.title }}</a></li>{% endfor %}</ul>
+      {% endif %}
+      {% for a in SEC.articles %}
+      <article class="hc-art" id="{{ a.slug }}">
+        <h3>{{ a.title }}{% if a.roles %}<em>{{ a.roles }}</em>{% endif %}</h3>
+        {% for kind, val in a.body %}
+          {% if kind == 'p' %}<p>{{ val }}</p>
+          {% elif kind == 'h' %}<h4>{{ val }}</h4>
+          {% elif kind == 'steps' %}<ol class="hc-steps">{% for x in val %}<li>{{ x }}</li>{% endfor %}</ol>
+          {% elif kind == 'list' %}<ul class="hc-list">{% for x in val %}<li>{{ x }}</li>{% endfor %}</ul>
+          {% elif kind == 'tip' %}<div class="hc-note tip">{{ icon('info') }}<span>{{ val }}</span></div>
+          {% elif kind == 'warn' %}<div class="hc-note warn">{{ icon('triangle-alert') }}<span>{{ val }}</span></div>
+          {% elif kind == 'terms' %}<dl class="hc-terms">{% for t, d in val %}<dt>{{ t }}</dt><dd>{{ d }}</dd>{% endfor %}</dl>
+          {% elif kind == 'links' %}<div class="hc-links">{% for l, h in val %}<a href="{{ h }}">{{ l }} {{ icon('arrow-right','sm') }}</a>{% endfor %}</div>
+          {% endif %}
+        {% endfor %}
+        <a class="hc-up" href="#top">Back to top</a>
+      </article>
+      {% endfor %}
+    {% else %}
+      <h2 class="hc-h">How can we help?</h2>
+      <p class="hc-muted">Pick a section. Each one matches a menu item on the left of {{ (H_B.name or '')|striptags }}, and the <b>?</b> at the top of any page opens the help for that page.</p>
+      <div class="hc-cards">
+        {% for s in H_SECTIONS %}
+        <a class="hc-card" href="{{ H_BASE }}/{{ s.key }}">{{ icon(s.icon or 'circle-help') }}<b>{{ s.title }}</b><span>{{ s.summary }}</span><small>{{ s.articles|length }} topic{{ '' if s.articles|length == 1 else 's' }}</small></a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    </div>
+  </div>
+</div>

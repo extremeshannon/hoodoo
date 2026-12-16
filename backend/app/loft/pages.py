@@ -56,6 +56,7 @@ NAV = [
     ("website", "Website Inbox", "globe", "/loft/website"),
     ("compliance", "AD/SB & Service Life", "shield-check", "/loft/compliance"),
     ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),
+    ("help", "Help", "circle-help", "/loft/help"),
     ("devcenter", "Dev Center", "list-checks", "/loft/dev-center"),  # admin only (see render)
 ]
 

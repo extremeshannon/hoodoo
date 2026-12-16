@@ -34,6 +34,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("monitor", "Monitor", "activity", "/forge/monitor"),
     ("command", "Command", "code", "/forge/command"),
     ("settings", "Settings", "settings", "/forge/settings"),
+    ("help", "Help", "circle-help", "/forge/help"),
     ("devcenter", "Dev Center", "list-checks", "/forge/dev-center"),  # admin only (see template_context)
 ]
 

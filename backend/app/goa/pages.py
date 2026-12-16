@@ -47,6 +47,7 @@ NAV = [
     ("mechanics", "Mechanics", "wrench", "/goa/mechanics"),
     ("inbox", "Website Inbox", "mail", "/goa/inbox"),
     ("qr", "QR & Stock", "qr-code", "/goa/qr"),
+    ("help", "Help", "circle-help", "/goa/help"),
 ]
 TABS = [("overview", "Overview"), ("logbook", "Logbooks"), ("squawks", "Squawks"), ("ads", "ADs & SBs"), ("inspections", "Inspections"),
         ("work_orders", "Work Orders"), ("components", "Engines & Components"), ("stc", "STC / 337"), ("documents", "Documents"), ("history", "History")]

@@ -1,0 +1,3 @@
+{% extends "goa/base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ H_BASE }}/help.css?v=1">{% endblock %}
+{% block body %}{% set H_DARK = true %}{% set H_ACC = '#B31942' %}{% set H_ACC_INK = '#fff' %}{% include "helpcenter/_help.html" %}{% endblock %}

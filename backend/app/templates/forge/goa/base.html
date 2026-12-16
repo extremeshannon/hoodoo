@@ -154,6 +154,7 @@ hr{border-color:var(--line)}
     <header class="lf-top">
       <h1 class="t">{{ title }}</h1>
       <div class="div"><b>{{ B.short or B.label }}</b> | Aircraft Records</div>
+      <a class="hc-q" href="/goa/help?from={{ request.url.path|urlencode }}" title="Help for this page" aria-label="Help for this page" style="display:inline-flex;align-items:center;margin:0 4px;color:inherit">{{ icon('circle-help') }}</a>
       <div class="me"><span class="av">{{ U.initials }}</span><span><b>{{ U.name }}</b><br>{{ U.role }}</span></div>
     </header>
     <div class="lf-body">

@@ -1,0 +1,258 @@
+"""Help for the Forge side ({name}: manufacturing and the online store). One section per menu item."""
+from app.helpcenter.content.goa import QR_ARTICLES
+
+SECTIONS = [
+    {"key": "start", "title": "Getting started", "icon": "circle-help", "href": "/forge", "open_label": "Dashboard",
+     "summary": "What the Forge side does, finding your way, and the sales flow from quote to invoice.",
+     "paths": [],
+     "articles": [
+        {"slug": "what", "title": "What the Forge side is for", "body": [
+            ("p", "{name} runs manufacturing and the online store: customers, quotes, orders, production, materials, stock, "
+                  "quality, files and invoices. The store and the customer pages read from here."),
+            ("tip", "The Forge | Loft | GOA switch at the top of the menu changes sides. Each side has its own Help."),
+        ]},
+        {"slug": "find", "title": "Finding your way", "body": [
+            ("list", ["The menu on the left matches the sections of this help. Sections with more pages open a sub-menu when you are in them.",
+                      "The search box at the top (Ctrl + K) finds orders, products, materials and files.",
+                      "The ? button at the top of every page opens the help for that page."]),
+        ]},
+        {"slug": "flow", "title": "The sales flow, start to finish", "body": [
+            ("steps", ["The customer exists in Customers (add them first).",
+                       "Financials > Quotes: build a quote, Mark Sent, then Customer Accepted.",
+                       "Convert to Sales Order. The order carries the pricing, proofs and approvals.",
+                       "Approvals: send artwork, 3D designs or measurements for the customer to approve.",
+                       "Production: work orders, scheduling and the shop floor make the order.",
+                       "Quality: inspect, record defects and rework.",
+                       "Financials > Invoices: invoice the order, Approve & Email to Customer, and record the payment."]),
+            ("p", "Store orders placed on the website skip the quote and arrive under Orders > Web Orders."),
+        ]},
+     ]},
+    {"key": "dashboard", "title": "Dashboard", "icon": "house", "href": "/forge",
+     "summary": "The production queue, what needs attention, quick actions and system status.",
+     "paths": ["/forge"],
+     "articles": [
+        {"slug": "dash", "title": "Reading the dashboard", "body": [
+            ("list", ["Production Queue (next 10): the work orders coming up.",
+                      "Needs Your Attention: approvals, late work and stock that needs action.",
+                      "Quick Actions: shortcuts to the common jobs.",
+                      "Application Status, Workstations & Equipment, and Monitor (Live): is everything running."]),
+        ]},
+     ]},
+    {"key": "orders", "title": "Orders", "icon": "shopping-cart", "href": "/forge/orders",
+     "summary": "Shop orders from accepted quotes, and web orders from the store.",
+     "paths": ["/forge/orders"],
+     "articles": [
+        {"slug": "shop", "title": "Shop orders", "body": [
+            ("p", "Sales orders are created from an accepted quote or from the online store. New Order walks you to Start from a quote: "
+                  "build the quote, send it for approval, then convert it, so pricing, proofs and approvals stay with the order."),
+            ("p", "Open Order shows the lines and work orders. From the order you can Request Deposit and Invoice Remaining Items."),
+            ("tip", "The customer must exist before a quote can be made for them."),
+        ]},
+        {"slug": "web", "title": "Web orders", "body": [
+            ("p", "Orders placed on the store. Card payments show as Paid (TEST means card test mode, no real money). "
+                  "Unpaid orders (shipping to be quoted, or a checkout that wasn't finished) need the total confirmed with the customer. "
+                  "Set the status and Save; customers see the status in their account."),
+        ]},
+     ]},
+    {"key": "approvals", "title": "Approvals", "icon": "circle-check-big", "href": "/forge/approvals",
+     "summary": "Customer sign-off on artwork, 3D designs, measurements and agreements.",
+     "paths": ["/forge/approvals"],
+     "articles": [
+        {"slug": "send", "title": "Send something for approval", "body": [
+            ("steps", ["Send Approval, pick the customer, the type (artwork, 3D design, measurements, agreement) and the due date.",
+                       "The customer approves or asks for changes from their portal link.",
+                       "Filter by status, type or customer to see what is waiting."]),
+            ("tip", "Customers need sign-in turned on (Customers > the customer) to use the portal."),
+        ]},
+     ]},
+    {"key": "products", "title": "Products", "icon": "box", "href": "/forge/products",
+     "summary": "The product library, variants, 3D preview, routing and store listings.",
+     "paths": ["/forge/products"],
+     "articles": [
+        {"slug": "lib", "title": "Product library", "body": [
+            ("p", "Every product the shop makes, with its files, variants, sizing and routing (the steps to make it). Open Product shows its workspace."),
+            ("list", ["Edit Product and Add Variant change what is made.",
+                      "3D Preview and Preview Configuration (3D) show a variant on the configurator.",
+                      "Edit Routing sets the production steps used by work orders.",
+                      "Save store listing controls how it appears in the online store.",
+                      "New Order starts an order for this product."]),
+        ]},
+     ]},
+    {"key": "pricing", "title": "Pricing", "icon": "tag", "href": "/forge/pricing",
+     "summary": "Guide prices for embroidery, screen printing and dye sublimation.",
+     "paths": ["/forge/pricing"],
+     "articles": [
+        {"slug": "deco", "title": "Decoration pricing", "body": [
+            ("p", "These guide prices show on the store's manufacturing pricing page and in the quote estimators, read-only for customers. "
+                  "Change them and Save pricing; the store shows them right away. View in store opens the public page. The disclaimer text is shown with the prices."),
+        ]},
+     ]},
+    {"key": "design", "title": "Design", "icon": "pencil-ruler", "href": "/forge/documents/design-library",
+     "summary": "The design library of artwork and product designs.",
+     "paths": ["/forge/documents/design-library"],
+     "articles": [
+        {"slug": "design", "title": "Design library", "body": [
+            ("p", "Artwork and design files grouped by product and customer, with quick filters. Files live in the shop's Dropbox; Browse Products jumps to the product they belong to."),
+        ]},
+     ]},
+    {"key": "materials", "title": "Materials", "icon": "layers", "href": "/forge/materials",
+     "summary": "Fabrics, thread and colours, and where they are used.",
+     "paths": ["/forge/materials"],
+     "articles": [
+        {"slug": "mat", "title": "Materials, thread & colours", "body": [
+            ("p", "The materials library lists each material with its description, colours and which products use it. Add Material adds one. "
+                  "Stock levels and rolls are under Inventory."),
+        ]},
+     ]},
+    {"key": "inventory", "title": "Inventory", "icon": "archive", "href": "/forge/inventory",
+     "summary": "Stock items, material rolls and lots, movements and adjustments.",
+     "paths": ["/forge/inventory"],
+     "articles": [
+        {"slug": "inv", "title": "Inventory pages", "body": [
+            ("terms", [("Inventory Dashboard", "What is in stock, low or reserved. Add Item adds a stock item."),
+                       ("Material Rolls / Lots", "Each roll or lot with colour and remaining length. Receive Material adds new stock."),
+                       ("Stock Movements", "Every change in stock and why."),
+                       ("Adjustments", "New Adjustment fixes a count after a stock-take, with a reason.")]),
+            ("tip", "Small parts and supplies with QR labels are in QR & Stock."),
+        ]},
+     ]},
+    {"key": "purchasing", "title": "Purchasing", "icon": "shopping-cart", "href": "/forge/purchasing",
+     "summary": "Purchase orders, receiving, suppliers, reorder alerts and spend.",
+     "paths": ["/forge/purchasing"],
+     "articles": [
+        {"slug": "po", "title": "Buying materials", "body": [
+            ("steps", ["Reorder Alerts shows what has fallen below its reorder level.",
+                       "Create Purchase Order for a supplier and add the lines.",
+                       "When it arrives, use Receiving to receive it into stock.",
+                       "Suppliers keeps contacts and terms; Spend Analysis shows spending by supplier and month."]),
+        ]},
+     ]},
+    {"key": "production", "title": "Production", "icon": "factory", "href": "/forge/production",
+     "summary": "Production board, work orders, scheduling, shop floor and finished goods.",
+     "paths": ["/forge/production"],
+     "articles": [
+        {"slug": "board", "title": "Running production", "body": [
+            ("terms", [("Production Board", "Every work order by stage."),
+                       ("Work Orders", "One job: what to make, the routing steps, materials and its inspection."),
+                       ("Scheduling", "Create Work Order and plan the dates and machines."),
+                       ("Shop Floor", "The operation steps for the people doing the work."),
+                       ("Finished Goods", "What is made, by size and colour, ready to ship."),
+                       ("Production History", "Completed work.")]),
+            ("tip", "From a work order, Inspection opens its quality inspection."),
+        ]},
+     ]},
+    {"key": "quality", "title": "Quality", "icon": "shield-check", "href": "/forge/quality",
+     "summary": "Inspections, defects, rework and rejections.",
+     "paths": ["/forge/quality"],
+     "articles": [
+        {"slug": "qc", "title": "Quality control", "body": [
+            ("p", "The QC Dashboard shows inspections waiting and recent results. Each inspection belongs to a work order (Open Work Order goes back to it). "
+                  "Defects & Rework records what was wrong, what was redone and what was rejected."),
+        ]},
+     ]},
+    {"key": "customers", "title": "Customers", "icon": "users", "href": "/forge/customers",
+     "summary": "Customer directory, web inquiries, branding and the customer portal.",
+     "paths": ["/forge/customers"],
+     "articles": [
+        {"slug": "dir", "title": "Customer directory and workspace", "body": [
+            ("p", "Each customer has a workspace with their orders, quotes, contacts, addresses, notes, branding and artwork, and communications."),
+        ]},
+        {"slug": "portal", "title": "Customer sign-in (portal)", "body": [
+            ("p", "Turn on sign-in uses the email in Customer Details. It creates their store login (or links an existing one) and sends a set-password link. "
+                  "They can then see their proofs and orders. Turn off sign-in stops that without deleting their account."),
+            ("warn", "Customer account pages can be off for the whole shop. An admin turns them on with Turn on customer pages."),
+        ]},
+        {"slug": "inq", "title": "Web inquiries", "body": [
+            ("p", "Contact messages, quote requests and project submissions from the store. Reply by email or phone, then set the status "
+                  "(new, reviewing, replied, closed) and add a staff note. Spam is hidden from All; pick Spam to see it."),
+        ]},
+     ]},
+    {"key": "equipment", "title": "Equipment", "icon": "cog", "href": "/forge/equipment",
+     "summary": "Machines, preventive maintenance, service history and manuals.",
+     "paths": ["/forge/equipment"],
+     "articles": [
+        {"slug": "eq", "title": "Machines and maintenance", "body": [
+            ("list", ["Equipment Dashboard: every machine and its status. Add Equipment adds one.",
+                      "A machine's workspace: details, manuals, and its maintenance history.",
+                      "Preventive Maintenance: what is due. Log Service records the work done."]),
+            ("tip", "Each machine also has a QR label in QR & Stock so anyone can scan it for the manual and supplies."),
+        ]},
+     ]},
+    {"key": "qr", "title": "QR & Stock", "icon": "qr-code", "href": "/forge/qr",
+     "summary": "Machines, boxes and parts with QR labels and restock links.",
+     "paths": ["/forge/qr"], "articles": QR_ARTICLES},
+    {"key": "documents", "title": "Documents", "icon": "file-text", "href": "/forge/documents",
+     "summary": "Files in Dropbox, templates, SOPs and revisions.",
+     "paths": ["/forge/documents"],
+     "articles": [
+        {"slug": "docs", "title": "Documents and files", "body": [
+            ("terms", [("File Explorer", "The shop's Dropbox folders. Upload adds a file; new files without a home go to Incoming Files."),
+                       ("Templates", "Manufacturing templates to start from."),
+                       ("SOPs", "Standard operating procedures by category."),
+                       ("Preview & Revisions", "See a file and every earlier version of it.")]),
+            ("tip", "When a file changes in Dropbox, a new revision is made and the old one is kept."),
+        ]},
+     ]},
+    {"key": "financials", "title": "Financials", "icon": "dollar-sign", "href": "/forge/financials",
+     "summary": "Quotes, invoices, emailing invoices and recording payments.",
+     "paths": ["/forge/financials"],
+     "articles": [
+        {"slug": "quotes", "title": "Quotes & estimates", "body": [
+            ("steps", ["Make the quote for the customer and add the lines.",
+                       "Mark Sent when it goes to the customer.",
+                       "Customer Accepted or Customer Declined when they answer.",
+                       "Convert to Sales Order once accepted."]),
+            ("warn", "Set the quote's tax rule (for example AK - no sales tax). An invoice can't be issued without one."),
+        ]},
+        {"slug": "invoices", "title": "Invoices", "body": [
+            ("p", "An invoice starts as a draft from the sales order. Invoice numbers run HO-100001 and up."),
+            ("terms", [("Approve & Email to Customer", "Issues the draft and emails the PDF to the customer."),
+                       ("Issue without email", "Issues it without sending, for example when you hand it over in person."),
+                       ("Email Again", "Re-sends an issued invoice."),
+                       ("PDF", "Download the invoice."),
+                       ("Void", "Cancels an invoice that was wrong.")]),
+        ]},
+        {"slug": "payments", "title": "Payments", "body": [
+            ("p", "Payments are taken over the counter for now. Record a Payment on the invoice with the amount and method. Payments & Credits lists them all."),
+        ]},
+     ]},
+    {"key": "reports", "title": "Reports", "icon": "chart-no-axes-column-increasing", "href": "/forge/reports",
+     "summary": "Analytics, financial, inventory and production reports.",
+     "paths": ["/forge/reports"],
+     "articles": [
+        {"slug": "rpt", "title": "Reports", "body": [
+            ("p", "The Analytics Dashboard gives the overview. Report Library lists ready-made reports (Open or Run). Financial, Inventory & Purchasing and "
+                  "Production Performance each have their own page. Report Builder makes your own."),
+        ]},
+     ]},
+    {"key": "monitor", "title": "Monitor & Command", "icon": "activity", "href": "/forge/monitor",
+     "summary": "System health, workstations, automation jobs and the Command Center.",
+     "paths": ["/forge/monitor", "/forge/command"],
+     "articles": [
+        {"slug": "mon", "title": "Monitor", "body": [
+            ("p", "Shows whether the shop's computers, applications and automation are running: workstations, application status, AI agents, "
+                  "automation jobs, activity logs, and system health and alerts."),
+        ]},
+        {"slug": "cmd", "title": "Command Center", "roles": "Admin", "body": [
+            ("p", "Where development and automation work is dispatched and checked. Most staff never need it."),
+        ]},
+     ]},
+    {"key": "settings", "title": "Settings", "icon": "settings", "href": "/forge/settings",
+     "summary": "Store settings such as maintenance mode.",
+     "paths": ["/forge/settings"],
+     "articles": [
+        {"slug": "store", "title": "Store settings", "body": [
+            ("p", "{name} controls the online store. Maintenance mode keeps the store closed to the public while it is being set up. "
+                  "Change the setting and Save storefront setting."),
+        ]},
+     ]},
+    {"key": "devcenter", "title": "Dev Center", "icon": "list-checks", "href": "/forge/dev-center",
+     "summary": "Admins: track changes and approve new work.",
+     "paths": ["/forge/dev-center"],
+     "articles": [
+        {"slug": "dc", "title": "Using Dev Center", "roles": "Admin", "body": [
+            ("p", "Every change to this side has an item (FRG-number) with what was done and its status. Approve moves an idea to Ready to build; "
+                  "Request changes sends it back with your note."),
+        ]},
+     ]},
+]
