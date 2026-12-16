@@ -81,6 +81,39 @@ def _paid(db: Session, invoice: MfgInvoice) -> Decimal:
 
 
 def invoice_pdf(db: Session, invoice: MfgInvoice) -> bytes:
+    from app.mfg import invoice_alpine
+
+    if invoice_alpine.available():
+        return _alpine_pdf(db, invoice)
+    return _plain_pdf(db, invoice)
+
+
+def _status_word(db: Session, invoice: MfgInvoice) -> str:
+    if invoice.status == "draft":
+        return "Draft"
+    if invoice.status == "void":
+        return "Void"
+    return "Paid" if Decimal(invoice.total or 0) - _paid(db, invoice) <= 0 else "Due"
+
+
+def _alpine_pdf(db: Session, invoice: MfgInvoice) -> bytes:
+    """Shannon's Alpine template (2026-12-16)."""
+    from app.mfg import invoice_alpine
+
+    lines = db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == invoice.id)).all()
+    issued = invoice.issued_at.date() if invoice.issued_at else date.today()
+    return invoice_alpine.render(
+        number=invoice.number, status=_status_word(db, invoice), issued=issued, due=invoice.due_on,
+        customer=customer_contact(db, invoice.customer_id),
+        lines=[(ln.description, Decimal(ln.quantity), Decimal(ln.unit_price)) for ln in lines],
+        subtotal=invoice.subtotal, shipping=invoice.shipping_amount, tax=invoice.tax_amount, total=invoice.total,
+        paid=_paid(db, invoice), notes=invoice.notes, pay_note=PAY_NOTE,
+        brand={"legal": "A Division of Here's Hopin It Opens LLC", "addr1": BRAND["addr1"], "addr2": BRAND["addr2"],
+               "phone": BRAND["phone"], "web": BRAND["web"]},
+    )
+
+
+def _plain_pdf(db: Session, invoice: MfgInvoice) -> bytes:
     from fpdf import FPDF
 
     lines = db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == invoice.id)).all()
