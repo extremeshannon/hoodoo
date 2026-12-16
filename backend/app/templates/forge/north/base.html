@@ -35,7 +35,7 @@
         {% endfor %}
       </div>
     </div>
-    <a class="icon-btn" href="/forge/help?from={{ request.url.path|urlencode }}" aria-label="Help for this page" title="Help for this page">{{ icon('circle-help') }}</a>
+    <a class="icon-btn" href="/forge/help{% if request is defined and request %}?from={{ request.url.path|urlencode }}{% endif %}" aria-label="Help for this page" title="Help for this page">{{ icon('circle-help') }}</a>
     <div class="dropdown">
       <button class="user" data-action="toggle-dropdown">
         <span class="avatar">{{ D.USER.initials }}</span>
