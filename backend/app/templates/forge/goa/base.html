@@ -140,7 +140,7 @@ hr{border-color:var(--line)}
     {% if not GOA_ONLY %}{% include "_backend_toggle.html" %}{% endif %}
     <nav class="lf-nav">
       <div class="sec">AIRCRAFT</div>
-      {% for key, label, ic, href in NAV if (key != 'qr' or CAN.qr) and (key != 'inbox' or CAN.inbox) %}
+      {% for key, label, ic, href in NAV if (key != 'qr' or CAN.qr) and (key != 'inbox' or CAN.inbox) and (key != 'invoices' or CAN.admin) %}
       <a href="{{ href }}" class="{{ 'on' if key == active }}">{{ icon(ic) }}{{ label }}{% if key == 'inbox' and INBOX_NEW %}<span class="cnt">{{ INBOX_NEW }}</span>{% endif %}</a>
       {% endfor %}
     </nav>

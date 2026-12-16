@@ -1,0 +1,23 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, tile, d %}
+{% block body %}
+<div class="tiles" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px">
+  {{ tile('$' ~ '{:,.2f}'.format(tot.outstanding|float), 'Outstanding (issued)', 'dollar-sign', 'warn' if tot.outstanding else '') }}
+  {{ tile(tot.overdue, 'Overdue', 'triangle-alert', 'bad' if tot.overdue else '', '?show=issued') }}
+  {{ tile(tot.drafts, 'Drafts to review', 'file-text', 'info' if tot.drafts else '', '?show=draft') }}
+  {{ tile('$' ~ '{:,.2f}'.format(tot.paid_ytd|float), 'Paid this year', 'check', 'ok') }}
+</div>
+<div class="card">
+  <h2>{{ icon('file-text') }} Lease invoices to the dropzone
+    <span style="margin-left:auto;display:flex;gap:6px;font-size:.85rem">{% for k, l in [('open', 'Open'), ('draft', 'Drafts'), ('issued', 'Issued'), ('paid', 'Paid'), ('void', 'Void'), ('all', 'All')] %}<a class="btn sm{{ ' p' if show == k }}" href="?show={{ k }}">{{ l }}</a>{% endfor %}</span></h2>
+  <div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>To</th><th>Aircraft</th><th>Period</th><th>Status</th><th style="text-align:right">Total</th><th style="text-align:right">Balance</th><th>Due</th></tr></thead><tbody>
+  {% for r in rows %}{% set st = ST[r.status] %}<tr>
+    <td><a href="/goa/invoices/{{ r.id }}"><b>{{ r.number }}</b></a></td><td>{{ r.customer }}</td><td>{{ r.tail_number or '' }}</td>
+    <td>{{ r.period_start.strftime('%b %-d') }} – {{ r.period_end.strftime('%b %-d, %Y') }}</td>
+    <td>{{ pill(st[0], st[1]) }}{% if r.overdue %} {{ pill('bad', 'Overdue') }}{% endif %}</td>
+    <td style="text-align:right">${{ '{:,.2f}'.format(r.total|float) }}</td><td style="text-align:right">{% if r.status in ('issued',) %}${{ '{:,.2f}'.format(r.balance|float) }}{% else %}—{% endif %}</td>
+    <td>{{ d(r.due_date) }}</td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No invoices here.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="note">The dropzone's SkyForge works out each period's charges from its flight logs and lease rates, and sends them here as a draft. Check it, then Issue it. Record payments as they come in.</p>
+</div>
+{% endblock %}

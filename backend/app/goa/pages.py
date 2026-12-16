@@ -45,6 +45,7 @@ NAV = [
     ("compliance", "Due & Compliance", "shield-check", "/goa/compliance"),
     ("components", "Engines, Props & Parts", "cog", "/goa/components"),
     ("mechanics", "Mechanics", "wrench", "/goa/mechanics"),
+    ("invoices", "Lease Invoices", "file-text", "/goa/invoices"),
     ("inbox", "Website Inbox", "mail", "/goa/inbox"),
     ("qr", "QR & Stock", "qr-code", "/goa/qr"),
     ("help", "Help", "circle-help", "/goa/help"),
@@ -596,3 +597,50 @@ async def inbox_update(request: Request, rid: int, db: DB, user: Signer):
         raise HTTPException(status_code=400)
     db.commit()
     return back(request, "/goa/inbox" + ("?show=spam" if act == "not_spam" else ""), msg)
+
+
+# ------------------------------------------------------------------ lease invoices (to the dropzone)
+from app.goa import leases as lv  # noqa: E402
+
+
+def _inv_admin(db: Session, user: User) -> None:
+    if not can(db, user)["admin"] or not lv.available(db):
+        raise HTTPException(status_code=404)
+
+
+@router.get("/goa/invoices")
+def invoices_page(request: Request, db: DB, user: Reader, show: str = "open"):
+    _inv_admin(db, user)
+    return render(request, db, "invoices", "invoices", user, "Lease Invoices", rows=lv.invoices(db, show), show=show,
+                  tot=lv.totals(db), ST=lv.STATUS)
+
+
+@router.get("/goa/invoices/{iid:int}")
+def invoice_page(request: Request, iid: int, db: DB, user: Reader, print: int = 0):
+    _inv_admin(db, user)
+    inv = lv.invoice(db, iid)
+    if not inv:
+        raise HTTPException(status_code=404)
+    return render(request, db, "invoice", "invoices", user, f"Invoice {inv['number']}", inv=inv, ST=lv.STATUS, printing=bool(print))
+
+
+@router.post("/goa/invoices/{iid:int}/issue")
+async def invoice_issue(request: Request, iid: int, db: DB, user: Admin):
+    f = await _form(request)
+    return await run(request, db, f"/goa/invoices/{iid}", lambda: lv.issue(db, iid, f, uname(user)), f"/goa/invoices/{iid}")
+
+
+@router.post("/goa/invoices/{iid:int}/payment")
+async def invoice_payment(request: Request, iid: int, db: DB, user: Admin):
+    f = await _form(request)
+    return await run(request, db, f"/goa/invoices/{iid}", lambda: lv.record_payment(db, iid, f, uname(user)), f"/goa/invoices/{iid}")
+
+
+@router.post("/goa/invoices/{iid:int}/void")
+async def invoice_void(request: Request, iid: int, db: DB, user: Admin):
+    return await run(request, db, f"/goa/invoices/{iid}", lambda: lv.void(db, iid, uname(user)), f"/goa/invoices/{iid}")
+
+
+@router.post("/goa/invoices/{iid:int}/reopen")
+async def invoice_reopen(request: Request, iid: int, db: DB, user: Admin):
+    return await run(request, db, f"/goa/invoices/{iid}", lambda: lv.reopen(db, iid, uname(user)), f"/goa/invoices/{iid}")

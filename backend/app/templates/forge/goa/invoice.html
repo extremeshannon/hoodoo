@@ -1,0 +1,56 @@
+{% extends "goa/base.html" %}
+{% from "loft/_m.html" import pill, d %}
+{% block head %}<style>
+.inv{background:#fff;color:#14232D;border-radius:12px;padding:32px 36px;max-width:860px}
+.inv h1{font-family:'Barlow Condensed',system-ui,sans-serif;font-size:2.2rem;letter-spacing:.04em;margin:0;color:#0A3161}
+.inv .hd{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:4px solid #B31942;padding-bottom:16px;margin-bottom:18px}
+.inv .hd img{height:64px;width:auto}
+.inv .meta{display:grid;grid-template-columns:max-content auto;gap:4px 14px;font-size:.92rem}
+.inv .meta b{color:#526675;font-weight:600}
+.inv table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.92rem}
+.inv th{background:#0A3161;color:#fff;text-align:left;padding:8px 10px}
+.inv td{padding:8px 10px;border-bottom:1px solid #dfe5ec}
+.inv .n{text-align:right;white-space:nowrap}
+.inv .tot td{font-weight:800;border-bottom:none;font-size:1.05rem}
+.inv .small{font-size:.82rem;color:#526675}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+.acts form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+@media print{.lf-side,.lf-top,.acts,.flash{display:none!important}.lf-main,.lf-body{padding:0!important;margin:0!important}.inv{border-radius:0;padding:0;max-width:none}body{background:#fff!important}}
+</style>{% endblock %}
+{% block body %}
+{% set st = ST[inv.status] %}
+<div class="acts">
+  <a class="btn" href="/goa/invoices">‹ All invoices</a>
+  <button class="btn" type="button" onclick="window.print()">{{ icon('printer') }} Print / PDF</button>
+  {% if inv.status == 'draft' and CAN.admin %}
+  <form method="post" action="/goa/invoices/{{ inv.id }}/issue"><label class="f">Issue date <input type="date" name="issue_date" value="{{ today }}"></label>
+    <label class="f">Due date <input type="date" name="due_date" placeholder="{{ inv.due_days }} days"></label><button class="btn p">Issue invoice</button></form>
+  {% endif %}
+  {% if inv.status == 'issued' and CAN.admin %}
+  <form method="post" action="/goa/invoices/{{ inv.id }}/payment"><label class="f">Amount <input name="amount" value="{{ '%.2f'|format(inv.balance|float) }}" inputmode="decimal" required></label>
+    <label class="f">Paid on <input type="date" name="paid_date" value="{{ today }}"></label><label class="f">Note <input name="note" placeholder="Check #, transfer…"></label><button class="btn p">Record payment</button></form>
+  {% endif %}
+  {% if inv.status in ('issued', 'void') and not inv.amount_paid and CAN.admin %}<form method="post" action="/goa/invoices/{{ inv.id }}/reopen"><button class="btn">Back to draft</button></form>{% endif %}
+  {% if inv.status in ('draft', 'issued') and not inv.amount_paid and CAN.admin %}<form method="post" action="/goa/invoices/{{ inv.id }}/void" onsubmit="return confirm('Void this invoice?')"><button class="btn">Void</button></form>{% endif %}
+</div>
+<div class="inv">
+  <div class="hd">
+    <div><img src="/goa/static/goa-horizontal.png" alt="Get Out Aviation"><div class="small" style="margin-top:6px">{{ B.name }} · Palmer, Alaska<br>(907) 202-5634 · shannon@getoutaviation.com</div></div>
+    <div style="text-align:right"><h1>{{ 'DRAFT ' if inv.status == 'draft' }}INVOICE</h1><div style="font-size:1.2rem;font-weight:700">{{ inv.number }}</div><div style="margin-top:6px">{{ pill(st[0], st[1]) }}{% if inv.overdue %} {{ pill('bad', 'Overdue') }}{% endif %}</div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap">
+    <div><div class="small">BILL TO</div><div style="font-weight:700;font-size:1.1rem">{{ inv.customer }}</div></div>
+    <div class="meta"><b>Aircraft</b><span>{{ inv.tail_number or '—' }}</span><b>Period</b><span>{{ d(inv.period_start) }} – {{ d(inv.period_end) }}</span>
+      <b>Issued</b><span>{{ d(inv.issue_date) }}</span><b>Due</b><span>{{ d(inv.due_date) if inv.due_date else ('On issue + ' ~ inv.due_days ~ ' days') }}</span></div>
+  </div>
+  <table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead><tbody>
+    {% for l in inv.lines %}<tr><td>{{ l.description }}</td><td class="n">{{ '{:g}'.format(l.quantity|float) if l.unit != 'period' else '' }}{% if l.unit and l.unit != 'period' %} {{ l.unit }}{% endif %}</td><td class="n">{% if l.unit != 'period' %}${{ '{:,.2f}'.format(l.rate|float) }}{% endif %}</td><td class="n">${{ '{:,.2f}'.format(l.amount|float) }}</td></tr>{% endfor %}
+    <tr class="tot"><td colspan="3" class="n">Total</td><td class="n">${{ '{:,.2f}'.format(inv.total|float) }}</td></tr>
+    {% if inv.amount_paid %}<tr><td colspan="3" class="n">Paid{% if inv.paid_date %} ({{ d(inv.paid_date) }}){% endif %}</td><td class="n">-${{ '{:,.2f}'.format(inv.amount_paid|float) }}</td></tr>
+    <tr class="tot"><td colspan="3" class="n">Balance due</td><td class="n">${{ '{:,.2f}'.format(inv.balance|float) }}</td></tr>{% endif %}
+  </tbody></table>
+  {% if inv.notes %}<p class="small">{{ inv.notes }}</p>{% endif %}
+  {% if inv.payment_note %}<p class="small">Payment: {{ inv.payment_note }}</p>{% endif %}
+  <p class="small">Sent from SkyForge{% if inv.sent_by_name %} by {{ inv.sent_by_name }}{% endif %} · {{ inv.created_at.strftime('%b %-d, %Y') }}</p>
+</div>
+{% endblock %}

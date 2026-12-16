@@ -188,6 +188,22 @@ SECTIONS = [
             ("p", "Add each mechanic with their certificate type and number. Sign-offs pick from this list, so a mechanic must be here before their work can be signed."),
         ]},
      ]},
+    {"key": "invoices", "title": "Lease Invoices", "icon": "file-text", "href": "/goa/invoices",
+     "summary": "Invoices to the dropzone for leasing the jump planes.",
+     "paths": ["/goa/invoices"],
+     "articles": [
+        {"slug": "lease-invoices", "title": "Review, issue and get paid for lease invoices", "roles": "Admin", "body": [
+            ("p", "The dropzone leases {name}'s jump planes. Its SkyForge adds up each period's lease charges from its flight logs "
+                  "(per jumper slot, per load, per Hobbs hour, monthly amounts, extra charges) and sends them here as a Draft invoice. "
+                  "It can do that by hand or automatically on the 1st for the month before."),
+            ("list", ["Open the draft and check the lines and the period.",
+                      "Issue invoice sets the issue and due dates. The due date defaults to the lease's payment terms.",
+                      "Print / PDF gives a copy to send.",
+                      "Record payment as money comes in. Part payments leave it Issued; the full amount marks it Paid.",
+                      "Back to draft lets the dropzone resend the period (only before any payment). Void cancels an unpaid invoice."]),
+            ("p", "The dropzone sees each invoice's status (draft, issued, paid) on its lease page in SkyForge."),
+        ]},
+     ]},
     {"key": "inbox", "title": "Website Inbox", "icon": "mail", "href": "/goa/inbox",
      "summary": "Messages sent from the public website.",
      "paths": ["/goa/inbox"],
@@ -208,6 +224,7 @@ SECTIONS = [
             ("list", ["SkyForge shows each jump plane's basics (year, model, serial, hours) and a Grounded banner when it is grounded here.",
                       "Pilots in SkyForge can see and report squawks; they land in this Squawks list.",
                       "Hours from SkyForge flight logs are sent here.",
+                      "Lease invoices to the dropzone are drafted from SkyForge's lease rates and flight logs (see Lease Invoices).",
                       "Logbook, AD, STC and maintenance pages in SkyForge send you here for these aircraft.",
                       "Aircraft that {name} doesn't own (for example a leased plane) stay fully in SkyForge."]),
         ]},
