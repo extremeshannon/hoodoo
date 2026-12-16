@@ -43,6 +43,7 @@
       </div>
       <label class="f">Dropzone rigs are billed to<select name="dz_customer_id"><option value="">Nobody (pick a customer on each work order)</option>
         {% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if st.dz_customer_id == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="f">Invoice notes (printed in the NOTES box of every invoice, one line per bullet)<textarea name="invoice_notes" rows="4">{{ st.invoice_notes }}</textarea></label>
       <p class="note">Tax rate 0 = no tax line on invoices. Changes apply to new and draft invoices, never to sent ones.</p>
       <button class="btn p">{{ icon('save') }} Save settings</button>
     </form>

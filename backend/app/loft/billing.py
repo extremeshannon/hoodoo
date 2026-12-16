@@ -52,7 +52,11 @@ FREE = {"custom": "Other service", "part": "Other part / material"}  # free-form
 INV_STATUSES = [("draft", "Draft", "muted"), ("open", "Sent · Unpaid", "warn"), ("partial", "Part Paid", "info"),
                 ("paid", "Paid", "ok"), ("void", "Void", "muted")]
 PAY_METHODS = [("cash", "Cash"), ("check", "Check"), ("card", "Card (in person)"), ("online", "Card (online)"), ("transfer", "Bank transfer"), ("other", "Other")]
-DEFAULTS = {"terms": "Due on receipt", "terms_days": "0", "tax_pct": "0", "tax_label": "Sales tax", "dz_customer_id": ""}
+DEFAULTS = {"terms": "Due on receipt", "terms_days": "0", "tax_pct": "0", "tax_label": "Sales tax", "dz_customer_id": "",
+            # printed in the NOTES box of every invoice PDF, one line per bullet (Shannon's HHIO invoice design)
+            "invoice_notes": "All work performed in accordance with current FAA, manufacturer instructions, ADs and SBs.\n"
+                             "Reserve repack valid for 180 days.\n"
+                             "Retain this invoice with your equipment records."}
 
 
 def money(c: int | None) -> str:
@@ -84,7 +88,7 @@ def settings(db: Session) -> dict:
 def save_settings(db: Session, vals: dict) -> None:
     for k in DEFAULTS:
         if k in vals:
-            v = str(vals[k]).strip()[:200]
+            v = str(vals[k]).replace("\r\n", "\n").strip()[:1000 if k == "invoice_notes" else 200]
             if k == "tax_pct":
                 try:
                     v = str(Decimal(v or "0").quantize(Decimal("0.001")))
@@ -554,6 +558,7 @@ def invoice(db: Session, iid: int) -> dict | None:
     inv["wos"] = _rows(db, "SELECT id FROM loft.work_orders WHERE invoice_id = :i ORDER BY id", {"i": iid})
     if inv["subtotal_cents"] == 0 and inv["amount_cents"] and not inv["tax_cents"]:
         inv["subtotal_cents"] = inv["amount_cents"]
+    inv["footer_notes"] = settings(db).get("invoice_notes")
     return inv
 
 
@@ -671,6 +676,12 @@ def pdf_bytes(inv: dict) -> bytes | None:
     except ImportError:
         logger.warning("fpdf2 not installed; invoice PDF not made")
         return None
+    from app.loft import invoice_pdf
+    if invoice_pdf.available():
+        try:
+            return invoice_pdf.render(inv, BRAND, sv.today())  # Shannon's HHIO design
+        except Exception:  # noqa: BLE001  never lose the invoice over the artwork: fall back to the plain layout
+            logger.exception("HHIO invoice design failed for %s; using the plain layout", inv.get("invoice_number"))
     ink, glacier, slate = (20, 35, 45), (73, 179, 216), (82, 102, 117)
     pdf = FPDF(unit="pt", format="Letter")
     pdf.set_auto_page_break(True, margin=54)
