@@ -51,7 +51,25 @@ SECTIONS = [
         {"slug": "web", "title": "Web orders", "body": [
             ("p", "Orders placed on the store. Card payments show as Paid (TEST means card test mode, no real money). "
                   "Unpaid orders (shipping to be quoted, or a checkout that wasn't finished) need the total confirmed with the customer. "
-                  "Set the status and Save; customers see the status in their account."),
+                  "Set the status and Save; customers see the status in their account and get an email about it "
+                  "(untick “Email the customer” to change a status quietly)."),
+            ("p", "For a shipping order, type the carrier and tracking number before you set “Ready / shipped”: the shipped "
+                  "email then has a link to follow the parcel. A pickup order gets a “ready for pickup” email instead."),
+        ]},
+        {"slug": "emails", "title": "Store emails (Orders > Store Emails)", "body": [
+            ("p", "Every automatic email the store sends is listed here with what sends it and when: account welcome and "
+                  "set-password emails, password reset and “password changed” notices, the order confirmation, one email per "
+                  "web order status, cart reminders, message receipts and the shop alerts."),
+            ("list", ["Tick or untick an email and Save email settings to turn it on or off. Security and sign-up emails "
+                      "(lock icon) always send.",
+                      "Preview shows the email with sample data, as an email and as plain text.",
+                      "Send test sends that sample to the store mailbox only, never to a customer.",
+                      "Cart reminders: set how many hours a cart sits untouched before the first and second reminder. "
+                      "Check carts now runs the check straight away (it also runs every 10 minutes).",
+                      "The send log shows every email: who it was for, where it went, and whether it was sent, "
+                      "turned off or failed."]),
+            ("tip", "TEST MODE sends every store email to the store mailbox with the real address in the subject. "
+                    "An admin switches to LIVE (type LIVE) when the store opens."),
         ]},
      ]},
     {"key": "approvals", "title": "Approvals", "icon": "circle-check-big", "href": "/forge/approvals",
@@ -158,7 +176,7 @@ SECTIONS = [
             ("p", "Each customer has a workspace with their orders, quotes, contacts, addresses, notes, branding and artwork, and communications."),
         ]},
         {"slug": "portal", "title": "Customer sign-in (portal)", "body": [
-            ("p", "Turn on sign-in uses the email in Customer Details. It creates their store login (or links an existing one) and sends a set-password link. "
+            ("p", "Turn on sign-in uses the email in Customer Details. It creates their store login (or links an existing one) and sends a welcome email with a set-password link (while store emails are in test mode, or if the email fails, the link shows on screen to pass on). "
                   "They can then see their proofs and orders. Turn off sign-in stops that without deleting their account."),
             ("warn", "Customer account pages can be off for the whole shop. An admin turns them on with Turn on customer pages."),
         ]},
