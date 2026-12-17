@@ -107,6 +107,19 @@
     </div>
   {% endif %}
 
+  {% if me and me.linked and me.customer %}
+    <h2 class="h2 l" style="font-size:30px">Email Preferences</h2>
+    <div class="card" style="padding:16px 18px;margin-bottom:34px">
+      <form class="form" method="post" action="{{ u('/account/emails') }}" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label style="display:flex;gap:10px;align-items:center;flex:1;min-width:240px"><input type="checkbox" name="reminders" value="1" {{ 'checked' if not me.customer.email_opt_out }}>
+          <span>Email me before my reserve repack, AAD battery or AAD life comes due, and when my gear is done.</span></label>
+        <button class="btn" type="submit">{{ icon('save') }} Save</button>
+      </form>
+      <p style="color:var(--dim);font-size:14px;margin:8px 0 0">Password, work order and invoice emails always come.</p>
+    </div>
+  {% endif %}
+
   {% if me and me.requests %}
     <h2 class="h2 l" style="font-size:30px">Your Requests</h2>
     <div class="card" style="padding:8px 14px;overflow-x:auto">

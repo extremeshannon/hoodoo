@@ -142,8 +142,8 @@ def install_requests(db: Session, order, user) -> int:
         db.commit()
         if added:
             try:
-                from app.hhio import mail
-                mail.send_alert(f"Store order {num}: part install request", [("Customer", user.full_name or user.email or ""),
+                from app.hhio import emails as em
+                em.alert("alert_store", f"Store order {num}: part install request", [("Customer", user.full_name or user.email or ""),
                                 ("Email", user.email or ""), ("Request", msg)], reply_to=user.email,
                                 link="https://forge.hoodooak.com/loft/website")
             except Exception:  # noqa: BLE001

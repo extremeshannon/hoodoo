@@ -27,6 +27,7 @@ from app.models import User
 from app import forgeid
 from app import spamguard
 from app.hhio import intake as ik
+from app.hhio import emails as em
 
 logger = logging.getLogger("hoodoo.hhio")
 
@@ -158,10 +159,12 @@ def go(request: Request, path: str, msg: str | None = None, kind: str = "ok") ->
 INBOX_URL = os.getenv("HHIO_INBOX_URL", "https://forge.hoodooak.com/loft/website")
 
 
-def _notify(subject: str, rows: list[tuple[str, str]], reply_to: str | None, background: BackgroundTasks) -> None:
-    """Email the loft mailbox in the background. Without the mailbox password on the server this does nothing."""
+def _notify(subject: str, rows: list[tuple[str, str]], reply_to: str | None, background: BackgroundTasks,
+            key: str = "alert_message") -> None:
+    """Email the loft mailbox in the background (loft alert `key`, see app/hhio/emails.py). Without the mailbox password
+    on the server this does nothing."""
     if hm.enabled():
-        background.add_task(hm.send_alert, subject, rows, reply_to or None, INBOX_URL)
+        background.add_task(em.alert, key, subject, rows, reply_to or None, INBOX_URL)
 
 
 # ------------------------------------------------------------------ static
@@ -257,6 +260,9 @@ async def contact_post(request: Request, db: DB, user: Viewer, background: Backg
         return go(request, "/contact?sent=1")
     _notify(f"Website message: {vals['subject']}", [("From", f"{vals['first']} {vals['last']}".strip()), ("Email", vals["email"]),
             ("Phone", vals["phone"]), ("Subject", vals["subject"]), ("Message", vals["message"])], vals["email"], background)
+    if hm.enabled():
+        em.send_later("message_received", to=vals["email"], ctx={"first": vals["first"].strip() or "there", "what": "message",
+                                                                 "summary": vals["subject"][:80]})
     return go(request, "/contact?sent=1")
 
 
@@ -290,7 +296,11 @@ async def request_post(request: Request, db: DB, user: Viewer, background: Backg
         return render(request, "request_sent", user, "request", rid=rid)
     _notify(f"New gear request #{rid} from {vals['name'] or vals['email']}", [("From", vals["name"]), ("Email", vals["email"]),
             ("Phone", vals["phone"]), ("Services", ", ".join(hs.RATE_NAMES.get(s, s) for s in services) or "see message"),
-            ("Gear", vals["gear"]), ("Preferred date", vals["preferred"]), ("Message", vals["message"])], vals["email"], background)
+            ("Gear", vals["gear"]), ("Preferred date", vals["preferred"]), ("Message", vals["message"])], vals["email"], background,
+            key="alert_request")
+    if hm.enabled():
+        em.send_later("message_received", to=vals["email"], ctx={"first": em.first_name(vals["name"]), "what": f"gear request #{rid}",
+                                                                 "summary": ""})
     if user:
         return go(request, "/account", f"Request #{rid} sent. We'll call or email you to set a drop-off time.")
     return render(request, "request_sent", user, "request", rid=rid)
@@ -374,7 +384,10 @@ async def register_post(request: Request, db: DB, user: Viewer, background: Back
     if cust and cust.get("portal_status") == "pending":
         _notify(f"Website account to confirm: {new.full_name}", [("Name", new.full_name or ""), ("Email", new.email),
                 ("Phone", vals["phone"]), ("Matches loft customer", cust.get("name") or ""),
-                ("What to do", "Open the Website Inbox and click \"It's them\" or \"Not them\".")], None, background)
+                ("What to do", "Open the Website Inbox and click \"It's them\" or \"Not them\".")], None, background, key="alert_account")
+    if hm.enabled():
+        em.send_later("account_welcome", to=new.email, customer_id=(cust or {}).get("id"),
+                      ctx={"first": vals["first"].strip(), "email": new.email, "pending": bool(cust and cust.get("portal_status") == "pending")})
     request.session["uid"] = str(new.id)
     request.session["role"] = new.role
     request.session["cv"] = new.credential_version
@@ -473,10 +486,10 @@ def _intake_mail(res: dict, background: BackgroundTasks) -> None:
         logger.info("intake %s: mail is off, nothing sent", res["wo"])
         return
     who = res["name"] or res["email"]
-    background.add_task(hm.send_alert, f"New work order {res['wo']}: {who} checked in a rig", ik.staff_rows(res), res["email"],
+    background.add_task(em.alert, "alert_intake", f"New work order {res['wo']}: {who} checked in a rig", ik.staff_rows(res), res["email"],
                         f"{LOFT_URL}/work-orders/{res['wid']}", link_label="Open the work order")
-    subject, html_body, text_body = ik.customer_email(res, SITE_URL)
-    background.add_task(hm.send_document, to=res["email"], subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+    em.send_later("intake_received", to=res["email"], ctx=ik.intake_ctx(res), customer_id=res["customer_id"], rig_id=res.get("rig_id"),
+                  wo_id=res["wid"], detail={"wo": res["wo"], "new_account": bool(res["new_account"])})
 
 
 @router.get("/intake")
@@ -560,10 +573,25 @@ async def set_password_post(request: Request, db: DB, user: Viewer):
         return render(request, "set_password", user, "login", ok=True, token=token, email=u.email, error=str(e), status=400)
     if u.role != "customer":  # staff logins may use a second step: send them through Log In
         return go(request, "/login", "Password saved. Log in with your new password.")
+    _pw_changed_mail(db, u)
     request.session["uid"] = str(u.id)
     request.session["role"] = u.role
     request.session["cv"] = u.credential_version
     return go(request, "/account", "Password saved. Welcome to My Loft!")
+
+
+def _pw_changed_mail(db: Session, u: User) -> None:
+    """A brand-new login's first password (from the welcome/intake link) needs no warning; a change does."""
+    try:
+        if not hm.enabled() or u.role != "customer":
+            return
+        from datetime import datetime
+        cust = hs.customer_for(db, u.id)
+        em.send_later("password_changed", to=u.email, customer_id=(cust or {}).get("id"),
+                      ctx={"first": em.first_name(u.full_name), "email": u.email,
+                           "when": datetime.now(sv.AK).strftime("%b %-d, %Y %-I:%M %p")})
+    except Exception:  # noqa: BLE001
+        logger.exception("password-changed email")
 
 
 @router.get("/forgot")
@@ -577,6 +605,41 @@ async def forgot_post(request: Request, db: DB, user: Viewer, background: Backgr
     _limit(request, "forgot", 5)
     found = ik.forgot(db, str(form.get("email") or ""))
     if found and hm.enabled():
-        subject, html_body, text_body = ik.forgot_email(found[0], found[1], SITE_URL)
-        background.add_task(hm.send_document, to=found[0].email, subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+        em.send_later("password_reset", to=found[0].email, ctx={"first": em.first_name(found[0].full_name), "token": found[1],
+                                                                "hours": ik.RESET_HOURS})
     return render(request, "forgot", user, "login", sent=True)
+
+
+# ------------------------------------------------------------------ email preferences (unsubscribe link works without login)
+@router.get("/unsubscribe")
+def unsubscribe_form(request: Request, db: DB, user: Viewer, c: str = "", t: str = ""):
+    cid = em.check_unsub(c, t)
+    row = sv._one(db, "SELECT id, name, email_opt_out FROM loft.customers WHERE id = :c", {"c": cid}) if cid else None
+    return render(request, "unsubscribe", user, "", ok=bool(row), c=c, t=t, out=bool(row and row["email_opt_out"]), done=None,
+                  status=200 if row else 400)
+
+
+@router.post("/unsubscribe")
+async def unsubscribe_post(request: Request, db: DB, user: Viewer):
+    form = await _form(request)
+    _limit(request, "unsub", 20)
+    c, t = str(form.get("c") or ""), str(form.get("t") or "")
+    cid = em.check_unsub(c, t)
+    if not cid or not sv._one(db, "SELECT id FROM loft.customers WHERE id = :c", {"c": cid}):
+        return render(request, "unsubscribe", user, "", ok=False, c="", t="", out=False, done=None, status=400)
+    out = str(form.get("action") or "out") != "in"
+    em.set_opt_out(db, cid, out, by="Unsubscribe link")
+    return render(request, "unsubscribe", user, "", ok=True, c=c, t=t, out=out, done=True)
+
+
+@router.post("/account/emails")
+async def account_emails(request: Request, db: DB, user: Viewer):
+    form = await _form(request)
+    if not user:
+        return go(request, "/login")
+    cust = hs.customer_for(db, user.id)
+    if not cust or cust.get("portal_status") != "linked":
+        return go(request, "/account", "Your loft records aren't connected yet.", "err")
+    on = str(form.get("reminders") or "") == "1"
+    em.set_opt_out(db, cust["id"], not on, by="My Loft")
+    return go(request, "/account", "Reminder and thank-you emails turned " + ("on." if on else "off. Account and invoice emails still come."))

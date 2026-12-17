@@ -40,6 +40,21 @@ def enabled() -> bool:
     return bool(_cfg()["password"])
 
 
+def alert_html(subject: str, rows: list[tuple[str, str]], link: str | None = None, link_label: str = "Open the Website Inbox", *,
+               brand: str = "Here's Hopin It Opens · website", accent: str = "#49B3D8") -> str:
+    """The plain table look of a loft alert (also used for the alert previews on Loft > Customer Emails)."""
+    cells = "".join(
+        f'<tr><td style="padding:6px 12px 6px 0;color:#526675;vertical-align:top;white-space:nowrap">{html.escape(k)}</td>'
+        f'<td style="padding:6px 0;white-space:pre-wrap">{html.escape(v)}</td></tr>' for k, v in rows if v)
+    return (
+        '<div style="font-family:Arial,Helvetica,sans-serif;color:#14232D;max-width:620px">'
+        f'<div style="border-bottom:3px solid {accent};padding:12px 0;font-weight:bold;font-size:18px">{html.escape(brand)}</div>'
+        f'<h2 style="font-size:18px;margin:16px 0 8px">{html.escape(subject)}</h2><table style="border-collapse:collapse;font-size:15px">{cells}</table>'
+        + (f'<p style="margin:20px 0"><a href="{html.escape(link)}" style="background:{accent};color:#fff;text-decoration:none;'
+           f'padding:10px 16px;border-radius:6px;font-weight:bold">{html.escape(link_label)}</a></p>' if link else "")
+        + "</div>")
+
+
 def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None = None, link: str | None = None, *,
                brand: str = "Here's Hopin It Opens · website", from_name: str = "HHIO Website", to: str | None = None,
                accent: str = "#49B3D8", link_label: str = "Open the Website Inbox") -> bool:
@@ -54,16 +69,7 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
         logger.info("hhio alert not sent (no mailbox password on the server): %s", subject)
         return False
     text = "\n".join(f"{k}: {v}" for k, v in rows if v) + (f"\n\n{link_label}: {link}" if link else "")
-    cells = "".join(
-        f'<tr><td style="padding:6px 12px 6px 0;color:#526675;vertical-align:top;white-space:nowrap">{html.escape(k)}</td>'
-        f'<td style="padding:6px 0;white-space:pre-wrap">{html.escape(v)}</td></tr>' for k, v in rows if v)
-    body = (
-        '<div style="font-family:Arial,Helvetica,sans-serif;color:#14232D;max-width:620px">'
-        f'<div style="border-bottom:3px solid {accent};padding:12px 0;font-weight:bold;font-size:18px">{html.escape(brand)}</div>'
-        f'<h2 style="font-size:18px;margin:16px 0 8px">{html.escape(subject)}</h2><table style="border-collapse:collapse;font-size:15px">{cells}</table>'
-        + (f'<p style="margin:20px 0"><a href="{html.escape(link)}" style="background:{accent};color:#fff;text-decoration:none;'
-           f'padding:10px 16px;border-radius:6px;font-weight:bold">{html.escape(link_label)}</a></p>' if link else "")
-        + "</div>")
+    body = alert_html(subject, rows, link, link_label, brand=brand, accent=accent)
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = formataddr((from_name, c["user"]))
@@ -85,7 +91,7 @@ def send_alert(subject: str, rows: list[tuple[str, str]], reply_to: str | None =
 
 def send_document(*, to: str, subject: str, html_body: str, text_body: str, attachment: bytes | None = None,
                   filename: str = "document.pdf", bcc_loft: bool = True,
-                  from_name: str = "Here's Hopin It Opens") -> bool:
+                  from_name: str = "Here's Hopin It Opens", headers: dict | None = None) -> bool:
     """Send a customer document (an invoice) from the loft mailbox, PDF attached. A copy goes to the loft (Bcc)."""
     c = _cfg()
     to = " ".join((to or "").split())[:254]
@@ -102,6 +108,8 @@ def send_document(*, to: str, subject: str, html_body: str, text_body: str, atta
     if bcc_loft and c["to"].lower() != to.lower():
         msg["Bcc"] = c["to"]
     msg["Message-ID"] = make_msgid(domain="heres-hopin-it-opens.com")
+    for k, v in (headers or {}).items():
+        msg[k] = " ".join(str(v).split())
     msg.set_content(text_body)
     msg.add_alternative(html_body, subtype="html")
     if attachment:

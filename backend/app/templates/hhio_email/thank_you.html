@@ -1,0 +1,14 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn %}
+{% block preheader %}{{ rig_label }} is done.{% if next_repack %} Next reserve repack due {{ next_repack|d }}.{% endif %}{% endblock %}
+{% block title %}Thank you for your business!{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>Thanks for trusting Here's Hopin It Opens with your gear. Work order <b>{{ wo }}</b> on <b>{{ rig_label }}</b> is complete.</p>
+{% if services %}<p style="margin-bottom:4px"><b>What we did</b></p><ul style="margin-top:4px;padding-left:20px">{% for s in services %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:15px;background:#EAF5FA;border-radius:8px">
+{% if next_repack %} <tr><td style="padding:12px 14px">Next reserve repack due</td><td style="padding:12px 14px;text-align:right;font-weight:bold">{{ next_repack|d }}</td></tr>{% endif %}
+ {% if battery_due %}<tr><td style="padding:0 14px 12px">AAD battery / service due</td><td style="padding:0 14px 12px;text-align:right;font-weight:bold">{{ battery_due|d }}</td></tr>{% endif %}
+</table>
+<p>We'll send you a reminder before it's due. Your rig, records and invoices are always in My Loft.</p>
+{{ btn(SITE ~ "/account", "Open My Loft") }}
+{% endblock %}

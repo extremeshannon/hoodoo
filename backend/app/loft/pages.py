@@ -54,6 +54,7 @@ NAV = [
     ("riggers", "Riggers & Certs", "badge-check", "/loft/riggers"),
     ("qr", "QR & Stock", "qr-code", "/loft/qr"),
     ("website", "Website Inbox", "globe", "/loft/website"),
+    ("emails", "Customer Emails", "mail", "/loft/emails"),
     ("compliance", "AD/SB & Service Life", "shield-check", "/loft/compliance"),
     ("mdc", "Maintenance Dev Center", "clipboard-pen", "/loft/mdc"),
     ("help", "Help", "circle-help", "/loft/help"),
@@ -646,8 +647,9 @@ async def website_spam(request: Request, kind: str, item_id: int, action: str, d
             db.rollback()
             return back(request, "/loft/website#spam", str(e), "err")
         if hm.enabled():
-            subject, html_body, text_body = ik.customer_email(res, "https://www.heres-hopin-it-opens.com")
-            hm.send_document(to=res["email"], subject=subject, html_body=html_body, text_body=text_body, bcc_loft=False)
+            from app.hhio import emails as em
+            em.send_quiet(db, "intake_received", to=res["email"], ctx=ik.intake_ctx(res), customer_id=res["customer_id"],
+                          rig_id=res.get("rig_id"), wo_id=res["wid"], by=_user(user)["name"], detail={"wo": res["wo"]})
         return back(request, f"/loft/work-orders/{res['wid']}", f"Intake released: {res['wo']} created and the customer was emailed.")
     try:
         hs.set_spam(db, kind, item_id, action == "spam", _user(user)["name"])

@@ -1,0 +1,11 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn, items %}
+{% block preheader %}Dropzone rigs: {{ n_items }} item{{ 's' if n_items != 1 }} coming due.{% endblock %}
+{% block title %}Dropzone rigs coming due{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>Here is everything coming due on the dropzone's rigs, in one list.</p>
+{{ items(groups) }}
+<p style="margin-top:18px">Bring them to the loft or send the check-in form for each rig.</p>
+{{ btn(SITE ~ "/intake", "Book it: check in a rig") }}
+<p style="font-size:14px">All dropzone rigs and their due dates are in <a href="{{ SITE }}/account" style="color:#14232D;font-weight:bold">My Loft</a>.</p>
+{% endblock %}

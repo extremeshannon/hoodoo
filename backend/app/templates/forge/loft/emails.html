@@ -1,0 +1,89 @@
+{% extends "loft/base.html" %}
+{% from "loft/_m.html" import pill, d as fd %}
+{% block body %}
+{% if not mail_ready %}<div class="card" style="border-color:#e0a800;margin-bottom:14px"><b>{{ icon('triangle-alert') }} Email is off on this server</b>
+  <p class="note">The loft mailbox password isn't on the server, so nothing is sent. Everything else still works.</p></div>{% endif %}
+<div class="card">
+  <div class="tabs">
+    {% for k, l in [('types', 'Email Types'), ('next', 'Next Run Preview'), ('settings', 'Reminder Settings'), ('history', 'Sent History')] %}
+    <a class="{{ 'on' if tab == k }}" href="?tab={{ k }}">{{ l }}</a>{% endfor %}
+  </div>
+
+{% if tab == 'types' %}
+  <p class="note">Every email Here's Hopin It Opens sends. Preview shows each one with sample data. Switches take effect at once.
+    Emails marked <i>Always on</i> are part of a sign-in or billing step and can't be switched off.</p>
+  <form class="bar" method="post" action="/loft/emails/test" style="margin:10px 0 4px">
+    <input type="hidden" name="key" value="all">
+    <input type="email" name="to" value="{{ mailbox }}" style="min-width:260px" aria-label="Send tests to">
+    <button class="btn p">{{ icon('send') }} Send test of every customer email to me</button>
+  </form>
+  {% for g in groups %}
+  <h3 style="margin:18px 0 6px">{{ g }}</h3>
+  <div class="tw"><table class="t"><thead><tr><th>Email</th><th>Who gets it</th><th>Sent when</th><th>Timing</th><th>Status</th><th class="right">Preview / test</th></tr></thead><tbody>
+  {% for t in types if t.group == g %}
+    <tr><td><b>{{ t.name }}</b>{% if t.status == 'new' %} {{ pill('info', 'New') }}{% endif %}{% if t.note %}<div class="sub">{{ t.note }}</div>{% endif %}</td>
+      <td>{{ t.audience }}</td><td>{{ t.trigger }}</td><td>{{ t.timing }}</td>
+      <td>{% if not t.switchable %}{{ pill('ok', 'Always on') }}{% else %}
+        <form method="post" action="/loft/emails/{{ t.key }}/switch" style="display:flex;gap:6px;align-items:center">
+          <input type="hidden" name="on" value="{{ '0' if on[t.key] else '1' }}">
+          {{ pill('ok', 'On') if on[t.key] else pill('muted', 'Off') }}
+          <button class="btn sm">{{ 'Turn off' if on[t.key] else 'Turn on' }}</button></form>{% endif %}</td>
+      <td class="right" style="white-space:nowrap"><a class="btn sm" href="/loft/emails/{{ t.key }}/preview" target="_blank" rel="noopener">{{ icon('eye') }} Preview</a>
+        <form method="post" action="/loft/emails/test" style="display:inline"><input type="hidden" name="key" value="{{ t.key }}"><input type="hidden" name="to" value="{{ mailbox }}">
+          <button class="btn sm" title="Send a sample to {{ mailbox }}">{{ icon('send') }} Test</button></form></td></tr>
+  {% endfor %}</tbody></table></div>
+  {% endfor %}
+
+{% elif tab == 'next' %}
+  {% set p = plan %}
+  <p class="note">What the nightly run (03:00 Alaska) would send if it ran now ({{ fd(p.today) }}). Nothing is sent from this page.
+    One email per customer lists all of their items coming due; an item + due date + stage is only ever sent once.</p>
+  <div class="tiles" style="margin:10px 0">
+    <div class="tile ok"><span class="ic">{{ icon('send') }}</span><span><div class="n">{{ p.n_send }}</div><div class="l">Emails to send · {{ p.n_items }} new item{{ 's' if p.n_items != 1 }}</div></span></div>
+    <div class="tile warn"><span class="ic">{{ icon('pause') }}</span><span><div class="n">{{ p.held|length }}</div><div class="l">Held: overdue more than {{ p.window }} days</div></span></div>
+    <div class="tile"><span class="ic">{{ icon('users') }}</span><span><div class="n">{{ p.skipped|length }}</div><div class="l">Skipped (no email, opted out…)</div></span></div>
+  </div>
+  <h3>Emails</h3>
+  <div class="tw"><table class="t"><thead><tr><th>To</th><th>Type</th><th>Items</th><th>Next run</th></tr></thead><tbody>
+  {% for g in p.emails %}<tr><td><a href="/loft/customers?id={{ g.customer_id }}"><b>{{ g.name }}</b></a><div class="sub">{{ g.email }}</div></td>
+    <td>{{ 'Dropzone digest' if g.kind == 'dz_digest' else 'Reminder' }}</td>
+    <td>{% for i in g['items'] %}<div>{{ i.rig_label }}: {{ i.what }} {% if i.due %}· {{ fd(i.due) }}{% endif %} {{ pill(i.tone, i.stage_label) }}{% if i.sent_before %} <span class="sub">(sent before)</span>{% endif %}</div>{% endfor %}</td>
+    <td>{{ pill('ok', 'Sends') if g.will_send else pill('muted', 'Nothing new' if not g.new else 'Email type off') }}</td></tr>
+  {% else %}<tr><td colspan="4" class="empty">Nothing coming due inside the lead times.</td></tr>{% endfor %}</tbody></table></div>
+  {% if p.skipped %}<h3 style="margin-top:18px">Skipped</h3>
+  <div class="tw"><table class="t"><thead><tr><th>Owner</th><th>Rig</th><th>Item</th><th>Due</th><th>Why</th></tr></thead><tbody>
+  {% for i in p.skipped %}<tr><td>{{ i.owner or '—' }}</td><td><a href="/loft/rigs/{{ i.rig_id }}">{{ i.rig_label }}</a></td><td>{{ i.what }}</td><td>{{ fd(i.due) }} {{ pill(i.tone, i.stage_label) }}</td><td>{{ i.why }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+  {% if p.held %}<h3 style="margin-top:18px">Held (overdue more than {{ p.window }} days, not emailed)</h3>
+  <p class="note">These went overdue before the reminder window (for example over the winter shutdown). They never go out on their own; follow up by phone, or widen the window under Reminder Settings.</p>
+  <div class="tw"><table class="t"><thead><tr><th>Owner</th><th>Rig</th><th>Item</th><th>Due</th></tr></thead><tbody>
+  {% for i in p.held %}<tr><td>{{ i.owner or '—' }}</td><td><a href="/loft/rigs/{{ i.rig_id }}">{{ i.rig_label }}</a></td><td>{{ i.what }}</td><td>{{ fd(i.due) }} {{ pill('bad', i.stage_label) }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+
+{% elif tab == 'settings' %}
+  <form class="form" method="post" action="/loft/emails/settings" style="max-width:620px">
+    <p class="note">Days before the due date that a reminder goes out, separated by commas (for example 30, 7). Every item also gets one
+      "overdue" email the day after it goes overdue. Leave a box empty to stop that kind of reminder.</p>
+    <div class="fg" style="grid-template-columns:1fr 1fr">
+    {% for k, l in leads %}<label class="f">{{ l }}<input name="{{ k }}" value="{{ st[k] }}" placeholder="e.g. 30, 7"></label>{% endfor %}
+    </div>
+    <label class="f">Overdue window (days): only items that went overdue within this many days get an overdue email
+      <input name="remind_overdue_window" value="{{ st.remind_overdue_window }}" inputmode="numeric" style="max-width:120px"></label>
+    <input type="hidden" name="thanks_dz_marker" value="1">
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" name="thanks_dz" value="1" {{ 'checked' if st.thanks_dz == 'on' }}>
+      Send the dropzone a thank-you email for each dropzone rig too</label>
+    <button class="btn p">{{ icon('save') }} Save reminder settings</button>
+  </form>
+  <p class="note" style="margin-top:14px">Customers can turn reminder and thank-you emails off with the link in each email or in My Loft; staff can do it on the
+    customer's page. Account, password and invoice emails always go.</p>
+
+{% else %}
+  <div class="tw"><table class="t"><thead><tr><th>When</th><th>Email</th><th>To</th><th>Subject</th><th>Status</th></tr></thead><tbody>
+  {% for h in hist %}<tr><td style="white-space:nowrap">{{ ak(h.created_at).strftime('%b %-d %-I:%M %p') }}</td><td>{{ h.type_name }}</td>
+    <td>{% if h.customer_id %}<a href="/loft/customers?id={{ h.customer_id }}">{{ h.cust_name or ('C-%04d' % h.customer_id) }}</a><div class="sub">{{ h.to_email or '' }}</div>{% else %}{{ h.to_email or '—' }}{% endif %}</td>
+    <td>{{ h.subject or ('Turned ' ~ ('off' if h.detail.opt_out else 'on') ~ ' by ' ~ (h.created_by or '?') if h.kind == 'opt_out' else '') }}</td>
+    <td>{{ pill({'sent': 'ok', 'test': 'info', 'failed': 'bad', 'skipped': 'muted'}.get(h.status, 'muted'), h.status.title()) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No emails sent yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+</div>
+{% endblock %}

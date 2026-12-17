@@ -72,6 +72,17 @@
         <div class="row" style="gap:8px;justify-content:flex-end;align-items:flex-start">{{ pill('ok', '%d in date' % c_ok) }}{{ pill('warn', '%d due soon' % c_soon) }}{{ pill('bad', '%d overdue' % c_over) }}</div>
       </div>
       {% if sel.notes %}<p class="note" style="margin:12px 0 0">{{ sel.notes }}</p>{% endif %}
+      <div class="bar" style="margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center">
+        <form method="post" action="/loft/customers/{{ sel.id }}/emails" style="display:flex;gap:8px;align-items:center">
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="opt_out" value="1" {{ 'checked' if sel.email_opt_out }}
+            onchange="this.form.submit()"> Don't send reminder &amp; thank-you emails</label>
+          <noscript><button class="btn sm">Save</button></noscript></form>
+        <span class="sp"></span>
+        {% if sel.email and sel.is_active %}
+        <form method="post" action="/loft/customers/{{ sel.id }}/invite" onsubmit="return confirm('Email {{ sel.email }} a link to set their My Loft password?')">
+          <button class="btn sm">{{ icon('send') }} {{ 'Resend My Loft invite' if sel.portal_user_id else 'Invite to My Loft' }}</button></form>{% endif %}
+        <a class="btn sm" href="/loft/emails?tab=history">{{ icon('mail') }} Email history</a>
+      </div>
     </div>
     <div class="card">
       <div class="tabs">

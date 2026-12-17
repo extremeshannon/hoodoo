@@ -1,0 +1,9 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn, small %}
+{% block title %}Your loft account is ready{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>We've set up <b>My Loft</b> for you at Here's Hopin It Opens: your rigs, reserve repack due dates, service history and invoices, all in one place.</p>
+{% if existing_login %}<p>You already have a login with {{ email }} (it's the same one as the HoodooAK shop). Choose a new password here, or just log in with the one you have.</p>{% else %}<p>To finish it, choose a password:</p>{% endif %}
+{{ btn(SITE ~ "/set-password?token=" ~ token, "Set my password") }}
+<p style="font-size:13px;color:#526675">This link works once and expires in {{ days }} days. If it runs out, go to <a href="{{ SITE }}/forgot">{{ B.site_short }}/forgot</a> and enter {{ email }}.</p>
+{% endblock %}

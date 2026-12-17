@@ -1,0 +1,11 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn, items %}
+{% block preheader %}{{ n_items }} item{{ 's' if n_items != 1 }} on your gear coming due. Book it with the loft.{% endblock %}
+{% block title %}Coming due on your gear{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>A friendly heads-up from the loft: {{ 'this is' if n_items == 1 else 'these are' }} coming due on your gear.</p>
+{{ items(groups) }}
+<p style="margin-top:18px">Drop your rig off any time with our check-in form, or book from My Loft.</p>
+{{ btn(SITE ~ "/intake", "Book it: check in my rig") }}
+<p style="font-size:14px">See your rigs, due dates and history in <a href="{{ SITE }}/account" style="color:#14232D;font-weight:bold">My Loft</a>.</p>
+{% endblock %}

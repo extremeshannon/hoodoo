@@ -319,73 +319,24 @@ def forgot(db: Session, email: str) -> tuple[User, str] | None:
 
 
 # ------------------------------------------------------------------ emails to the customer (HHIO look)
-def _mail(title: str, body_html: str) -> str:
-    import html as h
-    return ('<div style="background:#EAF5FA;padding:24px 10px;font-family:Arial,Helvetica,sans-serif;color:#14232D">'
-            '<div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #d5e8f0">'
-            '<div style="background:#14232D;padding:18px 24px;color:#fff;font-weight:bold;font-size:20px;letter-spacing:.03em">'
-            'HERE\'S HOPIN IT OPENS <span style="color:#49B3D8">· Parachute Loft</span></div>'
-            f'<div style="padding:22px 24px;font-size:15px;line-height:1.55"><h1 style="font-size:21px;margin:0 0 12px">{h.escape(title)}</h1>{body_html}</div>'
-            '<div style="padding:14px 24px;border-top:1px solid #e3eef3;font-size:12px;color:#526675">Here\'s Hopin It Opens · '
-            '7362 W Parks Hwy PMB213, Wasilla, AK 99623 · 907.202.5634 · shannon@heres-hopin-it-opens.com</div></div></div>')
-
-
-def _btn(url: str, label: str) -> str:
-    import html as h
-    return (f'<p style="margin:20px 0"><a href="{h.escape(url)}" style="background:#49B3D8;color:#fff;text-decoration:none;'
-            f'padding:12px 20px;border-radius:6px;font-weight:bold;display:inline-block">{h.escape(label)}</a></p>')
-
-
 def customer_email(res: dict, site: str) -> tuple[str, str, str]:
-    """(subject, html, text) for the person who dropped off a rig."""
-    import html as h
-    wo, first = res["wo"], (res["name"].split() or ["there"])[0]
-    stages = " → ".join(STAGES)
-    subject = f"We've got your rig: work order {wo} · Here's Hopin It Opens"
-    intro = (f"<p>Hi {h.escape(first)},</p><p>Thanks for bringing your gear to the loft. Your rig is checked in and "
-             f"work order <b>{wo}</b> is in our queue.</p>")
-    text_ = [f"Hi {first},", "", f"Thanks for bringing your gear to the loft. Your rig is checked in and work order {wo} is in our queue.", ""]
-    if res["new_account"] and res["token"]:
-        link = f"{site}/set-password?token={res['token']}"
-        hours = WELCOME_HOURS // 24
-        body = intro + (
-            "<p><b>Your loft account is ready.</b> To finish it, choose a password:</p>" + _btn(link, "Set my password") +
-            f"<p style=\"font-size:13px;color:#526675\">This link works once and expires in {hours} days. If it runs out, go to "
-            f"<a href=\"{site}/forgot\">{site.replace('https://', '')}/forgot</a> and enter {h.escape(res['email'])}.</p>"
-            "<p><b>How to use your account</b></p><ol style=\"padding-left:20px\">"
-            "<li>Click <b>Set my password</b> above and pick a password (12 characters or more).</li>"
-            f"<li>You'll land on <b>My Loft</b>. Next time, log in at <a href=\"{site}/login\">{site.replace('https://', '')}/login</a> "
-            f"with {h.escape(res['email'])} and your password.</li>"
-            f"<li>Under <b>Loft Jobs</b> you can follow {wo} through each stage: {h.escape(stages)}.</li>"
-            "<li>Your rig, reserve repack due dates, service history and invoices are all there too.</li></ol>")
-        text_ += ["Your loft account is ready. To finish it, choose a password here (works once, expires in "
-                  f"{hours} days):", link, "", f"If the link runs out, go to {site}/forgot and enter {res['email']}.", "",
-                  "How to use your account:", "1. Open the link above and pick a password (12 characters or more).",
-                  f"2. You'll land on My Loft. Next time, log in at {site}/login with {res['email']}.",
-                  f"3. Under Loft Jobs you can follow {wo} through each stage: {stages}.",
-                  "4. Your rig, reserve repack due dates, service history and invoices are there too."]
-    else:
-        body = intro + (
-            f"<p>Log in to your loft account to follow {wo} through each stage ({h.escape(stages)}).</p>" + _btn(f"{site}/login", "Open My Loft") +
-            f"<p style=\"font-size:13px;color:#526675\">Use {h.escape(res['email'])}. Don't know your password? "
-            f"<a href=\"{site}/forgot\">Get a new one here</a>.</p>")
-        if res.get("pending"):
-            body += "<p style=\"font-size:13px;color:#526675\">We'll connect your existing loft records to your login shortly.</p>"
-        text_ += [f"Log in to follow {wo} through each stage ({stages}): {site}/login", f"Use {res['email']}. "
-                  f"Don't know your password? Get a new one at {site}/forgot"]
-    body += "<p>Questions? Just reply to this email or call 907.202.5634.</p><p>Blue skies,<br>Here's Hopin It Opens</p>"
-    text_ += ["", "Questions? Reply to this email or call 907.202.5634.", "", "Blue skies,", "Here's Hopin It Opens"]
-    return subject, _mail(f"Rig checked in: {wo}", body), "\n".join(text_)
+    """(subject, html, text) for the person who dropped off a rig (template: hhio_email/intake_received.html)."""
+    from app.hhio import emails as em
+    return em.render("intake_received", intake_ctx(res))
+
+
+def intake_ctx(res: dict) -> dict:
+    return {"first": (res["name"].split() or ["there"])[0], "wo": res["wo"], "email": res["email"], "new_account": bool(res["new_account"]),
+            "token": res.get("token"), "pending": bool(res.get("pending")), "days": WELCOME_HOURS // 24, "stages": " → ".join(STAGES)}
 
 
 def forgot_email(user: User, raw: str, site: str) -> tuple[str, str, str]:
-    link = f"{site}/set-password?token={raw}"
-    body = ("<p>Use the button below to choose a new password for your Here's Hopin It Opens loft account. "
-            f"The link works once and expires in {RESET_HOURS} hours.</p>" + _btn(link, "Choose a new password") +
-            "<p style=\"font-size:13px;color:#526675\">If you didn't ask for this, you can ignore this email.</p>")
-    text_ = (f"Choose a new password for your Here's Hopin It Opens loft account (works once, expires in {RESET_HOURS} hours):\n\n"
-             f"{link}\n\nIf you didn't ask for this, you can ignore this email.")
-    return "Reset your loft password · Here's Hopin It Opens", _mail("Choose a new password", body), text_
+    """(subject, html, text) for "Forgot password" (template: hhio_email/password_reset.html)."""
+    from app.hhio import emails as em
+    return em.render("password_reset", {"first": (user.full_name or "").split()[0] if (user.full_name or "").split() else "there",
+                                        "token": raw, "hours": RESET_HOURS})
+
+
 
 
 def staff_rows(res: dict) -> list[tuple[str, str]]:

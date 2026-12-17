@@ -1,0 +1,15 @@
+{% macro btn(url, label) %}<p style="margin:20px 0"><a href="{{ url }}" style="background:#49B3D8;color:#14232D;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold;display:inline-block">{{ label }}</a></p>{% endmacro %}
+{% macro btn2(url, label) %}<a href="{{ url }}" style="color:#14232D;font-weight:bold">{{ label }}</a>{% endmacro %}
+{% macro small(t) %}<p style="font-size:13px;color:#526675">{{ t }}</p>{% endmacro %}
+{% macro items(groups) %}
+{% for g in groups %}
+<div style="margin:16px 0 6px;font-weight:bold;font-size:16px">{{ g.rig_label }}{% if g.rig_desc %}<span style="font-weight:normal;color:#526675;font-size:13px"> · {{ g.rig_desc }}</span>{% endif %}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px">
+{% for i in g["items"] %}<tr>
+ <td style="padding:8px 10px 8px 0;border-top:1px solid #e3eef3;vertical-align:top"><b>{{ i.what }}</b>{% if i.detail %}<br><span style="color:#526675;font-size:13px">{{ i.detail }}</span>{% endif %}</td>
+ <td style="padding:8px 0;border-top:1px solid #e3eef3;vertical-align:top;text-align:right;white-space:nowrap">{{ i.due|d if i.due else '' }}<br>
+  <span style="display:inline-block;margin-top:2px;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold;{{ {'bad': 'background:#fde8e8;color:#a61b1b', 'warn': 'background:#fff4dc;color:#8a5a00', 'info': 'background:#EAF5FA;color:#14232D'}[i.tone] }}">{{ i.stage_label }}</span></td>
+</tr>{% endfor %}
+</table>
+{% endfor %}
+{% endmacro %}

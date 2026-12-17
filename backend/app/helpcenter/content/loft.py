@@ -188,6 +188,49 @@ SECTIONS = [
             ("p", "Print manifest QR code makes a poster for the counter. Customers scan it, fill in their rig and photos, and a customer, rig and work order are made for them."),
         ]},
      ]},
+    {"key": "emails", "title": "Customer Emails", "icon": "mail", "href": "/loft/emails",
+     "summary": "Every email the loft sends: reminders, thank-you notes, account and invoice emails. Switches, previews and history.",
+     "paths": ["/loft/emails"],
+     "articles": [
+        {"slug": "types", "title": "What goes out, and when", "body": [
+            ("p", "Customer Emails lists every email {name} sends, grouped as Account, Service, Reminders, Billing and Loft alerts. "
+                  "Each row says who gets it, what sends it and when. Preview opens it with sample data; Test sends that sample to the loft mailbox."),
+            ("list", ["Coming due reminders: every night at 3:00 AM Alaska. One email per customer lists everything coming due on their rigs: "
+                      "reserve repack (30 and 7 days before, and when overdue), AAD service life (90 and 30 days), AAD battery / maintenance / cutter "
+                      "(60 and 14 days), and other service-life limits and open ADs/SBs that definitely apply (60 and 14 days).",
+                      "Dropzone rigs digest: all dropzone-owned rigs in one email to the dropzone customer set under Invoices & Financials > Settings.",
+                      "Thank you for your business: when a work order is marked Completed (signing the inspection does it). It shows the rig's next "
+                      "reserve repack due date. Sent once per work order. Dropzone rigs are skipped unless you tick the setting.",
+                      "Account emails: welcome on sign-up, My Loft invite, password reset, password changed. Billing: invoice, payment receipt.",
+                      "Loft alerts go to the loft mailbox (new drop-off, message, gear request, account to confirm, paid online, store install)."]),
+            ("tip", "Each reminder item goes once per due date and stage, so a customer never gets the same reminder twice. "
+                    "When their rig is repacked the new due date starts a new cycle."),
+        ]},
+        {"slug": "switches", "title": "Turn emails on or off", "body": [
+            ("p", "Use Turn off / Turn on next to an email. Emails marked Always on are part of a sign-in or billing step (password links, "
+                  "the rig check-in email that carries a new account's password link, invoices) and can't be switched off."),
+            ("p", "Reminder Settings holds the lead times (days before the due date, separated by commas). Empty a box to stop that kind of reminder."),
+        ]},
+        {"slug": "overdue", "title": "Old overdue items are held", "body": [
+            ("p", "Only items that went overdue within the overdue window (30 days unless you change it) get an overdue email. Anything "
+                  "overdue for longer, like reserves that ran out over the winter shutdown, is held: it shows under Next Run Preview > Held "
+                  "and never goes out on its own. Call those customers, or widen the window if you want them emailed."),
+        ]},
+        {"slug": "optout", "title": "Customers who don't want email", "body": [
+            ("p", "Every reminder and thank-you email has an unsubscribe link that works without logging in. Customers can also switch "
+                  "it in My Loft > Email Preferences. On a customer's page, tick Don't send reminder & thank-you emails to do it for them. "
+                  "Account, password and invoice emails still go."),
+            ("p", "Inactive customers and inactive rigs never get reminders. Customers with no email on file are listed under Skipped."),
+        ]},
+        {"slug": "invite", "title": "Invite a customer to My Loft", "body": [
+            ("p", "On a customer's page, Invite to My Loft makes their website login (or links the one they have) and emails a link to set "
+                  "their password. The link is good for 7 days. Resend My Loft invite sends a fresh link."),
+        ]},
+        {"slug": "history", "title": "Next run and history", "body": [
+            ("p", "Next Run Preview shows exactly who would get an email tonight and what is in it, plus what is held or skipped. Nothing is sent from it. "
+                  "Sent History lists every email that went out (or failed), tests, and email preference changes."),
+        ]},
+     ]},
     {"key": "compliance", "title": "AD/SB & Service Life", "icon": "shield-check", "href": "/loft/compliance",
      "summary": "Automatic AD/SB and service-life checks, and when a rig goes out of service.",
      "paths": ["/loft/compliance"],

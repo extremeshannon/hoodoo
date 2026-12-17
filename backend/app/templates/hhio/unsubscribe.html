@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Email Preferences · Here's Hopin It Opens{% endblock %}
+{% block hero %}
+<section class="hero"><div class="wrap">
+  <img class="chute" src="{{ B }}/static/chute.svg" alt="">
+  <div style="max-width:500px">
+    <p class="eyebrow">Email Preferences</p>
+    <div class="card glow" style="background:rgba(8,22,33,.92)">
+      {% if not ok %}
+        <h1 class="h2 l" style="font-style:italic;margin-bottom:4px">Link Not Recognised</h1>
+        <p style="color:var(--mut)">This link isn't complete. Log in to My Loft to change your email settings, or call {{ PHONE }}.</p>
+        <a class="btn lg" href="{{ u('/login') }}">Log In</a>
+      {% else %}
+        <h1 class="h2 l" style="font-style:italic;margin-bottom:4px">{{ "You're Unsubscribed" if out else 'Loft Reminder Emails' }}</h1>
+        {% if out %}
+          <p style="color:var(--mut)">{% if done %}Done. {% endif %}We won't send you gear reminders or thank-you notes. You'll still get emails you ask for
+            (password links, work order and invoice emails).</p>
+          <p style="color:var(--mut)">Your reserve and AAD due dates are always in My Loft.</p>
+        {% else %}
+          <p style="color:var(--mut)">{% if done %}Thanks, reminders are back on. {% endif %}We email you before your reserve repack, AAD battery or AAD life comes due,
+            and say thanks when your gear is done.</p>
+        {% endif %}
+        <form class="form" method="post" action="{{ u('/unsubscribe') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="c" value="{{ c }}"><input type="hidden" name="t" value="{{ t }}">
+          <input type="hidden" name="action" value="{{ 'in' if out else 'out' }}">
+          <button class="btn {{ 'ghost' if out else 'lg' }}" type="submit">{{ icon('mail') }} {{ 'Turn reminders back on' if out else 'Unsubscribe from reminders' }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div></section>
+{% endblock %}

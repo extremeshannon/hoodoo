@@ -115,8 +115,9 @@ def apply(db: Session, iid: int, pi: dict, mode: str) -> bool:
     db.commit()
     try:
         inv = bl.invoice(db, iid)
-        from app.hhio import mail
-        mail.send_alert(f"Invoice {inv['invoice_number']} paid online: {bl.money(got)}" + (" (TEST)" if mode != "live" else ""),
+        from app.hhio import emails as em
+        em.on_payment(row[0])
+        em.alert("alert_paid", f"Invoice {inv['invoice_number']} paid online: {bl.money(got)}" + (" (TEST)" if mode != "live" else ""),
                         [("Customer", inv.get("customer") or ""), ("Paid", bl.money(got)), ("Balance now", bl.money(inv["balance_cents"])),
                          ("Stripe", pi["id"])], link=f"https://forge.hoodooak.com/loft/invoices/{iid}")
     except Exception:  # noqa: BLE001

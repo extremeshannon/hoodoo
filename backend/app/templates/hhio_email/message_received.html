@@ -1,0 +1,7 @@
+{% extends "_layout.html" %}
+{% block title %}We got your {{ what }}{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>Thanks for reaching out. Your {{ what }}{% if summary %} ("{{ summary }}"){% endif %} reached the loft and we'll get back to you soon, usually within a day or two.</p>
+<p>Dropping off gear? Use the check-in form at <a href="{{ SITE }}/intake">{{ B.site_short }}/intake</a>.</p>
+{% endblock %}

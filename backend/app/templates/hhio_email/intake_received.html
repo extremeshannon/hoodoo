@@ -1,0 +1,20 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn, small %}
+{% block title %}Rig checked in: {{ wo }}{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p><p>Thanks for bringing your gear to the loft. Your rig is checked in and work order <b>{{ wo }}</b> is in our queue.</p>
+{% if new_account and token %}
+<p><b>Your loft account is ready.</b> To finish it, choose a password:</p>
+{{ btn(SITE ~ "/set-password?token=" ~ token, "Set my password") }}
+<p style="font-size:13px;color:#526675">This link works once and expires in {{ days }} days. If it runs out, go to <a href="{{ SITE }}/forgot">{{ B.site_short }}/forgot</a> and enter {{ email }}.</p>
+<p><b>How to use your account</b></p><ol style="padding-left:20px">
+<li>Click <b>Set my password</b> above and pick a password (12 characters or more).</li>
+<li>You'll land on <b>My Loft</b>. Next time, log in at <a href="{{ SITE }}/login">{{ B.site_short }}/login</a> with {{ email }} and your password.</li>
+<li>Under <b>Loft Jobs</b> you can follow {{ wo }} through each stage: {{ stages }}.</li>
+<li>Your rig, reserve repack due dates, service history and invoices are all there too.</li></ol>
+{% else %}
+<p>Log in to your loft account to follow {{ wo }} through each stage ({{ stages }}).</p>
+{{ btn(SITE ~ "/login", "Open My Loft") }}
+<p style="font-size:13px;color:#526675">Use {{ email }}. Don't know your password? <a href="{{ SITE }}/forgot">Get a new one here</a>.</p>
+{% if pending %}{{ small("We'll connect your existing loft records to your login shortly.") }}{% endif %}
+{% endif %}
+{% endblock %}

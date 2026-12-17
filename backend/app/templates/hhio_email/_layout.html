@@ -1,0 +1,23 @@
+{#- Shared layout for every Here's Hopin It Opens email. Shannon's mockups go here: header, footer, colours.
+    Email clients ignore <style> blocks and web fonts, so keep styles inline; Barlow Condensed / Inter fall back to Arial. -#}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ subject }}</title></head>
+<body style="margin:0;padding:0;background:{{ B.ice }}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{% block preheader %}{% endblock %}</div>
+<div style="background:{{ B.ice }};padding:24px 10px;font-family:Inter,Arial,Helvetica,sans-serif;color:{{ B.ink }}">
+ <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #d5e8f0">
+  <div style="background:{{ B.ink }};padding:18px 24px;color:#ffffff;font-family:'Barlow Condensed',Arial Narrow,Arial,sans-serif;font-weight:bold;font-size:22px;letter-spacing:.04em">
+   HERE'S HOPIN IT OPENS <span style="color:{{ B.glacier }}">· {{ B.tag }}</span></div>
+  <div style="padding:22px 24px;font-size:15px;line-height:1.55">
+   <h1 style="font-family:'Barlow Condensed',Arial Narrow,Arial,sans-serif;font-size:24px;line-height:1.15;margin:0 0 14px;color:{{ B.ink }}">{% block title %}{{ subject }}{% endblock %}</h1>
+   {% block body %}{% endblock %}
+   {% block signoff %}<p style="margin-top:22px">Questions? Just reply to this email or call <a href="tel:{{ B.phone_tel }}" style="color:{{ B.ink }}">{{ B.phone }}</a>.</p>
+   <p>Blue skies,<br>Here's Hopin It Opens</p>{% endblock %}
+  </div>
+  <div style="padding:14px 24px;border-top:1px solid #e3eef3;font-size:12px;line-height:1.5;color:{{ B.slate }}">
+   Here's Hopin It Opens LLC · {{ B.addr1 }}, {{ B.addr2 }}<br>{{ B.phone }} · <a href="mailto:{{ B.email }}" style="color:{{ B.slate }}">{{ B.email }}</a> · <a href="{{ B.site }}" style="color:{{ B.slate }}">{{ B.site_short }}</a>
+   {% if unsubscribe_url %}<br>You get these because you have gear with our loft. <a href="{{ unsubscribe_url }}" style="color:{{ B.slate }}">Unsubscribe from reminder and thank-you emails</a>.{% endif %}
+  </div>
+ </div>
+</div>
+</body></html>

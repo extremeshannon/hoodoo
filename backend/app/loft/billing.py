@@ -629,12 +629,17 @@ def record_payment(db: Session, iid: int, *, amount_cents: int, method: str, rec
         raise ValueError(f"That's more than the balance of {money(inv['balance_cents'])}")
     if method not in dict(PAY_METHODS):
         method = "other"
-    db.execute(text("""INSERT INTO loft.payments (invoice_id, amount_cents, method, received_on, reference, notes, recorded_by)
-                       VALUES (:i, :a, :m, :d, :r, :n, :b)"""),
-               {"i": iid, "a": amount_cents, "m": method, "d": received_on, "r": reference.strip()[:120] or None, "n": notes.strip() or None, "b": by})
+    pid = db.execute(text("""INSERT INTO loft.payments (invoice_id, amount_cents, method, received_on, reference, notes, recorded_by)
+                       VALUES (:i, :a, :m, :d, :r, :n, :b) RETURNING id"""),
+               {"i": iid, "a": amount_cents, "m": method, "d": received_on, "r": reference.strip()[:120] or None, "n": notes.strip() or None, "b": by}).scalar()
     _set_paid_status(db, iid)
     _inv_event(db, iid, "payment", f"{money(amount_cents)} {dict(PAY_METHODS)[method]} received {received_on:%b %-d, %Y}, recorded by {by}")
     db.commit()
+    try:
+        from app.hhio import emails as em
+        em.on_payment(pid)
+    except Exception:  # noqa: BLE001 - a receipt must never break recording a payment
+        logger.exception("payment receipt")
 
 
 def void_payment(db: Session, pid: int, by: str) -> int:
@@ -745,7 +750,17 @@ def pdf_bytes(inv: dict) -> bytes | None:
     return bytes(pdf.output())
 
 
+def invoice_ctx(inv: dict, pay_url: str | None = None) -> dict:
+    """What the invoice email template (templates/hhio_email/invoice.html) needs."""
+    name = ((inv.get("customer_row") or {}).get("name") or "").split(" ")[0] or "there"
+    return {"first": name, "number": inv["invoice_number"], "balance_cents": inv["balance_cents"], "amount_cents": inv["amount_cents"],
+            "tax_cents": inv.get("tax_cents"), "tax_label": inv.get("tax_label"), "notes": inv.get("notes") or "", "pay_url": pay_url,
+            "due": inv["due_date"].strftime("%b %-d, %Y") if inv.get("due_date") else "on receipt",
+            "groups": [{"no": g["no"], "rig_label": g.get("rig_label"), "lines": g["lines"]} for g in inv["groups"]]}
+
+
 def _email_html(inv: dict, pay_url: str | None = None) -> str:
+    """Before the email framework; kept for anything that still imports it."""
     rows = "".join(
         f'<tr><td style="padding:6px 10px 6px 0">{html.escape(ln["description"])}'
         + (f'<br><small style="color:#526675">{html.escape(g["no"])}{" · Rig " + html.escape(g["rig_label"]) if g.get("rig_label") else ""}</small>' if g["no"] else "")
@@ -797,11 +812,10 @@ def send_invoice(db: Session, iid: int, by: str, to: str | None = None) -> tuple
     from app.hhio import mail
     from app.loft import paylink
     pay_url = paylink.online_url(db, inv)
-    ok = mail.send_document(
-        to=to, subject=f"Invoice {inv['invoice_number']} from Here's Hopin It Opens", html_body=_email_html(inv, pay_url),
-        text_body=f"Invoice {inv['invoice_number']} for {money(inv['amount_cents'])}. The PDF is attached."
-                  + (f" Pay online: {pay_url}" if pay_url else "") + f" {BRAND['portal']}",
-        attachment=pdf_bytes(inv), filename=f"{inv['invoice_number']}.pdf")
+    from app.hhio import emails as em
+    cust = inv.get("customer_row") or {}
+    ok, _ = em.send(db, "invoice", to=to, ctx=invoice_ctx(inv, pay_url), customer_id=cust.get("id"), by=by, bcc_loft=True,
+                    attachment=pdf_bytes(inv), filename=f"{inv['invoice_number']}.pdf", detail={"invoice": inv["invoice_number"]})
     if ok:
         db.execute(text("""UPDATE loft.invoices SET sent_at = now(), sent_to = :t, reminder_count = reminder_count + CASE WHEN sent_at IS NULL THEN 0 ELSE 1 END,
                            last_reminder_at = CASE WHEN sent_at IS NULL THEN NULL ELSE now() END WHERE id = :i"""), {"t": to, "i": iid})

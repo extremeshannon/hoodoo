@@ -1,0 +1,15 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn %}
+{% block title %}Invoice {{ number }}{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>Your gear work is done. Here is invoice <b>{{ number }}</b> for <b>{{ (balance_cents or amount_cents)|money }}</b>, due {{ due }}. The PDF is attached.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;width:100%">
+{% for g in groups %}{% for ln in g.lines %}<tr><td style="padding:6px 10px 6px 0">{{ ln.description }}{% if g.no %}<br><small style="color:#526675">{{ g.no }}{% if g.rig_label %} · Rig {{ g.rig_label }}{% endif %}</small>{% endif %}</td>
+<td style="padding:6px 0;text-align:right;white-space:nowrap">{{ ln.amount_cents|money }}</td></tr>{% endfor %}{% endfor %}
+<tr><td colspan="2" style="border-top:1px solid #D6E1E8"></td></tr>
+{% if tax_cents %}<tr><td style="padding:4px 0;color:#526675">{{ tax_label or 'Tax' }}</td><td style="text-align:right">{{ tax_cents|money }}</td></tr>{% endif %}
+<tr><td style="padding:6px 0;font-weight:bold">Total</td><td style="text-align:right;font-weight:bold">{{ amount_cents|money }}</td></tr></table>
+{% if notes %}<p style="font-size:14px;white-space:pre-wrap">{{ notes }}</p>{% endif %}
+{% if pay_url %}{{ btn(pay_url, "Pay " ~ (balance_cents|money) ~ " online") }}{% endif %}
+<p style="font-size:14px">{{ 'Or pay' if pay_url else 'Pay' }} at the loft by cash, check or card. You can also see your invoices in <a href="{{ SITE }}/account">My Loft</a> on our website and in the HHIO app.</p>
+{% endblock %}

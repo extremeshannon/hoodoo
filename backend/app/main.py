@@ -357,6 +357,8 @@ app.include_router(goa_site_router)
 app.include_router(goa_router)
 app.include_router(goa_api_router)
 app.include_router(loft_router)
+from app.loft.email_pages import router as loft_email_router  # noqa: E402
+app.include_router(loft_email_router)  # Loft > Customer Emails (app/hhio/emails.py)
 app.include_router(loft_legacy_router)
 from app.loft.api import router as loft_api_router  # noqa: E402
 app.include_router(loft_api_router, prefix="/api")

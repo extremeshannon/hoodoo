@@ -444,6 +444,17 @@ def set_wo_status(db: Session, wid: int, status: str) -> None:
     db.execute(text("""UPDATE loft.work_orders SET status = CAST(:s AS varchar), updated_at = now(),
                        completed_at = CASE WHEN CAST(:s AS varchar) = 'completed' THEN COALESCE(completed_at, now()) ELSE NULL END WHERE id = :id"""), {"s": status, "id": wid})
     db.commit()
+    if status == "completed":
+        _completed(wid)
+
+
+def _completed(wid: int) -> None:
+    """A work order just became Completed: the customer's thank-you email (sent once, in the background)."""
+    try:
+        from app.hhio import emails as em
+        em.on_work_order_completed(wid)
+    except Exception:  # noqa: BLE001 - email must never break the loft
+        pass
 
 
 # ------------------------------------------------------------------ inspection & packing workflow
@@ -512,6 +523,8 @@ def complete_inspection(db: Session, iid: int, user_name: str, mdc: str | None =
     if i["work_order_id"]:
         db.execute(text("UPDATE loft.work_orders SET status = 'completed', completed_at = now(), updated_at = now() WHERE id = :id"), {"id": i["work_order_id"]})
     db.commit()
+    if i["work_order_id"]:
+        _completed(i["work_order_id"])
     return rec
 
 

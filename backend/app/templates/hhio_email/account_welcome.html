@@ -1,0 +1,12 @@
+{% extends "_layout.html" %}{% from "_m.html" import btn, small %}
+{% block title %}Welcome to My Loft{% endblock %}
+{% block body %}
+<p>Hi {{ first }},</p>
+<p>Your Here's Hopin It Opens account is set up. Log in any time at <a href="{{ SITE }}/login">{{ B.site_short }}/login</a> with {{ email }}.</p>
+{% if pending %}<p>Your email matches gear we already have on file. We'll connect your records to your login shortly, then your rigs show up in My Loft.</p>{% endif %}
+<p><b>In My Loft you can</b></p>
+<ul style="padding-left:20px"><li>see your rigs, reserve repack due dates and service history,</li><li>follow your gear through the loft, stage by stage,</li>
+<li>see and pay invoices, and send a gear request.</li></ul>
+{{ btn(SITE ~ "/account", "Open My Loft") }}
+{{ small("Dropping gear off? Use the check-in form at " ~ B.site_short ~ "/intake.") }}
+{% endblock %}
