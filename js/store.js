@@ -80,6 +80,7 @@
     if (me() && HAKCart.count() === 0) {
       LV.req("GET", "/api/store/cart/saved").then(function (r) {
         var lines = (r && r.lines || []).filter(function (l) { return l && l.product && l.qty > 0; });
+        lines.forEach(function (l) { var p = byId[l.product] || {}; if (!l.img && p.img) l.img = p.img; if (!l.href && p.href) l.href = p.href; if (!l.key) l.key = "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); });
         if (lines.length && HAKCart.count() === 0) { setRaw(lines); if (HAKCart.count() > 0 && /checkout-cart\.html/.test(location.pathname)) location.reload(); }
       }, function () { });
     }
