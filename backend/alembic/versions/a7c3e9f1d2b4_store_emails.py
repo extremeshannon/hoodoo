@@ -7,12 +7,12 @@ store_cart_snapshots   a signed-in customer's cart as their browser last saved i
 store_email_optouts    "don't send me these" (kind = cart for cart reminders)
 
 Revision ID: a7c3e9f1d2b4
-Revises: f2b4d6e8a0c1
+Revises: a7c3e5f9b1d4
 """
 from alembic import op
 
 revision = "a7c3e9f1d2b4"
-down_revision = "f2b4d6e8a0c1"
+down_revision = "a7c3e5f9b1d4"
 branch_labels = None
 depends_on = None
 
