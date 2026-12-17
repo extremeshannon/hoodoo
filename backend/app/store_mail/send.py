@@ -18,6 +18,8 @@ import logging
 import os
 import smtplib
 import ssl
+import threading
+import time
 from datetime import UTC, datetime
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid, parseaddr
@@ -145,7 +147,11 @@ def _clean_addr(a: str | None) -> str:
     return a
 
 
-def _smtp_send(box: dict[str, Any], msg: EmailMessage) -> None:
+_SEND_LOCK = threading.Lock()
+RETRY_WAITS = (4, 20, 60)  # seconds; Bluehost refuses connections when several arrive at once
+
+
+def _smtp_once(box: dict[str, Any], msg: EmailMessage) -> None:
     if box["ssl"]:
         with smtplib.SMTP_SSL(box["host"], box["port"], timeout=30, context=ssl.create_default_context()) as smtp:
             if box["user"]:
@@ -158,6 +164,24 @@ def _smtp_send(box: dict[str, Any], msg: EmailMessage) -> None:
             if box["user"]:
                 smtp.login(box["user"], box["password"])
             smtp.send_message(msg)
+
+
+def _smtp_send(box: dict[str, Any], msg: EmailMessage) -> None:
+    """One message at a time per process, retrying when the server refuses or drops the connection.
+    Login and address errors are not retried."""
+    with _SEND_LOCK:
+        for i, wait in enumerate((0,) + RETRY_WAITS):
+            if wait:
+                time.sleep(wait)
+            try:
+                _smtp_once(box, msg)
+                return
+            except (smtplib.SMTPAuthenticationError, smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused):
+                raise
+            except (OSError, smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as e:
+                if i == len(RETRY_WAITS):
+                    raise
+                logger.info("smtp busy (%s), retrying in %ss", e, RETRY_WAITS[i])
 
 
 def _log(key: str, to: str, sent_to: str, subject: str, status: str, mode: str, ref: str | None, error: str | None = None) -> None:

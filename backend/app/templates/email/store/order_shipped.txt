@@ -2,12 +2,8 @@ Hi{{ (" " ~ name) if name }},
 
 Order {{ order.number }} is on its way{% if order.address %} to {{ order.address }}{% endif %}.
 
-{% if tracking %}
-{{ carrier or "Tracking" }}: {{ tracking }}
-{% if tracking_url %}
-Track it: {{ tracking_url }}
-{% endif %}
+{% if tracking %}{{ carrier or "Tracking" }}: {{ tracking }}{% if tracking_url %}
+Track it: {{ tracking_url }}{% endif %}{% endif %}
 
-{% endif %}
 View your order: {{ link }}
 {% include "store/_footer.txt" %}

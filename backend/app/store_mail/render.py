@@ -1,6 +1,7 @@
 """Render a store email from its templates: (subject, plain text, HTML)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ BRAND = {
 _html_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=select_autoescape(["html"]), undefined=Undefined,
                         trim_blocks=True, lstrip_blocks=True)
 _text_env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=False, undefined=Undefined,
-                        trim_blocks=True, lstrip_blocks=True, keep_trailing_newline=True)
+                        lstrip_blocks=True, keep_trailing_newline=True)  # no trim_blocks: line breaks stay as written
 _subject_env = Environment(autoescape=False, undefined=Undefined)
 
 
@@ -40,7 +41,8 @@ def render(key: str, ctx: dict[str, Any]) -> tuple[str, str, str]:
     c["subject"] = subject
     html = _html_env.get_template(f"store/{key}.html").render(**c)
     text = _text_env.get_template(f"store/{key}.txt").render(**c)
-    text = "\n".join(line.rstrip() for line in text.strip().splitlines()) + "\n"
+    text = "\n".join(line.rstrip() for line in text.strip().splitlines())
+    text = re.sub(r"\n{3,}", "\n\n", text) + "\n"  # tag-only lines leave blank lines: keep at most one
     return subject, text, html
 
 

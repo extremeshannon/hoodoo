@@ -1,3 +1,1 @@
-{% for l in items %}  {{ l.qty }} x {{ l.name }}{% if l.label %} ({{ l.label }}){% endif %}{% if l.total %}  ${{ l.total }}{% endif %}
-
-{% endfor %}
+{% for l in items %}  {{ l.qty }} x {{ l.name }}{% if l.label %} ({{ l.label }}){% endif %}{% if l.total %}  ${{ l.total }}{% endif %}{{ "\n" }}{% endfor %}

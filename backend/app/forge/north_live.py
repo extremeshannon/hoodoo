@@ -362,6 +362,7 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
         "orders": [
             ("all", "Shop Orders", "/forge/orders"),
             ("web", "Web Orders", "/forge/orders/web"),
+            ("emails", "Store Emails", "/forge/orders/emails"),
         ],
         "inventory": [
             ("board", "Inventory Dashboard", "/forge/inventory"),
