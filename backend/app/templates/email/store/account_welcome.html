@@ -1,0 +1,11 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Confirm your email to start ordering.{% endblock %}
+{% block heading %}Welcome to Hoodoo AK{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Thanks for creating an account. Gear built in Alaska, for Alaska: we're glad you're here.</p>
+<p>Please confirm your email address so you can place orders:</p>
+{{ p.button(link, "Confirm my email") }}
+{{ p.muted("This link works for " ~ hours ~ " hours. If you didn't create this account, you can ignore this email.") }}
+{% endblock %}

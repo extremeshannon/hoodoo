@@ -114,7 +114,7 @@ def set_sign_in(db: Session, customer_id, enabled: bool, site_url: str | None = 
     """Give the customer's main contact a hoodooak.com customer login, or take portal access away."""
     from app.config import get_settings
     from app.models import PasswordResetToken, User
-    from app.password_reset_mail import send_password_reset_email
+    from app.password_reset_mail import send_account_setup_email
     from app.security import hash_password, hash_reset_token
 
     row = db.get(MfgCustomer, customer_id)
@@ -160,11 +160,15 @@ def set_sign_in(db: Session, customer_id, enabled: bool, site_url: str | None = 
     # PUBLIC_BASE_URL is localhost in the production compose file.
     link = f"{(site_url or settings.public_base_url).rstrip('/')}/reset-password?token={raw}"
     what = "Account created" if created else "Existing account linked"
-    if send_password_reset_email(user.email, link, settings):
-        return SignInResult(f"{what} for {user.email}. A set-password email was sent.")
-    logger.warning("Customer sign-in link for %s (SMTP not configured)", user.email)
+    status = send_account_setup_email(user.email, link, hours, user.full_name or contact.name or "")
+    if status == "sent":
+        return SignInResult(f"{what} for {user.email}. A welcome email with a set-password link was sent.")
+    if status == "test":
+        return SignInResult(f"{what} for {user.email}. Store emails are in test mode, so the welcome email went to the store mailbox, "
+                            f"not the customer. Send them this set-password link (valid {hours} hours):", link)
+    logger.warning("Customer sign-in link for %s (email not sent: %s)", user.email, status)
     return SignInResult(
-        f"{what} for {user.email}. Email isn't configured, so send them this set-password link (valid {hours} hours):",
+        f"{what} for {user.email}. The email couldn't be sent, so send them this set-password link (valid {hours} hours):",
         link,
     )
 

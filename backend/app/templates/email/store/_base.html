@@ -1,0 +1,44 @@
+{#- Shared layout for every Hoodoo AK store email. Placeholder design: swap this file for the final mockup.
+    Emails fill: block preheader (inbox preview line), block heading, block body. Colours come from `brand`
+    (app/store_mail/render.py). Keep styles inline: most mail apps ignore <style> except the mobile query below. -#}
+{% import "store/_parts.html" as p with context %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="dark light">
+<title>{{ subject }}</title>
+<style>
+  @media (max-width:620px){ .hk-pad{padding-left:18px!important;padding-right:18px!important} .hk-h1{font-size:21px!important} .hk-btn{display:block!important;text-align:center!important} }
+  a{color:{{ brand.accent }}}
+</style>
+</head>
+<body style="margin:0;padding:0;background:{{ brand.bg }};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">{% block preheader %}{% endblock %}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{{ brand.bg }}">
+<tr><td align="center" style="padding:24px 10px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:{{ brand.card }};border:1px solid {{ brand.line }};border-radius:12px;font-family:Arial,Helvetica,sans-serif;color:{{ brand.text }}">
+    <tr><td class="hk-pad" style="padding:22px 28px;border-bottom:3px solid {{ brand.accent }}">
+      <a href="{{ site }}" style="text-decoration:none;color:#fff">
+        <span style="font-size:24px;font-weight:bold;letter-spacing:.06em;color:#ffffff">HOODOO <span style="color:{{ brand.accent }}">AK</span></span><br>
+        <span style="font-size:11px;letter-spacing:.24em;color:{{ brand.muted }}">{{ brand.tagline|upper }}</span>
+      </a>
+    </td></tr>
+    <tr><td class="hk-pad" style="padding:26px 28px 8px;font-size:15px;line-height:1.6">
+      <h1 class="hk-h1" style="margin:0 0 14px;font-size:23px;line-height:1.25;color:#ffffff">{% block heading %}{{ subject }}{% endblock %}</h1>
+      {% block body %}{% endblock %}
+    </td></tr>
+    <tr><td class="hk-pad" style="padding:18px 28px 24px;border-top:1px solid {{ brand.line }};font-size:12px;line-height:1.6;color:{{ brand.muted }}">
+      {% block footer_note %}{% endblock %}
+      <a href="{{ shop_link }}" style="color:{{ brand.muted }}">Shop</a> &middot;
+      <a href="{{ account_link }}" style="color:{{ brand.muted }}">Your account</a> &middot;
+      <a href="{{ contact_link }}" style="color:{{ brand.muted }}">Contact us</a><br>
+      {{ brand.name }} &middot; {{ brand.address }} &middot; {{ brand.phone }}
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

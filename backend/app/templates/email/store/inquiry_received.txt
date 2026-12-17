@@ -1,0 +1,7 @@
+Hi{{ (" " ~ name) if name }},
+
+Thanks, we got your {{ kind }}. Your reference is {{ ref }}.
+We'll reply by email or phone, usually within a business day.
+
+Keep this reference if you call us: {{ brand.phone }}.
+{% include "store/_footer.txt" %}

@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Reference {{ ref }}. We'll reply soon.{% endblock %}
+{% block heading %}We got your {{ kind }}{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Thanks, we got your {{ kind }}. Your reference is <b>{{ ref }}</b>.</p>
+<p>We'll reply by email or phone, usually within a business day.</p>
+{{ p.muted("Keep this reference if you call us: " ~ brand.phone ~ ".") }}
+{% endblock %}

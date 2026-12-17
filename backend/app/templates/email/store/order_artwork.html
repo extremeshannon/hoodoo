@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Artwork approved for {{ order.number }}.{% endblock %}
+{% block heading %}Artwork approved{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>The artwork for order <b>{{ order.number }}</b> is approved. Next stop: production.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Your cart is saved: {{ count }} item{{ 's' if count != 1 }}.{% endblock %}
+{% block heading %}You left something in your cart{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>You left {{ 'this' if count == 1 else 'these' }} in your Hoodoo AK cart. It's saved and ready when you are.</p>
+{{ p.lines(lines) }}
+{% if subtotal %}<p style="font-size:14px;text-align:right">Subtotal <b>${{ subtotal }}</b></p>{% endif %}
+{{ p.button(link, "Back to my cart") }}
+{{ p.muted("Prices are checked again when you order. Sign in on any device to see this cart.") }}
+{% endblock %}
+{% block footer_note %}Don't want cart reminders? <a href="{{ optout }}" style="color:{{ brand.muted }}">Turn them off</a>.<br>{% endblock %}

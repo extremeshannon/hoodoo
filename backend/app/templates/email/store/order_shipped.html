@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} is on its way.{% endblock %}
+{% block heading %}Your order has shipped{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Order <b>{{ order.number }}</b> is on its way{% if order.address %} to {{ order.address }}{% endif %}.</p>
+{% if tracking %}<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;margin:6px 0"><tr><td style="color:{{ brand.muted }};padding-right:10px">{{ carrier or "Tracking" }}</td><td><b>{% if tracking_url %}<a href="{{ tracking_url }}">{{ tracking }}</a>{% else %}{{ tracking }}{% endif %}</b></td></tr></table>{% endif %}
+{{ p.button(link, "View your order") }}
+{% endblock %}

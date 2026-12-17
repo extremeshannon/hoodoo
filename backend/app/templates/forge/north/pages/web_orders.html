@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('globe') }}</div>
-  <div class="page-tt"><h1>Web Orders</h1><p>Orders customers placed on hoodooak.com. Card payments go through Stripe and show as Paid here (TEST means Stripe test mode, no real money). Unpaid orders (quoted shipping, or a checkout that wasn’t finished) need the total confirmed with the customer. Customers see the status in their account.</p></div>
+  <div class="page-tt"><h1>Web Orders</h1><p>Orders customers placed on hoodooak.com. Card payments go through Stripe and show as Paid here (TEST means Stripe test mode, no real money). Unpaid orders (quoted shipping, or a checkout that wasn’t finished) need the total confirmed with the customer. Customers see the status in their account and get an email for each status change (<a class="link" href="/forge/orders/emails">Store Emails</a>).</p></div>
   <div class="page-actions"><a class="btn" href="/forge/orders">{{ icon('shopping-cart') }} Shop Orders</a></div>
 </div>
 <section class="panel" style="padding:2px 8px 8px">
@@ -32,6 +32,11 @@
       <div>
         <p><a href="mailto:{{ o.email }}?subject={{ ('Hoodoo AK order ' ~ o.number)|urlencode }}">{{ o.email }}</a>{% if o.phone %}<br>{{ o.phone }}{% endif %}{% if o.address %}<br>{{ o.address }}{% endif %}</p>
         <label>Status <select class="wo-set">{% for k, l in WEB_STATUSES %}<option value="{{ k }}" {{ 'selected' if k == o.status }}>{{ l }}</option>{% endfor %}</select></label>
+        {% if o.method != 'pickup' %}<div style="display:grid;grid-template-columns:110px 1fr;gap:6px;margin-top:8px">
+          <select class="wo-carrier" aria-label="Carrier">{% for c in ['USPS','UPS','FedEx','DHL','Other'] %}<option {{ 'selected' if (o.tracking.carrier or 'USPS') == c }}>{{ c }}</option>{% endfor %}</select>
+          <input class="wo-track" type="text" maxlength="80" placeholder="Tracking number" value="{{ o.tracking.number or '' }}" aria-label="Tracking number">
+        </div><small style="color:#9aa7b4">Add tracking before setting “Ready / shipped” so the shipped email includes it.</small>{% endif %}
+        <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" class="wo-notify" checked> Email the customer about the new status</label>
         <button class="btn btn-sm wo-save" type="button" data-save style="margin-top:6px">Save</button> <span class="wo-msg" role="status"></span>
       </div>
     </div>
@@ -45,8 +50,9 @@
   document.querySelectorAll(".iq").forEach((row) => {
     row.querySelector(".wo-save").addEventListener("click", async () => {
       const msg = row.querySelector(".wo-msg"), sel = row.querySelector(".wo-set"); msg.textContent = "Saving…";
-      const r = await fetch("/api/store/orders/" + row.dataset.id, { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: sel.value }) });
-      if (r.ok) { row.querySelector(".wo-st").textContent = sel.options[sel.selectedIndex].text; msg.textContent = "Saved"; } else { msg.textContent = "Couldn’t save (" + r.status + ")"; }
+      const r = await fetch("/api/store/orders/" + row.dataset.id, { method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ status: sel.value, notify: row.querySelector(".wo-notify").checked },
+        row.querySelector(".wo-track") ? { carrier: row.querySelector(".wo-carrier").value, tracking: row.querySelector(".wo-track").value } : {})) });
+      if (r.ok) { const j = await r.json(); row.querySelector(".wo-st").textContent = sel.options[sel.selectedIndex].text; msg.textContent = j.emailed ? "Saved · email queued (see Store Emails log)" : "Saved"; } else { msg.textContent = "Couldn’t save (" + r.status + ")"; }
     });
   });
 })();

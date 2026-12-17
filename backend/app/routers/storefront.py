@@ -353,6 +353,7 @@ def web_order_dict(o) -> dict[str, Any]:
         "phone": dest.get("phone") or "",
         "subtotal": f"{o.subtotal:.2f}", "shipping": f"{(o.shipping_amount or 0):.2f}", "total": f"{(o.total if o.total is not None else o.subtotal):.2f}",
         "note": o.customer_note or "",
+        "tracking": ful.get("tracking") or {},
         "payment_status": getattr(o, "payment_status", None) or "unpaid", "payment_mode": getattr(o, "payment_mode", None),
         "payment_intent_id": getattr(o, "payment_intent_id", None),
         "amount_paid": f"{o.amount_paid:.2f}" if getattr(o, "amount_paid", None) is not None else None,
@@ -362,6 +363,9 @@ def web_order_dict(o) -> dict[str, Any]:
 
 class WebOrderPatch(BaseModel):
     status: str
+    carrier: str | None = Field(None, max_length=40)
+    tracking: str | None = Field(None, max_length=80)
+    notify: bool = True  # email the customer about the new status (when that status has an email turned on)
 
 
 @router.patch("/api/store/orders/{order_id}")
@@ -377,13 +381,26 @@ def patch_web_order(order_id: uuid.UUID, body: WebOrderPatch, background: Backgr
         raise HTTPException(status_code=404, detail="Not found")
     changed = o.status != body.status
     o.status = body.status
+    if body.tracking is not None or body.carrier is not None:
+        ful = dict(o.fulfillment) if isinstance(o.fulfillment, dict) else {}
+        num = " ".join((body.tracking or "").split())
+        if num:
+            from app.store_emails import tracking_url
+
+            carrier = (body.carrier or "").strip()
+            ful["tracking"] = {"carrier": carrier, "number": num, "url": tracking_url(carrier, num)}
+        else:
+            ful.pop("tracking", None)
+        o.fulfillment = ful
     db.commit()
     db.refresh(o)
-    if changed and o.user:
+    out = web_order_dict(o)
+    out["emailed"] = None
+    if changed and body.notify and o.user:
         from app.store_emails import queue_order_status
 
-        queue_order_status(background, o.id, o.status, o.user.email)
-    return web_order_dict(o)
+        out["emailed"] = queue_order_status(background, o, o.status, o.user.email, o.user.full_name or "")
+    return out
 
 
 # ---------------------------------------------------------------- product images (public, in-store products only)

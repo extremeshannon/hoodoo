@@ -1,0 +1,9 @@
+New {{ kind }} {{ ref }} from {{ name }} <{{ email }}> {{ phone or "" }}
+Topic: {{ topic or "" }}
+
+{{ message }}
+
+Files: {{ files or "none" }}
+
+{{ link }}
+{% include "store/_footer.txt" %}

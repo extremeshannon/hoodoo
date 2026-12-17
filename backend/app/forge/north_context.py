@@ -118,6 +118,7 @@ _SUBNAV: dict[str, list[tuple[str, str, str]]] = {
     "orders": [
         ("all", "Shop Orders", "/forge/orders"),
         ("web", "Web Orders", "/forge/orders/web"),
+        ("emails", "Store Emails", "/forge/orders/emails"),
     ],
     "production": [
         ("board", "Production Board", "/forge/production"),

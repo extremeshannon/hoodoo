@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, nulls_last, select, text
 from sqlalchemy.exc import IntegrityError
@@ -291,6 +291,7 @@ def update_account(
 def set_password(
     user_id: UUID,
     body: PasswordIn,
+    background: BackgroundTasks,
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -306,4 +307,7 @@ def set_password(
         )
     )
     db.commit()
+    from app.password_reset_mail import queue_password_changed
+
+    queue_password_changed(background, user, "by a Hoodoo AK admin")
     return {"ok": True}

@@ -1,0 +1,13 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Still thinking it over? Your cart is saved.{% endblock %}
+{% block heading %}Still thinking it over?{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Your cart is still here. If you have a question about sizing, materials or lead time, reply or call {{ brand.phone }}. We're happy to help.</p>
+{{ p.lines(lines) }}
+{% if subtotal %}<p style="font-size:14px;text-align:right">Subtotal <b>${{ subtotal }}</b></p>{% endif %}
+{{ p.button(link, "Back to my cart") }}
+{{ p.muted("Prices are checked again when you order. Sign in on any device to see this cart.") }}
+{% endblock %}
+{% block footer_note %}Don't want cart reminders? <a href="{{ optout }}" style="color:{{ brand.muted }}">Turn them off</a>.<br>{% endblock %}

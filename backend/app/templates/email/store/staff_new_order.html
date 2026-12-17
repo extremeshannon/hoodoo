@@ -1,0 +1,12 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}{{ name }}: ${{ order.total }}{{ " paid" if order.paid }}.{% endblock %}
+{% block heading %}New web order {{ order.number }}{% endblock %}
+{% block body %}
+<p>{% if order.paid %}<b style="color:#3fbf7f">PAID by card{% if order.payment_mode == "test" %} (Stripe TEST){% endif %}.</b> {% endif %}From <b>{{ name }}</b> &lt;{{ email }}&gt;.</p>
+{{ p.lines(order.lines) }}
+{{ p.totals(order) }}
+{% if order.address %}<p style="font-size:14px">Ship to: {{ order.address }}</p>{% endif %}
+{% if order.note %}<p style="white-space:pre-wrap;font-size:14px">{{ order.note }}</p>{% endif %}
+{{ p.button(link, "Open Web Orders in Forge") }}
+{% endblock %}

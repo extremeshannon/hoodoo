@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} is being made.{% endblock %}
+{% block heading %}Your order is being made{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Good news: order <b>{{ order.number }}</b> is in production in our Wasilla shop.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

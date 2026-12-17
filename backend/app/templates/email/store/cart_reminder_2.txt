@@ -1,0 +1,13 @@
+Hi{{ (" " ~ name) if name }},
+
+Your cart is still here. If you have a question about sizing, materials or lead time, call {{ brand.phone }}. We're happy to help.
+
+{% with items=lines %}{% include "store/_lines.txt" %}{% endwith %}
+{% if subtotal %}Subtotal ${{ subtotal }}
+{% endif %}
+
+Back to your cart: {{ link }}
+
+Prices are checked again when you order.
+Don't want cart reminders? {{ optout }}
+{% include "store/_footer.txt" %}

@@ -5,7 +5,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
@@ -132,11 +132,18 @@ def me(user: User = Depends(get_current_user)):
     return user
 
 
+def _send_reset(email: str, name: str, link: str, settings) -> None:
+    if send_password_reset_email(email, link, settings, name):
+        logger.info("Password reset email sent to %s", email)
+    else:
+        logger.warning("Password reset for %s was not emailed to the account (no mailbox, or store emails in test mode)", email)
+
+
 _GENERIC_FORGOT_MSG = "If an account exists for that email, you'll receive reset instructions shortly."
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordOut)
-def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
+def forgot_password(body: ForgotPasswordIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     """
     Creates a one-time reset token. Response is always the same whether the email exists
     (avoid account enumeration). With SMTP configured, sends mail; otherwise logs the link (dev).
@@ -167,20 +174,14 @@ def forgot_password(body: ForgotPasswordIn, db: Session = Depends(get_db)):
         from app.mailer import base_url
 
         link = f"{base_url()}/reset-password?token={raw}"
-        if send_password_reset_email(user.email, link, settings):
-            logger.info("Password reset email sent to %s", user.email)
-        else:
-            logger.warning(
-                "Password reset for %s — SMTP not configured; use this link once: %s",
-                user.email,
-                link,
-            )
+        # Sent after the response, so the reply takes the same time whether or not the account exists.
+        background.add_task(_send_reset, user.email, user.full_name or "", link, settings)
 
     return ForgotPasswordOut(message=_GENERIC_FORGOT_MSG)
 
 
 @router.post("/reset-password", response_model=ResetPasswordOut)
-def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
+def reset_password(body: ResetPasswordIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Exchange a valid token from the email (or dev log) for a new password."""
     now = datetime.now(UTC)
     th = hash_reset_token(body.token.strip())
@@ -202,4 +203,7 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)):
     row.used_at = now
     forgeid.password_set(user)
     db.commit()
+    from app.password_reset_mail import queue_password_changed
+
+    queue_password_changed(background, user, "with a reset link")
     return ResetPasswordOut(message="Your password was updated. You can sign in now.")

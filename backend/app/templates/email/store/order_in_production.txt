@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+Good news: order {{ order.number }} is in production in our Wasilla shop.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

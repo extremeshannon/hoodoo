@@ -1,4 +1,9 @@
-"""Storefront emails: order receipts and shop alerts, inquiry receipts and alerts, order status updates."""
+"""Storefront emails: order receipts and shop alerts, inquiry receipts and alerts, order status updates.
+
+The emails themselves (wording, layout) are templates in app/templates/email/store/, listed in
+app/store_mail/registry.py. This module only gathers the data and queues them. Staff turn each one on or off,
+preview it and send a test in Forge > Orders > Store Emails.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +11,8 @@ from typing import Any
 
 from fastapi import BackgroundTasks
 
-from app.mailer import base_url, button, esc, mail_enabled, notify_address, send_mail
+from app.store_mail import send as sm
+from app.store_mail.registry import status_email_key
 
 STATUS_TEXT = {
     "submitted": "Order received", "confirmed": "Confirmed & paid", "artwork": "Artwork approved",
@@ -14,86 +20,92 @@ STATUS_TEXT = {
     "completed": "Completed", "cancelled": "Cancelled",
 }
 
+CARRIERS = {  # carrier -> tracking page (number appended)
+    "USPS": "https://tools.usps.com/go/TrackConfirmAction?tLabels=",
+    "UPS": "https://www.ups.com/track?tracknum=",
+    "FedEx": "https://www.fedex.com/fedextrack/?trknbr=",
+    "DHL": "https://www.dhl.com/us-en/home/tracking/tracking-express.html?tracking-id=",
+}
+
 
 def order_number(order_id) -> str:
     return "HAK-" + str(order_id).replace("-", "")[:8].upper()
 
 
-def _lines_html(lines: list[dict[str, Any]]) -> str:
-    rows = "".join(
-        f'<tr><td style="padding:6px 0;border-bottom:1px solid #22303c">{esc(l["qty"])} × <b>{esc(l["name"])}</b><br><small style="color:#9fb0c3">{esc(l["label"])}</small></td>'
-        f'<td align="right" style="padding:6px 0;border-bottom:1px solid #22303c">${esc(l["total"])}</td></tr>'
-        for l in lines
-    )
-    return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">{rows}</table>'
+def order_link(order_id) -> str:
+    return f"{sm.site_url()}/portal-order.html?id={order_id}"
 
 
-def _lines_text(lines: list[dict[str, Any]]) -> str:
-    return "\n".join(f"  {l['qty']} x {l['name']} ({l['label']}) ${l['total']}" for l in lines)
+def tracking_url(carrier: str | None, number: str | None) -> str:
+    if not number:
+        return ""
+    base = CARRIERS.get((carrier or "").strip())
+    return base + "".join(number.split()) if base else ""
+
+
+def _first(name: str | None) -> str:
+    return (name or "").strip().split(" ")[0]
 
 
 def queue_order_placed(bg: BackgroundTasks, order: dict[str, Any], customer_email: str, customer_name: str) -> bool:
-    """order: number, lines[{qty,name,label,total}], subtotal, shipping, total, delivery, note; optional paid (card payment
-    confirmed by Stripe) and payment_mode ('test' adds a TEST tag to the subjects)."""
-    if not mail_enabled():
-        return False
-    link = f"{base_url()}/portal-order.html?id={order['id']}"
-    totals = f"Subtotal ${order['subtotal']} · {order['delivery']} ${order['shipping']} · Total ${order['total']}"
-    paid = bool(order.get("paid"))
-    tag = "[TEST] " if order.get("payment_mode") == "test" else ""
-    pay_line = (f"Paid by card: ${order['total']}. We'll confirm the production date." if paid else
-                "We'll review it and confirm the total and production date. We'll send payment instructions.")
-    text = (f"Thanks{(' ' + customer_name) if customer_name else ''}, your order {order['number']} is in.\n\n{_lines_text(order['lines'])}\n\n{totals}\n\n"
-            f"{pay_line}\n\n"
-            f"Track it: {link}")
-    body = (f"<p>Thanks{(' ' + esc(customer_name)) if customer_name else ''}, your order <b>{esc(order['number'])}</b> is in.</p>"
-            + _lines_html(order["lines"]) + f'<p style="margin-top:10px">{esc(totals)}</p>'
-            + f"<p>{esc(pay_line)}</p>"
-            + button(link, "Track your order"))
-    bg.add_task(send_mail, customer_email, f"{tag}Hoodoo AK order {order['number']} received", text, body)
-    shop = notify_address()
-    if shop:
-        staff_link = f"{base_url().replace('://www.', '://forge.')}/forge/orders/web"
-        stext = f"{'PAID by card. ' if paid else ''}New web order {order['number']} from {customer_name} <{customer_email}>\n\n{_lines_text(order['lines'])}\n\n{totals}\n{order.get('note') or ''}\n\n{staff_link}"
-        sbody = (f"<p>New web order <b>{esc(order['number'])}</b> from {esc(customer_name)} &lt;{esc(customer_email)}&gt;.</p>" + _lines_html(order["lines"])
-                 + f"<p>{esc(totals)}</p>" + (f'<p style="white-space:pre-wrap">{esc(order.get("note"))}</p>' if order.get("note") else "")
-                 + button(staff_link, "Open Web Orders in Forge"))
-        bg.add_task(send_mail, shop, f"{tag}New web order {order['number']}{' (paid)' if paid else ''}", stext, sbody, customer_email)
-    return True
+    """order: id, number, lines[{qty,name,label,total}], subtotal, shipping, total, delivery, note, address; optional paid
+    (card payment confirmed by Stripe) and payment_mode ('test' adds a Stripe TEST tag to the subjects)."""
+    tag = "[Stripe TEST] " if order.get("payment_mode") == "test" else ""
+    ref = f"order:{order['id']}"
+    sent = sm.queue(bg, "order_received", customer_email,
+                    {"name": _first(customer_name), "order": order, "tag": tag, "link": order_link(order["id"])}, ref=ref)
+    sm.queue(bg, "staff_new_order", sm.staff_address(sm.load_settings()),
+             {"name": customer_name or customer_email, "email": customer_email, "order": order, "tag": tag,
+              "link": f"{sm.forge_url()}/forge/orders/web"}, ref=ref, reply_to=customer_email)
+    return sent
 
 
-def queue_order_status(bg: BackgroundTasks, order_id, status: str, customer_email: str) -> bool:
-    if not mail_enabled() or not customer_email or status == "submitted":
-        return False
-    num, label = order_number(order_id), STATUS_TEXT.get(status, status)
-    link = f"{base_url()}/portal-order.html?id={order_id}"
-    bg.add_task(send_mail, customer_email, f"Hoodoo AK order {num}: {label}",
-                f"Your order {num} is now: {label}.\n\n{link}",
-                f"<p>Your order <b>{esc(num)}</b> is now <b>{esc(label)}</b>.</p>" + button(link, "View your order"))
-    return True
+def order_email_data(o) -> dict[str, Any]:
+    """The order fields the order emails use, from an Order with .lines loaded."""
+    from app.orders_format import order_to_out
+
+    out = order_to_out(o)
+    ful = o.fulfillment if isinstance(o.fulfillment, dict) else {}
+    dest = ful.get("destination") or {}
+    method = ful.get("method") or "pickup"
+    address = ", ".join(str(dest.get(k) or "") for k in ("name", "line1", "line2", "city", "region", "postal") if dest.get(k)) \
+        if method != "pickup" else ""
+    return {
+        "id": str(o.id), "number": order_number(o.id), "subtotal": out.subtotal, "shipping": out.shipping, "total": out.total,
+        "delivery": out.fulfillment_label or ("Pickup" if method == "pickup" else "Shipping"),
+        "method": method, "address": address, "note": o.customer_note,
+        "paid": getattr(o, "payment_status", None) == "paid", "payment_mode": getattr(o, "payment_mode", None),
+        "lines": [{"qty": l.quantity, "name": l.product_name, "label": l.label, "total": l.line_total} for l in out.lines],
+    }
+
+
+def queue_order_status(bg: BackgroundTasks, o, status: str, customer_email: str, customer_name: str = "") -> str | None:
+    """Queue the email for a web order's new status (o = Order with .lines). Returns the email key, or None."""
+    if not customer_email:
+        return None
+    data = order_email_data(o)
+    key = status_email_key(status, data["method"])
+    if key is None:
+        return None
+    ful = o.fulfillment if isinstance(o.fulfillment, dict) else {}
+    tr = ful.get("tracking") or {}
+    ctx = {"name": _first(customer_name), "order": data, "link": order_link(o.id),
+           "carrier": tr.get("carrier") or "", "tracking": tr.get("number") or "",
+           "tracking_url": tr.get("url") or tracking_url(tr.get("carrier"), tr.get("number"))}
+    sm.queue(bg, key, customer_email, ctx, ref=f"order:{o.id}")
+    return key
 
 
 KIND_TEXT = {"contact": "message", "quote": "quote request", "project": "project request"}
 
 
 def queue_inquiry(bg: BackgroundTasks, inq: dict[str, Any]) -> bool:
-    if not mail_enabled():
-        return False
     kind = KIND_TEXT.get(inq["kind"], "message")
     ref = inq["reference"]
-    text = (f"Thanks {inq['name']}, we got your {kind} ({ref}). We'll reply by email or phone, usually within a business day.\n\n"
-            "Keep this reference if you call us: 907.202.5634.")
-    body = (f"<p>Thanks {esc(inq['name'])}, we got your {kind}.</p><p>Reference <b>{esc(ref)}</b>. We’ll reply by email or phone.</p>"
-            "<p style=\"color:#9fb0c3\">Keep this reference if you call us: 907.202.5634.</p>")
-    bg.add_task(send_mail, inq["email"], f"Hoodoo AK {kind} received ({ref})", text, body)
-    shop = notify_address()
-    if shop:
-        staff_link = f"{base_url().replace('://www.', '://forge.')}/forge/customers/web-inquiries"
-        files = ", ".join(a["name"] for a in inq.get("attachments") or []) or "none"
-        stext = (f"New {kind} {ref} from {inq['name']} <{inq['email']}> {inq.get('phone') or ''}\nTopic: {inq.get('topic') or ''}\n\n"
-                 f"{inq.get('message') or ''}\n\nFiles: {files}\n\n{staff_link}")
-        sbody = (f"<p>New {kind} <b>{esc(ref)}</b> from {esc(inq['name'])} &lt;{esc(inq['email'])}&gt; {esc(inq.get('phone') or '')}</p>"
-                 f"<p><b>Topic:</b> {esc(inq.get('topic') or '')}</p><p style=\"white-space:pre-wrap\">{esc(inq.get('message') or '')}</p>"
-                 f"<p><b>Files:</b> {esc(files)}</p>" + button(staff_link, "Open Web Inquiries in Forge"))
-        bg.add_task(send_mail, shop, f"New {kind} {ref}: {inq['name']}", stext, sbody, inq["email"])
-    return True
+    sent = sm.queue(bg, "inquiry_received", inq["email"], {"name": _first(inq["name"]), "kind": kind, "ref": ref}, ref=f"inquiry:{ref}")
+    files = ", ".join(a["name"] for a in inq.get("attachments") or [])
+    sm.queue(bg, "staff_new_inquiry", sm.staff_address(sm.load_settings()),
+             {"name": inq["name"], "email": inq["email"], "phone": inq.get("phone") or "", "kind": kind, "ref": ref,
+              "topic": inq.get("topic") or "", "message": inq.get("message") or "", "files": files,
+              "link": f"{sm.forge_url()}/forge/customers/web-inquiries"}, ref=f"inquiry:{ref}", reply_to=inq["email"])
+    return sent

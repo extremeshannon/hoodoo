@@ -5,7 +5,9 @@ Set in the server secrets (never in git):
   SMTP_USER=shannon@hoodooak.com  SMTP_PASSWORD=...  SMTP_FROM="Hoodoo AK <shannon@hoodooak.com>"
   STORE_NOTIFY_EMAIL=shannon@hoodooak.com  STORE_BASE_URL=https://www.hoodooak.com
 
-When SMTP_HOST is empty nothing is sent and every caller is told so; pages never claim an email went out.
+When SMTP_HOST is empty, store email goes out through the Here's Hopin It Opens Bluehost mailbox as "Hoodoo AK"
+(app/store_mail/send.py). With no mailbox at all nothing is sent and every caller is told so.
+Store emails are templates now (app/store_mail); send_mail below is kept for any older caller.
 Sending runs after the response (FastAPI background tasks) so a slow mail server never slows checkout.
 """
 
@@ -24,13 +26,16 @@ logger = logging.getLogger("hoodoo.mail")
 
 
 def mail_enabled() -> bool:
-    s = get_settings()
-    return bool((s.smtp_host or "").strip() and (s.smtp_from or s.smtp_user or "").strip())
+    from app.store_mail.send import mail_ready
+
+    return mail_ready()
 
 
 def base_url() -> str:
-    s = get_settings()
-    return (s.store_base_url or s.public_base_url or "").rstrip("/")
+    """The public store address for links in emails (never the container's localhost address)."""
+    from app.store_mail.send import site_url
+
+    return site_url()
 
 
 def notify_address() -> str:
@@ -50,38 +55,35 @@ def _wrap(title: str, body_html: str) -> str:
 
 
 def send_mail(to: str, subject: str, text: str, html_body: str | None = None, reply_to: str | None = None) -> bool:
-    """Send one message. Returns True when the server accepted it."""
-    s = get_settings()
-    if not mail_enabled() or not to:
-        logger.info("mail not sent (SMTP not configured): %s -> %s", subject, to)
+    """Send one ad-hoc message through the store mailbox (test mode sends it to the mailbox). True when accepted."""
+    from email.message import EmailMessage
+    from email.utils import formataddr
+
+    from app.store_mail import send as sm
+
+    box = sm.mailbox()
+    if not box["ok"] or not to:
+        logger.info("mail not sent (no mailbox): %s -> %s", subject, to)
         return False
+    cfg = sm.load_settings()
+    dest = to if cfg.get("mode") == "live" else sm.test_mailbox()
     msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = (s.smtp_from or s.smtp_user or "").strip()
-    msg["To"] = to
-    msg["Message-ID"] = make_msgid(domain="hoodooak.com")
+    msg["Subject"] = subject if dest == to else f"[TEST to {to}] {subject}"
+    msg["From"] = formataddr((sm.FROM_NAME, box["from"]))
+    msg["To"] = dest
+    msg["Message-ID"] = make_msgid(domain=box["from"].split("@")[-1])
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content(text)
     if html_body:
         msg.add_alternative(_wrap(subject, html_body), subtype="html")
     try:
-        if s.smtp_use_ssl:
-            with smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=30, context=ssl.create_default_context()) as smtp:
-                if s.smtp_user:
-                    smtp.login(s.smtp_user, s.smtp_password or "")
-                smtp.send_message(msg)
-        else:
-            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30) as smtp:
-                if s.smtp_use_tls:
-                    smtp.starttls(context=ssl.create_default_context())
-                if s.smtp_user:
-                    smtp.login(s.smtp_user, s.smtp_password or "")
-                smtp.send_message(msg)
-    except (OSError, smtplib.SMTPException) as e:
-        logger.error("mail failed: %s -> %s: %s", subject, to, e)
+        sm._smtp_send(box, msg)
+    except (OSError, ValueError, smtplib.SMTPException) as e:
+        logger.error("mail failed: %s -> %s: %s", subject, dest, e)
+        sm._log("other", to, dest, subject, "failed", cfg.get("mode"), None, str(e))
         return False
-    logger.info("mail sent: %s -> %s", subject, to)
+    sm._log("other", to, dest, subject, "sent" if dest == to else "test", cfg.get("mode"), None)
     return True
 
 

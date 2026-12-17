@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+Order {{ order.number }} is complete. Thanks for buying gear built in Alaska. Questions about fit or care? Call {{ brand.phone }}.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

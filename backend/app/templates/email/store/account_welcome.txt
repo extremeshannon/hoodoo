@@ -1,0 +1,9 @@
+Hi{{ (" " ~ name) if name }},
+
+Thanks for creating a Hoodoo AK account.
+
+Confirm your email address so you can place orders:
+{{ link }}
+
+This link works for {{ hours }} hours. If you didn't create this account, you can ignore this email.
+{% include "store/_footer.txt" %}

@@ -1,0 +1,13 @@
+Hi{{ (" " ~ name) if name }},
+
+Your order {{ order.number }} is in.{% if order.paid %} We received your card payment of ${{ order.total }}.{% endif %}
+
+{% with items=order.lines %}{% include "store/_lines.txt" %}{% endwith %}
+Subtotal ${{ order.subtotal }} · {{ order.delivery or "Delivery" }} ${{ order.shipping }} · Total ${{ order.total }}
+{% if order.address %}Ship to: {{ order.address }}
+{% endif %}
+
+{% if order.paid %}We'll confirm the production date and keep you posted by email.{% else %}We'll review it, confirm the total and production date, and send payment instructions.{% endif %}
+
+Track your order: {{ link }}
+{% include "store/_footer.txt" %}

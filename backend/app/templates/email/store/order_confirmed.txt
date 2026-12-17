@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+Your order {{ order.number }} is confirmed{% if order.paid %} and paid{% endif %}. We'll let you know when it moves into production.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

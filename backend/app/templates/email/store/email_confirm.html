@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Your new confirm link is inside.{% endblock %}
+{% block heading %}Confirm your email{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Here's a new link to confirm your email address:</p>
+{{ p.button(link, "Confirm my email") }}
+{{ p.muted("This link works for " ~ hours ~ " hours.") }}
+{% endblock %}

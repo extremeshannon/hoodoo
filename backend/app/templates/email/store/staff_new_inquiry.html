@@ -1,0 +1,11 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}{{ topic or kind }} from {{ name }}.{% endblock %}
+{% block heading %}New {{ kind }} {{ ref }}{% endblock %}
+{% block body %}
+<p>From <b>{{ name }}</b> &lt;{{ email }}&gt;{% if phone %} · {{ phone }}{% endif %}</p>
+{% if topic %}<p><b>Topic:</b> {{ topic }}</p>{% endif %}
+<p style="white-space:pre-wrap">{{ message }}</p>
+<p><b>Files:</b> {{ files or "none" }}</p>
+{{ p.button(link, "Open Web Inquiries in Forge") }}
+{% endblock %}

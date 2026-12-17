@@ -1,0 +1,9 @@
+Hi{{ (" " ~ name) if name }},
+
+We set up a Hoodoo AK account for you{% if email %} (sign-in: {{ email }}){% endif %}. You can follow your orders, approve proofs and reorder from it.
+
+Choose your password to finish:
+{{ link }}
+
+This link works for {{ hours }} hours. If it runs out, use Forgot password on the sign-in page.
+{% include "store/_footer.txt" %}

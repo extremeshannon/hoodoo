@@ -1,0 +1,7 @@
+Hi{{ (" " ~ name) if name }},
+
+Here's a new link to confirm your Hoodoo AK email address:
+{{ link }}
+
+This link works for {{ hours }} hours.
+{% include "store/_footer.txt" %}

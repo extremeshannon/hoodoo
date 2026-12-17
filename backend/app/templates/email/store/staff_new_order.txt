@@ -1,0 +1,11 @@
+{% if order.paid %}PAID by card{% if order.payment_mode == "test" %} (Stripe TEST){% endif %}. {% endif %}New web order {{ order.number }} from {{ name }} <{{ email }}>
+
+{% with items=order.lines %}{% include "store/_lines.txt" %}{% endwith %}
+Subtotal ${{ order.subtotal }} · {{ order.delivery or "Delivery" }} ${{ order.shipping }} · Total ${{ order.total }}
+{% if order.address %}Ship to: {{ order.address }}
+{% endif %}{% if order.note %}
+{{ order.note }}
+{% endif %}
+
+{{ link }}
+{% include "store/_footer.txt" %}

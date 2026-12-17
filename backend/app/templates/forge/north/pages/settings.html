@@ -21,7 +21,8 @@
 </section>
 <section class="panel">
   {% call ui.panel_head('mail', 'Store email') %}<span class="st-pill {{ 'st-off' if MAIL_ON else 'st-on' }}">{{ 'Connected' if MAIL_ON else 'Not set up' }}</span>{% endcall %}
-  {% if MAIL_ON %}<p style="margin:0">Customer emails are sending. Shop alerts go to <b>{{ NOTIFY or 'nobody (set STORE_NOTIFY_EMAIL)' }}</b>.</p>
-  {% else %}<p style="margin:0">No store email is sent yet. Add the SMTP settings to the server secrets file, then recreate the API container.</p>{% endif %}
+  {% if MAIL_ON %}<p style="margin:0">A mailbox is connected. Store emails are <b>{{ 'LIVE (customers get them)' if MAIL_MODE == 'live' else 'in TEST mode (everything goes to ' ~ TEST_BOX ~ ')' }}</b>. Shop alerts go to <b>{{ NOTIFY }}</b>.</p>
+  {% else %}<p style="margin:0">No mailbox is connected, so no store email is sent.</p>{% endif %}
+  <p style="margin:10px 0 0"><a class="btn" href="/forge/orders/emails">{{ icon('mail') }} Store Emails: turn on/off, preview, send a test, send log</a></p>
 </section>
 {% endblock %}

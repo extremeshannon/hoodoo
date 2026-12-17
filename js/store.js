@@ -58,6 +58,32 @@
     },
   };
   HAKCart.badge();
+  /* ---------- saved cart (signed-in customers on the live site) ----------
+     A copy of the cart is saved to the account so it follows them to other devices and so the store can send a
+     "you left something in your cart" reminder. Prices in the copy are for display only. */
+  (function () {
+    var LV = window.HAKLive;
+    if (!window.HAK_LIVE || !LV) return;
+    function me() { var s = LV.session(); return s && s.role === "customer" ? s : null; }
+    var timer = null, setRaw = HAKCart.set;
+    function push() {
+      if (!me()) return;
+      var lines = HAKCart.get().slice(0, 40).map(function (l) {
+        var u = HAKCart.unit(l);
+        return { name: String(l.name || "").slice(0, 160), qty: l.qty || 0, unit: u == null ? null : u, label: (l.design && l.design.summary) || "",
+          img: String(l.img || "").slice(0, 300), href: String(l.href || "").slice(0, 300), raw: l };
+      });
+      LV.req("PUT", "/api/store/cart/saved", { lines: lines }).catch(function () { });
+    }
+    HAKCart.set = function (lines) { var ok = setRaw(lines); clearTimeout(timer); timer = setTimeout(push, 2500); return ok; };
+    // Signed in with an empty cart on this device: bring back the cart saved on the account (from a reminder link or another device).
+    if (me() && HAKCart.count() === 0) {
+      LV.req("GET", "/api/store/cart/saved").then(function (r) {
+        var lines = (r && r.lines || []).filter(function (l) { return l && l.product && l.qty > 0; });
+        if (lines.length && HAKCart.count() === 0) { setRaw(lines); if (HAKCart.count() > 0 && /checkout-cart\.html/.test(location.pathname)) location.reload(); }
+      }, function () { });
+    }
+  })();
   function bumpCart() { HAKCart.badge(); }
 
   /* ---------- header: mobile menu ---------- */

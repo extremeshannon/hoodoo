@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} is in final checks.{% endblock %}
+{% block heading %}Final checks{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Order <b>{{ order.number }}</b> is done and going through our final quality check.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

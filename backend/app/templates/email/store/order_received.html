@@ -1,0 +1,13 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }}: {{ "paid, " if order.paid }}total ${{ order.total }}.{% endblock %}
+{% block heading %}Thanks for your order{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Your order <b>{{ order.number }}</b> is in.{% if order.paid %} We received your card payment of <b>${{ order.total }}</b>.{% endif %}</p>
+{{ p.lines(order.lines) }}
+{{ p.totals(order) }}
+{% if order.address %}<p style="font-size:14px"><span style="color:{{ brand.muted }}">Ship to:</span> {{ order.address }}</p>{% endif %}
+<p>{% if order.paid %}We'll confirm the production date and keep you posted by email.{% else %}We'll review it, confirm the total and production date, and send payment instructions.{% endif %}</p>
+{{ p.button(link, "Track your order") }}
+{% endblock %}

@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+Order {{ order.number }} is ready. Pick it up at our Wasilla shop. Call {{ brand.phone }} to set a time.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

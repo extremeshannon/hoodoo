@@ -1,0 +1,11 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Choose a password to finish setting up your account.{% endblock %}
+{% block heading %}Your Hoodoo AK account is ready{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>We set up a Hoodoo AK account for you{% if email %} (sign-in: <b>{{ email }}</b>){% endif %}. You can follow your orders, approve proofs and reorder from it.</p>
+<p>Choose your password to finish:</p>
+{{ p.button(link, "Set my password") }}
+{{ p.muted("This link works for " ~ hours ~ " hours. If it runs out, use Forgot password on the sign-in page.") }}
+{% endblock %}

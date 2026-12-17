@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Thanks for choosing Hoodoo AK.{% endblock %}
+{% block heading %}Thank you!{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Order <b>{{ order.number }}</b> is complete. Thanks for buying gear built in Alaska. Questions about fit or care? Just reply or call {{ brand.phone }}.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

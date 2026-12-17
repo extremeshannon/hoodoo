@@ -799,10 +799,12 @@ def forge_reports_analytics(request: Request, db: Session = Depends(get_db), use
 @router.get("/forge/settings")
 def forge_settings(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
     from app import storefront_mode
-    from app.mailer import mail_enabled, notify_address
+    from app.mailer import mail_enabled
+    from app.store_mail import send as sm
 
+    cfg = sm.load_settings(db)
     ctx = {"STORE_MODE": storefront_mode.current(db), "DEFAULT_MESSAGE": storefront_mode.DEFAULT_MESSAGE,
-           "MAIL_ON": mail_enabled(), "NOTIFY": notify_address()}
+           "MAIL_ON": mail_enabled(), "NOTIFY": sm.staff_address(cfg), "MAIL_MODE": cfg.get("mode"), "TEST_BOX": sm.test_mailbox()}
     return render_page(request, "settings", active="settings", ctx=ctx, user=user)
 
 

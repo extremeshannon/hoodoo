@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} was cancelled.{% endblock %}
+{% block heading %}Your order was cancelled{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Order <b>{{ order.number }}</b> was cancelled.{% if order.paid %} Your card payment of <b>${{ order.total }}</b> will be refunded to the same card; banks usually show it within 5 to 10 business days.{% endif %}</p><p>If this is a surprise, call us at {{ brand.phone }}.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

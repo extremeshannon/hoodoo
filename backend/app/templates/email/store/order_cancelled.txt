@@ -1,0 +1,7 @@
+Hi{{ (" " ~ name) if name }},
+
+Order {{ order.number }} was cancelled.{% if order.paid %} Your card payment of ${{ order.total }} will be refunded to the same card; banks usually show it within 5 to 10 business days.{% endif %}
+If this is a surprise, call us at {{ brand.phone }}.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

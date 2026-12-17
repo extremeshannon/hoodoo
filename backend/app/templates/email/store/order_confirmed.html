@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} is confirmed.{% endblock %}
+{% block heading %}Your order is confirmed{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Your order <b>{{ order.number }}</b> is confirmed{% if order.paid %} and paid{% endif %}. We'll let you know when it moves into production.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

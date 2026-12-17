@@ -347,6 +347,11 @@ from app.loft.pages import router as loft_router, legacy_router as loft_legacy_r
 from app.qrstock.pages import router as qrstock_router  # noqa: E402
 
 app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
+from app.store_mail.carts import router as store_mail_cart_router  # noqa: E402
+from app.store_mail.pages import router as store_mail_pages_router  # noqa: E402
+
+app.include_router(store_mail_cart_router)  # /api/store/cart/saved, /api/store/emails/optout
+app.include_router(store_mail_pages_router)  # Forge > Orders > Store Emails (before /forge/orders/{order_no})
 from app.helpcenter.pages import forge_help_router, goa_help_router, loft_help_router  # noqa: E402
 app.include_router(forge_help_router)  # Help Center per side: /forge/help, /loft/help, /goa/help
 app.include_router(loft_help_router)

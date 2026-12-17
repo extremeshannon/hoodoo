@@ -1,0 +1,119 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% block body_class %}pg-dir pg-live{% endblock %}
+{% block topbar_ctx %}{{ ui.ctx('Orders', 'Store Emails') }}{% endblock %}
+{% block content %}
+<style>
+.se-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.se-live{background:#0f2e1c;color:#5ee08d}.se-test{background:#3a2a0a;color:#ffc24a}.se-off{background:#2a1416;color:#ff8a8a}.se-mut{background:#1b232b;color:#9aa7b4}
+.se-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 6px;border-bottom:1px solid var(--line,#26323d)}
+.se-row h3{margin:0;font-size:15px}.se-row p{margin:3px 0;color:#9aa7b4;font-size:13px}.se-row .subj{color:#dfe7ee;font-size:13px}
+.se-row .tg{width:20px;height:20px;margin-top:2px}
+.se-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.se-f label{display:grid;gap:4px;font-size:13px;color:#c9d1d9}.se-f input[type=text],.se-f input[type=number],.se-f input[type=email]{background:#0f1418;border:1px solid #2a3540;color:#fff;border-radius:6px;padding:8px;font:inherit}
+.se-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.se-prev{display:none;margin-top:10px;border:1px solid #2a3540;border-radius:8px;overflow:hidden;background:#090C0F}
+.se-prev iframe{width:100%;height:560px;border:0;display:block;background:#090C0F}.se-prev .tabs{display:flex;gap:6px;padding:6px}
+.se-prev pre{white-space:pre-wrap;margin:0;padding:12px;color:#dfe7ee;font-size:13px;max-height:560px;overflow:auto}
+.se-log td{font-size:13px;vertical-align:top}
+@media (max-width:760px){.se-row{grid-template-columns:auto minmax(0,1fr)}.se-acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+<div class="page-head">
+  <div class="page-ic">{{ icon('mail') }}</div>
+  <div class="page-tt"><h1>Store Emails</h1><p>Every automatic email hoodooak.com sends: what sends it and when. Turn each on or off, preview it, send yourself a test, and see what went out. Wording and layout are templates (placeholder design until the final mockups are in).</p></div>
+  <div class="page-actions"><a class="btn" href="/forge/orders/web">{{ icon('globe') }} Web Orders</a></div>
+</div>
+
+<section class="panel">
+  {% call ui.panel_head('send', 'Sending') %}
+    {% if not BOX.ok %}<span class="se-pill se-off">No mailbox</span>{% elif CFG.mode == 'live' %}<span class="se-pill se-live">LIVE</span>{% else %}<span class="se-pill se-test">TEST MODE</span>{% endif %}
+  {% endcall %}
+  {% if not BOX.ok %}<p>No mailbox is connected on the server, so nothing is sent. Emails are still logged below as “no mailbox”.</p>
+  {% else %}
+  <p style="margin:0 0 8px">Sent from <b>Hoodoo AK &lt;{{ BOX.from }}&gt;</b>{% if BOX.kind == 'hhio' %} (the Here’s Hopin It Opens Bluehost mailbox; a hoodooak.com mailbox can replace it later){% endif %}. Links point to <b>{{ SITE }}</b>.</p>
+  {% if CFG.mode == 'live' %}<p style="margin:0">Customers get their emails. Shop alerts go to <b>{{ STAFF_TO }}</b>.</p>
+  {% else %}<p style="margin:0"><b>Test mode:</b> every store email, customer or staff, goes to <b>{{ TEST_BOX }}</b> instead, with “[TEST to …]” and the real address in the subject. No customer gets anything.</p>{% endif %}
+  {% endif %}
+  {% if ADMIN %}
+  <form class="se-f" method="post" action="{{ BASE }}/mode" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:12px">
+    {% if CFG.mode == 'live' %}<input type="hidden" name="mode" value="test"><button class="btn" type="submit">{{ icon('pause') }} Back to test mode</button>
+    {% else %}<input type="hidden" name="mode" value="live"><label>Type LIVE to send to real customers <input type="text" name="confirm" autocomplete="off" placeholder="LIVE" style="width:110px"></label><button class="btn" type="submit">{{ icon('send') }} Go live</button>{% endif %}
+  </form>
+  {% endif %}
+  <p style="margin:12px 0 0;color:#9aa7b4;font-size:13px">Last 30 days: {% for k, v in COUNTS.items() %}{{ v }} {{ k.replace('_',' ') }}{{ ', ' if not loop.last }}{% else %}nothing yet{% endfor %}. Saved carts waiting: {{ CARTS_OPEN }} · cart-reminder opt-outs: {{ OPTOUTS }}.</p>
+</section>
+
+<form class="se-f" method="post" action="{{ BASE }}/settings">
+{% for gkey, glabel in GROUPS %}
+<section class="panel" style="padding-bottom:6px">
+  {% call ui.panel_head({'account':'user-round','order':'package','cart':'shopping-cart','inquiry':'message-square','staff':'bell'}[gkey], glabel) %}{% endcall %}
+  {% if gkey == 'cart' %}
+  <div class="se-grid" style="margin:4px 6px 10px">
+    <label>First reminder after (hours untouched) <input type="number" name="cart_first_hours" min="1" max="72" value="{{ CFG.cart_first_hours }}" {{ 'disabled' if not ADMIN }}></label>
+    <label>Second reminder after (hours untouched) <input type="number" name="cart_second_hours" min="2" max="168" value="{{ CFG.cart_second_hours }}" {{ 'disabled' if not ADMIN }}></label>
+  </div>
+  <p style="margin:0 6px 6px;color:#9aa7b4;font-size:13px">Only for signed-in customers. Never after they order, empty the cart, or turn reminders off (link in each reminder). Carts older than 7 days are left alone. Checked every 10 minutes.</p>
+  {% endif %}
+  {% if gkey == 'staff' %}
+  <div class="se-grid" style="margin:4px 6px 10px">
+    <label>Shop alerts go to <input type="email" name="staff_to" value="{{ CFG.staff_to }}" placeholder="{{ STAFF_TO }}" {{ 'disabled' if not ADMIN }}></label>
+    <label>Customer replies go to (Reply-To) <input type="email" name="reply_to" value="{{ CFG.reply_to }}" placeholder="{{ BOX.from }}" {{ 'disabled' if not ADMIN }}></label>
+  </div>
+  {% endif %}
+  {% for r in ROWS if r.e.group == gkey %}
+  <div class="se-row" id="e-{{ r.e.key }}">
+    <div>{% if r.e.can_turn_off %}<input class="tg" type="checkbox" name="on_{{ r.e.key }}" aria-label="Send {{ r.e.label }}" {{ 'checked' if r.on }} {{ 'disabled' if not ADMIN }}>{% else %}<span title="Security and sign-up emails always send">{{ icon('lock') }}</span>{% endif %}</div>
+    <div>
+      <h3>{{ r.e.label }} {% if not r.e.can_turn_off %}<span class="se-pill se-mut">always on</span>{% elif not r.on %}<span class="se-pill se-off">off</span>{% endif %}</h3>
+      <p class="subj">Subject: {{ r.subject }}</p>
+      <p><b>When:</b> {{ r.e.trigger }} {{ r.timing }}</p>
+      {% if r.last %}<p>Last sent {{ r.last.strftime('%b %-d, %H:%M') }} UTC · <a class="link" href="?log={{ r.e.key }}#log">log</a></p>{% endif %}
+      <div class="se-prev" data-prev="{{ r.e.key }}"><div class="tabs"><button class="btn btn-sm" type="button" data-fmt="html">Email</button><button class="btn btn-sm" type="button" data-fmt="text">Plain text</button></div><iframe title="Preview of {{ r.e.label }}" loading="lazy"></iframe><pre hidden></pre></div>
+    </div>
+    <div class="se-acts">
+      <button class="btn btn-sm" type="button" data-open="{{ r.e.key }}">{{ icon('eye') }} Preview</button>
+      <button class="btn btn-sm" type="submit" formaction="{{ BASE }}/test/{{ r.e.key }}" title="Sends this email with sample data to {{ TEST_BOX }}">{{ icon('send') }} Send test</button>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% if ADMIN %}<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px"><button class="btn btn-primary" type="submit">{{ icon('check') }} Save email settings</button>
+<button class="btn" type="submit" formaction="{{ BASE }}/run-carts">{{ icon('refresh-cw') }} Check carts now</button></div>
+{% else %}<p style="color:#9aa7b4">Only Forge admins can change these settings.</p>{% endif %}
+</form>
+
+<section class="panel" id="log">
+  {% call ui.panel_head('list', 'Send log') %}
+  <form method="get" action="#log" style="display:flex;gap:6px"><select name="log" onchange="this.form.submit()"><option value="">All emails</option>{% for r in ROWS %}<option value="{{ r.e.key }}" {{ 'selected' if LOG_KEY == r.e.key }}>{{ r.e.label }}</option>{% endfor %}<option value="other" {{ 'selected' if LOG_KEY == 'other' }}>Other</option></select></form>
+  {% endcall %}
+  <div style="overflow-x:auto"><table class="tbl se-log"><thead><tr><th>When (UTC)</th><th>Email</th><th>For</th><th>Sent to</th><th>Result</th><th>Ref</th></tr></thead><tbody>
+  {% for l in LOG %}
+    {% set st = {'sent':'se-live','test':'se-test','failed':'se-off','no_mail':'se-off','bad_address':'se-off'}.get(l.status, 'se-mut') %}
+    <tr><td style="white-space:nowrap">{{ l.created_at.strftime('%b %-d %H:%M') }}</td><td><b>{{ l.email_key }}</b><br><small>{{ l.subject }}</small></td><td>{{ l.to_addr or '—' }}</td><td>{{ l.sent_to or '—' }}</td>
+      <td><span class="se-pill {{ st }}">{{ {'test':'test mailbox','off':'turned off','no_mail':'no mailbox','bad_address':'bad address'}.get(l.status, l.status) }}</span>{% if l.error %}<br><small>{{ l.error }}</small>{% endif %}</td><td><small>{{ l.ref or '' }}</small></td></tr>
+  {% else %}<tr><td colspan="6">Nothing sent yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const base = {{ BASE|tojson }};
+  document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+    const key = b.dataset.open, box = document.querySelector('[data-prev="' + key + '"]');
+    const open = box.style.display === "block"; box.style.display = open ? "none" : "block";
+    if (!open && !box.dataset.loaded) { box.dataset.loaded = "1"; show(box, key, "html"); }
+  }));
+  function show(box, key, fmt) {
+    const fr = box.querySelector("iframe"), pre = box.querySelector("pre");
+    if (fmt === "html") { fr.hidden = false; pre.hidden = true; fr.src = base + "/preview/" + key; }
+    else { fr.hidden = true; pre.hidden = false; pre.textContent = "Loading…";
+      fetch(base + "/preview/" + key + "?fmt=text", { credentials: "same-origin" }).then((r) => r.text()).then((t) => { pre.textContent = t; }); }
+  }
+  document.querySelectorAll(".se-prev [data-fmt]").forEach((b) => b.addEventListener("click", () => {
+    const box = b.closest(".se-prev"); show(box, box.dataset.prev, b.dataset.fmt);
+  }));
+})();
+</script>
+{% endblock %}

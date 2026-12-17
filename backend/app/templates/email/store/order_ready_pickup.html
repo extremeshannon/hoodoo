@@ -1,0 +1,10 @@
+{% extends "store/_base.html" %}
+{% import "store/_parts.html" as p with context %}
+{% block preheader %}Order {{ order.number }} is ready for pickup.{% endblock %}
+{% block heading %}Ready for pickup{% endblock %}
+{% block body %}
+<p>Hi{{ (" " ~ name) if name }},</p>
+<p>Order <b>{{ order.number }}</b> is ready. Pick it up at our Wasilla shop. Call {{ brand.phone }} to set a time.</p>
+
+{{ p.button(link, "View your order") }}
+{% endblock %}

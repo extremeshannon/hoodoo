@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+The artwork for order {{ order.number }} is approved. Next stop: production.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}

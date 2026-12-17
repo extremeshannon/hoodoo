@@ -1,0 +1,27 @@
+{#- Reusable pieces for store emails. -#}
+{% macro button(href, label) -%}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td style="border-radius:8px;background:{{ brand.accent }}">
+<a class="hk-btn" href="{{ href }}" style="display:inline-block;padding:13px 22px;font-weight:bold;font-size:15px;color:#090C0F;text-decoration:none;border-radius:8px">{{ label }}</a>
+</td></tr></table>
+{%- endmacro %}
+
+{% macro muted(text) -%}<p style="color:{{ brand.muted }};font-size:13px">{{ text }}</p>{%- endmacro %}
+
+{% macro lines(items) -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin:8px 0">
+{% for l in items %}
+<tr>
+  <td style="padding:10px 0;border-bottom:1px solid {{ brand.line }}">{{ l.qty }} &times; <b>{{ l.name }}</b>{% if l.label %}<br><span style="color:{{ brand.muted }};font-size:12px">{{ l.label }}</span>{% endif %}</td>
+  <td align="right" style="padding:10px 0;border-bottom:1px solid {{ brand.line }};white-space:nowrap">{% if l.total %}${{ l.total }}{% endif %}</td>
+</tr>
+{% endfor %}
+</table>
+{%- endmacro %}
+
+{% macro totals(o) -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">
+<tr><td style="padding:4px 0;color:{{ brand.muted }}">Subtotal</td><td align="right">${{ o.subtotal }}</td></tr>
+<tr><td style="padding:4px 0;color:{{ brand.muted }}">{{ o.delivery or 'Delivery' }}</td><td align="right">${{ o.shipping }}</td></tr>
+<tr><td style="padding:6px 0;font-weight:bold;font-size:16px">Total</td><td align="right" style="font-weight:bold;font-size:16px">${{ o.total }}</td></tr>
+</table>
+{%- endmacro %}

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.mailer import base_url, button, esc, mail_enabled, send_mail
+from app.mailer import base_url, mail_enabled
 from app.models import User
 from app.schemas import Token
 from app import forgeid
@@ -58,17 +58,18 @@ def email_confirmed(db: Session, user: User) -> bool:
     return row.email_verified_at is not None
 
 
-def send_verification(row: CustomerProfile, user: User, background: BackgroundTasks) -> bool:
+def send_verification(row: CustomerProfile, user: User, background: BackgroundTasks, *, first: bool = False) -> bool:
+    """Email a confirm link: the welcome email when the account is new, a plain confirm email when resent."""
     if not mail_enabled():
         return False
+    from app.store_mail import send as sm
+
     raw = secrets.token_urlsafe(32)
     row.verify_token_sha256 = _sha(raw)
     row.verify_sent_at = datetime.now(UTC)
     link = f"{base_url()}/portal-verify.html?token={raw}"
-    text = f"Welcome to Hoodoo AK.\n\nConfirm your email to start ordering:\n{link}\n\nThe link works for {VERIFY_HOURS} hours."
-    body = (f"<p>Hi {esc(user.full_name or '')}, thanks for creating a Hoodoo AK account.</p><p>Confirm your email to start ordering.</p>"
-            + button(link, "Confirm my email") + f'<p style="color:#9fb0c3">The link works for {VERIFY_HOURS} hours.</p>')
-    background.add_task(send_mail, user.email, "Confirm your Hoodoo AK account", text, body)
+    sm.queue(background, "account_welcome" if first else "email_confirm", user.email,
+             {"name": (user.full_name or "").split(" ")[0], "link": link, "hours": VERIFY_HOURS}, ref=f"user:{user.id}")
     return True
 
 
@@ -154,7 +155,7 @@ def register(body: RegisterIn, request: Request, background: BackgroundTasks, db
     forgeid.user_created(user)
     row = CustomerProfile(user_id=user.id, phone=(body.phone or "").strip() or None, marketing_opt_in=body.marketing, address={}, measurements={})
     db.add(row)
-    if not send_verification(row, user, background):
+    if not send_verification(row, user, background, first=True):
         row.email_verified_at = None  # no mail server yet: nothing to confirm with, so ordering is not blocked
     db.commit()
     request.session["uid"] = str(user.id)
@@ -222,7 +223,7 @@ def put_measurements(body: MeasurementsIn, db: Session = Depends(get_db), user: 
 
 
 @router.post("/password", response_model=Token)
-def change_password(body: PasswordIn, request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> Token:
+def change_password(body: PasswordIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> Token:
     from app.routers.storefront import _limit
 
     _limit(request, "password-change", 8)
@@ -232,6 +233,9 @@ def change_password(body: PasswordIn, request: Request, db: Session = Depends(ge
     user.credential_version += 1  # signs out every other device
     forgeid.password_set(user)
     db.commit()
+    from app.password_reset_mail import queue_password_changed
+
+    queue_password_changed(background, user, "from your account page")
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
     request.session["cv"] = user.credential_version

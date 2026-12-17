@@ -1,0 +1,6 @@
+Hi{{ (" " ~ name) if name }},
+
+Order {{ order.number }} is done and going through our final quality check.
+
+View your order: {{ link }}
+{% include "store/_footer.txt" %}
