@@ -73,7 +73,7 @@ def _sample_items() -> list[dict]:
              "detail": "Vigil 2+ battery replacement."}]},
         {"rig_label": "Rivera · Javelin Odyssey", "rig_desc": "Javelin Odyssey · s/n J9876", "items": [
             {"what": "AAD service life ends", "due": t + timedelta(days=85), "stage_label": "Due in 85 days", "tone": "info",
-             "detail": "Cypres 2: 15-year service life ends. The unit can't be used after this date."}]},
+             "detail": "Cypres 2: 12½-year service life ends. The unit can't be used after this date."}]},
     ]
 
 
