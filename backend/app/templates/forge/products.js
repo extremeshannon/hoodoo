@@ -994,24 +994,25 @@
       return '<h3>' + esc(group.category) + '</h3><div class="hf-table-wrap"><table class="hf-bd-cut"><thead><tr><th>Qty</th><th>Size</th><th>Item</th><th>Note</th></tr></thead><tbody>' +
         group.items.map(function (c) {
           return '<tr' + (c.pending ? ' class="hf-bd-pending"' : "") + "><td>" + esc(c.quantity || "—") + "</td><td>" + esc(c.size || "—") + "</td><td>" + esc(c.description) +
-            (c.pending ? " " + chip("To be written", "warn") : "") + "</td><td>" + esc(c.note || "") + "</td></tr>";
+            (c.pending ? ' <span class="hf-bd-flag">To be written</span>' : "") + "</td><td>" + esc(c.note || "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     }).join("");
     var cutPanel = '<section class="hf-panel"><h2>Cut list</h2>' + (cut || '<p class="hf-empty">No cut list is stored.</p>') + "</section>";
     var sections = (item.sections || []).map(function (section) {
-      var html = "", group = null, open = false, n = 0;
+      var html = "", group = null, open = false, n = 0, sub = 0;
       section.steps.forEach(function (s) {
         if (s.group !== group) {
-          if (open) html += "</ol>";
+          if (open) html += "</ul>";
           group = s.group;
           if (group) html += "<h4>" + esc(group) + "</h4>";
-          html += '<ol class="hf-bd-steps">';
+          html += '<ul class="hf-bd-steps">';
           open = true;
         }
-        if (!s.depth) n += 1;
-        html += '<li class="d' + Math.min(s.depth || 0, 3) + (s.pending ? " hf-bd-pending" : "") + '"' + (s.depth ? "" : ' value="' + n + '"') + ">" + esc(s.text) + (s.pending ? " " + chip("To be written", "warn") : "") + "</li>";
+        var mark;
+        if (!s.depth) { n += 1; sub = 0; mark = n + "."; } else { sub += 1; mark = "abcdefghijklmnopqrstuvwxyz".charAt((sub - 1) % 26) + "."; }
+        html += '<li class="d' + Math.min(s.depth || 0, 3) + (s.pending ? " hf-bd-pending" : "") + '"><span class="hf-bd-n">' + mark + "</span><span>" + esc(s.text) + (s.pending ? ' <span class="hf-bd-flag">To be written</span>' : "") + "</span></li>";
       });
-      if (open) html += "</ol>";
+      if (open) html += "</ul>";
       var pics = section.images.map(function (im) {
         return '<figure class="hf-bd-fig"><a href="#" data-bd-open="' + esc(im.version_id) + '"><img alt="' + esc(im.caption || "Diagram") + '" data-bd-image="' + esc(im.version_id) + '" hidden><span class="hf-thumb-empty">Loading diagram</span></a><figcaption>' + esc(im.caption || "") + "</figcaption></figure>";
       }).join("");
