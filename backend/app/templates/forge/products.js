@@ -999,7 +999,7 @@
     }).join("");
     var cutPanel = '<section class="hf-panel"><h2>Cut list</h2>' + (cut || '<p class="hf-empty">No cut list is stored.</p>') + "</section>";
     var sections = (item.sections || []).map(function (section) {
-      var html = "", group = null, open = false, n = 0, sub = 0;
+      var html = "", group, open = false, n = 0, sub = 0;
       section.steps.forEach(function (s) {
         if (s.group !== group) {
           if (open) html += "</ul>";
