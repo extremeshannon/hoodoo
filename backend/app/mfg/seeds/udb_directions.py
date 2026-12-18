@@ -224,16 +224,17 @@ INSTRUCTIONS = [
 def _store_image(db, product, path: Path, title: str | None, actor_id) -> MfgFileVersion:
     payload = path.read_bytes()
     digest = hashlib.sha256(payload).hexdigest()
-    existing = db.scalar(select(MfgFileVersion).where(MfgFileVersion.sha256 == digest).order_by(MfgFileVersion.uploaded_at))
-    if existing is not None:
-        return existing
     root = Path(os.environ.get("MFG_STORAGE_ROOT", "/var/lib/hoodoo/mfg")).resolve()
     key = f"{digest[:2]}/{digest}"
     dest = root / key
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.is_file():
+        # Same bytes as the stored version (sha256 key): kept locally so the diagram never waits on Dropbox.
         dest.write_bytes(payload)
         os.chmod(dest, 0o640)
+    existing = db.scalar(select(MfgFileVersion).where(MfgFileVersion.sha256 == digest).order_by(MfgFileVersion.uploaded_at))
+    if existing is not None:
+        return existing
     category = db.scalar(select(MfgFileCategory).where(MfgFileCategory.code == "raster"))
     name = title or path.name
     file_row = MfgFile(category_id=category.id, title=name, description="Build directions diagram (" + SOURCE + ")", created_by=actor_id)
