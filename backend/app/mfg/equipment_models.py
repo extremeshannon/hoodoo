@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -90,6 +90,9 @@ class MfgInstruction(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     kind: Mapped[str] = mapped_column(String(30), nullable=False)
     product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_products.id", ondelete="SET NULL"))
+    # Build directions for one variant of the product (None = the whole product).
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="SET NULL"))
+    notes: Mapped[str | None] = mapped_column(Text)
 
 
 class MfgInstructionRevision(Base):
@@ -113,6 +116,39 @@ class MfgInstructionStep(Base):
     equipment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_equipment.id", ondelete="SET NULL"))
     setup_minutes: Mapped[int | None] = mapped_column(Integer)
     run_minutes: Mapped[int | None] = mapped_column(Integer)
+    section: Mapped[str | None] = mapped_column(String(80))
+    group_label: Mapped[str | None] = mapped_column(String(120))
+    depth: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class MfgInstructionCutItem(Base):
+    """One line of a cut list. Quantity and size stay text, exactly as the directions give them."""
+
+    __tablename__ = "mfg_instruction_cut_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_instruction_revisions.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    quantity: Mapped[str | None] = mapped_column(String(20))
+    size: Mapped[str | None] = mapped_column(String(60))
+    description: Mapped[str] = mapped_column(String(255), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class MfgInstructionImage(Base):
+    """A diagram for one section of the directions."""
+
+    __tablename__ = "mfg_instruction_images"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    revision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_instruction_revisions.id", ondelete="CASCADE"), nullable=False)
+    section: Mapped[str] = mapped_column(String(80), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    file_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_file_versions.id", ondelete="RESTRICT"), nullable=False)
+    caption: Mapped[str | None] = mapped_column(String(255))
 
 
 class MfgRoute(Base):

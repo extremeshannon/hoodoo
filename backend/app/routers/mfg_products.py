@@ -1291,3 +1291,11 @@ def post_task_file(
     except ProductError as exc:
         raise _http(exc) from exc
     return {"linked": True}
+
+
+@router.get("/{product_id}/build-directions")
+def get_build_directions(product_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_mfg("mfg.view"))):
+    """Per-variant build directions: cut list, steps by section, diagrams (file version ids)."""
+    from app.mfg.build_directions import product_build_directions
+
+    return {"instructions": product_build_directions(db, product_id)}

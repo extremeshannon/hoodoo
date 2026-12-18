@@ -225,6 +225,7 @@
       ["overview", "Overview"],
       ["variants", "Variants & Sizing"],
       ["materials", "Materials & Colors"],
+      ["directions", "Build Directions"],
       ["files", "Files & Artwork"],
       ["config", "3D Configurator"],
       ["registration", "Registration"]
@@ -968,9 +969,98 @@
     }).catch(function () { detail.textContent = "Registration details could not be loaded."; });
   }
 
+  // Build directions: per-variant cut list, steps by section, diagrams (stored instruction records).
+  var directionImageCache = new Map();
+  function loadDirectionImage(versionId) {
+    if (!directionImageCache.has(versionId)) {
+      directionImageCache.set(versionId, fetch(HoodooApi.apiUrl("/mfg/file-versions/" + encodeURIComponent(versionId) + "/content"), {
+        headers: { Authorization: "Bearer " + HoodooApi.getToken() }
+      }).then(function (response) {
+        if (!response.ok || !/^image\//.test(response.headers.get("Content-Type") || "")) return null;
+        return response.blob().then(function (blob) { return URL.createObjectURL(blob); });
+      }).catch(function () { return null; }));
+    }
+    return directionImageCache.get(versionId);
+  }
+
+  function directionsBody(item) {
+    var variant = item.variant;
+    var head = '<section class="hf-panel"><h2>' + esc(item.name) + "</h2><p>" +
+      (variant ? esc(variant.sku) + " · " + esc(variant.description || "") + " " + chip(variant.active ? "Active" : "Coming soon", variant.active ? "ok" : "na") + " " : "") +
+      (item.revision ? chip("Revision " + item.revision.number + " " + item.revision.status, item.revision.status === "approved" ? "ok" : "warn") : chip("No revision", "na")) +
+      (item.pending_count ? " " + chip(item.pending_count + " to be written", "warn") : "") + "</p>" +
+      (item.notes ? '<div class="hf-bd-notes">' + esc(item.notes).replace(/\n/g, "<br>") + "</div>" : "") + "</section>";
+    var cut = (item.cut_list || []).map(function (group) {
+      return '<h3>' + esc(group.category) + '</h3><div class="hf-table-wrap"><table class="hf-bd-cut"><thead><tr><th>Qty</th><th>Size</th><th>Item</th><th>Note</th></tr></thead><tbody>' +
+        group.items.map(function (c) {
+          return '<tr' + (c.pending ? ' class="hf-bd-pending"' : "") + "><td>" + esc(c.quantity || "—") + "</td><td>" + esc(c.size || "—") + "</td><td>" + esc(c.description) +
+            (c.pending ? " " + chip("To be written", "warn") : "") + "</td><td>" + esc(c.note || "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }).join("");
+    var cutPanel = '<section class="hf-panel"><h2>Cut list</h2>' + (cut || '<p class="hf-empty">No cut list is stored.</p>') + "</section>";
+    var sections = (item.sections || []).map(function (section) {
+      var html = "", group = null, open = false, n = 0;
+      section.steps.forEach(function (s) {
+        if (s.group !== group) {
+          if (open) html += "</ol>";
+          group = s.group;
+          if (group) html += "<h4>" + esc(group) + "</h4>";
+          html += '<ol class="hf-bd-steps">';
+          open = true;
+        }
+        if (!s.depth) n += 1;
+        html += '<li class="d' + Math.min(s.depth || 0, 3) + (s.pending ? " hf-bd-pending" : "") + '"' + (s.depth ? "" : ' value="' + n + '"') + ">" + esc(s.text) + (s.pending ? " " + chip("To be written", "warn") : "") + "</li>";
+      });
+      if (open) html += "</ol>";
+      var pics = section.images.map(function (im) {
+        return '<figure class="hf-bd-fig"><a href="#" data-bd-open="' + esc(im.version_id) + '"><img alt="' + esc(im.caption || "Diagram") + '" data-bd-image="' + esc(im.version_id) + '" hidden><span class="hf-thumb-empty">Loading diagram</span></a><figcaption>' + esc(im.caption || "") + "</figcaption></figure>";
+      }).join("");
+      return '<section class="hf-panel hf-bd-section"><h2>' + esc(section.name) + '</h2><div class="hf-bd-grid"><div>' + (html || '<p class="hf-empty">No steps stored.</p>') + "</div>" +
+        (pics ? '<div class="hf-bd-pics">' + pics + "</div>" : "") + "</div></section>";
+    }).join("");
+    return head + cutPanel + sections;
+  }
+
+  function buildDirections(row) {
+    main.innerHTML = header(row) + tabs(row, "directions") + '<section class="hf-panel" id="bd-root"><p>Loading build directions.</p></section>';
+    HoodooShell.api("/api/mfg/products/" + encodeURIComponent(row.id) + "/build-directions").then(function (payload) {
+      var list = payload.instructions || [];
+      var root = main.querySelector("#bd-root");
+      if (!list.length) {
+        root.innerHTML = '<h2>Build directions</h2><p class="hf-empty">No build directions are stored for this product.</p>';
+        return;
+      }
+      var wanted = params().get("v");
+      var current = list.filter(function (i) { return i.variant && i.variant.sku === wanted; })[0] || list.filter(function (i) { return !i.variant || i.variant.active; })[0] || list[0];
+      var picker = '<nav class="hf-tabs" aria-label="Variants">' + list.map(function (i) {
+        var label = i.variant ? i.variant.description.split(":")[0] : i.name;
+        return '<a class="hf-btn' + (i === current ? " active" : "") + '" href="/forge/products/' + encodeURIComponent(row.id) + "?tab=directions&v=" + encodeURIComponent(i.variant ? i.variant.sku : "") + '">' + esc(label) + "</a>";
+      }).join("") + '<button type="button" class="hf-btn" id="bd-print">Print</button></nav>';
+      root.outerHTML = '<div id="bd-root">' + picker + directionsBody(current) + "</div>";
+      var box = main.querySelector("#bd-root");
+      box.querySelector("#bd-print").addEventListener("click", function () { window.print(); });
+      box.querySelectorAll("img[data-bd-image]").forEach(function (img) {
+        loadDirectionImage(img.getAttribute("data-bd-image")).then(function (url) {
+          var empty = img.parentNode.querySelector(".hf-thumb-empty");
+          if (!url) { if (empty) empty.textContent = "Diagram could not be loaded"; return; }
+          img.src = url; img.hidden = false; if (empty) empty.hidden = true;
+        });
+      });
+      box.querySelectorAll("[data-bd-open]").forEach(function (a) {
+        a.addEventListener("click", function (event) {
+          event.preventDefault();
+          loadDirectionImage(a.getAttribute("data-bd-open")).then(function (url) { if (url) window.open(url, "_blank", "noopener"); });
+        });
+      });
+    }).catch(function () {
+      main.querySelector("#bd-root").innerHTML = '<h2>Build directions</h2><p class="hf-error">Build directions could not be loaded.</p>';
+    });
+  }
+
   function renderProduct(row) {
     var tab = params().get("tab") || "overview";
     if (tab === "registration") return registration(row);
+    if (tab === "directions") return buildDirections(row);
     if (tab === "variants") {
       main.innerHTML = variants(row);
       bindVariantForms(row);
