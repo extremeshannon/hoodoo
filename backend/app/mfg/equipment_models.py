@@ -93,6 +93,8 @@ class MfgInstruction(Base):
     # Build directions for one variant of the product (None = the whole product).
     variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_product_variants.id", ondelete="SET NULL"))
     notes: Mapped[str | None] = mapped_column(Text)
+    # A set of identical items built together (UDB Original = 2 bags). None = one item.
+    units_per_set: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class MfgInstructionRevision(Base):
@@ -136,6 +138,8 @@ class MfgInstructionCutItem(Base):
     description: Mapped[str] = mapped_column(String(255), nullable=False)
     note: Mapped[str | None] = mapped_column(Text)
     pending: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # None = every item of the set; "Bag 1" / "Bag 2" = only that one.
+    applies_to: Mapped[str | None] = mapped_column(String(40))
 
 
 class MfgInstructionImage(Base):

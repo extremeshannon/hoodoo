@@ -21,7 +21,7 @@ from app.mfg.equipment_models import (
 )
 from app.mfg.models import MfgFileVersion, MfgProductVariant
 
-CUT_ORDER = ["Webbing", "Vinyl", "Velcro", "Parts", "Miscellaneous"]
+CUT_ORDER = ["Webbing", "Straps: Bag 1", "Straps: Bag 2", "Vinyl", "Velcro", "Parts", "Miscellaneous"]
 
 
 def _revision(db: Session, instruction_id) -> MfgInstructionRevision | None:
@@ -80,9 +80,14 @@ def product_build_directions(db: Session, product_id: UUID) -> list[dict]:
                  "mime_type": None if ver is None else ver.mime_type}
             )
         groups: dict[str, list] = {}
+        per_set = ins.units_per_set or None
         for c in cut:
+            set_qty = None
+            if per_set and c.quantity and c.quantity.strip().isdigit():
+                set_qty = str(int(c.quantity) * (1 if c.applies_to else per_set))
             groups.setdefault(c.category, []).append(
-                {"quantity": c.quantity, "size": c.size, "description": c.description, "note": c.note, "pending": bool(c.pending)}
+                {"quantity": c.quantity, "size": c.size, "description": c.description, "note": c.note, "pending": bool(c.pending),
+                 "applies_to": c.applies_to, "set_quantity": set_qty}
             )
         cut_list = [{"category": k, "items": groups[k]} for k in sorted(groups, key=lambda k: (CUT_ORDER.index(k) if k in CUT_ORDER else 99, k))]
         pending = sum(1 for s in steps if s.pending) + sum(1 for c in cut if c.pending)
@@ -92,6 +97,7 @@ def product_build_directions(db: Session, product_id: UUID) -> list[dict]:
             "name": ins.name,
             "kind": ins.kind,
             "notes": ins.notes,
+            "units_per_set": per_set,
             "variant": _variant(db, ins.variant_id),
             "revision": None if rev is None else {"id": str(rev.id), "number": rev.revision, "status": rev.status},
             "cut_list": cut_list,

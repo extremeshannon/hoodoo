@@ -990,10 +990,12 @@
       (item.revision ? chip("Revision " + item.revision.number + " " + item.revision.status, item.revision.status === "approved" ? "ok" : "warn") : chip("No revision", "na")) +
       (item.pending_count ? " " + chip(item.pending_count + " to be written", "warn") : "") + "</p>" +
       (item.notes ? '<div class="hf-bd-notes">' + esc(item.notes).replace(/\n/g, "<br>") + "</div>" : "") + "</section>";
+    var perSet = item.units_per_set;
     var cut = (item.cut_list || []).map(function (group) {
-      return '<h3>' + esc(group.category) + '</h3><div class="hf-table-wrap"><table class="hf-bd-cut"><thead><tr><th>Qty</th><th>Size</th><th>Item</th><th>Note</th></tr></thead><tbody>' +
+      return '<h3>' + esc(group.category) + '</h3><div class="hf-table-wrap"><table class="hf-bd-cut"><thead><tr><th>' + (perSet ? "Per bag" : "Qty") + "</th>" + (perSet ? "<th>Per set (x" + perSet + ")</th>" : "") + '<th>Size</th><th>Item</th><th>Note</th></tr></thead><tbody>' +
         group.items.map(function (c) {
-          return '<tr' + (c.pending ? ' class="hf-bd-pending"' : "") + "><td>" + esc(c.quantity || "—") + "</td><td>" + esc(c.size || "—") + "</td><td>" + esc(c.description) +
+          var setCell = perSet ? "<td>" + esc(c.set_quantity || (c.applies_to ? (c.quantity || "—") : (c.quantity ? "x" + perSet : "—"))) + (c.applies_to ? " <span class=\"hf-note\">" + esc(c.applies_to) + " only</span>" : "") + "</td>" : "";
+          return '<tr' + (c.pending ? ' class="hf-bd-pending"' : "") + "><td>" + esc(c.quantity || "—") + "</td>" + setCell + "<td>" + esc(c.size || "—") + "</td><td>" + esc(c.description) +
             (c.pending ? ' <span class="hf-bd-flag">To be written</span>' : "") + "</td><td>" + esc(c.note || "") + "</td></tr>";
         }).join("") + "</tbody></table></div>";
     }).join("");

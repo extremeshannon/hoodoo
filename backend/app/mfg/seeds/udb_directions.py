@@ -1,6 +1,7 @@
 """Load the Ultimate Dog Bag build directions (HF-PWR-BAG-001), from Shannon's "Ultimate Dog Bags.docx" Version 4.
 
   python -m app.mfg.seeds.udb_directions IMAGE_DIR
+  python -m app.mfg.seeds.udb_directions --original-set     (2026-12-18: Original = 2 same-size bags)
 
 IMAGE_DIR holds the diagrams embedded in the doc (image1.jpeg ... image12.jpeg). Images already stored
 for the product (same sha256) are reused; new ones are stored by content address in MFG_STORAGE_ROOT.
@@ -302,5 +303,56 @@ def run(image_dir: str) -> None:
         db.commit()
 
 
+# ---------------------------------------------------------------- 2026-12-18 update: Original = 2 bags, same size
+# Shannon: "both bags same size just straps are different". Body parts are per bag (x2 for the set);
+# straps are listed per bag (Bag 1 / Bag 2), sizes not in the directions yet.
+OG_SET_CUT = [
+    # category, qty, size, description, note, pending, applies_to
+    ("Webbing", "3", '2" x 14"', "Webbing (inside bottom)", "From the Bottom step.", False, None),
+    ("Webbing", None, None, "Other body webbing: sizes to be written", None, True, None),
+    ("Straps: Bag 1", None, None, "Strap webbing for bag 1: sizes to be written", "The two bags differ only in their straps.", True, "Bag 1"),
+    ("Straps: Bag 2", None, None, "Strap webbing for bag 2: sizes to be written", "The two bags differ only in their straps.", True, "Bag 2"),
+    ("Vinyl", "1", '3" x 13"', "Ultimate Dog Bag embroidered vinyl for top", None, False, None),
+    ("Velcro", None, None, "Velcro pile: size to be written", None, True, None),
+    ("Parts", "6", '2"', "Buckles", "Buckles sit on the straps: confirm the count is the same for both bags.", False, None),
+    ("Parts", None, None, "Sew-on reflective tape (size to be written)", None, True, None),
+    ("Parts", "1", '2" x 3/4"', "Pink tape for pocket tab", None, False, None),
+]
+
+OG_SET_NOTES = """Sold as a set of 2 bags. Both bags are the same size; only the straps are different (Shannon, 2026-12-18).
+Quantities below are per bag; the per-set column doubles them, except strap lines, which belong to one bag.
+From {src}, where UDB Original is still marked "coming soon". Only the Bottom (inside) steps are written; Side,
+Front and Back show only diagrams so far. Still to be written: body webbing and Velcro sizes, and the strap
+webbing for each bag.""".format(src=SOURCE)
+
+
+def update_original_set() -> None:
+    with SessionLocal() as db:
+        ins = db.scalar(select(MfgInstruction).where(MfgInstruction.code == "HF-PWR-BAG-001-OG-BD"))
+        if ins is None:
+            sys.exit("HF-PWR-BAG-001-OG-BD not found")
+        if ins.units_per_set:
+            print("already a set of", ins.units_per_set)
+            return
+        rev = db.scalar(select(MfgInstructionRevision).where(MfgInstructionRevision.instruction_id == ins.id).order_by(MfgInstructionRevision.revision.desc()))
+        if rev.status != "draft":
+            sys.exit("Original directions are approved; open a new revision first")
+        for row in db.scalars(select(MfgInstructionCutItem).where(MfgInstructionCutItem.revision_id == rev.id)).all():
+            db.delete(row)
+        db.flush()
+        for pos, (cat, qty, size, desc, note, pending, applies) in enumerate(OG_SET_CUT, start=1):
+            db.add(MfgInstructionCutItem(revision_id=rev.id, position=pos, category=cat, quantity=qty, size=size, description=desc, note=note, pending=pending, applies_to=applies))
+        ins.units_per_set = 2
+        ins.notes = OG_SET_NOTES
+        actor = db.execute(select(app.models.User.id).where(app.models.User.email == "admin@hoodooak.com")).scalar()
+        db.add(MfgProductAudit(product_id=ins.product_id, actor_id=actor, action="build_directions_updated",
+                               detail={"instruction": ins.code, "change": "2-bag set: per-bag and per-set quantities, straps per bag"}))
+        db.commit()
+        print("updated", ins.code, len(OG_SET_CUT), "cut lines, 2 per set")
+
+
 if __name__ == "__main__":
-    run(sys.argv[1] if len(sys.argv) > 1 else "/tmp/udb-images")
+    if len(sys.argv) > 1 and sys.argv[1] == "--original-set":
+        update_original_set()
+    else:
+        run(sys.argv[1] if len(sys.argv) > 1 else "/tmp/udb-images")
