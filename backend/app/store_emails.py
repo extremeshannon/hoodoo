@@ -52,6 +52,12 @@ def queue_order_placed(bg: BackgroundTasks, order: dict[str, Any], customer_emai
     (card payment confirmed by Stripe) and payment_mode ('test' adds a Stripe TEST tag to the subjects)."""
     tag = "[Stripe TEST] " if order.get("payment_mode") == "test" else ""
     ref = f"order:{order['id']}"
+    try:
+        from app import push
+        push.staff_alert(f"New web order {order.get('number') or ''}".strip(), f"{customer_name or customer_email} placed an order.",
+                         {"type": "web_order", "order_id": str(order["id"])})
+    except Exception:  # noqa: BLE001 - a push never blocks an order
+        pass
     sent = sm.queue(bg, "order_received", customer_email,
                     {"name": _first(customer_name), "order": order, "tag": tag, "link": order_link(order["id"])}, ref=ref)
     sm.queue(bg, "staff_new_order", sm.staff_address(sm.load_settings()),
@@ -81,9 +87,15 @@ def order_email_data(o) -> dict[str, Any]:
 
 def queue_order_status(bg: BackgroundTasks, o, status: str, customer_email: str, customer_name: str = "") -> str | None:
     """Queue the email for a web order's new status (o = Order with .lines). Returns the email key, or None."""
+    data = order_email_data(o)
+    try:
+        from app import push
+        if getattr(o, "user_id", None):
+            push.order_status(o.user_id, o.id, data["number"], status, data["method"])
+    except Exception:  # noqa: BLE001
+        pass
     if not customer_email:
         return None
-    data = order_email_data(o)
     key = status_email_key(status, data["method"])
     if key is None:
         return None
@@ -102,6 +114,12 @@ KIND_TEXT = {"contact": "message", "quote": "quote request", "project": "project
 def queue_inquiry(bg: BackgroundTasks, inq: dict[str, Any]) -> bool:
     kind = KIND_TEXT.get(inq["kind"], "message")
     ref = inq["reference"]
+    try:
+        from app import push
+        push.staff_alert(f"New website {kind}", f"{inq['name']}: {(inq.get('topic') or inq.get('message') or '')[:120]}",
+                         {"type": "inquiry", "ref": ref})
+    except Exception:  # noqa: BLE001
+        pass
     sent = sm.queue(bg, "inquiry_received", inq["email"], {"name": _first(inq["name"]), "kind": kind, "ref": ref}, ref=f"inquiry:{ref}")
     files = ", ".join(a["name"] for a in inq.get("attachments") or [])
     sm.queue(bg, "staff_new_inquiry", sm.staff_address(sm.load_settings()),

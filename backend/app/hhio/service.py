@@ -113,6 +113,10 @@ def create_request(db: Session, *, user: User | None, name: str, email: str, pho
          "e": email.strip().lower()[:320], "p": phone.strip()[:40] or None, "g": gear.strip()[:2000] or None,
          "s": ",".join(services), "d": preferred, "m": message.strip()[:4000] or None, "sp": spam_reason}).scalar()
     db.commit()
+    if not spam_reason:
+        from app import push
+        push.staff_alert("New loft service request", f"{name.strip()}: {', '.join(RATE_NAMES[s] for s in services) or message.strip()[:100]}",
+                         {"type": "loft_request", "request_id": rid})
     return rid
 
 
@@ -126,6 +130,9 @@ def create_message(db: Session, *, name: str, email: str, phone: str, subject: s
                      {"n": name.strip()[:160], "e": email.strip().lower()[:320], "p": phone.strip()[:40] or None,
                       "s": subject, "m": message.strip()[:4000], "sp": spam_reason}).scalar()
     db.commit()
+    if not spam_reason:
+        from app import push
+        push.staff_alert(f"Loft message: {subject}", f"{name.strip()}: {message.strip()[:120]}", {"type": "loft_message", "message_id": mid})
     return mid
 
 

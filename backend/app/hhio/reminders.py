@@ -183,6 +183,12 @@ def run(db: Session, *, by: str = "nightly") -> dict:
                           detail={"items": [{k: i[k] for k in ("key", "what", "rig_label", "due", "stage")} for i in g["items"]]})
         if ok:
             out["sent"] += 1
+            if g["kind"] != "dz_digest" and g.get("customer_id"):
+                try:
+                    from app import push
+                    push.reminder(db, g["customer_id"], [f"{i.get('rig_label') or 'Your rig'}: {i.get('what')}" for i in g["items"]])
+                except Exception:  # noqa: BLE001
+                    pass
             for i in g["items"]:
                 if em.mark_once(db, i["key"], g["kind"], rig_id=i["rig_id"], customer_id=g["customer_id"], due=i["due"], stage=i["stage"], log_id=lid):
                     out["items"] += 1
