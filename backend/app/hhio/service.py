@@ -90,6 +90,9 @@ def my_loft(db: Session, user: User) -> dict:
         u = latest.get(w["id"])
         w["update"] = u["body"] if u else None
         w["update_at"] = u["created_at"] if u else None
+        # "In the loft now": still in the works, or done in the last 7 days (ready for pickup)
+        done = w.get("completed_at")
+        w["show_now"] = w.get("stage") is not None and (w["stage"] < 3 or bool(done and (sv.today() - done.date()).days <= 7))
     from app.loft import billing as bl
     out["invoices"] = bl.invoices(db, customer_id=c["id"], portal=True)[:30]
     from app.loft import paylink

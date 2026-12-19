@@ -45,7 +45,7 @@
     </div>
     {% else %}<div class="card empty" style="margin-bottom:34px">No rigs on file yet. Send a gear request and the loft will add your rig when it comes in.</div>{% endif %}
 
-    {% set active = me.orders|selectattr('stage', 'ne', none)|rejectattr('stage', 'equalto', 3)|list %}
+    {% set active = me.orders|selectattr('show_now')|list %}
     {% if active %}
     <h2 class="h2 l" style="font-size:30px">In the Loft Now</h2>
     <div class="grid g2" style="margin-bottom:34px">

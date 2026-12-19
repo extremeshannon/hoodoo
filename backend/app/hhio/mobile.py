@@ -53,7 +53,8 @@ def _order(w: dict) -> dict:
             "tone": w["st"][1], "created": w["created_at"].isoformat() if w.get("created_at") else None, "due": _d(w.get("due_date")),
             "stage": w.get("stage"), "stage_name": w.get("stage_name"), "stages": STAGES,
             "checks_done": (w.get("checks") or (None, None))[0], "checks_total": (w.get("checks") or (None, None))[1],
-            "update": w.get("update"), "update_at": w["update_at"].isoformat() if w.get("update_at") else None}
+            "update": w.get("update"), "update_at": w["update_at"].isoformat() if w.get("update_at") else None,
+            "show_now": bool(w.get("show_now"))}
 
 
 def _invoice(i: dict) -> dict:
