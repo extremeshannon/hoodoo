@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -198,9 +199,65 @@ def work_order(wid: int, db: DB, user: Reader):
     r = sv.rig(db, w["rig_id"]) if w["rig_id"] else None
     insp = sv._one(db, "SELECT id, kind, status, signed_at, rigger_name, record_id FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1",
                    {"w": wid})
+    from app.loft import wo_extras as wx
     return out({"work_order": _wo_brief(w), "rig": _rig_brief(r) if r else None, "inspection": insp,
                 "lines": [_line(x) for x in bl.lines(db, wid)], "events": bl.events(db, wid)[:30],
-                "locked_by_invoice": bl.invoice_lock(db, w)})
+                "locked_by_invoice": bl.invoice_lock(db, w),
+                "photos": [{"id": p["id"], "url": f"/api/loft/wo-photos/{p['id']}", "caption": p["caption"], "by": p["by_name"],
+                            "at": p["created_at"]} for p in wx.photos(db, wid)],
+                "updates": [{"id": u["id"], "body": u["body"], "by": u["by_name"], "at": u["created_at"], "pushed": u["pushed"],
+                             "emailed": u["emailed"]} for u in wx.updates(db, wid)],
+                "quick_updates": wx.QUICK})
+
+
+def _by(user: User) -> str:
+    return user.full_name or user.email or "Staff"
+
+
+@router.post("/work-orders/{wid}/photos")
+async def wo_photo_add(wid: int, db: DB, user: Editor, photo: UploadFile = File(...), caption: str = Form("")):
+    """A photo of the job from the Forge app (staff only; customers don't see these)."""
+    from app.loft import wo_extras as wx
+    if not sv.work_order(db, wid):
+        raise HTTPException(status_code=404, detail="Work order not found")
+    try:
+        pid = wx.add_photo(db, wid, await photo.read(), photo.filename or "", caption, _by(user))
+    except ValueError as e:
+        raise _bad(e)
+    return {"ok": True, "id": pid, "url": f"/api/loft/wo-photos/{pid}"}
+
+
+@router.get("/wo-photos/{pid}")
+def wo_photo_get(pid: int, db: DB, user: Reader):
+    from app.loft import wo_extras as wx
+    p = wx.photo_file(db, pid)
+    if not p:
+        raise HTTPException(status_code=404)
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.delete("/wo-photos/{pid}")
+def wo_photo_delete(pid: int, db: DB, user: Editor):
+    from app.loft import wo_extras as wx
+    if wx.delete_photo(db, pid, _by(user)) is None:
+        raise HTTPException(status_code=404)
+    return {"ok": True}
+
+
+class UpdateBody(BaseModel):
+    body: str = Field(min_length=1, max_length=500)
+    email: bool = True
+
+
+@router.post("/work-orders/{wid}/updates")
+def wo_update(wid: int, b: UpdateBody, db: DB, user: Editor):
+    """A note to the customer ("Reserve packed, ready for pickup"): My Loft + HHIO app, phone push, and email when asked."""
+    from app.loft import wo_extras as wx
+    try:
+        r = wx.add_update(db, wid, b.body, _by(user), email=b.email)
+    except ValueError as e:
+        raise _bad(e)
+    return {"ok": True, **r, "message": wx.summary(r)}
 
 
 def _line(x: dict) -> dict:

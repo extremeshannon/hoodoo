@@ -47,6 +47,30 @@
   {% if intake.message %}<p class="note">Customer note: {{ intake.message }}</p>{% endif %}
 </div>
 {% endif %}
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px">
+  <div class="card"><h2>{{ icon('message-square') }} Customer Updates</h2>
+    <p class="note" style="margin-top:0">The customer sees these in My Loft and the HHIO app, gets a phone alert, and an email when the box is ticked.</p>
+    <form method="post" action="/loft/work-orders/{{ w.id }}/update" style="display:grid;gap:8px">
+      <input name="body" list="wo-quick" maxlength="500" placeholder="Reserve packed, ready for pickup" required>
+      <datalist id="wo-quick">{% for q in quick %}<option value="{{ q }}">{% endfor %}</datalist>
+      <div class="bar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="email" value="1" checked> Also email the customer</label>
+        <span class="sp"></span><button class="btn p">{{ icon('send') }} Send update</button></div>
+    </form>
+    {% for u in updates %}<div style="padding:8px 0;border-bottom:1px solid var(--line,#e5eef3)"><b>{{ u.body }}</b>
+      <div class="note">{{ ak(u.created_at).strftime('%b %-d, %Y %-I:%M %p') }} · {{ u.by_name or '—' }}{% if u.pushed %} · phone alert{% endif %}{% if u.emailed %} · emailed{% endif %}</div></div>
+    {% else %}<p class="empty">No updates sent yet.</p>{% endfor %}
+  </div>
+  <div class="card"><h2>{{ icon('camera') }} Job Photos <span class="note">(staff only)</span></h2>
+    <form method="post" action="/loft/work-orders/{{ w.id }}/photos" enctype="multipart/form-data" class="bar" style="flex-wrap:wrap">
+      <input type="file" name="photo" accept="image/*" required><input name="caption" maxlength="300" placeholder="Caption (optional)" style="flex:1">
+      <button class="btn">{{ icon('upload') }} Add photo</button></form>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px">
+    {% for p in photos %}<div><a href="/loft/wo-photos/{{ p.id }}" target="_blank"><img src="/loft/wo-photos/{{ p.id }}" alt="{{ p.caption or 'Job photo' }}" loading="lazy" style="width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line,#e5eef3)"></a>
+      <div class="note">{{ p.caption or '' }}{% if p.caption %} · {% endif %}{{ ak(p.created_at).strftime('%b %-d') }}</div>
+      <form method="post" action="/loft/wo-photos/{{ p.id }}/delete" onsubmit="return confirm('Remove this photo?')"><button class="btn sm">Remove</button></form></div>
+    {% else %}<p class="empty">No photos yet. Take them in the Forge app or add them here.</p>{% endfor %}</div>
+  </div>
+</div>
 <div class="grid" style="grid-template-columns:2fr 1fr;margin-top:16px">
   <div class="card"><div class="bar"><h2 style="margin:0">{{ icon('list') }} Line Items</h2><span class="sp"></span>
     {% if not lock %}<a class="btn sm" href="/loft/work-orders/{{ w.id }}/edit">{{ icon('pencil') }} Edit lines</a>{% endif %}</div>

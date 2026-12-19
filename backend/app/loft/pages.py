@@ -341,9 +341,65 @@ def wo_detail(request: Request, wid: int, db: DB, user: Reader):
         from sqlalchemy import text
         insp = db.execute(text("SELECT * FROM loft.inspections WHERE work_order_id = :w ORDER BY id DESC LIMIT 1"), {"w": wid}).mappings().first()
     from app.hhio import intake as ik
+    from app.loft import wo_extras as wx
     return render(request, "work_order", "work_orders", user, title=w["no"], w=w, r=sv.rig(db, w["rig_id"]) if w["rig_id"] else None,
                   insp=insp, intake=ik.for_work_order(db, wid), statuses=sv.STATUSES, lines=bl.lines(db, wid), events=bl.events(db, wid), lock=bl.invoice_lock(db, w),
-                  money=bl.money, edit=False)
+                  money=bl.money, edit=False, photos=wx.photos(db, wid), updates=wx.updates(db, wid), quick=wx.QUICK)
+
+
+@router.get("/wo-photos/{pid}")
+def wo_photo(pid: int, db: DB, user: Reader):
+    from app.loft import wo_extras as wx
+    p = wx.photo_file(db, pid)
+    if not p:
+        raise HTTPException(status_code=404)
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/work-orders/{wid}/photos")
+async def wo_photo_add(request: Request, wid: int, db: DB, user: Editor):
+    from app.loft import wo_extras as wx
+    form = await request.form()
+    up = form.get("photo")
+    try:
+        if not getattr(up, "filename", None):
+            raise ValueError("Pick a photo first.")
+        wx.add_photo(db, wid, await up.read(), up.filename, str(form.get("caption") or ""), _user(user)["name"])
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/work-orders/{wid}", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", "Photo added.")
+
+
+@router.post("/wo-photos/{pid}/delete")
+def wo_photo_delete(request: Request, pid: int, db: DB, user: Editor):
+    from app.loft import wo_extras as wx
+    wid = wx.delete_photo(db, pid, _user(user)["name"])
+    return back(request, f"/loft/work-orders/{wid}" if wid else "/loft/work-orders", "Photo removed.")
+
+
+@router.post("/work-orders/{wid}/update")
+async def wo_customer_update(request: Request, wid: int, db: DB, user: Editor):
+    from app.loft import wo_extras as wx
+    f = dict(await request.form())
+    try:
+        r = wx.add_update(db, wid, str(f.get("body") or ""), _user(user)["name"], email=f.get("email") == "1")
+    except ValueError as e:
+        db.rollback()
+        return back(request, f"/loft/work-orders/{wid}", str(e), "err")
+    return back(request, f"/loft/work-orders/{wid}", wx.summary(r))
+
+
+@router.get("/rigs/{rig_id}/tag")
+def rig_tag(request: Request, rig_id: int, db: DB, user: Reader):
+    """Printable QR tag for a rig: the Forge app's Scan opens the rig, a phone camera opens this rig on the website."""
+    _ready(db)
+    r = sv.rig(db, rig_id)
+    if not r:
+        raise HTTPException(status_code=404)
+    from app.qrstock import qr
+    url = f"https://forge.hoodooak.com/loft/rigs/{rig_id}"
+    return HTMLResponse(_env.get_template("loft/rig_tag.html").render(r=r, qr=qr.svg(url, error="q"), url=url))
 
 
 @router.get("/work-orders/{wid}/edit")

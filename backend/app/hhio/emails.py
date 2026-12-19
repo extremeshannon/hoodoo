@@ -135,6 +135,11 @@ def _s_message() -> dict:
     return {"first": "Alex", "what": "message", "summary": "Question about a line set"}
 
 
+def _s_update() -> dict:
+    return {"first": "Alex", "wo": "WO-0123", "rig_label": "Rivera · Vector 3", "update": "Reserve packed, ready for pickup",
+            "services": "Reserve Inspection & Repack"}
+
+
 def _s_alert() -> dict:
     return {"rows": [("From", "Alex Rivera"), ("Email", "alex@example.com"), ("Message", "Sample message text.")]}
 
@@ -158,6 +163,9 @@ TYPES: list[EmailType] = [
     EmailType("thank_you", "Thank you for your business", "Rig owner (customer)", "Work order marked Completed (signed inspection or status change)",
               "Right away, once per work order", "Service", "Thanks from Here's Hopin It Opens · {{ rig_label }} is ready", "thank_you", _s_thanks,
               optout=True, status="new", note="Shows the rig's next reserve repack due date. Dropzone rigs are skipped unless the setting below is on."),
+    EmailType("job_update", "Work order update", "Customer", "Staff send a customer update on a work order (Forge app or website) with \"email\" ticked",
+              "Right away", "Service", "{{ update }} · {{ wo }} · Here's Hopin It Opens", "job_update", _s_update, status="new",
+              note="The same note also shows in My Loft and goes to the HHIO app as a phone alert."),
     EmailType("message_received", "We got your message (auto-reply)", "Website visitor", "Contact form or gear request on the website (not spam)",
               "Right away", "Service", "We got your {{ what }} · Here's Hopin It Opens", "message_received", _s_message,
               default_on=False, status="new", note="Off by default: anyone can type any address into a web form."),

@@ -55,6 +55,7 @@
           <span class="pill info" style="margin-left:auto">{{ w.stage_name }}</span></div>
         <p style="margin:6px 0 0;color:var(--mut);font-size:14.5px">{{ w.service_labels }} · checked in {{ w.created_at.strftime('%b %-d, %Y') }}</p>
         <ol class="stages">{% for s in STAGES %}<li class="{{ 'done' if loop.index0 < w.stage else ('now' if loop.index0 == w.stage) }}"><i></i><span>{{ s }}</span></li>{% endfor %}</ol>
+        {% if w.update %}<p style="margin:8px 0 0;font-size:15px"><b>Latest from the loft:</b> {{ w.update }} <span style="color:var(--mut);font-size:13px">· {{ w.update_at.strftime('%b %-d') }}</span></p>{% endif %}
         {% if w.checks %}<p style="margin:0;font-size:14px;color:var(--mut)">Inspection &amp; packing: {{ w.checks[0] }} of {{ w.checks[1] }} checks done</p>{% endif %}
         {% if w.intake and (w.intake.rig_photo or w.intake.card_photo) %}<div class="jobph">
           {% if w.intake.rig_photo %}<a href="{{ u('/account/intake/%d/rig' % w.intake.id) }}" target="_blank"><img src="{{ u('/account/intake/%d/rig' % w.intake.id) }}" alt="Rig photo"></a>{% endif %}
@@ -77,7 +78,7 @@
     <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
       <table class="t"><tr><th>Job</th><th>Rig</th><th>Services</th><th>Status</th><th>Date</th></tr>
       {% for w in me.orders %}<tr><td>{{ w.no }}</td><td>{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td>
-        <td><span class="pill {{ w.st[1] if w.st[1] != 'bad' else 'warn' }}">{{ w.stage_name if w.stage is not none else w.st[0] }}</span></td>
+        <td><span class="pill {{ w.st[1] if w.st[1] != 'bad' else 'warn' }}">{{ w.stage_name if w.stage is not none else w.st[0] }}</span>{% if w.update %}<div style="font-size:13px;color:var(--mut);margin-top:4px">{{ w.update }}</div>{% endif %}</td>
         <td>{{ (w.completed_at or w.created_at).strftime('%b %-d, %Y') }}</td></tr>{% endfor %}
       </table>
     </div>
