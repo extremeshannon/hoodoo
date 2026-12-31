@@ -14,21 +14,28 @@
 .emb .dot{display:inline-block;width:34px;height:22px;border-radius:5px;border:1px solid #555;vertical-align:middle}
 .emb form.c{display:flex;gap:6px;align-items:center}.emb input.n{width:70px;text-align:center}.emb .none{border-style:dashed;background:none}
 </style>
+{% macro row(r) %}<tr><td><span class="dot{{ '' if r.hex else ' none' }}" {% if r.hex %}style="background:{{ r.hex }}"{% else %}title="No swatch on the chart"{% endif %}></span></td><td><b>{{ r.number }}</b></td><td>{{ r.name }}</td>
+    <td><input class="n" form="c{{ r.id }}" name="sealed" type="number" min="0" max="999" value="{{ r.sealed }}" aria-label="Sealed cones of {{ r.number }}"></td>
+    <td><input class="n" form="c{{ r.id }}" name="open" type="number" min="0" max="999" value="{{ r.open }}" aria-label="Open cones of {{ r.number }}"></td>
+    <td><form class="c" id="c{{ r.id }}" method="post" action="/forge/embroidery/threads/{{ r.id }}/count"><button type="submit" class="btn btn-sm">Save</button></form></td>
+    <td>{% if r.needles %}{{ r.needles|join(', ') }} ({{ r.on_machine }}){% else %}-{% endif %}</td><td>{{ r.cones }}</td>
+    {% if CAN_EDIT %}<td><form method="post" action="/forge/embroidery/threads/{{ r.id }}/remove" onsubmit="return confirm('Take {{ r.number }} off the list?')"><button type="submit" class="btn btn-sm" aria-label="Remove {{ r.number }}">{{ icon('trash-2') }}</button></form></td>{% endif %}</tr>{% endmacro %}
 <div class="emb">
 <div class="page-head">
   <div class="page-ic">{{ icon('spool') }}</div>
-  <div class="page-tt"><h1>Embroidery Thread</h1><p>{{ E.line }}, {{ E.cone }}s. {{ E.threads|length }} color{{ '' if E.threads|length == 1 else 's' }}, {{ E.total_cones }} cone{{ '' if E.total_cones == 1 else 's' }} on hand.</p></div>
+  <div class="page-tt"><h1>Embroidery Thread</h1><p>{{ E.line }}, {{ E.cone }}s. {{ E.threads|length }} color{{ '' if E.threads|length == 1 else 's' }}, {{ E.total_cones }} cone{{ '' if E.total_cones == 1 else 's' }} on hand, {{ E.sealed_cones }} sealed.</p></div>
 </div>
 
 <section class="panel">
   <h2>On the {{ E.machine }} now</h2><p class="sub">12 needles. Screen colors are close, not exact; match against the thread itself.</p>
   <div class="ndl">
   {% for n in E.needles %}{% set t = n.thread %}
-    <div><div class="band" style="background:{{ t.hex if t else 'transparent' }}"></div>
+    <div><div class="band" style="background:{{ t.hex if t and t.hex else 'transparent' }}"></div>
       <div class="in"><span class="nn">Needle {{ n.needle }}</span>
-        {% if t %}<b>{{ t.number }}</b><span>{{ t.name }}</span><small>{{ t.cones }} cone{{ '' if t.cones == 1 else 's' }}</small>{% else %}<b>Empty</b>{% endif %}
+        {% if t %}<b>{{ t.number }}</b><span>{{ t.name }}</span><small>{{ n.cones }} on, {{ t.shelf }} on the shelf</small>{% else %}<b>Empty</b>{% endif %}
         <details><summary>Change</summary><form method="post" action="/forge/embroidery/needles/{{ n.needle }}">
           <select name="item_id" aria-label="Color on needle {{ n.needle }}"><option value="">Empty</option>{% for o in E.threads %}<option value="{{ o.id }}" {{ 'selected' if t and o.id == t.id }}>{{ o.number }} {{ o.name }}</option>{% endfor %}</select>
+          <label style="display:flex;gap:6px;align-items:center;margin-bottom:6px">Cones <input class="n" name="cones" type="number" min="0" max="99" value="{{ n.cones if t else E.default_cones }}"></label>
           <button type="submit" class="btn btn-sm">Save</button></form></details></div></div>
   {% endfor %}
   </div>
@@ -36,22 +43,21 @@
 
 {% if CAN_EDIT %}
 <section class="panel">
-  <h2>Add colors</h2><p class="sub">One color number per line. Each is saved as {{ E.default_cones }} cones; add a count for anything else, like 1801 x2. A color already listed gets the new count.</p>
+  <h2>Add colors</h2><p class="sub">One color number per line. Each is saved as {{ E.default_cones }} open cones on the shelf unless you say otherwise: 1801 sealed, 1801 x2, or 1801 3 sealed 1 open. A color already listed gets the new shelf count.</p>
   <form method="post" action="/forge/embroidery/add" style="display:grid;gap:10px;max-width:420px">
-    <textarea name="colors" rows="4" required placeholder="1801&#10;1842 x2" aria-label="Color numbers"></textarea>
+    <textarea name="colors" rows="4" required placeholder="1801&#10;1842 sealed&#10;1918 3 sealed 1 open" aria-label="Color numbers"></textarea>
     <div><button type="submit" class="btn btn-primary">{{ icon('plus') }} Add colors</button></div></form>
 </section>
 {% endif %}
 
-{% macro table(rows, empty) %}
-  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Color</th><th>Number</th><th>Name</th><th>Needle</th><th>Cones</th>{% if CAN_EDIT %}<th></th>{% endif %}</tr></thead><tbody>
-  {% for r in rows %}<tr><td><span class="dot" style="background:{{ r.hex or '#000' }}"></span></td><td><b>{{ r.number }}</b></td><td>{{ r.name }}</td><td>{{ r.needles|join(', ') or 'Shelf' }}</td>
-    <td><form class="c" method="post" action="/forge/embroidery/threads/{{ r.id }}/count"><input class="n" name="cones" type="number" min="0" max="999" value="{{ r.cones }}" aria-label="Cones of {{ r.number }}"><button type="submit" class="btn btn-sm">Save</button></form></td>
-    {% if CAN_EDIT %}<td><form method="post" action="/forge/embroidery/threads/{{ r.id }}/remove" onsubmit="return confirm('Take {{ r.number }} off the list?')"><button type="submit" class="btn btn-sm" aria-label="Remove {{ r.number }}">{{ icon('trash-2') }}</button></form></td>{% endif %}</tr>
-  {% else %}<tr><td colspan="6" style="padding:18px;color:#9aa0a6">{{ empty }}</td></tr>{% endfor %}
-  </tbody></table></div>
-{% endmacro %}
-<section class="panel"><h2>Not on the machine ({{ E.off_machine|length }})</h2><p class="sub">Colors on the shelf.</p>{{ table(E.off_machine, 'No shelf colors added yet.') }}</section>
-<section class="panel"><h2>All colors ({{ E.threads|length }})</h2><p class="sub">Counts are cones on hand, including the ones on the machine.</p>{{ table(E.threads, 'No thread colors yet.') }}</section>
+<section class="panel"><h2>On the shelf ({{ E.shelf|length }})</h2><p class="sub">Cones not in the machine. A color can be here and on a needle.</p>
+  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Color</th><th>Number</th><th>Name</th><th>Sealed</th><th>Open</th><th></th><th>On needle</th><th>Total</th>{% if CAN_EDIT %}<th></th>{% endif %}</tr></thead><tbody>
+  {% for r in E.shelf %}{{ row(r) }}{% else %}<tr><td colspan="9" style="padding:18px;color:#9aa0a6">No shelf colors added yet.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% set spare0 = E.threads|selectattr('needles')|rejectattr('shelf')|list %}
+{% if spare0 %}<section class="panel"><h2>On the machine, none on the shelf ({{ spare0|length }})</h2><p class="sub">Nothing to swap in when these run out.</p>
+  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Color</th><th>Number</th><th>Name</th><th>Sealed</th><th>Open</th><th></th><th>On needle</th><th>Total</th>{% if CAN_EDIT %}<th></th>{% endif %}</tr></thead><tbody>
+  {% for r in spare0 %}{{ row(r) }}{% endfor %}
+  </tbody></table></div></section>{% endif %}
 </div>
 {% endblock %}

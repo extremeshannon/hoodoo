@@ -164,12 +164,13 @@ SECTIONS = [
      "paths": ["/forge/embroidery"],
      "articles": [
         {"slug": "thread", "title": "Thread colors and the needle map", "body": [
-            ("terms", [("On the ZSK now", "The color on each of the 12 needles. Change puts another color on a needle or marks it empty."),
-                       ("Not on the machine", "Colors on the shelf."),
-                       ("All colors", "Every color with its cones on hand, including the ones on the machine. Type a new count and Save.")]),
-            ("p", "Add colors takes Madeira Poly Neon No. 40 numbers, one per line. Each is saved as 4 cones unless you add a count, "
-                  "like 1801 x2. The color name and swatch fill in from the Madeira chart."),
-            ("tip", "Thread counts are the same ones shown in Inventory, so a change in either place shows in both."),
+            ("terms", [("On the ZSK now", "The color and cones on each of the 12 needles. Change puts another color on: its cones come off "
+                                          "the shelf (open first, then sealed), and the old color goes back to the shelf as open."),
+                       ("On the shelf", "Cones not in the machine, sealed and open. Type a new count and Save."),
+                       ("On the machine, none on the shelf", "Colors with no spare when they run out.")]),
+            ("p", "Add colors takes Madeira Poly Neon No. 40 numbers, one per line. Each is saved as 4 open cones unless you say otherwise: "
+                  "1801 sealed, 1801 x2, or 1801 3 sealed 1 open. The color name and swatch fill in from the Madeira chart."),
+            ("tip", "The total for each color is the same one shown in Inventory, so the two always match."),
         ]},
      ]},
     {"key": "quality", "title": "Quality", "icon": "shield-check", "href": "/forge/quality",

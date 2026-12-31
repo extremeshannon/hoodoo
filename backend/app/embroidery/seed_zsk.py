@@ -16,8 +16,8 @@ def main() -> None:
             print("Thread colors are already on file; nothing changed")
             return
         for needle, number in enumerate(COLORS, 1):
-            item = sv.add(db, number, sv.DEFAULT_CONES)
-            sv.set_needle(db, needle, item.id, "Setup")
+            item = sv.add(db, number, 0, sv.DEFAULT_CONES)
+            sv.set_needle(db, needle, item.id, sv.DEFAULT_CONES, "Setup")
         for n in sv.overview(db)["needles"]:
             t = n["thread"]
             print(n["needle"], t["number"], t["name"], t["cones"])

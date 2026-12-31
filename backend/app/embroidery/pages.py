@@ -54,19 +54,20 @@ async def add(request: Request, db: DB, user: Editor):
     f = await request.form()
     try:
         items = sv.parse_list(str(f.get("colors") or ""))
-        for number, cones in items:
-            sv.add(db, number, cones, user.id)
+        for number, sealed, opened in items:
+            sv.add(db, number, sealed, opened, user.id)
     except ERRORS as e:
         db.rollback()
         return _back(request, str(e), "err")
-    return _back(request, "Saved " + ", ".join(f"{n} {sv.palette()[n][0]} ({c})" for n, c in items))
+    return _back(request, f"Saved {len(items)} color{'' if len(items) == 1 else 's'}: " + ", ".join(f"{n} {sv.palette()[n][0]}" for n, _, _ in items))
 
 
 @router.post("/needles/{needle}")
 async def needle(request: Request, needle: int, db: DB, user: Worker):
     f = await request.form()
     try:
-        sv.set_needle(db, needle, f.get("item_id"), user.full_name or user.username or user.email)
+        sv.set_needle(db, needle, f.get("item_id"), _int(f.get("cones") or sv.DEFAULT_CONES, "Cones"),
+                      user.full_name or user.username or user.email, user.id)
     except ERRORS as e:
         db.rollback()
         return _back(request, str(e), "err")
@@ -77,7 +78,7 @@ async def needle(request: Request, needle: int, db: DB, user: Worker):
 async def count(request: Request, item_id: str, db: DB, user: Worker):
     f = await request.form()
     try:
-        sv.set_count(db, item_id, _int(f.get("cones"), "Cones"), user.id)
+        sv.set_shelf(db, item_id, _int(f.get("sealed"), "Sealed"), _int(f.get("open"), "Open"), user.id)
     except ERRORS as e:
         db.rollback()
         return _back(request, str(e), "err")
