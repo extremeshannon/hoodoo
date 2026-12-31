@@ -159,6 +159,19 @@ SECTIONS = [
             ("tip", "From a work order, Inspection opens its quality inspection."),
         ]},
      ]},
+    {"key": "embroidery", "title": "Embroidery", "icon": "spool", "href": "/forge/embroidery",
+     "summary": "Thread colors on the ZSK and on the shelf, with cone counts.",
+     "paths": ["/forge/embroidery"],
+     "articles": [
+        {"slug": "thread", "title": "Thread colors and the needle map", "body": [
+            ("terms", [("On the ZSK now", "The color on each of the 12 needles. Change puts another color on a needle or marks it empty."),
+                       ("Not on the machine", "Colors on the shelf."),
+                       ("All colors", "Every color with its cones on hand, including the ones on the machine. Type a new count and Save.")]),
+            ("p", "Add colors takes Madeira Poly Neon No. 40 numbers, one per line. Each is saved as 4 cones unless you add a count, "
+                  "like 1801 x2. The color name and swatch fill in from the Madeira chart."),
+            ("tip", "Thread counts are the same ones shown in Inventory, so a change in either place shows in both."),
+        ]},
+     ]},
     {"key": "quality", "title": "Quality", "icon": "shield-check", "href": "/forge/quality",
      "summary": "Inspections, defects, rework and rejections.",
      "paths": ["/forge/quality"],

@@ -24,6 +24,7 @@ _NAV_LIVE: list[tuple[str, str, str, str]] = [
     ("inventory", "Inventory", "archive", "/forge/inventory"),
     ("purchasing", "Purchasing", "shopping-cart", "/forge/purchasing"),
     ("production", "Production", "factory", "/forge/production"),
+    ("embroidery", "Embroidery", "spool", "/forge/embroidery"),
     ("quality", "Quality", "shield-check", "/forge/quality"),
     ("customers", "Customers", "users", "/forge/customers"),
     ("equipment", "Equipment", "cog", "/forge/equipment"),

@@ -346,6 +346,8 @@ app.include_router(forge_north_api_stubs_router)
 from app.loft.pages import router as loft_router, legacy_router as loft_legacy_router  # noqa: E402
 from app.qrstock.pages import router as qrstock_router  # noqa: E402
 
+from app.embroidery.pages import router as embroidery_thread_router  # noqa: E402
+app.include_router(embroidery_thread_router)  # Forge > Embroidery (thread colors, needle map)
 app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
 from app.store_mail.carts import router as store_mail_cart_router  # noqa: E402
 from app.store_mail.pages import router as store_mail_pages_router  # noqa: E402
