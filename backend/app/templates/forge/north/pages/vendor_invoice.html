@@ -21,7 +21,7 @@
   <section class="panel span2">{{ ui.panel_head('credit-card', 'Payments') }}
     <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Method</th><th class="ar">Amount</th><th>Details</th><th></th></tr></thead>
       {% for p in v.payments %}<tr{% if p.void %} style="opacity:.6"{% endif %}><td>{{ p.date }}</td><td>{{ p.method }}</td><td class="ar">{{ p.amount }}</td><td>{{ p.details }}</td><td class="ar">{% if not p.void %}{{ pur.why('/forge/purchasing/payments/' ~ p.id ~ '/void', 'Void', 'Why is this payment being voided? (entered wrong, check never cashed…)', cls='btn-sm') }}{% endif %}</td></tr>
-      {% else %}{{ pur.none(5, 'No payments recorded.') }}{% endfor %}</table></section>
+      {% else %}{{ pur.empty_row(5, 'No payments recorded.') }}{% endfor %}</table></section>
   <section class="panel ivsum">{{ ui.panel_head('calculator', 'Summary') }}
     <div class="fsum"><div><span>Amount</span><b>{{ v.subtotal }}</b></div><div><span>Shipping</span><b>{{ v.shipping }}</b></div><div><span>Tax</span><b>{{ v.tax }}</b></div><div class="ta"><span>Total</span><b>{{ v.total }}</b></div><div><span>Paid</span><b>{{ v.paid }}</b></div><div class="bd"><span>You Owe</span><b>{{ v.balance }}</b></div></div></section>
   <section class="panel span2">{{ ui.panel_head('paperclip', 'Vendor\'s Invoice') }}

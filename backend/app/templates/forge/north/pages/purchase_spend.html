@@ -15,11 +15,11 @@
 <div class="fiv-grid">
   <section class="panel span2">{% call ui.panel_head('users', 'By Vendor') %}<b style="margin-left:auto">{{ TOTAL }}</b>{% endcall %}
     <table class="tbl tbl-f"><thead><tr><th>Vendor</th><th class="ar">Invoices</th><th class="ar">Total</th><th class="ar">Share</th></tr></thead>
-      {% for id, n, c, t, s in BY_VENDOR %}<tr><td><a class="olink" href="/forge/purchasing/vendors/{{ id }}">{{ n }}</a></td><td class="ar">{{ c }}</td><td class="ar">{{ t }}</td><td class="ar">{{ s }}</td></tr>{% else %}{{ pur.none(4, 'No vendor invoices in these dates.') }}{% endfor %}</table></section>
+      {% for id, n, c, t, s in BY_VENDOR %}<tr><td><a class="olink" href="/forge/purchasing/vendors/{{ id }}">{{ n }}</a></td><td class="ar">{{ c }}</td><td class="ar">{{ t }}</td><td class="ar">{{ s }}</td></tr>{% else %}{{ pur.empty_row(4, 'No vendor invoices in these dates.') }}{% endfor %}</table></section>
   <section class="panel">{{ ui.panel_head('calendar-days', 'By Month') }}
-    <table class="tbl tbl-f">{% for m, t in BY_MONTH %}<tr><td>{{ m }}</td><td class="ar">{{ t }}</td></tr>{% else %}{{ pur.none(2, 'Nothing yet.') }}{% endfor %}</table></section>
+    <table class="tbl tbl-f">{% for m, t in BY_MONTH %}<tr><td>{{ m }}</td><td class="ar">{{ t }}</td></tr>{% else %}{{ pur.empty_row(2, 'Nothing yet.') }}{% endfor %}</table></section>
   <section class="panel span2">{{ ui.panel_head('tag', 'By What It Was For') }}
     <table class="tbl tbl-f"><thead><tr><th>Category</th><th class="ar">Total</th><th class="ar">Share</th></tr></thead>
-      {% for n, t, s in BY_CATEGORY %}<tr><td>{{ n }}</td><td class="ar">{{ t }}</td><td class="ar">{{ s }}</td></tr>{% else %}{{ pur.none(3, 'No vendor invoices in these dates.') }}{% endfor %}</table></section>
+      {% for n, t, s in BY_CATEGORY %}<tr><td>{{ n }}</td><td class="ar">{{ t }}</td><td class="ar">{{ s }}</td></tr>{% else %}{{ pur.empty_row(3, 'No vendor invoices in these dates.') }}{% endfor %}</table></section>
 </div>
 {% endblock %}

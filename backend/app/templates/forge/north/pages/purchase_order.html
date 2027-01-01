@@ -34,7 +34,7 @@
   <section class="panel span2">{{ ui.panel_head('box', 'Items (' ~ v.lines|length ~ ')') }}
     <table class="tbl tbl-f"><thead><tr><th>Item</th><th>Vendor Part #</th><th class="ar">Qty</th>{% if not v.draft %}<th class="ar">Received</th>{% endif %}<th class="ar">Unit Price</th><th class="ar">Amount</th>{% if v.draft %}<th></th>{% endif %}</tr></thead>
       {% for l in v.lines %}<tr><td>{{ l.what }}{% if l.code %} <small style="color:#9aa0a6">{{ l.code }}</small>{% endif %}</td><td>{{ l.part }}</td><td class="ar">{{ l.qty }}</td>{% if not v.draft %}<td class="ar">{{ l.got }}</td>{% endif %}<td class="ar">{{ l.price }}</td><td class="ar b">{{ l.amount }}</td>{% if v.draft %}<td class="ar">{{ pur.act(url ~ '/lines/' ~ l.id ~ '/remove', 'Remove', 'x', cls='btn-sm') }}</td>{% endif %}</tr>
-      {% else %}{{ pur.none(7, 'Nothing on this order yet. Add the first item below.') }}{% endfor %}</table></section>
+      {% else %}{{ pur.empty_row(7, 'Nothing on this order yet. Add the first item below.') }}{% endfor %}</table></section>
   <section class="panel ivsum">{{ ui.panel_head('calculator', 'Total') }}
     <div class="fsum"><div><span>Items</span><b>{{ v.subtotal }}</b></div><div><span>Shipping</span><b>{{ v.shipping }}</b></div><div><span>Tax</span><b>{{ v.tax }}</b></div><div class="ta"><span>Total</span><b>{{ v.total }}</b></div></div>
     {% if v.unpriced %}<p class="nhint">{{ v.unpriced }} item{{ '' if v.unpriced == 1 else 's' }} with no price. The PO asks the vendor to confirm the price.</p>{% endif %}</section>
