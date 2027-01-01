@@ -29,9 +29,9 @@
       <label class="select"><select id="f-cust"><option value="">Customer: All</option>{% for c in D.CUSTOMERS %}<option>{{ c }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <button class="btn btn-clear" id="ord-clear">Clear</button>
     </div>
-    <section class="panel" style="padding:4px 8px 8px">
+    <section class="panel" style="padding:4px 8px 8px;overflow-x:auto">
       <table class="tbl tbl-ord tbl-sel">
-        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#ord-body" aria-label="Select all"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Customer</th><th>Type</th><th>Products</th><th>Qty</th><th>Status</th><th>Due Date {{ icon('arrow-down','xs') }}</th><th>Total</th><th></th></tr></thead>
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#ord-body" aria-label="Select all"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Invoice</th><th>Customer</th><th>Type</th><th>Products</th><th>Qty</th><th>Status</th><th>Due Date {{ icon('arrow-down','xs') }}</th><th>Total</th></tr></thead>
         <tbody id="ord-body">
         {% if D.ORDERS_EMPTY %}
         <tr class="empty-row"><td colspan="10"><p>No orders yet. <a href="/forge/orders/new">+ New Order</a></p></td></tr>
@@ -40,6 +40,7 @@
           <tr class="{{ 'sel' if loop.first }}" data-type="{{ r.type }}" data-st="{{ r.status }}" data-cust="{{ r.cust }}" data-q="{{ r.no }} {{ r.cust }} {{ r.prod }}">
             <td class="cb"><input type="checkbox" aria-label="Select {{ r.no }}"></td>
             <td><a class="ono" href="/forge/orders/{{ r.no }}">{{ r.no }}</a></td>
+            <td style="white-space:nowrap">{% for i in r.invoices|default([]) %}<a class="olink" href="/forge/financials/invoices/{{ i.no }}">{{ i.no }}</a><br><small>{{ 'Needs approval' if i.draft else i.status }}</small>{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
             <td>{{ ui.cust(r.cust) }}</td>
             <td><span class="ty {{ D.TYPE_CLS.get(r.type, 'ty-gray') }}">{{ r.type }}</span></td>
             <td><span class="oprod"><img src="{{ media_src(r.img) }}" alt="">{{ r.prod }}</span></td>
@@ -47,7 +48,6 @@
             <td>{{ ui.ostatus(r.status) }}</td>
             <td>{{ r.due }}</td>
             <td class="tot">{{ r.total }}</td>
-            <td></td>
           </tr>
         {% endfor %}
         {% endif %}
@@ -76,6 +76,8 @@
       <ul class="chk">{% for l in o.lines|default([]) %}<li>{{ l.qty }} × {{ l.description }} – {{ l.total }}</li>{% else %}<li style="color:#9aa0a6">No lines yet.</li>{% endfor %}</ul></div>
     <div class="box"><h3>Work Orders</h3>
       <ul class="chk">{% for no, st in o.work_orders|default([]) %}<li><a class="olink" href="/forge/production/work-orders/{{ no }}">{{ no }}</a>&nbsp;– {{ st }}</li>{% else %}<li style="color:#9aa0a6">None yet.</li>{% endfor %}</ul></div>
+    <div class="box"><h3>Invoices</h3>
+      <ul class="chk">{% for i in o.invoices|default([]) %}<li><a class="olink" href="/forge/financials/invoices/{{ i.no }}">{{ i.no }}</a>&nbsp;– {{ i.total }} – {{ 'Needs approval' if i.draft else i.status }}</li>{% else %}<li style="color:#9aa0a6">None yet.</li>{% endfor %}</ul></div>
     <div class="odet-foot">
       <div><small>Total</small><b>{{ o.value }}</b></div>
       <a class="btn btn-sm btn-primary" href="/forge/orders/{{ o.no }}">{{ icon('external-link') }} Open Order</a>

@@ -45,7 +45,7 @@ SECTIONS = [
         {"slug": "shop", "title": "Shop orders", "body": [
             ("p", "Sales orders are created from an accepted quote or from the online store. New Order walks you to Start from a quote: "
                   "build the quote, send it for approval, then convert it, so pricing, proofs and approvals stay with the order."),
-            ("p", "Open Order shows the lines and work orders. From the order you can Request Deposit and Invoice Remaining Items."),
+            ("p", "Open Order shows the lines and work orders. From the order you can Request Deposit and Invoice Remaining Items (both shown while something is left to invoice). Its invoices are linked on the order and in the Orders list; a draft shows Needs approval, and Review & Approve opens it."),
             ("tip", "The customer must exist before a quote can be made for them."),
         ]},
         {"slug": "web", "title": "Web orders", "body": [

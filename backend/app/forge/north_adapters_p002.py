@@ -12,7 +12,7 @@ from app.forge import north_live as live
 from app.mfg.models import MfgFileVersion
 from app.mfg.business_models import MfgCustomer
 from app.mfg.models import MfgProduct
-from app.mfg.sales_models import MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
+from app.mfg.sales_models import MfgInvoice, MfgPaymentAllocation, MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
 
 ORDER_TABS = [("all", "All Orders")]
 
@@ -59,6 +59,7 @@ def _order_row_from_sales(db: Session, order: MfgSalesOrder, lines: list[MfgSale
         "status": _display_status(order.status),
         "due": live.MISSING,
         "total": live.fmt_money(total),
+        "invoices": _order_invoices(db, order.id),
     }
 
 
@@ -150,6 +151,8 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
                 for line in lines
             ],
             "work_orders": _order_work_orders(db, row.id),
+            "invoices": _order_invoices(db, row.id),
+            "to_invoice": not lines or any(line.quantity > line.qty_invoiced for line in lines),
         }
     )
     if lines and lines[0].product_id:
@@ -171,6 +174,30 @@ def _order_work_orders(db: Session, order_id) -> list[tuple[str, str]]:
         (wo.number, wo.status.replace("_", " ").title())
         for wo in db.scalars(select(MfgWorkOrder).where(MfgWorkOrder.sales_order_id == order_id).order_by(MfgWorkOrder.number)).all()
     ]
+
+
+def _order_invoices(db: Session, order_id) -> list[dict[str, Any]]:
+    """The order's invoices, drafts (waiting for approval) first. Voided ones are left out."""
+    rows = db.scalars(
+        select(MfgInvoice).where(MfgInvoice.sales_order_id == order_id, MfgInvoice.status != "void").order_by(MfgInvoice.number)
+    ).all()
+    paid = dict(
+        db.execute(
+            select(MfgPaymentAllocation.invoice_id, func.sum(MfgPaymentAllocation.amount))
+            .where(MfgPaymentAllocation.invoice_id.in_([i.id for i in rows]))
+            .group_by(MfgPaymentAllocation.invoice_id)
+        ).all()
+    ) if rows else {}
+    out = []
+    for i in sorted(rows, key=lambda i: i.status != "draft"):
+        settled = i.status == "issued" and i.total - Decimal(paid.get(i.id) or 0) <= 0
+        out.append({
+            "no": i.number,
+            "draft": i.status == "draft",
+            "status": "Paid" if settled else i.status.replace("_", " ").title(),
+            "total": live.fmt_money(i.total),
+        })
+    return out
 
 
 def orders_list_page(db: Session) -> dict[str, Any]:

@@ -9,8 +9,9 @@
   <div><h1>Order {{ o.no }}</h1><p>{{ o.cust }} &nbsp;•&nbsp; {{ o.kind }} &nbsp;•&nbsp; Ordered: {{ o.ordered }}</p></div>
   <span class="ostat-b lg">{{ o.status }}</span>
   <div class="ow-actions">
-    <form class="nform-inline" method="post" action="/forge/actions/invoices"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="standard"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><button class="btn btn-primary" type="submit">{{ icon('file-text') }} Invoice Remaining Items</button></form>
-    <form class="nform-inline" method="post" action="/forge/actions/invoices" style="gap:4px"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="deposit"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><input name="amount" type="number" step="0.01" min="0" placeholder="Deposit $" required style="width:110px"><button class="btn" type="submit">Request Deposit</button></form>
+    {% for i in o.invoices|default([]) if i.draft %}<a class="btn btn-primary" href="/forge/financials/invoices/{{ i.no }}">{{ icon('file-text') }} Review &amp; Approve {{ i.no }}</a>{% endfor %}
+    {% if o.to_invoice|default(true) %}<form class="nform-inline" method="post" action="/forge/actions/invoices"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="standard"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><button class="btn btn-primary" type="submit">{{ icon('file-text') }} Invoice Remaining Items</button></form>
+    <form class="nform-inline" method="post" action="/forge/actions/invoices" style="gap:4px"><input type="hidden" name="sales_order" value="{{ o.no }}"><input type="hidden" name="kind" value="deposit"><input type="hidden" name="back" value="/forge/orders/{{ o.no }}"><input name="amount" type="number" step="0.01" min="0" placeholder="Deposit $" required style="width:110px"><button class="btn" type="submit">Request Deposit</button></form>{% endif %}
   </div>
 </div>
 
@@ -36,6 +37,10 @@
     <section class="panel">
       {{ ui.panel_head('user-round', 'Customer') }}
       <div class="co-cust" style="margin:0"><div class="co-cust-h">{{ ui.cust(o.cust) }}</div></div>
+    </section>
+    <section class="panel">
+      {{ ui.panel_head('file-text', 'Invoices') }}
+      <ul class="chk">{% for i in o.invoices|default([]) %}<li>{{ icon('file-text') }}<a class="olink" style="white-space:nowrap" href="/forge/financials/invoices/{{ i.no }}">{{ i.no }}</a>&nbsp;– {{ i.total }} – {{ 'Needs approval' if i.draft else i.status }}</li>{% else %}<li style="color:#9aa0a6">No invoice for this order yet.</li>{% endfor %}</ul>
     </section>
     <section class="panel">
       {{ ui.panel_head('factory', 'Work Orders') }}
