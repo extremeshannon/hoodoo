@@ -155,6 +155,13 @@ def add_quote_line(db: Session, quote_id, payload: dict) -> MfgQuoteLine:
         variant = db.get(MfgProductVariant, variant_id)
         if variant is None or variant.product_id != product_id or not variant.active:
             raise SalesError("Selected variant is unavailable for this product")
+    if payload.get("unit_price") in (None, ""):
+        from app.mfg.customer_prices import find
+
+        special = find(db, quote.customer_id, payload.get("description"), product_id)
+        if special is None:
+            raise SalesError("Enter the unit price. This customer has no special price for that item")
+        payload = {**payload, "unit_price": special.unit_price}
     row = MfgQuoteLine(
         quote_id=quote.id,
         revision=quote.revision,

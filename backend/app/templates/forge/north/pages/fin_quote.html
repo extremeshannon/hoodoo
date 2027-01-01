@@ -27,13 +27,40 @@
       {% else %}<tr><td colspan="6" style="text-align:center;padding:20px;color:#9aa0a6">No lines on this quote yet.</td></tr>{% endfor %}</table>
     {% if q.status_raw == 'draft' %}
     <form class="nform" method="post" action="/forge/actions/quotes/{{ q.no }}/lines" style="margin-top:14px">
-      {{ f.inp('description', 'Description', required=True, cls='wide') }}
+      <label class="wide">Description<input name="description" required maxlength="255" list="special-items" autocomplete="off"></label>
+      <datalist id="special-items">{% for p in q.prices %}<option value="{{ p.item }}">${{ p.price }} {{ 'each' if p.unit == 'each' else 'per ' ~ p.unit }}</option>{% endfor %}</datalist>
       {{ f.sel('kind', 'Type', FORM_LINE_KINDS, selected='custom', blank='') }}
       {{ f.sel('product_id', 'Product (optional)', FORM_PRODUCTS, required=False, blank='None') }}
       {{ f.inp('quantity', 'Qty', 'number', True, step='0.01') }}
       {{ f.inp('unit_price', 'Unit price ($)', 'number', True, step='0.01') }}
       <label class="chk"><input type="checkbox" name="taxable" value="1" checked> Taxable</label>
       {{ f.submit('Add Line', 'plus') }}
+      <p class="nhint wide" data-price-hint aria-live="polite">{% if q.prices %}Special prices for {{ q.customer }}: {% for p in q.prices %}{{ p.item }} ${{ p.price }}{{ ', ' if not loop.last }}{% endfor %}.{% else %}No special prices for this customer. Add them on the <a class="olink" href="/forge/customers/{{ q.customer_id }}#prices">customer's page</a>.{% endif %}</p>
+      <script>
+      (() => { // Same match as app/mfg/customer_prices.py find()
+        const form = document.currentScript.closest("form"), prices = {{ q.prices|tojson }}, el = form.elements;
+        const hint = form.querySelector("[data-price-hint]"), start = hint.innerHTML;
+        const words = (t) => new Set((t.toLowerCase().match(/[a-z0-9]+/g) || []).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+        let filled = "";
+        const fill = (ev) => {
+          const have = words(el.description.value);
+          let best = null, score = 0;
+          prices.forEach((p) => {
+            const need = [...words(p.item)];
+            let fits = need.length && need.every((w) => have.has(w)) ? need.length : 0;
+            if (p.product_id && p.product_id === el.product_id.value) fits += 1000;
+            if (fits > score) { best = p; score = fits; }
+          });
+          const typed = el.unit_price.value && el.unit_price.value !== filled;
+          if (!typed && ev.target !== el.unit_price) { // never refill while the price itself is being typed
+            filled = best ? best.price : ""; el.unit_price.value = filled; }
+          if (best) hint.textContent = `Special price for ${best.item}: $${best.price} ${best.unit === "each" ? "each" : "per " + best.unit}.` + (typed && Number(el.unit_price.value) !== Number(best.price) ? " You typed a different price, so that one is used." : "");
+          else hint.innerHTML = start;
+        };
+        ["description", "unit_price"].forEach((n) => el[n].addEventListener("input", fill));
+        el.product_id.addEventListener("change", fill);
+      })();
+      </script>
     </form>
     {% else %}<p class="nhint">Only a draft quote can be edited.</p>{% endif %}
   </section>

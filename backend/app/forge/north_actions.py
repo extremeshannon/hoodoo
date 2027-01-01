@@ -210,6 +210,39 @@ def customer_sign_in(
     return _sign_in(request, db, user, customer_id, bool(enabled), f"/forge/customers/{customer_id}")
 
 
+@router.post("/customers/{customer_id}/prices")
+def save_customer_price(
+    request: Request,
+    customer_id: UUID,
+    unit_price: Annotated[str, Form()],
+    item: Annotated[str, Form()] = "",
+    unit: Annotated[str, Form()] = "each",
+    product_id: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.customer_prices import save
+
+    def go() -> str:
+        row = save(db, customer_id, item=item, unit_price=unit_price, unit=unit, product_id=_uuid(product_id), user_id=user.id)
+        return f"{row.item} is ${row.unit_price:,.2f} for this customer. New quotes fill it in; existing ones don't change"
+
+    return _run(request, f"/forge/customers/{customer_id}#prices", go)
+
+
+@router.post("/customers/{customer_id}/prices/{price_id}/remove")
+def remove_customer_price(
+    request: Request,
+    customer_id: UUID,
+    price_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.customer_prices import remove
+
+    return _run(request, f"/forge/customers/{customer_id}#prices", lambda: f"Special price for {remove(db, customer_id, price_id)} removed")
+
+
 @router.post("/settings/customer-portal")
 def customer_portal_switch(
     request: Request,
@@ -269,7 +302,7 @@ def add_quote_line(
     number: str,
     description: Annotated[str, Form()],
     quantity: Annotated[str, Form()],
-    unit_price: Annotated[str, Form()],
+    unit_price: Annotated[str, Form()] = "",  # blank: the customer's special price
     kind: Annotated[str, Form()] = "custom",
     product_id: Annotated[str, Form()] = "",
     taxable: Annotated[str, Form()] = "",

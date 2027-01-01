@@ -422,7 +422,7 @@ def forge_customer_workspace(
     request: Request, customer_id: str, db: Session = Depends(get_db), user: User = Depends(reader)
 ):
     ctx = p005.customer_workspace_page(db, customer_id)
-    ctx = _with_forms(db, ctx, "customers")
+    ctx = _with_forms(db, ctx, "customers,products")
     if ctx is None:
         raise HTTPException(status_code=404, detail="Customer not found")
     return render_page(request, "customer_workspace", active="customers", ctx=ctx, user=user)

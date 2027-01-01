@@ -263,6 +263,9 @@ def fin_quote_page(db: Session, qid: str) -> dict[str, Any] | None:
         ],
         "total": live.fmt_money(total) if lines else live.MISSING,
     }
+    from app.mfg.customer_prices import for_page
+
+    q["prices"] = [{k: p[k] for k in ("item", "price", "unit", "product_id")} for p in for_page(db, row.customer_id)]
     return {"title": f"Quote {qid}", "sub": "quotes", "q": q, **_base(db)}
 
 

@@ -169,9 +169,13 @@ def customer_workspace_page(db: Session, customer_id: str) -> dict[str, Any] | N
     if row is None:
         return None
     c = _customer_record(db, row)
+    from app.mfg.customer_prices import UNITS, for_page
+
     return {
         "title": row.name,
         "c": c,
+        "SPECIAL_PRICES": for_page(db, row.id),
+        "FORM_PRICE_UNITS": list(UNITS),
         "CUST_TAB": "overview",
         "CUSTOMER_TABS": CUSTOMER_TABS,
         "CUSTOMERS": _customers_map(db),
