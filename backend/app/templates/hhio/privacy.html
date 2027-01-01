@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_m.html" as m with context %}
+{% block title %}Privacy Policy · Here's Hopin It Opens Parachute Loft{% endblock %}
+{% block desc %}What information the HHIO parachute loft collects, how it is used, and how to delete your account.{% endblock %}
+{% block hero %}
+{% call m.hero("Privacy", "Privacy Policy", "What we collect, why, and how to delete your account.") %}{% endcall %}
+{% endblock %}
+{% block body %}
+<section class="sec"><div class="wrap" style="max-width:820px;line-height:1.65">
+<style>.pol h2{font:800 26px/1.15 HH,sans-serif;margin:32px 0 8px}.pol li{margin:8px 0}.pol ul{padding-left:22px}</style>
+<div class="pol">{{ POLICY }}</div>
+</div></section>
+{% endblock %}

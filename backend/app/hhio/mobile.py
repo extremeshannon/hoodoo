@@ -189,26 +189,9 @@ def delete_account(body: DeleteIn, user: Me, db: DB, background: BackgroundTasks
     email are removed; the loft keeps its rig and service records (FAA record-keeping) under the loft customer."""
     if not body.confirm:
         raise HTTPException(422, "Confirm to delete the account.")
-    if user.role != "customer":
-        raise HTTPException(403, "Staff accounts can't be deleted from the app.")
-    import uuid
-
-    from sqlalchemy import text
-
-    old_name, old_email = user.full_name or "", user.email
     from app import forgeid
-    try:
-        forgeid.user_deleted(user)  # removes the shared sign-in on every site
-    except (forgeid.Unavailable, forgeid.Conflict):
-        raise HTTPException(503, "Account deletion is down for a moment. Please try again shortly.")
-    db.execute(text("UPDATE loft.customers SET portal_user_id = NULL, portal_status = NULL, updated_at = now() WHERE portal_user_id = :u"),
-               {"u": str(user.id)})
-    user.is_active = False
-    user.credential_version = int(user.credential_version or 0) + 1
-    user.email = f"deleted-{uuid.uuid4().hex[:12]}@deleted.invalid"
-    user.username = None
-    user.full_name = "Deleted account"
-    db.commit()
+
+    old_name, old_email = forgeid.delete_own_account(db, user)
     site._notify(f"Website account deleted: {old_name}", [("Name", old_name), ("Email", old_email),
                  ("Deleted in", "the HHIO phone app")], None, background)
     return {"deleted": True}

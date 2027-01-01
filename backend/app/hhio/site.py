@@ -234,6 +234,12 @@ def about(request: Request, user: Viewer):
     return render(request, "about", user, "about")
 
 
+@router.get("/privacy")
+def privacy(request: Request, user: Viewer):
+    from app.policies import privacy_body
+    return render(request, "privacy", user, "privacy", POLICY=privacy_body(EMAIL))
+
+
 @router.get("/resources")
 def resources(request: Request, user: Viewer):
     return render(request, "resources", user, "resources")

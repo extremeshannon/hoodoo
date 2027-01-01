@@ -65,7 +65,7 @@
       <div><b>Your gear</b><a href="{{ u('/request') }}">Send a gear request</a>{% if user %}<a href="{{ u('/account') }}">My Loft</a>{% else %}<a href="{{ u('/login') }}">Log in</a><a href="{{ u('/register') }}">Create an account</a>{% endif %}<a href="{{ SHOP_URL }}" target="_blank" rel="noopener">Shop at HoodooAK ↗</a></div>
       <div><b>Contact</b><a href="tel:{{ PHONE_TEL }}">{{ PHONE }}</a><a href="mailto:{{ EMAIL }}">{{ EMAIL }}</a><span>{{ ADDRESS[0] }}<br>{{ ADDRESS[1] }}</span></div>
     </div>
-    <div class="legal"><span>© {{ year }} Here's Hopin It Opens LLC · Wasilla, Alaska</span>
+    <div class="legal"><span>© {{ year }} Here's Hopin It Opens LLC · Wasilla, Alaska · <a href="{{ u('/privacy') }}">Privacy policy</a></span>
       {% if user %}<form method="post" action="{{ u('/logout') }}" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost sm" style="padding:6px 12px">{{ icon('log-out') }} Log out</button></form>{% endif %}</div>
   </div>
 </footer>

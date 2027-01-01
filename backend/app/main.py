@@ -69,6 +69,7 @@ from app.forge.router import page_router as forge_page_router
 from app.forge.router import router as forge_router
 from app.forge.errors import ForgeReject, forge_error_response
 from app.site_guide import router as site_guide_router
+from app import policies
 from app.seed import seed_if_empty
 from app.staff_pages import forge_host, is_customer_auth_path, is_staff_only_path, login_redirect_url
 
@@ -304,6 +305,7 @@ async def no_cache_configurator(request, call_next):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
 
+app.include_router(policies.router)
 app.include_router(catalog.router, prefix="/api")
 app.include_router(cart.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")

@@ -327,3 +327,20 @@ def change_password(body: PasswordIn, request: Request, background: BackgroundTa
     request.session["role"] = user.role
     request.session["cv"] = user.credential_version
     return Token(access_token=create_access_token(user.id, {"role": user.role, "cv": user.credential_version}))
+
+
+class DeleteIn(BaseModel):
+    confirm: bool = False
+
+
+@router.post("/delete")
+def delete_account(body: DeleteIn, background: BackgroundTasks, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The Hoodoo phone app's Delete my account. Same effect as the HHIO app's: one sign-in, removed everywhere."""
+    if not body.confirm:
+        raise HTTPException(422, "Confirm to delete the account.")
+    from app.hhio import site
+
+    name, email = forgeid.delete_own_account(db, user)
+    site._notify(f"Website account deleted: {name}", [("Name", name), ("Email", email), ("Deleted in", "the Hoodoo phone app")],
+                 None, background)
+    return {"deleted": True}

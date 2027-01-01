@@ -309,6 +309,25 @@ def anonymize(db: Session, user: User) -> None:
     user.email = f"deleted-{uuid.uuid4().hex[:12]}@deleted.invalid"
     user.username = None
     user.full_name = "Deleted account"
+    for tbl in ("customer_profiles", "push_tokens", "store_cart_snapshots", "password_reset_tokens"):
+        db.execute(text(f"DELETE FROM {tbl} WHERE user_id = CAST(:u AS uuid)"), {"u": str(user.id)})
+
+
+def delete_own_account(db: Session, user: User) -> tuple[str, str]:
+    """A customer deletes their own account (phone apps; App Store rule 5.1.1(v)). Returns the old name and email.
+    The loft and the shop keep service, order and invoice records."""
+    from fastapi import HTTPException
+
+    if user.role != "customer":
+        raise HTTPException(403, "Staff accounts can't be deleted from the app.")
+    old = (user.full_name or "", user.email)
+    try:
+        user_deleted(user)  # removes the shared sign-in on every site
+    except (Unavailable, Conflict):
+        raise HTTPException(503, "Account deletion is down for a moment. Please try again shortly.")
+    anonymize(db, user)
+    db.commit()
+    return old
 
 
 def apply_events(db: Session) -> int:
