@@ -16,6 +16,7 @@ from app.mfg.business_models import MfgCustomer, MfgInventoryItem
 from app.mfg.models import MfgProviderConnection
 from app.mfg.development import _photograph
 from app.mfg.models import MfgFileVersion, MfgProduct, MfgProductCategory, MfgProductFile, MfgProductVariant
+from app.mfg.order_status import BADGES, ORDER_STATUSES
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote, MfgSalesOrder
 from app.mfg.work_order_models import MfgWorkOrder
 
@@ -278,21 +279,14 @@ def lookup_constants() -> dict[str, Any]:
             "Assembly": ("st-teal", "wrench"),
             "QC": ("st-green", "shield-check"),
         },
-        "OSTATUS": {
-            "Draft": ("ost-muted", "file-text"),
-            "Open": ("ost-blue", "clipboard-list"),
-            "In Production": ("ost-purple", "factory"),
-            "Ready to Ship": ("ost-green", "truck"),
-            "Shipped": ("ost-green", "package-check"),
-            "Cancelled": ("ost-red", "ban"),
-        },
+        "OSTATUS": list(ORDER_STATUSES.values()),
         "CUSTOMERS": {},
         "PROJ_ST": {
             "Active": ("pj-green", "circle-play"),
             "On Hold": ("pj-yellow", "pause"),
             "Complete": ("pj-green", "circle-check"),
         },
-        "QST": {},
+        "QST": BADGES,
         "PRODUCT_TABS": [],
         "QUEUE_FILTERS": [("all", "All", 0)],
         "QUICK_ACTIONS": [
@@ -545,7 +539,7 @@ def fin_invoices_shell() -> dict[str, Any]:
         "INV_KPI": [],
         "INV_AGING": [],
         "INV_6M": [("—", 0, 0)],
-        "FINV_TABS": [("list", "All Invoices", "")],
+        "FINV_TABS": [("list", "All Invoices", ""), *[("file-text", s, s) for s in ("Draft", "Unpaid", "Partly Paid", "Overdue", "Paid")]],
         "INV_CHART_MAX": 1,
     }
 

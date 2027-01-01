@@ -336,6 +336,24 @@ def convert_quote(
     return _run(request, f"/forge/financials/quotes/{number}", go)
 
 
+@router.post("/orders/{number}/status")
+def set_order_status(
+    request: Request,
+    number: str,
+    status: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.order_status import ORDER_STATUSES
+    from app.mfg.sales import set_order_status as svc
+
+    def go() -> str:
+        order = svc(db, number, status)
+        return f"{order.number} is now {ORDER_STATUSES[order.status]}"
+
+    return _run(request, f"/forge/orders/{number}", go)
+
+
 @router.post("/orders/{number}/fulfillment")
 def set_order_fulfillment(
     request: Request,
@@ -500,14 +518,30 @@ def record_payment(
     amount: Annotated[str, Form()],
     invoice: Annotated[str, Form()] = "",
     reference: Annotated[str, Form()] = "",
+    received_on: Annotated[str, Form()] = "",
+    card_brand: Annotated[str, Form()] = "",
+    card_last4: Annotated[str, Form()] = "",
+    bank_name: Annotated[str, Form()] = "",
+    tendered: Annotated[str, Form()] = "",
+    note: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "/forge/financials/payments",
     db: Session = Depends(get_db),
-    _: User = Depends(actor("mfg.sales")),
+    user: User = Depends(actor("mfg.sales")),
 ):
     """Records a payment already received (cash, check, card taken elsewhere...). No card details are taken."""
-    from app.mfg.sales import record_payment as svc
+    from decimal import Decimal
+
+    from app.mfg.sales import METHOD_LABELS, record_payment as svc
 
     def go() -> str:
+        change = ""
+        memo = note.strip()
+        if method == "cash" and tendered.strip():
+            given = Decimal(tendered) - Decimal(amount)
+            if given < 0:
+                raise ValueError("cash given is less than the amount")
+            change = f". Change due ${given:,.2f}"
+            memo = f"{memo} Cash given ${Decimal(tendered):,.2f}, change ${given:,.2f}".strip()
         inv = _invoice(db, invoice.strip()) if invoice.strip() else None
         cust = _uuid(customer_id) or (inv.customer_id if inv else None)
         if cust is None:
@@ -520,12 +554,56 @@ def record_payment(
                 "amount": amount,
                 "invoice_id": inv.id if inv else None,
                 "external_reference": _opt(reference),
+                "received_on": date.fromisoformat(received_on) if received_on else None,
+                "card_brand": card_brand,
+                "card_last4": card_last4,
+                "bank_name": bank_name,
+                "note": memo,
+                "need_check_number": True,
+                "recorded_by": user.id,
             },
         )
         where = f" and applied to {inv.number}" if inv else ""
-        return f"Payment of ${amount} recorded{where}"
+        return f"{METHOD_LABELS[method]} payment of ${Decimal(amount):,.2f} recorded{where}{change}"
 
     return _run(request, back, go)
+
+
+@router.post("/payments/{payment_id}/void")
+def void_payment(
+    request: Request,
+    payment_id: UUID,
+    reason: Annotated[str, Form()] = "",
+    back: Annotated[str, Form()] = "/forge/financials/payments",
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.approve")),
+):
+    from app.mfg.sales import void_payment as svc
+
+    def go() -> str:
+        row = svc(db, payment_id, reason)
+        return f"Payment of ${row.amount:,.2f} voided"
+
+    return _run(request, back, go)
+
+
+@router.get("/accounting-export")
+def accounting_export(start: str, end: str, part: str = "", db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
+    """Invoices and payments for the accountant: a zip of CSV files, or one CSV."""
+    from fastapi.responses import Response
+
+    from app.mfg.accounting_export import PARTS, as_zip, build
+
+    try:
+        files = build(db, date.fromisoformat(start), date.fromisoformat(end))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Check the dates ({exc})") from exc
+    name = f"hoodoo-{part or 'accounting'}-{start}-to-{end}"
+    if not part:
+        return Response(as_zip(files), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+    if part not in PARTS:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response("\ufeff" + files[part], media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 
 
 # ---------------------------------------------------------------- products

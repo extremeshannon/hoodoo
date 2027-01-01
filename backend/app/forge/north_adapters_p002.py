@@ -13,7 +13,8 @@ from app.mfg.models import MfgFileVersion
 from app.mfg.business_models import MfgCustomer
 from app.mfg.models import MfgProduct
 from app.mfg.sales import ORDER_FULFILLMENTS
-from app.mfg.sales_models import MfgInvoice, MfgPaymentAllocation, MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
+from app.mfg.order_status import OPEN, ORDER_STATUSES, invoice_state, order_payment, paid_by_invoice
+from app.mfg.sales_models import MfgInvoice, MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
 
 ORDER_TABS = [("all", "All Orders")]
 
@@ -34,10 +35,7 @@ OW_TABS = ["Overview", "Production", "Files", "Activity"]
 
 
 def _display_status(raw: str | None) -> str:
-    if not raw:
-        return "Open"
-    normalized = raw.replace("_", " ").title()
-    return normalized if normalized in OSTATUS else "Open"
+    return ORDER_STATUSES.get(raw or "", (raw or "ordered").replace("_", " ").title())
 
 
 def _customer_name(db: Session, customer_id) -> str:
@@ -49,6 +47,7 @@ def _order_row_from_sales(db: Session, order: MfgSalesOrder, lines: list[MfgSale
     qty = sum(int(line.quantity) for line in lines) if lines else 0
     total = sum(line.quantity * line.unit_price for line in lines) if lines else Decimal(0)
     prod = lines[0].description if lines else live.MISSING
+    payment = order_payment(db, order)
     return {
         "no": order.number,
         "cust": _customer_name(db, order.customer_id),
@@ -58,6 +57,9 @@ def _order_row_from_sales(db: Session, order: MfgSalesOrder, lines: list[MfgSale
         "prod": prod[:80],
         "qty": qty,
         "status": _display_status(order.status),
+        "status_key": order.status,
+        "pay": payment["state"],
+        "owed": str(payment["owed"]),  # text: the page also gets these rows as JSON
         "due": live.MISSING,
         "total": live.fmt_money(total),
         "invoices": _order_invoices(db, order.id),
@@ -65,7 +67,7 @@ def _order_row_from_sales(db: Session, order: MfgSalesOrder, lines: list[MfgSale
 
 
 def _orders_from_db(db: Session) -> list[dict[str, Any]]:
-    rows = db.scalars(select(MfgSalesOrder).order_by(MfgSalesOrder.created_at.desc()).limit(50)).all()
+    rows = db.scalars(select(MfgSalesOrder).order_by(MfgSalesOrder.created_at.desc()).limit(300)).all()
     out: list[dict[str, Any]] = []
     for order in rows:
         lines = list(
@@ -80,14 +82,17 @@ def _customers_map(orders: list[dict[str, Any]]) -> dict[str, str]:
 
 
 def _order_stats(db: Session, orders: list[dict[str, Any]]) -> list[tuple[str, str, str, str | None]]:
-    total = len(orders)
+    def count(*statuses: str) -> str:
+        return str(sum(1 for o in orders if o["status_key"] in statuses))
+
+    owed = sum((Decimal(o["owed"]) for o in orders), Decimal(0))
     return [
-        ("shopping-cart", str(total), "Open Orders", None),
-        ("cog", "0", "In Production", None),
-        ("truck", "0", "Ready to Ship", None),
-        ("circle-check-big", "0", "Completed (30d)", None),
-        ("dollar-sign", live.MISSING, "Order Value (Open)", None),
-        ("chart-no-axes-column-increasing", live.MISSING, "Revenue (30d)", None),
+        ("shopping-cart", count(*OPEN), "Open Orders", None),
+        ("clock-3", count("waiting_approval"), "Waiting on Approval", None),
+        ("factory", count("building"), "Building", None),
+        ("circle-check-big", count("ready"), "Ready", None),
+        ("triangle-alert", str(sum(1 for o in orders if o["pay"] == "Overdue")), "Overdue", None),
+        ("dollar-sign", live.fmt_money(owed), "Owed to You", None),
     ]
 
 
@@ -98,7 +103,7 @@ def _blank_order_detail() -> dict[str, Any]:
         "img_is_url": True,
         "cust": live.MISSING,
         "kind": live.MISSING,
-        "status": "Open",
+        "status": "Ordered",
         "product": live.MISSING,
         "code": live.MISSING,
         "qty": 0,
@@ -126,6 +131,7 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
     lines = list(db.scalars(select(MfgSalesOrderLine).where(MfgSalesOrderLine.sales_order_id == row.id)).all())
     qty = sum(int(line.quantity) for line in lines) if lines else 0
     total = sum(line.quantity * line.unit_price for line in lines) if lines else Decimal(0)
+    payment = order_payment(db, row)
     merged = _blank_order_detail()
     merged.update(
         {
@@ -133,6 +139,11 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
             "cust": _customer_name(db, row.customer_id),
             "kind": "Sales Order",
             "status": _display_status(row.status),
+            "status_key": row.status,
+            "status_options": list(ORDER_STATUSES.items()),
+            "status_since": live.fmt_date(row.status_at) if row.status_at else "",
+            "pay": payment["state"],
+            "owed": live.fmt_money(payment["owed"]) if payment["owed"] else "",
             "product": lines[0].description if lines else live.MISSING,
             "img": live.PLACEHOLDER_IMG,
             "img_is_url": True,
@@ -184,23 +195,11 @@ def _order_invoices(db: Session, order_id) -> list[dict[str, Any]]:
     rows = db.scalars(
         select(MfgInvoice).where(MfgInvoice.sales_order_id == order_id, MfgInvoice.status != "void").order_by(MfgInvoice.number)
     ).all()
-    paid = dict(
-        db.execute(
-            select(MfgPaymentAllocation.invoice_id, func.sum(MfgPaymentAllocation.amount))
-            .where(MfgPaymentAllocation.invoice_id.in_([i.id for i in rows]))
-            .group_by(MfgPaymentAllocation.invoice_id)
-        ).all()
-    ) if rows else {}
-    out = []
-    for i in sorted(rows, key=lambda i: i.status != "draft"):
-        settled = i.status == "issued" and i.total - Decimal(paid.get(i.id) or 0) <= 0
-        out.append({
-            "no": i.number,
-            "draft": i.status == "draft",
-            "status": "Paid" if settled else i.status.replace("_", " ").title(),
-            "total": live.fmt_money(i.total),
-        })
-    return out
+    paid = paid_by_invoice(db, [i.id for i in rows]) if rows else {}
+    return [
+        {"no": i.number, "draft": i.status == "draft", "status": invoice_state(i, paid.get(i.id)), "total": live.fmt_money(i.total)}
+        for i in sorted(rows, key=lambda i: i.status != "draft")
+    ]
 
 
 def orders_list_page(db: Session) -> dict[str, Any]:

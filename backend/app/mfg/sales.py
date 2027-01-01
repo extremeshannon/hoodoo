@@ -9,7 +9,8 @@ from __future__ import annotations
 import csv
 import hmac
 import io
-from datetime import datetime, timezone
+import re
+from datetime import datetime, time, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 
@@ -44,7 +45,13 @@ LINE_KINDS = {
     "product", "custom", "embroidery", "screen_print", "dye_sublimation", "laser", "engraving",
     "embossing", "artwork", "digitizing", "setup", "labor", "material", "shipping", "discount", "custom_charge",
 }
-METHODS = {"cash", "check", "card", "debit", "ach", "external", "store_credit", "other"}
+METHOD_LABELS = {
+    "cash": "Cash", "check": "Check", "card": "Credit Card", "debit": "Debit Card", "ach": "Bank Transfer (ACH)",
+    "external": "Venmo / PayPal / Zelle", "store_credit": "Store Credit", "other": "Other",
+}
+METHODS = set(METHOD_LABELS)
+CARD_BRANDS = ("Visa", "Mastercard", "American Express", "Discover", "Other")
+_CARD_NUMBER_RE = re.compile(r"(?:\d[ -]?){13,}")
 
 
 class SalesError(Exception):
@@ -339,6 +346,29 @@ def set_order_fulfillment(db: Session, number: str, fulfillment: str) -> MfgSale
     return order
 
 
+def set_order_status(db: Session, number: str, status: str) -> MfgSalesOrder:
+    from app.mfg.order_status import HANDED_OVER, ORDER_STATUSES
+
+    if status not in ORDER_STATUSES:
+        raise SalesError("Pick a status from the list")
+    order = db.scalar(select(MfgSalesOrder).where(MfgSalesOrder.number == number).with_for_update())
+    if order is None:
+        raise SalesError("Sales order not found", 404)
+    if order.status == status:
+        return order
+    if status == "cancelled":
+        if db.scalar(select(func.count()).select_from(MfgInvoice).where(MfgInvoice.sales_order_id == order.id, MfgInvoice.status == "issued")):
+            raise SalesError("Void this order's invoice before cancelling it", 409)
+        if db.scalar(select(func.count()).select_from(MfgSalesOrderLine).where(MfgSalesOrderLine.sales_order_id == order.id, MfgSalesOrderLine.reserved.is_(True))):
+            raise SalesError("This order has stock set aside for it. Release the stock before cancelling", 409)
+    order.status = status
+    order.status_at = datetime.now(timezone.utc)
+    if status in HANDED_OVER:
+        order.fulfillment = HANDED_OVER[status]
+    db.commit()
+    return order
+
+
 def order_detail(db: Session, order_id) -> dict:
     order = db.get(MfgSalesOrder, order_id)
     if order is None:
@@ -451,6 +481,8 @@ def void_invoice(db: Session, invoice_id) -> MfgInvoice:
         raise SalesError("Invoice not found", 404)
     if invoice.status != "issued":
         raise SalesError("Only an issued invoice can be voided")
+    if db.scalar(select(func.count()).select_from(MfgPaymentAllocation).where(MfgPaymentAllocation.invoice_id == invoice.id)):
+        raise SalesError("This invoice has a payment on it. Void the payment first", 409)
     invoice.status = "void"
     db.commit()
     return invoice
@@ -461,6 +493,59 @@ def invoice_balance(db: Session, invoice: MfgInvoice) -> Decimal:
     return (_money(invoice.total) - _money(paid)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def _payment_details(method: str, payload: dict) -> dict:
+    """What goes with each way of paying. A full card number is refused wherever it is typed."""
+    from app.mfg.terms import SHOP_TZ, shop_date
+
+    def clean(key: str, size: int) -> str | None:
+        return " ".join(str(payload.get(key) or "").split())[:size] or None
+
+    for key in ("external_reference", "note", "bank_name", "card_last4"):
+        if _CARD_NUMBER_RE.search(str(payload.get(key) or "")):
+            raise SalesError("That looks like a full card number. Enter the last 4 digits only")
+    out: dict = {"note": clean("note", 1000)}
+    if method in ("card", "debit"):
+        last4 = clean("card_last4", 20)
+        if last4 and not re.fullmatch(r"\d{4}", last4):
+            raise SalesError("Card last 4 must be 4 digits")
+        brand = clean("card_brand", 20)
+        if brand and brand not in CARD_BRANDS:
+            raise SalesError("Pick the card type from the list")
+        out.update(card_last4=last4, card_brand=brand)
+    if method in ("check", "ach"):
+        out["bank_name"] = clean("bank_name", 80)
+    if method == "check" and payload.get("need_check_number") and not payload.get("external_reference"):
+        raise SalesError("Enter the check number")
+    received = payload.get("received_on")
+    if received:
+        if received > shop_date():
+            raise SalesError("The payment date can't be in the future")
+        if received != shop_date():
+            out["posted_at"] = datetime.combine(received, time(12), SHOP_TZ)
+    return out
+
+
+def void_payment(db: Session, payment_id, reason: str | None) -> MfgPayment:
+    """Undo a payment entered wrong or a check that bounced. It stays on the list as Void; its invoice is owed again."""
+    payment = db.get(MfgPayment, payment_id, with_for_update=True)
+    if payment is None:
+        raise SalesError("Payment not found", 404)
+    if payment.voided_at is not None:
+        raise SalesError("That payment is already void")
+    reason = " ".join((reason or "").split())[:200]
+    if not reason:
+        raise SalesError("Say why the payment is being voided")
+    numbers = list(db.scalars(select(MfgInvoice.number).join(MfgPaymentAllocation, MfgPaymentAllocation.invoice_id == MfgInvoice.id).where(MfgPaymentAllocation.payment_id == payment.id)).all())
+    if numbers:
+        reason = f"{reason} (was on {', '.join(numbers)})"[:200]
+    for row in db.scalars(select(MfgPaymentAllocation).where(MfgPaymentAllocation.payment_id == payment.id)).all():
+        db.delete(row)
+    payment.voided_at = datetime.now(timezone.utc)
+    payment.void_reason = reason
+    db.commit()
+    return payment
+
+
 def record_payment(db: Session, payload: dict) -> MfgPayment:
     if _settings(db).live_payments_enabled:
         raise SalesError("Live payments are not enabled")
@@ -469,12 +554,13 @@ def record_payment(db: Session, payload: dict) -> MfgPayment:
         raise SalesError("Payment method is not configured")
     if payload.get("card_number") or payload.get("security_code"):
         raise SalesError("Card numbers and security codes are not stored")
+    details = _payment_details(method, payload)
     event_id = payload.get("event_id")
     if event_id:
         existing = db.scalar(select(MfgPayment).where(MfgPayment.event_id == event_id))
         if existing is not None:
             return existing
-    payment = MfgPayment(customer_id=payload["customer_id"], method=method, amount=_money(payload.get("amount")), external_reference=payload.get("external_reference"), event_id=event_id)
+    payment = MfgPayment(customer_id=payload["customer_id"], method=method, amount=_money(payload.get("amount")), external_reference=payload.get("external_reference"), event_id=event_id, recorded_by=payload.get("recorded_by"), **details)
     if payment.amount <= 0:
         raise SalesError("A payment needs an amount")
     db.add(payment)
@@ -491,6 +577,8 @@ def allocate_payment(db: Session, payment_id, invoice_id, amount) -> MfgPaymentA
     invoice = db.get(MfgInvoice, invoice_id)
     if payment is None or invoice is None:
         raise SalesError("Payment or invoice not found", 404)
+    if payment.voided_at is not None:
+        raise SalesError("That payment is void")
     if invoice.status != "issued":
         raise SalesError("Only an issued invoice can accept a payment")
     if payment.customer_id != invoice.customer_id:

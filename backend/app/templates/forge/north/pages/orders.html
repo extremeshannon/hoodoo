@@ -27,32 +27,33 @@
       <label class="input">{{ icon('search') }}<input id="ord-search" placeholder="Search orders..."></label>
       <label class="select"><select id="f-ost"><option value="">Status: All</option>{% for s in D.OSTATUS %}<option>{{ s }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <label class="select"><select id="f-cust"><option value="">Customer: All</option>{% for c in D.CUSTOMERS %}<option>{{ c }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      <label class="select"><select id="f-pay"><option value="">Payment: All</option>{% for s in ('Not Invoiced','Invoice Draft','Payment Due','Partly Paid','Overdue','Payment Received') %}<option>{{ s }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <button class="btn btn-clear" id="ord-clear">Clear</button>
     </div>
     <section class="panel" style="padding:4px 8px 8px;overflow-x:auto">
-      <table class="tbl tbl-ord tbl-sel">
-        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#ord-body" aria-label="Select all"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Invoice</th><th>Customer</th><th>Type</th><th>Products</th><th>Qty</th><th>Status</th><th>Due Date {{ icon('arrow-down','xs') }}</th><th>Total</th></tr></thead>
+      <style>.pg-orders-fit td:nth-child(4),.pg-orders-fit td:nth-child(5){white-space:normal}</style>
+      <div style="overflow-x:auto"><table class="tbl tbl-ord tbl-sel pg-orders-fit">
+        <thead><tr><th class="cb"><input type="checkbox" data-select-all="#ord-body" aria-label="Select all"></th><th>Order # {{ icon('arrow-up-down','xs') }}</th><th>Invoice</th><th>Customer</th><th>Products</th><th>Qty</th><th>Status</th><th>Payment</th><th>Total</th></tr></thead>
         <tbody id="ord-body">
         {% if D.ORDERS_EMPTY %}
         <tr class="empty-row"><td colspan="10"><p>No orders yet. <a href="/forge/orders/new">+ New Order</a></p></td></tr>
         {% else %}
         {% for r in D.ORDERS %}
-          <tr class="{{ 'sel' if loop.first }}" data-type="{{ r.type }}" data-st="{{ r.status }}" data-cust="{{ r.cust }}" data-q="{{ r.no }} {{ r.cust }} {{ r.prod }}">
+          <tr class="{{ 'sel' if loop.first }}" data-type="{{ r.type }}" data-st="{{ r.status }}" data-cust="{{ r.cust }}" data-pay="{{ r.pay|default('') }}" data-q="{{ r.no }} {{ r.cust }} {{ r.prod }}">
             <td class="cb"><input type="checkbox" aria-label="Select {{ r.no }}"></td>
-            <td><a class="ono" href="/forge/orders/{{ r.no }}">{{ r.no }}</a></td>
-            <td style="white-space:nowrap">{% for i in r.invoices|default([]) %}<a class="olink" href="/forge/financials/invoices/{{ i.no }}">{{ i.no }}</a><br><small>{{ 'Needs approval' if i.draft else i.status }}</small>{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+            <td><a class="ono" href="/forge/orders/{{ r.no }}">{{ r.no }}</a><br><small>{{ r.type }}</small></td>
+            <td style="white-space:nowrap">{% for i in r.invoices|default([]) %}<a class="olink" href="/forge/financials/invoices/{{ i.no }}">{{ i.no }}</a>{% if i.draft %}<br><small>Needs approval</small>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
             <td>{{ ui.cust(r.cust) }}</td>
-            <td><span class="ty {{ D.TYPE_CLS.get(r.type, 'ty-gray') }}">{{ r.type }}</span></td>
             <td><span class="oprod"><img src="{{ media_src(r.img) }}" alt="">{{ r.prod }}</span></td>
             <td class="num">{{ r.qty }}</td>
             <td>{{ ui.ostatus(r.status) }}</td>
-            <td>{{ r.due }}</td>
+            <td>{{ ui.ostatus(r.pay|default('')) }}</td>
             <td class="tot">{{ r.total }}</td>
           </tr>
         {% endfor %}
         {% endif %}
         </tbody>
-      </table>
+      </table></div>
       <div class="tbl-foot">
         <span>{% if D.ORDERS_EMPTY %}No orders{% else %}Showing {{ D.ORDERS|length }} order{% if D.ORDERS|length != 1 %}s{% endif %}{% endif %}</span>
       </div>
@@ -64,12 +65,12 @@
     <div class="odet-h">
       {{ icon('clipboard-list','big') }}
       <div><h2 id="od-no">Order {{ o.no }}</h2><p>{{ o.kind }} • {{ o.cust }}</p></div>
-      <span class="ostat-b">{{ o.status }}</span>
+      <span style="margin-left:auto">{{ ui.ostatus(o.status) }}</span>
     </div>
     <div class="odet-prod">
       <img src="{{ media_src(o.img) }}" alt="{{ o.product }}">
       <div><h3>{{ o.product }}</h3>
-        <dl class="kv kv-plain"><dt>Qty:</dt><dd>{{ o.qty }}</dd><dt>Ordered:</dt><dd>{{ o.ordered }}</dd><dt>Fulfillment:</dt><dd>{{ o.fulfillment|default('—') }}</dd><dt>Total:</dt><dd>{{ o.value }}</dd></dl>
+        <dl class="kv kv-plain"><dt>Qty:</dt><dd>{{ o.qty }}</dd><dt>Ordered:</dt><dd>{{ o.ordered }}</dd><dt>Fulfillment:</dt><dd>{{ o.fulfillment|default('—') }}</dd><dt>Payment:</dt><dd>{{ o.pay|default('') }}{% if o.owed %} ({{ o.owed }} owed){% endif %}</dd><dt>Total:</dt><dd>{{ o.value }}</dd></dl>
       </div>
     </div>
     <div class="box"><h3>Lines</h3>
@@ -94,13 +95,13 @@
   const O = {{ D.ORDERS | tojson }};
   const body = document.getElementById("ord-body");
   let type = "all";
-  const q = document.getElementById("ord-search"), fs = document.getElementById("f-ost"), fc = document.getElementById("f-cust");
+  const q = document.getElementById("ord-search"), fs = document.getElementById("f-ost"), fc = document.getElementById("f-cust"), fp = document.getElementById("f-pay");
   const apply = () => body.querySelectorAll("tr[data-q]").forEach((r) => r.hidden =
     (type !== "all" && type !== "hold" && r.dataset.type !== type) || (type === "hold") ||
-    !r.dataset.q.toLowerCase().includes(q.value.toLowerCase()) || (fs.value && r.dataset.st !== fs.value) || (fc.value && r.dataset.cust !== fc.value));
+    !r.dataset.q.toLowerCase().includes(q.value.toLowerCase()) || (fs.value && r.dataset.st !== fs.value) || (fc.value && r.dataset.cust !== fc.value) || (fp.value && r.dataset.pay !== fp.value));
   document.getElementById("otabs").addEventListener("pick", (e) => { type = e.detail.dataset.type; apply(); });
-  [q, fs, fc].forEach((x) => x.addEventListener("input", apply));
-  document.getElementById("ord-clear").onclick = () => { q.value = fs.value = fc.value = ""; type = "all"; document.querySelector("#otabs button").click(); };
+  [q, fs, fc, fp].forEach((x) => x.addEventListener("input", apply));
+  document.getElementById("ord-clear").onclick = () => { q.value = fs.value = fc.value = fp.value = ""; type = "all"; document.querySelector("#otabs button").click(); };
   // Click a row to open that order.
   body.addEventListener("click", (e) => {
     if (e.target.closest("input,a,button")) return;

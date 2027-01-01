@@ -29,6 +29,35 @@
 {%- endmacro %}
 
 {# Customer details: same fields for Add and Edit. v = current values (empty for Add). #}
+{# Details of a payment received. Only the boxes that go with the chosen method show. #}
+{% macro payment_fields(amount='') -%}
+  {{ sel('method', 'Paid by', FORM_METHODS) }}
+  {{ inp('received_on', 'Date received', 'date', True, value=FORM_TODAY|default('')) }}
+  {{ inp('amount', 'Amount ($)', 'number', True, value=amount, step='0.01') }}
+  <span data-pay="cash" style="display:contents">{{ inp('tendered', 'Cash given ($, works out change)', 'number', step='0.01') }}</span>
+  <span data-pay="card debit" style="display:contents">{{ sel('card_brand', 'Card type', FORM_CARD_BRANDS|default([]), required=False) }}
+    <label>Card last 4<input name="card_last4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="4 digits" autocomplete="off"></label></span>
+  <label><span data-reflabel>Reference</span><input name="reference" maxlength="120" autocomplete="off"></label>
+  <span data-pay="check ach" style="display:contents">{{ inp('bank_name', 'Bank') }}</span>
+  <label class="wide">Note<input name="note" maxlength="500"></label>
+  <script>
+  (() => {
+    const form = document.currentScript.closest("form"), m = form.elements.method, label = form.querySelector("[data-reflabel]");
+    const names = {cash: "Receipt # (optional)", check: "Check number", card: "Authorization code", debit: "Authorization code", ach: "Confirmation #", external: "Transaction ID"};
+    const show = () => {
+      form.querySelectorAll("[data-pay]").forEach((g) => {
+        const on = g.dataset.pay.split(" ").includes(m.value);
+        g.style.display = on ? "contents" : "none";
+        g.querySelectorAll("input,select").forEach((x) => { x.disabled = !on; });
+      });
+      label.textContent = names[m.value] || "Reference";
+      form.elements.reference.required = m.value === "check";
+    };
+    m.addEventListener("change", show); show();
+  })();
+  </script>
+{%- endmacro %}
+
 {% macro customer_fields(v, kinds, terms=()) -%}
   {{ inp('name', 'Customer / company name', required=True, value=v.name|default('')) }}
   {{ sel('kind', 'Type', kinds, blank='', selected=v.kind|default('business')) }}

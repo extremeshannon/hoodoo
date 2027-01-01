@@ -159,7 +159,7 @@ def rpt_financial_page(db: Session) -> dict[str, Any]:
         by_status.append((status.title(), int(cnt), live.fmt_money(amt)))
         if status == "issued":
             total_issued = amt
-    received = db.scalar(select(func.coalesce(func.sum(MfgPayment.amount), 0))) or Decimal(0)
+    received = db.scalar(select(func.coalesce(func.sum(MfgPayment.amount), 0)).where(MfgPayment.voided_at.is_(None))) or Decimal(0)
     return {
         "title": "Financial Reports",
         "sub": "financial",

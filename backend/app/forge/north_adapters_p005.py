@@ -19,13 +19,14 @@ def _customers_map(db: Session) -> dict[str, str]:
 def customers_directory_page(db: Session) -> dict[str, Any]:
     from sqlalchemy import func
 
+    from app.mfg.order_status import OPEN
     from app.mfg.sales_models import MfgQuote, MfgSalesOrder
 
     rows = db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()
     open_orders = dict(
         db.execute(
             select(MfgSalesOrder.customer_id, func.count())
-            .where(MfgSalesOrder.status.in_(("open", "partial")))
+            .where(MfgSalesOrder.status.in_(OPEN))
             .group_by(MfgSalesOrder.customer_id)
         ).all()
     )
@@ -86,6 +87,7 @@ def _load_customer(db: Session, customer_id: str) -> MfgCustomer | None:
 
 
 def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
+    from app.mfg.order_status import ORDER_STATUSES
     from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact, MfgQuote, MfgSalesOrder
 
     contacts = db.scalars(select(MfgCustomerContact).where(MfgCustomerContact.customer_id == row.id)).all()
@@ -106,7 +108,7 @@ def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
         "phone": (first.phone if first and first.phone else live.MISSING),
         "contacts": [(c.name, c.email or live.MISSING, c.phone or live.MISSING) for c in contacts],
         "addresses": [(a.kind.title(), a.lines.replace("\n", ", ")) for a in addresses],
-        "orders": [(o.number, o.status.title(), live.fmt_date(o.created_at)) for o in orders],
+        "orders": [(o.number, ORDER_STATUSES.get(o.status, o.status), live.fmt_date(o.created_at)) for o in orders],
         "quotes": [(q.number, q.status.replace("_", " ").title(), live.fmt_date(q.created_at)) for q in quotes],
         **_customer_edit(db, row),
     }

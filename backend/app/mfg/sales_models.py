@@ -131,7 +131,8 @@ class MfgSalesOrder(Base):
     customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_customers.id", ondelete="RESTRICT"), nullable=False)
     quote_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_quotes.id", ondelete="RESTRICT"))
     quote_revision: Mapped[int | None] = mapped_column(Integer)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ordered")
+    status_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fulfillment: Mapped[str] = mapped_column(String(20), nullable=False, default="pickup")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
@@ -209,6 +210,13 @@ class MfgPayment(Base):
     external_reference: Mapped[str | None] = mapped_column(String(120))
     event_id: Mapped[str | None] = mapped_column(String(120), unique=True)
     posted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    card_brand: Mapped[str | None] = mapped_column(String(20))
+    card_last4: Mapped[str | None] = mapped_column(String(4))
+    bank_name: Mapped[str | None] = mapped_column(String(80))
+    note: Mapped[str | None] = mapped_column(Text)
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    void_reason: Mapped[str | None] = mapped_column(String(200))
 
 
 class MfgPaymentAllocation(Base):

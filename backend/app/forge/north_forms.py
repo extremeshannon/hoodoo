@@ -63,9 +63,14 @@ def options(db: Session, *kinds: str) -> dict[str, Any]:
                 rows.append((r.number, f"{r.number} — balance ${balance:,.2f}"))
         out["FORM_OPEN_INVOICES"] = rows
     if "payments" in kinds:
-        from app.mfg.sales import METHODS
+        from app.mfg.sales import CARD_BRANDS, METHOD_LABELS
+        from app.mfg.terms import shop_date
 
-        out["FORM_METHODS"] = [(k, _label(k)) for k in sorted(METHODS)]
+        today = shop_date()
+        out["FORM_METHODS"] = list(METHOD_LABELS.items())
+        out["FORM_CARD_BRANDS"] = [(b, b) for b in CARD_BRANDS]
+        out["FORM_TODAY"] = today.isoformat()
+        out["FORM_YEAR_START"] = today.replace(month=1, day=1).isoformat()
     if "production" in kinds:
         out["FORM_ORIGINS"] = [(k, _label(k)) for k in ("replenishment", "prototype", "sample", "rework")]
     if "quotes" in kinds:

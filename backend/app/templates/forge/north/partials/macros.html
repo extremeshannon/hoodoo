@@ -67,9 +67,7 @@
   </span>
 {%- endmacro %}
 
-{% macro ostatus(s) -%}
-  {%- set st = D.OSTATUS[s] -%}<span class="ost {{ st[0] }}">{{ icon(st[1]) }}{{ s }}</span>
-{%- endmacro %}
+{% macro ostatus(s) -%}<span class="fqs {{ D.QST.get(s, 'fqs-x') }}" style="white-space:nowrap">{{ s }}</span>{%- endmacro %}
 
 {% macro tracker(steps) -%}
   <ol class="trk">

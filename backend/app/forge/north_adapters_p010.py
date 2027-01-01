@@ -10,7 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
 from app.mfg.business_models import MfgCustomer
+from app.mfg.order_status import invoice_state
+from app.mfg.sales import METHOD_LABELS
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote
+from app.mfg.terms import due_text
 
 
 def _base(db: Session) -> dict[str, Any]:
@@ -102,10 +105,8 @@ def fin_invoices_page(db: Session) -> dict[str, Any]:
         db.execute(select(MfgPaymentAllocation.invoice_id, func.sum(MfgPaymentAllocation.amount)).group_by(MfgPaymentAllocation.invoice_id)).all()
     )
     for i in rows:
-        st = i.status.replace("_", " ").title() if i.status else "Open"
         balance = i.total - Decimal(paid.get(i.id) or 0)
-        if i.status == "issued" and balance <= 0:
-            st = "Paid"
+        st = invoice_state(i, paid.get(i.id))
         so = db.get(MfgSalesOrder, i.sales_order_id) if i.sales_order_id else None
         inv.append(
             (
@@ -113,7 +114,7 @@ def fin_invoices_page(db: Session) -> dict[str, Any]:
                 _invoice_customer(db, i.customer_id),
                 so.number if so else live.MISSING,
                 live.fmt_date(i.issued_at),
-                live.fmt_date(i.due_on),
+                due_text(i),
                 live.fmt_money(i.total),
                 live.fmt_money(balance) if i.status != "void" else live.MISSING,
                 st,
@@ -184,6 +185,19 @@ def _invoice_charts(db: Session, paid: dict) -> dict[str, Any]:
     }
 
 
+def payment_info(p: MfgPayment) -> str:
+    """Check number and bank, card type and last 4, reference, note and void reason in one line."""
+    ref = p.external_reference
+    bits = [
+        (f"Check #{ref}" if p.method == "check" else ref) if ref else "",
+        p.bank_name or "",
+        " ".join(x for x in (p.card_brand, f"ending {p.card_last4}" if p.card_last4 else "") if x),
+        p.note or "",
+        f"Void: {p.void_reason}" if p.voided_at else "",
+    ]
+    return " · ".join(b for b in bits if b) or live.MISSING
+
+
 def fin_payments_page(db: Session) -> dict[str, Any]:
     """Payments as recorded, with what each was applied to, plus per-customer balances."""
     from app.mfg.sales_models import MfgPaymentAllocation
@@ -198,19 +212,21 @@ def fin_payments_page(db: Session) -> dict[str, Any]:
             .where(MfgPaymentAllocation.payment_id == p.id)
         ).all()
         applied = sum((a for a, _ in allocs), Decimal(0))
-        status = "Applied" if applied >= p.amount else ("Partly applied" if applied else "Unapplied")
+        status = "Void" if p.voided_at else "Applied" if applied >= p.amount else ("Partly applied" if applied else "Unapplied")
         pays.append(
             (
-                live.fmt_dt(p.posted_at),
+                live.fmt_date(p.posted_at),
                 ", ".join(n for _, n in allocs) or live.MISSING,
                 _cust_name(db, p.customer_id),
-                p.external_reference or live.MISSING,
-                p.method.replace("_", " ").title(),
+                payment_info(p),
+                METHOD_LABELS.get(p.method, p.method),
                 live.fmt_money(p.amount),
                 status,
+                str(p.id),
             )
         )
-        by_method[p.method] = by_method.get(p.method, Decimal(0)) + p.amount
+        if not p.voided_at:
+            by_method[p.method] = by_method.get(p.method, Decimal(0)) + p.amount
     # Per customer: open invoice count and balance, and payments not yet applied.
     accts = []
     paid_by_inv = dict(
@@ -226,7 +242,7 @@ def fin_payments_page(db: Session) -> dict[str, Any]:
     applied_by_pay = dict(
         db.execute(select(MfgPaymentAllocation.payment_id, func.sum(MfgPaymentAllocation.amount)).group_by(MfgPaymentAllocation.payment_id)).all()
     )
-    for p in db.scalars(select(MfgPayment)).all():
+    for p in db.scalars(select(MfgPayment).where(MfgPayment.voided_at.is_(None))).all():
         left = p.amount - Decimal(applied_by_pay.get(p.id) or 0)
         if left > 0:
             c = custs.setdefault(p.customer_id, {"open": 0, "balance": Decimal(0), "unapplied": Decimal(0)})
@@ -234,7 +250,7 @@ def fin_payments_page(db: Session) -> dict[str, Any]:
     for cid, c in custs.items():
         accts.append((_cust_name(db, cid), str(c["open"]), live.fmt_money(c["balance"]), live.fmt_money(c["unapplied"]), live.fmt_money(c["balance"] - c["unapplied"])))
     accts.sort()
-    total = sum((p.amount for p in rows), start=Decimal("0"))
+    total = sum((p.amount for p in rows if not p.voided_at), start=Decimal("0"))
     return {
         **_base(db),
         "title": "Payments",
@@ -242,7 +258,7 @@ def fin_payments_page(db: Session) -> dict[str, Any]:
         "PAYMENTS": pays,
         "PAYMENTS_EMPTY": not pays,
         "PAY_ACCTS": accts,
-        "PAY_BY_METHOD": [(m.replace("_", " ").title(), live.fmt_money(v)) for m, v in sorted(by_method.items(), key=lambda kv: -kv[1])],
+        "PAY_BY_METHOD": [(METHOD_LABELS.get(m, m), live.fmt_money(v)) for m, v in sorted(by_method.items(), key=lambda kv: -kv[1])],
         "PAY_METHOD_TOTAL": live.fmt_money(total) if rows else live.MISSING,
     }
 
@@ -324,7 +340,7 @@ def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
     so = db.get(MfgSalesOrder, row.sales_order_id) if row.sales_order_id else None
     v = {
         "no": row.number,
-        "status": row.status.replace("_", " ").title(),
+        "status": invoice_state(row, paid),
         "status_raw": row.status,
         "id": str(row.id),
         "balance_raw": f"{row.total - paid:.2f}",
@@ -350,7 +366,7 @@ def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
             for ln in lines
         ],
         "payments": [
-            (live.fmt_date(p.posted_at), p.method.replace("_", " ").title(), live.fmt_money(a.amount), p.external_reference or live.MISSING)
+            (live.fmt_date(p.posted_at), METHOD_LABELS.get(p.method, p.method), live.fmt_money(a.amount), payment_info(p), str(p.id))
             for a, p in allocs
         ],
     }

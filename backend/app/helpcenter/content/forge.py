@@ -46,6 +46,7 @@ SECTIONS = [
             ("p", "Sales orders are created from an accepted quote or from the online store. New Order walks you to Start from a quote: "
                   "build the quote, send it for approval, then convert it, so pricing, proofs and approvals stay with the order."),
             ("p", "Open Order shows the lines and work orders. From the order you can Request Deposit and Invoice Remaining Items (both shown while something is left to invoice). Its invoices are linked on the order and in the Orders list; a draft shows Needs approval, and Review & Approve opens it. Set Fulfillment on the order to Pickup, Ship, Delivered or Dropped Off; it saves as soon as you pick."),
+            ("p", "Order status is where the job is: Ordered, Waiting on Approval, Building, Ready, then Shipped, Picked Up, Delivered or Dropped Off. Payment is shown separately and comes from the invoice: Not Invoiced, Invoice Draft, Payment Due, Partly Paid, Overdue or Payment Received. An order can be Dropped Off and still be owed."),
             ("tip", "The customer must exist before a quote can be made for them."),
         ]},
         {"slug": "web", "title": "Web orders", "body": [
@@ -246,7 +247,9 @@ SECTIONS = [
                        ("Void", "Cancels an invoice that was wrong.")]),
         ]},
         {"slug": "payments", "title": "Payments", "body": [
-            ("p", "Payments are taken over the counter for now. Record a Payment on the invoice with the amount and method. Payments & Credits lists them all."),
+            ("p", "Record a Payment on the issued invoice: method, date, amount and the details that go with it (check number and bank, card type and last 4, or a reference). Part payments are fine. The invoice turns Paid when the balance is zero, and Overdue when it is past its due date. Nothing here charges a card; never type a full card number."),
+            ("p", "Void a payment entered wrong, or a check that bounced, in Payments & Credits. It stays listed as Void and the invoice is owed again."),
+            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances and a summary for the dates you pick. The files open in Excel."),
         ]},
      ]},
     {"key": "reports", "title": "Reports", "icon": "chart-no-axes-column-increasing", "href": "/forge/reports",
