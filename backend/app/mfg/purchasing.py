@@ -37,8 +37,10 @@ CATEGORIES = {
     "office": "Office & Software",
     "facility": "Rent & Utilities",
     "marketing": "Advertising & Marketing",
+    "loans": "Loan Payments",
     "other": "Other",
 }
+NOT_COSTS = ("loans",)  # money paid out, but paying back a loan is not a cost, so it stays out of costs and profit
 PO_STATUS = {
     "draft": "Draft", "awaiting_approval": "Draft", "approved": "Draft", "ordered": "Ordered", "partially_received": "Partly Received",
     "received": "Received", "closed": "Closed", "cancelled": "Cancelled",
@@ -123,6 +125,7 @@ def save_vendor(db: Session, vendor_id, data: dict) -> MfgSupplier:
     row.website = website
     row.payment_terms = data.get("payment_terms") or terms.DEFAULT
     row.category = data.get("category") or None
+    row.division = _division(data.get("division") or row.division or "forge")
     row.notes = _text(data.get("notes"))
     db.commit()
     return row
@@ -187,6 +190,7 @@ def create_order(db: Session, vendor_id, user_id) -> MfgPurchaseOrder:
         raise PurchasingError(f"{who.name} is turned off. Turn the vendor back on first")
     po = inventory.create_purchase_order(db, {"supplier_id": who.id, "payment_terms": who.payment_terms}, user_id)
     po.ship_to = SHIP_TO
+    po.division = who.division
     db.commit()
     return po
 

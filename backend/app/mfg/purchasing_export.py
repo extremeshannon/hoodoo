@@ -16,9 +16,12 @@ def _totals(chosen, payments, every, side: str) -> dict[str, Decimal | int]:
     ours = lambda s: not side or s == side  # noqa: E731
     live = [b for b in chosen if b.row.status != "void" and ours(b.side)]
     out: dict[str, Decimal | int] = {"Vendor invoices": len(live)}
-    for b in sorted(live, key=lambda b: b.category):
+    for b in sorted((b for b in live if b.is_cost), key=lambda b: b.category):
         out[f"Costs: {b.category}"] = out.get(f"Costs: {b.category}", ZERO) + b.row.total
-    out["Total costs (vendor invoices)"] = sum((b.row.total for b in live), ZERO)
+    out["Total costs (vendor invoices)"] = sum((b.row.total for b in live if b.is_cost), ZERO)
+    loans = sum((b.row.total for b in live if not b.is_cost), ZERO)
+    if loans:
+        out["Loan payments billed (not in costs; split interest from principal)"] = loans
     good = [p for p in payments if not p.void and ours(p.bill.side)]
     for p in sorted(good, key=lambda p: p.method):
         out[f"Paid to vendors: {p.method}"] = out.get(f"Paid to vendors: {p.method}", ZERO) + p.row.amount

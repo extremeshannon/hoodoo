@@ -154,6 +154,7 @@ SECTIONS = [
             ("p", "Part payments are fine. The same invoice number can't be entered twice for one vendor. An invoice past its due date shows as Overdue."),
             ("p", "Marking paid only records the payment. It doesn't charge a card or move money. Never type a full card number."),
             ("p", "An invoice counts as a cost in Financials from the date on it. Spending shows totals by vendor and by what it was for."),
+            ("p", "A loan payment (an SBA loan, for example) goes in the same way with Loan Payments picked as what it was for. It counts as money paid out but not as a cost, because paying back a loan is not an expense. The interest part is: ask your accountant how to split it, or enter the interest as its own invoice under Other."),
             ("p", "Division says whether the purchase was for Hoodoo or the Parachute Loft. Set it on the draft purchase order (its invoices follow) or on the vendor invoice before it is paid."),
         ]},
      ]},

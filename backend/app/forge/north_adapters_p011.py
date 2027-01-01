@@ -153,7 +153,7 @@ def rpt_financial_page(db: Session, side: str = "") -> dict[str, Any]:
         row[0] += 1
         row[1] += s.total
     issued = sum((s.total for s in b.sales if s.issued), zero)
-    costs = sum((x.row.total for x in b.bills if x.row.status != "void"), zero)
+    costs = sum((x.row.total for x in b.bills if x.is_cost), zero)
     months = []
     for first, last in reversed(money.month_bounds(12)):
         f = b.period(first, last)

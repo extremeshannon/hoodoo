@@ -262,7 +262,7 @@ async def receive_order(request: Request, number: str, db: Session = Depends(get
 
 def _vendor_values(v: MfgSupplier) -> dict[str, Any]:
     return {"id": str(v.id), "name": v.name, "contact_name": v.contact_name or "", "email": v.email or "", "phone": v.phone or "", "address": v.address or "",
-            "account_number": v.account_number or "", "website": v.website or "", "payment_terms": v.payment_terms, "category": v.category or "",
+            "account_number": v.account_number or "", "website": v.website or "", "payment_terms": v.payment_terms, "category": v.category or "", "division": v.division,
             "notes": v.notes or "", "active": v.active, "terms": terms.label(v.payment_terms)}
 
 
@@ -298,10 +298,10 @@ def vendor_page(request: Request, vendor_id: UUID, db: Session = Depends(get_db)
 def _vendor_form(
     name: Annotated[str, Form()] = "", contact_name: Annotated[str, Form()] = "", email: Annotated[str, Form()] = "", phone: Annotated[str, Form()] = "",
     address: Annotated[str, Form()] = "", account_number: Annotated[str, Form()] = "", website: Annotated[str, Form()] = "", payment_terms: Annotated[str, Form()] = "",
-    category: Annotated[str, Form()] = "", notes: Annotated[str, Form()] = "", active: Annotated[str, Form()] = "",
+    category: Annotated[str, Form()] = "", notes: Annotated[str, Form()] = "", active: Annotated[str, Form()] = "", division: Annotated[str, Form()] = "",
 ) -> dict:
     return {"name": name, "contact_name": contact_name, "email": email, "phone": phone, "address": address.replace("\r", ""), "account_number": account_number,
-            "website": website, "payment_terms": payment_terms, "category": category, "notes": notes.replace("\r", ""), "active": active}
+            "website": website, "payment_terms": payment_terms, "category": category, "notes": notes.replace("\r", ""), "active": active, "division": division}
 
 
 @router.post(P + "/vendors")
@@ -346,7 +346,7 @@ def invoices_page(request: Request, po: str = "", vendor: str = "", side: str = 
         except ValueError:
             who = None
     if who is not None:
-        values.update(supplier_id=str(who.id), payment_terms=who.payment_terms, category=who.category or "materials")
+        values.update(supplier_id=str(who.id), payment_terms=who.payment_terms, category=who.category or "materials", division=who.division)
     if source is not None:
         sums, billed = purchasing.totals(source, purchasing.lines(db, source)), purchasing.billed_on(db, source)
         rest = {k: max(sums[k] - billed[k], ZERO) for k in ("subtotal", "shipping", "tax")}
@@ -504,7 +504,7 @@ def spend_page(request: Request, start: str = "", end: str = "", db: Session = D
     share = lambda v: f"{v / total * 100:.0f}%" if total else ""  # noqa: E731
     return _page(request, "purchase_spend", "spend", "Spending", user, START=a.isoformat(), END=b.isoformat(), TOTAL=money(total),
                  BY_VENDOR=[(str(k), names.get(k, ""), n, money(v), share(v)) for k, (n, v) in sorted(by_vendor.items(), key=lambda kv: -kv[1][1])],
-                 BY_CATEGORY=[(k, money(v), share(v)) for k, v in costs_by_category(db, a, b)],
+                 BY_CATEGORY=[(k, money(v), share(v)) for k, v in costs_by_category(db, a, b, loans=True)],
                  BY_MONTH=[(f"{k:%B %Y}", money(v)) for k, v in sorted(by_month.items(), reverse=True)])
 
 

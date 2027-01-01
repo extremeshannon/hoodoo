@@ -2,7 +2,7 @@
 
 Every figure can be the whole company or one division (see books.DIVISIONS). Sales count when a customer invoice is
 issued, costs when a vendor's invoice is dated, whether or not either has been paid yet. Cash in and cash out count
-payments on the day they happened. Void records are left out. Dates are Alaska's.
+payments on the day they happened. Loan payments are cash out but not a cost. Void records are left out. Dates are Alaska's.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class Books:
         on = lambda day: day is not None and start <= day <= end  # noqa: E731
         ours = lambda s: not side or s == side  # noqa: E731
         sales = sum((s.total for s in self.sales if s.issued and on(s.day) and ours(s.side)), ZERO)
-        costs = sum((b.row.total for b in self.bills if b.row.status != "void" and on(b.row.invoice_date) and ours(b.side)), ZERO)
+        costs = sum((b.row.total for b in self.bills if b.is_cost and on(b.row.invoice_date) and ours(b.side)), ZERO)
         cash_in = sum((r.amount for r in self.receipts if not r.void and on(r.day) and ours(r.side)), ZERO)
         cash_out = sum((p.row.amount for p in self.bill_payments if not p.void and on(p.day) and ours(p.bill.side)), ZERO)
         return {"sales": sales, "costs": costs, "profit": sales - costs, "cash_in": cash_in, "cash_out": cash_out, "cash": cash_in - cash_out}
@@ -45,10 +45,10 @@ class Books:
         return {"to_us": sum((s.balance for s in due), ZERO), "to_us_late": sum((s.balance for s in due if s.late), ZERO), "to_us_count": len(due),
                 "by_us": sum((b.balance for b in owe), ZERO), "by_us_late": sum((b.balance for b in owe if b.row.due_on < today), ZERO), "by_us_count": len(owe)}
 
-    def costs_by_category(self, start: date, end: date) -> list[tuple[str, Decimal]]:
+    def costs_by_category(self, start: date, end: date, loans: bool = False) -> list[tuple[str, Decimal]]:
         out: dict[str, Decimal] = {}
         for b in self.bills:
-            if b.row.status != "void" and start <= b.row.invoice_date <= end:
+            if (b.is_cost or (loans and b.row.status != "void")) and start <= b.row.invoice_date <= end:
                 out[b.category] = out.get(b.category, ZERO) + b.row.total
         return sorted(out.items(), key=lambda kv: -kv[1])
 
@@ -92,8 +92,9 @@ def owed(db: Session, side: str = "") -> dict[str, Any]:
     return Books(db, side).owed()
 
 
-def costs_by_category(db: Session, start: date, end: date, side: str = "") -> list[tuple[str, Decimal]]:
-    return Books(db, side).costs_by_category(start, end)
+def costs_by_category(db: Session, start: date, end: date, side: str = "", loans: bool = False) -> list[tuple[str, Decimal]]:
+    """Largest first. Loan payments are not costs; loans=True lists them too."""
+    return Books(db, side).costs_by_category(start, end, loans)
 
 
 def divisions(b: Books, start: date, end: date, fmt) -> list[dict[str, str]]:

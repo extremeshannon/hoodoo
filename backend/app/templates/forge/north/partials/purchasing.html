@@ -22,6 +22,7 @@
   {{ f.inp('account_number', 'Our account # with them', value=v.account_number|default('')) }}
   {{ f.sel('payment_terms', 'Payment terms', FORM_TERMS, blank='', selected=v.payment_terms|default('due_on_receipt')) }}
   {{ f.sel('category', 'Usually buy', FORM_COST_CATEGORIES, required=False, blank='Not set', selected=v.category|default('')) }}
+  {{ f.sel('division', 'Usually for', FORM_DIVISIONS, blank='', selected=v.division|default('forge')) }}
   {{ f.inp('website', 'Website', value=v.website|default('')) }}
   <label class="wide">Address<textarea name="address">{{ v.address|default('') }}</textarea></label>
   <label class="wide">Notes (only you see these)<textarea name="notes">{{ v.notes|default('') }}</textarea></label>

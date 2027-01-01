@@ -121,6 +121,11 @@ class Bill:
     state: str
     href: str
 
+    @property
+    def is_cost(self) -> bool:
+        """Not void, and not paying back a loan."""
+        return self.row.status != "void" and self.row.category not in purchasing.NOT_COSTS
+
 
 @dataclass
 class BillPayment:

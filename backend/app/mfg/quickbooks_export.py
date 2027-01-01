@@ -16,7 +16,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.mfg import books
+from app.mfg import books, purchasing
 from app.mfg.accounting_export import _csv
 from app.mfg.business_models import MfgCustomer
 from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact
@@ -140,6 +140,8 @@ def build(db: Session, start: date, end: date, side: str = "") -> dict[str, str]
         "4. Settings > Import data > Bills: upload 4-quickbooks-bills.csv and tick the box that adds new vendors.",
         "   The accounts named in the file must be in QuickBooks first, or change them to yours.",
         *([f"   Accounts used: {', '.join(accounts)}."] if accounts else []),
+        *(["   Loan Payments is not an expense: point it at the loan's account, and have your accountant split out the interest."]
+          if purchasing.CATEGORIES["loans"] in accounts else []),
         "5. Enter the payments in 5-vendor-payments-to-enter.csv with + New > Pay bills.",
         "",
         "Import each date range once. Importing it again can make duplicates.",

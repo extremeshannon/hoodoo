@@ -115,6 +115,7 @@ class MfgSupplier(Base):
     account_number: Mapped[str | None] = mapped_column(String(80))
     website: Mapped[str | None] = mapped_column(String(255))
     category: Mapped[str | None] = mapped_column(String(30))
+    division: Mapped[str] = mapped_column(String(20), nullable=False, default="forge", server_default="forge")  # fills in new orders and invoices
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
