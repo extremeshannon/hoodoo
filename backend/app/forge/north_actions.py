@@ -588,23 +588,24 @@ def void_payment(
 
 
 @router.get("/accounting-export")
-def accounting_export(start: str, end: str, part: str = "", db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
-    """Invoices and payments for the accountant: a zip of CSV files, or one CSV."""
+def accounting_export(start: str, end: str, part: str = "", side: str = "", db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
+    """Both divisions' invoices and payments (or one's) for the accountant: a zip of CSV files, or one CSV."""
     from fastapi.responses import Response
 
     from app.mfg.accounting_export import PARTS, as_zip, build
 
+    who = {"forge": "hoodoo", "loft": "parachute-loft"}.get(side, "hhio")
     try:
         first, last = date.fromisoformat(start), date.fromisoformat(end)
         if part == "quickbooks":
             from app.mfg import quickbooks_export as qb
 
-            return Response(qb.as_zip(qb.build(db, first, last)), media_type="application/zip",
-                            headers={"Content-Disposition": f'attachment; filename="hoodoo-quickbooks-{start}-to-{end}.zip"'})
-        files = build(db, first, last)
+            return Response(qb.as_zip(qb.build(db, first, last, side)), media_type="application/zip",
+                            headers={"Content-Disposition": f'attachment; filename="{who}-quickbooks-{start}-to-{end}.zip"'})
+        files = build(db, first, last, side)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"Check the dates ({exc})") from exc
-    name = f"hoodoo-{part or 'accounting'}-{start}-to-{end}"
+    name = f"{who}-{part or 'accounting'}-{start}-to-{end}"
     if not part:
         return Response(as_zip(files), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})
     if part not in PARTS:

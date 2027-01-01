@@ -57,4 +57,10 @@
     {% else %}<p class="empty">Nothing waiting to be billed.</p>{% endfor %}
   {% endif %}
 </div>
+<div class="card" style="margin-top:16px">
+  <div class="bar"><b>Company total, last 12 months</b><span class="note">The loft and Hoodoo are divisions of one company.</span><span class="sp"></span>
+    <a class="btn sm" href="/forge/financials?side=loft">Loft only</a><a class="btn sm p" href="/forge/financials">{{ icon('dollar-sign') }} Company Financials</a></div>
+  <div class="tw"><table class="t"><thead><tr><th>Division</th><th class="right">Sales</th><th class="right">Costs</th><th class="right">Profit</th><th class="right">Received</th><th class="right">Owed to you</th><th class="right">You owe vendors</th></tr></thead><tbody>
+  {% for r in company %}<tr{% if not r.side %} style="font-weight:700"{% endif %}><td>{{ r.name }}</td><td class="right">{{ r.sales }}</td><td class="right">{{ r.costs }}</td><td class="right">{{ r.profit }}</td><td class="right">{{ r.cash_in }}</td><td class="right">{{ r.to_us }}</td><td class="right">{{ r.by_us }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
 {% endblock %}

@@ -1,6 +1,7 @@
 """Invoices, vendor invoices and payments for the accountant: CSV files for a date range (Alaska dates), one zip or one at a time.
 
-Invoices are picked by issue date, payments by the date received. Voided ones are listed and marked, and left out of
+Hoodoo and Parachute Loft together (one company), with a Division column, or one division on its own. Get Out Aviation is
+a separate company and isn't here. Invoices are picked by issue date, payments by the date received. Voided ones are listed and marked, and left out of
 the totals. Drafts are not included.
 """
 from __future__ import annotations
@@ -8,17 +9,12 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
-from datetime import date, datetime, time, timedelta
-from decimal import Decimal
+from datetime import date
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.mfg import purchasing_export, terms
-from app.mfg.business_models import MfgCustomer
-from app.mfg.order_status import invoice_state, paid_by_invoice
-from app.mfg.sales import METHOD_LABELS
-from app.mfg.sales_models import MfgInvoice, MfgInvoiceLine, MfgPayment, MfgPaymentAllocation, MfgSalesOrder
+from app.mfg import books, purchasing_export, terms
+from app.mfg.books import ZERO
 
 PARTS = ("summary", "invoices", "invoice-lines", "payments", "open-balances", *purchasing_export.PARTS)
 
@@ -38,77 +34,66 @@ def _csv(header: list[str], rows: list[list]) -> str:
     return out.getvalue()
 
 
-def build(db: Session, start: date, end: date) -> dict[str, str]:
+def _totals(invoices, payments, every, side: str) -> dict:
+    ours = lambda s: not side or s == side  # noqa: E731
+    live = [i for i in invoices if i.issued and ours(i.side)]
+    total = lambda f: sum((f(i) for i in live), ZERO)  # noqa: E731
+    out = {"Invoices issued": len(live), "Sales (before tax and shipping)": total(lambda i: i.subtotal), "Shipping charged": total(lambda i: i.shipping),
+           "Sales tax charged": total(lambda i: i.tax), "Total invoiced": total(lambda i: i.total)}
+    good = [p for p in payments if not p.void and ours(p.side)]
+    for p in sorted(good, key=lambda p: p.method):
+        out[f"Received: {p.method}"] = out.get(f"Received: {p.method}", ZERO) + p.amount
+    out["Total received"] = sum((p.amount for p in good), ZERO)
+    out[f"Still owed on all invoices (as of {terms.shop_date().isoformat()})"] = sum((i.balance for i in every if ours(i.side)), ZERO)
+    return out
+
+
+def _table(selling: dict, buying: dict, columns: list[str]) -> list[list]:
+    """Summary rows with a column for each of these ('' is the company). A line one division doesn't have is 0."""
+    rows = []
+    for part in (selling, buying):
+        rows += [[""] * (len(columns) + 1)] if rows else []
+        rows += [[label, *(part[c].get(label, ZERO) for c in columns)] for label in part[""]]
+    return rows
+
+
+def build(db: Session, start: date, end: date, side: str = "") -> dict[str, str]:
+    """File name to CSV text, for the whole company or one division."""
     if end < start:
         raise ValueError("the end date is before the start date")
-    lo = datetime.combine(start, time.min, terms.SHOP_TZ)
-    hi = datetime.combine(end + timedelta(days=1), time.min, terms.SHOP_TZ)
-    names = {c.id: c.name for c in db.scalars(select(MfgCustomer)).all()}
-    orders = {o.id: o.number for o in db.scalars(select(MfgSalesOrder)).all()}
-    paid = paid_by_invoice(db)
-    zero = Decimal("0.00")
-
-    def sign(i) -> int:
-        return -1 if i.kind in ("credit", "refund") else 1
-
-    every = list(db.scalars(select(MfgInvoice).where(MfgInvoice.status.in_(("issued", "void"))).order_by(MfgInvoice.number)).all())
-    invoices = [i for i in every if i.issued_at and lo <= i.issued_at < hi]
-    inv_rows, line_rows = [], []
-    for i in invoices:
-        day = terms.shop_date(i.issued_at).isoformat()
-        got = paid.get(i.id, zero)
-        void = i.status == "void"
-        s = sign(i)
-        inv_rows.append([i.number, day, terms.invoice_due(i).isoformat(), names.get(i.customer_id, ""), orders.get(i.sales_order_id, ""), i.kind.title(),
-                         terms.label(i.payment_terms), s * i.subtotal, s * i.shipping_amount, s * i.tax_amount, i.jurisdiction or "", s * i.total, got,
-                         zero if void or s < 0 else i.total - got, invoice_state(i, got)])
-        for ln in db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == i.id)).all():
-            line_rows.append([i.number, day, names.get(i.customer_id, ""), ln.description, ln.quantity, ln.unit_price,
-                              (s * ln.quantity * ln.unit_price).quantize(Decimal("0.01")), "Yes" if ln.taxable else "No", "Void" if void else "Issued"])
-    numbers = {i.id: i.number for i in every}
-    applied: dict = {}
-    for a in db.scalars(select(MfgPaymentAllocation)).all():
-        applied.setdefault(a.payment_id, []).append((numbers.get(a.invoice_id, ""), a.amount))
-    payments = list(db.scalars(select(MfgPayment).where(MfgPayment.posted_at >= lo, MfgPayment.posted_at < hi).order_by(MfgPayment.posted_at)).all())
-    pay_rows, by_method = [], {}
-    for p in payments:
-        label = METHOD_LABELS.get(p.method, p.method)
-        used = applied.get(p.id, [])
-        void = p.voided_at is not None
-        if not void:
-            by_method[label] = by_method.get(label, zero) + p.amount
-        pay_rows.append([terms.shop_date(p.posted_at).isoformat(), names.get(p.customer_id, ""), label, p.amount, "; ".join(n for n, _ in used),
-                         sum((a for _, a in used), zero), p.external_reference, p.bank_name, p.card_brand, p.card_last4, p.note,
-                         "Void" if void else "Received", p.void_reason])
-    open_rows = [
-        [i.number, terms.shop_date(i.issued_at).isoformat(), terms.invoice_due(i).isoformat(), names.get(i.customer_id, ""), i.total,
-         paid.get(i.id, zero), i.total - paid.get(i.id, zero), invoice_state(i, paid.get(i.id))]
-        for i in every
-        if i.status == "issued" and i.issued_at and sign(i) > 0 and i.total - paid.get(i.id, zero) > 0
-    ]
-    live = [i for i in invoices if i.status == "issued"]
-    total = lambda f: sum((sign(i) * f(i) for i in live), zero)  # noqa: E731
-    summary = [
-        ["Period", f"{start.isoformat()} to {end.isoformat()}"],
-        ["Invoices issued", len(live)],
-        ["Sales (before tax and shipping)", total(lambda i: i.subtotal)],
-        ["Shipping charged", total(lambda i: i.shipping_amount)],
-        ["Sales tax charged", total(lambda i: i.tax_amount)],
-        ["Total invoiced", total(lambda i: i.total)],
-        *[[f"Received: {m}", v] for m, v in sorted(by_method.items())],
-        ["Total received", sum(by_method.values(), zero)],
-        [f"Still owed on all invoices (as of {terms.shop_date().isoformat()})", sum((r[6] for r in open_rows), zero)],
-    ]
-    buying, buying_summary = purchasing_export.build(db, start, end, _csv)
-    summary += [["", ""], *buying_summary]
+    side = books.clean(side)
+    every = sorted((s for s in books.sales(db, side) if s.status != "draft" and s.day), key=lambda s: s.number)
+    invoices = [s for s in every if start <= s.day <= end]
+    lines = books.sale_lines(db, invoices)
+    payments = [r for r in books.receipts(db, side)[::-1] if start <= r.day <= end]
+    day = lambda d: d.isoformat()  # noqa: E731
+    div = books.name
+    buying, buying_totals = purchasing_export.build(db, start, end, _csv, side)
+    columns = [side] if side else ["", *books.DIVISIONS]
+    selling = {s: _totals(invoices, payments, every, s) for s in ("", *books.DIVISIONS)}
+    if side:  # everything read is already this division's
+        selling[""], buying_totals[""] = selling[side], buying_totals[side]
     return {
-        "summary": _csv(["Item", "Amount"], summary),
-        "invoices": _csv(["Invoice", "Invoice Date", "Due Date", "Customer", "Order", "Type", "Terms", "Subtotal", "Shipping", "Sales Tax", "Tax Rule",
-                          "Total", "Paid to Date", "Balance", "Status"], inv_rows),
-        "invoice-lines": _csv(["Invoice", "Invoice Date", "Customer", "Description", "Qty", "Unit Price", "Amount", "Taxable", "Status"], line_rows),
-        "payments": _csv(["Date Received", "Customer", "Method", "Amount", "Invoices", "Applied", "Check # / Reference", "Bank", "Card Type", "Card Last 4",
-                          "Note", "Status", "Void Reason"], pay_rows),
-        "open-balances": _csv(["Invoice", "Invoice Date", "Due Date", "Customer", "Total", "Paid", "Balance", "Status"], open_rows),
+        "summary": _csv(
+            ["Item", *([div(side)] if side else [f"{books.COMPANY_SHORT} total", *books.DIVISIONS.values()])],
+            [["Company", books.COMPANY], ["Period", f"{day(start)} to {day(end)}"], *_table(selling, buying_totals, columns)]),
+        "invoices": _csv(
+            ["Invoice", "Division", "Invoice Date", "Due Date", "Customer", "Order", "Type", "Terms", "Subtotal", "Shipping", "Sales Tax", "Tax Rule", "Total",
+             "Paid to Date", "Balance", "Status"],
+            [[i.number, div(i.side), day(i.day), day(i.due), i.customer, i.order, i.kind, i.terms, i.subtotal, i.shipping, i.tax, i.jurisdiction, i.total, i.paid,
+              i.balance, i.state] for i in invoices]),
+        "invoice-lines": _csv(
+            ["Invoice", "Division", "Invoice Date", "Customer", "Description", "Qty", "Unit Price", "Amount", "Taxable", "Status"],
+            [[i.number, div(i.side), day(i.day), i.customer, ln.description, ln.quantity, ln.unit_price, ln.amount, "Yes" if ln.taxable else "No",
+              "Issued" if i.issued else "Void"] for i in invoices for ln in lines[i.number]]),
+        "payments": _csv(
+            ["Date Received", "Division", "Customer", "Method", "Amount", "Invoices", "Applied", "Check # / Reference", "Bank", "Card Type", "Card Last 4", "Note",
+             "Status", "Void Reason"],
+            [[day(p.day), div(p.side), p.customer, p.method, p.amount, "; ".join(n for n, _ in p.applied), sum((a for _, a in p.applied), ZERO), p.reference, p.bank,
+              p.card_brand, p.card_last4, p.note, "Void" if p.void else "Received", p.void_reason] for p in payments]),
+        "open-balances": _csv(
+            ["Invoice", "Division", "Invoice Date", "Due Date", "Customer", "Total", "Paid", "Balance", "Status"],
+            [[i.number, div(i.side), day(i.day), day(i.due), i.customer, i.total, i.paid, i.balance, i.state] for i in every if i.balance > 0]),
         **buying,
     }
 

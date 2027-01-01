@@ -32,6 +32,7 @@
   {{ f.inp('invoice_date', 'Invoice date', 'date', True, value=v.invoice_date|default('')) }}
   {{ f.sel('payment_terms', 'Terms', FORM_TERMS, blank='', selected=v.payment_terms|default('due_on_receipt')) }}
   {{ f.inp('due_on', 'Due date (blank = from the terms)', 'date', value=v.due_on|default('')) }}
+  {{ f.sel('division', 'Division', FORM_DIVISIONS, blank='', selected=v.division|default('forge')) }}
   {{ f.sel('category', 'What it was for', FORM_COST_CATEGORIES, blank='', selected=v.category|default('materials')) }}
   {{ f.inp('subtotal', 'Amount ($, before shipping and tax)', 'number', True, value=v.subtotal|default(''), step='0.01') }}
   {{ f.inp('shipping_amount', 'Shipping ($)', 'number', value=v.shipping_amount|default(''), step='0.01') }}
@@ -39,9 +40,9 @@
 {%- endmacro %}
 
 {% macro orders_table(rows, show_vendor=True) -%}
-<table class="tbl tbl-f"><thead><tr><th>PO #</th>{% if show_vendor %}<th>Vendor</th>{% endif %}<th>Items</th><th>Date</th><th>Needed By</th><th>Received</th><th class="ar">Total</th><th class="ar">Invoiced</th><th>Status</th></tr></thead>
-  <tbody id="po-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/orders/{{ r.no }}">{{ r.no }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td style="white-space:normal;min-width:180px">{{ r.what }}</td><td>{{ r.date }}</td><td>{{ r.expected }}{% if r.late %} <b class="r">Late</b>{% endif %}</td><td>{{ r.got }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.billed }}</td><td>{{ pur_status(r.status) }}</td></tr>
-  {% else %}{{ empty_row(9 if show_vendor else 8, 'No purchase orders yet.') }}{% endfor %}</tbody></table>
+<table class="tbl tbl-f"><thead><tr><th>PO #</th>{% if show_vendor %}<th>Vendor</th>{% endif %}<th>Items</th><th>Division</th><th>Date</th><th>Needed By</th><th>Received</th><th class="ar">Total</th><th class="ar">Invoiced</th><th>Status</th></tr></thead>
+  <tbody id="po-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/orders/{{ r.no }}">{{ r.no }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td style="white-space:normal;min-width:180px">{{ r.what }}</td><td>{{ r.division }}</td><td>{{ r.date }}</td><td>{{ r.expected }}{% if r.late %} <b class="r">Late</b>{% endif %}</td><td>{{ r.got }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.billed }}</td><td>{{ pur_status(r.status) }}</td></tr>
+  {% else %}{{ empty_row(10 if show_vendor else 9, 'No purchase orders yet.') }}{% endfor %}</tbody></table>
 {%- endmacro %}
 
 {% macro pur_status(s) -%}<span class="fqs {{ {'Draft':'fqs-x','Ordered':'fqs-b','Partly Received':'fqs-y','Received':'fqs-g','Closed':'fqs-x2','Cancelled':'fqs-x2'}.get(s, 'fqs-x') }}" style="white-space:nowrap">{{ s }}</span>{%- endmacro %}
@@ -49,7 +50,7 @@
 {% macro bill_status(s) -%}<span class="fqs {{ {'Unpaid':'fqs-y','Partly Paid':'fqs-y','Overdue':'fqs-r','Paid':'fqs-g','Void':'fqs-x2'}.get(s, 'fqs-x') }}" style="white-space:nowrap">{{ s }}</span>{%- endmacro %}
 
 {% macro bills_table(rows, show_vendor=True) -%}
-<table class="tbl tbl-f"><thead><tr><th>Invoice #</th>{% if show_vendor %}<th>Vendor</th>{% endif %}<th>PO</th><th>For</th><th>Date</th><th>Due</th><th class="ar">Total</th><th class="ar">Owed</th><th>Status</th><th></th></tr></thead>
-  <tbody id="bill-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/invoices/{{ r.no }}">{{ r.vendor_number }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td>{% if r.po %}<a class="olink" href="/forge/purchasing/orders/{{ r.po }}">{{ r.po }}</a>{% endif %}</td><td>{{ r.for }}</td><td>{{ r.date }}</td><td>{{ r.due }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.balance }}</td><td>{{ bill_status(r.status) }}</td><td>{% if r.status in ('Unpaid', 'Partly Paid', 'Overdue') %}<a class="btn btn-sm" href="/forge/purchasing/invoices/{{ r.no }}#pay">Mark Paid</a>{% endif %}</td></tr>
-  {% else %}{{ empty_row(10 if show_vendor else 9, 'No vendor invoices yet.') }}{% endfor %}</tbody></table>
+<table class="tbl tbl-f"><thead><tr><th>Invoice #</th>{% if show_vendor %}<th>Vendor</th>{% endif %}<th>PO</th><th>Division</th><th>For</th><th>Date</th><th>Due</th><th class="ar">Total</th><th class="ar">Owed</th><th>Status</th><th></th></tr></thead>
+  <tbody id="bill-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/invoices/{{ r.no }}">{{ r.vendor_number }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td>{% if r.po %}<a class="olink" href="/forge/purchasing/orders/{{ r.po }}">{{ r.po }}</a>{% endif %}</td><td>{{ r.division }}</td><td>{{ r.for }}</td><td>{{ r.date }}</td><td>{{ r.due }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.balance }}</td><td>{{ bill_status(r.status) }}</td><td>{% if r.status in ('Unpaid', 'Partly Paid', 'Overdue') %}<a class="btn btn-sm" href="/forge/purchasing/invoices/{{ r.no }}#pay">Mark Paid</a>{% endif %}</td></tr>
+  {% else %}{{ empty_row(11 if show_vendor else 10, 'No vendor invoices yet.') }}{% endfor %}</tbody></table>
 {%- endmacro %}

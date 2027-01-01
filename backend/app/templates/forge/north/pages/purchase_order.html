@@ -54,6 +54,7 @@
   <form class="nform" method="post" action="{{ url }}/details">
     {{ f.inp('expected_on', 'Needed by', 'date', value=v.expected_raw) }}
     {{ f.sel('payment_terms', 'Terms', FORM_TERMS, blank='', selected=v.terms_code) }}
+    {{ f.sel('division', 'Division', FORM_DIVISIONS, blank='', selected=v.division) }}
     {{ f.inp('shipping_method', 'Ship via', value=v.ship_via, ph='UPS Ground, USPS…') }}
     {{ f.inp('supplier_reference', 'Their quote or reference #', value=v.ref) }}
     {{ f.inp('shipping_amount', 'Shipping ($)', 'number', value=v.shipping_raw, step='0.01') }}

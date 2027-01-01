@@ -74,6 +74,7 @@ SECTIONS = [
         {"slug": "tabs", "title": "The Financials page", "body": [
             ("p", "The tiles show what is ready to invoice, what is owed, overdue, billed and collected this month. The tabs are "
                   "Ready to Invoice, Invoices, Payments, Monthly Totals and Settings. Export CSV gives the list you are looking at."),
+            ("p", "Company total at the bottom shows the loft, Hoodoo and the two together. Company Financials opens the full page for both, with vendor invoices and the accountant export."),
         ]},
         {"slug": "invoice", "title": "Make and send an invoice", "body": [
             ("steps", ["On Ready to Invoice (or Create Invoice on a completed work order) choose the customer.",

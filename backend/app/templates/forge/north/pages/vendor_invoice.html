@@ -10,7 +10,7 @@
 {% set url = '/forge/purchasing/invoices/' ~ v.no %}
 <div class="page-head">
   <div class="page-ic">{{ icon('file-text') }}</div>
-  <div class="page-tt"><h1>Invoice {{ v.vendor_number }} {{ pur.bill_status(v.status) }}</h1><p><a class="olink" href="/forge/purchasing/vendors/{{ v.vendor_id }}">{{ v.vendor }}</a>{% if v.po %} &nbsp;•&nbsp; <a class="olink" href="/forge/purchasing/orders/{{ v.po }}">{{ v.po }}</a>{% endif %} &nbsp;•&nbsp; {{ v.for }} &nbsp;•&nbsp; Our # {{ v.no }}{% if v.void %} &nbsp;•&nbsp; Void: {{ v.void_reason }}{% endif %}</p></div>
+  <div class="page-tt"><h1>Invoice {{ v.vendor_number }} {{ pur.bill_status(v.status) }}</h1><p><a class="olink" href="/forge/purchasing/vendors/{{ v.vendor_id }}">{{ v.vendor }}</a>{% if v.po %} &nbsp;•&nbsp; <a class="olink" href="/forge/purchasing/orders/{{ v.po }}">{{ v.po }}</a>{% endif %} &nbsp;•&nbsp; {{ v.division }} &nbsp;•&nbsp; {{ v.for }} &nbsp;•&nbsp; Our # {{ v.no }}{% if v.void %} &nbsp;•&nbsp; Void: {{ v.void_reason }}{% endif %}</p></div>
   <div class="page-actions">{% if v.owed %}<a class="btn btn-primary" href="#pay">{{ icon('credit-card') }} Mark as Paid</a>{% endif %}{% if v.can_edit %}{{ pur.why(url ~ '/void', 'Void', 'Why is this invoice being voided?') }}{% endif %}</div>
 </div>
 <section class="panel ivk">

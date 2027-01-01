@@ -1,0 +1,2 @@
+{# Company total, or one division of it. Needs SIDE, SIDES and COMPANY (north_adapters_p010.side_filter). #}
+<div class="seg seg-f" role="group" aria-label="Division" style="margin:0 0 10px;align-items:center;flex-wrap:wrap">{% for s, n in SIDES %}<a class="seg-b {{ 'on' if s == SIDE }}" style="text-decoration:none" {{ 'aria-current="page"' if s == SIDE }} href="{{ request.url.path }}{{ '?side=' ~ s if s }}">{{ n }}</a>{% endfor %}<span class="mute" style="margin-left:8px">{{ COMPANY }}{% if SIDE %}, {{ SIDE_NAME }} only{% else %}, both divisions{% endif %}</span></div>

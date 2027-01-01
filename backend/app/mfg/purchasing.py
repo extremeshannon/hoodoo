@@ -72,6 +72,14 @@ def _text(value, size: int | None = None) -> str | None:
     return (value[:size] if size else value) or None
 
 
+def _division(value) -> str:
+    from app.mfg.books import DIVISIONS
+
+    if value not in DIVISIONS:
+        raise PurchasingError("Pick the division from the list")
+    return value
+
+
 # ---------------------------------------------------------------- vendors
 
 
@@ -188,6 +196,8 @@ def update_order(db: Session, number: str, data: dict) -> MfgPurchaseOrder:
     if data.get("payment_terms") not in terms.TERMS:
         raise PurchasingError("Payment terms are not on the list")
     po.payment_terms = data["payment_terms"]
+    if data.get("division"):
+        po.division = _division(data["division"])
     po.expected_on = data.get("expected_on")
     po.shipping_method = _text(data.get("shipping_method"), 120)
     po.supplier_reference = _text(data.get("supplier_reference"), 120)
@@ -388,6 +398,8 @@ def save_invoice(db: Session, number: str | None, data: dict, user_id) -> MfgVen
             raise PurchasingError("A void invoice can't be changed")
         if paid_by_invoice(db, [row.id]):
             raise PurchasingError("This invoice has a payment on it. Void the payment before changing the invoice", 409)
+    if data.get("division"):
+        row.division = _division(data["division"])
     row.vendor_number = vendor_number
     row.invoice_date = day
     row.payment_terms = code

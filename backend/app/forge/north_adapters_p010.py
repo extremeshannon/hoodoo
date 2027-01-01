@@ -5,15 +5,15 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
+from app.mfg import books
 from app.mfg.business_models import MfgCustomer
 from app.mfg.order_status import invoice_state
 from app.mfg.sales import METHOD_LABELS
 from app.mfg.sales_models import MfgInvoice, MfgPayment, MfgQuote
-from app.mfg.terms import due_text
 
 
 def _base(db: Session) -> dict[str, Any]:
@@ -46,10 +46,16 @@ def _base(db: Session) -> dict[str, Any]:
     }
 
 
-def fin_dashboard_page(db: Session) -> dict[str, Any]:
+def side_filter(side: str) -> dict[str, Any]:
+    """The HHIO (all) / Hoodoo / Parachute Loft switch at the top of the money pages."""
+    return {"SIDE": side, "SIDE_NAME": books.name(side), "SIDES": [(s, books.name(s)) for s in ("", *books.DIVISIONS)], "COMPANY": books.COMPANY}
+
+
+def fin_dashboard_page(db: Session, side: str = "") -> dict[str, Any]:
     from app.mfg import money
 
-    return {"title": "Financial Dashboard", "sub": "dashboard", **_base(db), **money.dashboard(db, live.fmt_money)}
+    side = books.clean(side)
+    return {"title": "Financial Dashboard", "sub": "dashboard", **_base(db), **side_filter(side), **money.dashboard(db, live.fmt_money, side)}
 
 
 def fin_quotes_page(db: Session) -> dict[str, Any]:
@@ -98,34 +104,18 @@ def _invoice_customer(db: Session, customer_id) -> str:
     return row.name if row else live.MISSING
 
 
-def fin_invoices_page(db: Session) -> dict[str, Any]:
-    rows = db.scalars(select(MfgInvoice).order_by(MfgInvoice.issued_at.desc().nullslast()).limit(50)).all()
-    inv: list[tuple[str, str, str, str, str, str, str, str]] = []
-    from app.mfg.sales_models import MfgPaymentAllocation, MfgSalesOrder
-
-    paid = dict(
-        db.execute(select(MfgPaymentAllocation.invoice_id, func.sum(MfgPaymentAllocation.amount)).group_by(MfgPaymentAllocation.invoice_id)).all()
-    )
-    for i in rows:
-        balance = i.total - Decimal(paid.get(i.id) or 0)
-        st = invoice_state(i, paid.get(i.id))
-        so = db.get(MfgSalesOrder, i.sales_order_id) if i.sales_order_id else None
-        inv.append(
-            (
-                i.number,
-                _invoice_customer(db, i.customer_id),
-                so.number if so else live.MISSING,
-                live.fmt_date(i.issued_at),
-                due_text(i),
-                live.fmt_money(i.total),
-                live.fmt_money(balance) if i.status != "void" else live.MISSING,
-                st,
-            )
-        )
+def fin_invoices_page(db: Session, side: str = "") -> dict[str, Any]:
+    side = books.clean(side)
+    sales = books.sales(db, side)
+    inv = [(
+        s.number, s.customer or live.MISSING, s.order or live.MISSING, live.fmt_date(s.day), s.due_text, live.fmt_money(s.total),
+        live.MISSING if s.status == "void" else live.fmt_money(s.total if s.status == "draft" else s.balance), s.state, s.href, books.name(s.side),
+    ) for s in sales[:300]]
     shell = live.fin_invoices_shell()
-    shell.update(_invoice_charts(db, paid))
+    shell.update(_invoice_charts(sales, books.receipts(db, side)))
     return {
         **_base(db),
+        **side_filter(side),
         "title": "Invoicing",
         "sub": "invoices",
         "INVOICES": inv,
@@ -134,49 +124,28 @@ def fin_invoices_page(db: Session) -> dict[str, Any]:
     }
 
 
-def _invoice_charts(db: Session, paid: dict) -> dict[str, Any]:
+def _invoice_charts(sales: list, receipts: list) -> dict[str, Any]:
     """Aging of issued invoices with a balance (by days since issue) and invoiced vs paid for six months."""
-    from datetime import UTC, datetime
+    from app.mfg import money, terms
 
-    from app.mfg.sales_models import MfgPaymentAllocation
-
-    now = datetime.now(UTC)
+    today = terms.shop_date()
     buckets = [("#22C55E", "0–30 days"), ("#F5C400", "31–60 days"), ("#FF7A00", "61–90 days"), ("#E5484D", "90+ days")]
     amounts = [Decimal(0)] * 4
-    for inv in db.scalars(select(MfgInvoice).where(MfgInvoice.status == "issued")).all():
-        bal = inv.total - Decimal(paid.get(inv.id) or 0)
-        if bal <= 0 or inv.issued_at is None:
-            continue
-        days = (now - inv.issued_at).days
-        amounts[0 if days <= 30 else 1 if days <= 60 else 2 if days <= 90 else 3] += bal
+    for s in sales:
+        if s.balance > 0 and s.day:
+            days = (today - s.day).days
+            amounts[0 if days <= 30 else 1 if days <= 60 else 2 if days <= 90 else 3] += s.balance
     outstanding = sum(amounts, Decimal(0))
     aging = []
     if outstanding > 0:
         for (color, label), amt in zip(buckets, amounts):
             pct = float(amt / outstanding * 100)
             aging.append((color, label, live.fmt_money(amt), f"{pct:.0f}%", pct))
-    # Six calendar months, oldest first: issued invoice totals vs payments applied in that month.
-    months = []
-    y, m = now.year, now.month
-    for _ in range(6):
-        months.append((y, m))
-        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
-    months.reverse()
     rows = []
-    for y, m in months:
-        start = datetime(y, m, 1, tzinfo=UTC)
-        end = datetime(y + (m == 12), 1 if m == 12 else m + 1, 1, tzinfo=UTC)
-        inv_total = db.scalar(
-            select(func.coalesce(func.sum(MfgInvoice.total), 0)).where(
-                MfgInvoice.status == "issued", MfgInvoice.issued_at >= start, MfgInvoice.issued_at < end
-            )
-        ) or 0
-        paid_total = db.scalar(
-            select(func.coalesce(func.sum(MfgPaymentAllocation.amount), 0))
-            .join(MfgPayment, MfgPayment.id == MfgPaymentAllocation.payment_id)
-            .where(MfgPayment.posted_at >= start, MfgPayment.posted_at < end)
-        ) or 0
-        rows.append((start.strftime("%b"), float(inv_total), float(paid_total)))
+    for start, end in money.month_bounds(6):  # oldest first: issued invoice totals vs payments applied in that month
+        billed = sum((s.total for s in sales if s.issued and s.day and start <= s.day <= end), Decimal(0))
+        got = sum((a for r in receipts if not r.void and start <= r.day <= end for _, a in r.applied), Decimal(0))
+        rows.append((start.strftime("%b"), max(float(billed), 0.0), float(got)))
     top = max([max(a, b) for _, a, b in rows] + [1.0])
     return {
         "INV_AGING": aging,
@@ -200,68 +169,51 @@ def payment_info(p: MfgPayment) -> str:
     return " · ".join(b for b in bits if b) or live.MISSING
 
 
-def fin_payments_page(db: Session) -> dict[str, Any]:
-    """Payments as recorded, with what each was applied to, plus per-customer balances."""
-    from app.mfg.sales_models import MfgPaymentAllocation
-
-    rows = db.scalars(select(MfgPayment).order_by(MfgPayment.posted_at.desc()).limit(100)).all()
-    pays = []
-    by_method: dict[str, Decimal] = {}
-    for p in rows:
-        allocs = db.execute(
-            select(MfgPaymentAllocation.amount, MfgInvoice.number)
-            .join(MfgInvoice, MfgInvoice.id == MfgPaymentAllocation.invoice_id)
-            .where(MfgPaymentAllocation.payment_id == p.id)
-        ).all()
-        applied = sum((a for a, _ in allocs), Decimal(0))
-        status = "Void" if p.voided_at else "Applied" if applied >= p.amount else ("Partly applied" if applied else "Unapplied")
-        pays.append(
-            (
-                live.fmt_date(p.posted_at),
-                ", ".join(n for _, n in allocs) or live.MISSING,
-                _cust_name(db, p.customer_id),
-                payment_info(p),
-                METHOD_LABELS.get(p.method, p.method),
-                live.fmt_money(p.amount),
-                status,
-                str(p.id),
-            )
-        )
-        if not p.voided_at:
-            by_method[p.method] = by_method.get(p.method, Decimal(0)) + p.amount
+def fin_payments_page(db: Session, side: str = "") -> dict[str, Any]:
+    """Payments as recorded, with what each was applied to, plus per-customer balances across both divisions."""
+    side = books.clean(side)
+    rows = books.receipts(db, side)
+    sales = books.sales(db, side)
+    pays, by_method = [], {}
+    for r in rows:
+        applied = sum((a for _, a in r.applied), Decimal(0))
+        status = "Void" if r.void else "Applied" if applied >= r.amount else ("Partly applied" if applied else "Unapplied")
+        bits = [
+            (f"Check #{r.reference}" if r.method == "Check" else r.reference) if r.reference else "", r.bank,
+            " ".join(x for x in (r.card_brand, f"ending {r.card_last4}" if r.card_last4 else "") if x), r.note, f"Void: {r.void_reason}" if r.void and r.void_reason else "",
+        ]
+        pays.append((live.fmt_date(r.day), ", ".join(n for n, _ in r.applied) or live.MISSING, r.customer or live.MISSING, " · ".join(b for b in bits if b) or live.MISSING,
+                     r.method, live.fmt_money(r.amount), status, str(r.id), r.side, books.name(r.side)))
+        if not r.void:
+            by_method[r.method] = by_method.get(r.method, Decimal(0)) + r.amount
     # Per customer: open invoice count and balance, and payments not yet applied.
-    accts = []
-    paid_by_inv = dict(
-        db.execute(select(MfgPaymentAllocation.invoice_id, func.sum(MfgPaymentAllocation.amount)).group_by(MfgPaymentAllocation.invoice_id)).all()
-    )
     custs: dict[Any, dict[str, Any]] = {}
-    for inv in db.scalars(select(MfgInvoice).where(MfgInvoice.status == "issued")).all():
-        bal = inv.total - Decimal(paid_by_inv.get(inv.id) or 0)
-        if bal > 0:
-            c = custs.setdefault(inv.customer_id, {"open": 0, "balance": Decimal(0), "unapplied": Decimal(0)})
+
+    def account(row) -> dict[str, Any]:
+        return custs.setdefault(row.customer_id or row.customer, {"name": row.customer or live.MISSING, "open": 0, "balance": Decimal(0), "unapplied": Decimal(0)})
+
+    for s in sales:
+        if s.balance > 0:
+            c = account(s)
             c["open"] += 1
-            c["balance"] += bal
-    applied_by_pay = dict(
-        db.execute(select(MfgPaymentAllocation.payment_id, func.sum(MfgPaymentAllocation.amount)).group_by(MfgPaymentAllocation.payment_id)).all()
-    )
-    for p in db.scalars(select(MfgPayment).where(MfgPayment.voided_at.is_(None))).all():
-        left = p.amount - Decimal(applied_by_pay.get(p.id) or 0)
+            c["balance"] += s.balance
+    for r in rows:
+        left = Decimal(0) if r.void else r.amount - sum((a for _, a in r.applied), Decimal(0))
         if left > 0:
-            c = custs.setdefault(p.customer_id, {"open": 0, "balance": Decimal(0), "unapplied": Decimal(0)})
-            c["unapplied"] += left
-    for cid, c in custs.items():
-        accts.append((_cust_name(db, cid), str(c["open"]), live.fmt_money(c["balance"]), live.fmt_money(c["unapplied"]), live.fmt_money(c["balance"] - c["unapplied"])))
-    accts.sort()
-    total = sum((p.amount for p in rows if not p.voided_at), start=Decimal("0"))
+            account(r)["unapplied"] += left
+    accts = sorted((c["name"], str(c["open"]), live.fmt_money(c["balance"]), live.fmt_money(c["unapplied"]), live.fmt_money(c["balance"] - c["unapplied"]))
+                   for c in custs.values())
     return {
         **_base(db),
+        **side_filter(side),
         "title": "Payments",
         "sub": "payments",
-        "PAYMENTS": pays,
+        "PAYMENTS": pays[:300],
         "PAYMENTS_EMPTY": not pays,
+        "INV_HREF": {s.number: s.href for s in sales},
         "PAY_ACCTS": accts,
-        "PAY_BY_METHOD": [(METHOD_LABELS.get(m, m), live.fmt_money(v)) for m, v in sorted(by_method.items(), key=lambda kv: -kv[1])],
-        "PAY_METHOD_TOTAL": live.fmt_money(total) if rows else live.MISSING,
+        "PAY_BY_METHOD": [(m, live.fmt_money(v)) for m, v in sorted(by_method.items(), key=lambda kv: -kv[1])],
+        "PAY_METHOD_TOTAL": live.fmt_money(sum(by_method.values(), Decimal(0))) if rows else live.MISSING,
     }
 
 

@@ -19,7 +19,7 @@ from app.forge import north_live as live
 from app.forge.north_actions import _opt, _run, _uuid, actor
 from app.forge.north_ui import render_page
 from app.forge.router import reader
-from app.mfg import po_doc, purchasing, terms
+from app.mfg import books, po_doc, purchasing, terms
 from app.mfg.business_models import MfgInventoryItem, MfgPurchaseOrder
 from app.mfg.models import MfgStorageLocation, MfgSupplier, MfgUnit
 from app.mfg.purchasing_models import MfgVendorInvoice, MfgVendorPayment
@@ -45,7 +45,7 @@ def _iso(value: str | None, name: str) -> date | None:
 
 
 def _page(request: Request, tpl: str, sub: str, title: str, user: User, **ctx: Any):
-    ctx.update(title=title, sub=sub, FORM_TERMS=terms.OPTIONS, FORM_COST_CATEGORIES=list(purchasing.CATEGORIES.items()),
+    ctx.update(title=title, sub=sub, FORM_TERMS=terms.OPTIONS, FORM_COST_CATEGORIES=list(purchasing.CATEGORIES.items()), FORM_DIVISIONS=list(books.DIVISIONS.items()),
                FORM_TODAY=terms.shop_date().isoformat())
     return render_page(request, tpl, active="purchasing", ctx=ctx, user=user)
 
@@ -74,7 +74,7 @@ def _po_rows(db: Session, orders, names: dict) -> list[dict[str, Any]]:
             "status": purchasing.PO_STATUS.get(po.status, po.status), "date": day(po.order_date or po.created_at), "expected": day(po.expected_on),
             "got": f"{_n(got)} of {_n(ordered)}" if rows and po.status not in ("draft", "cancelled") else live.MISSING,
             "late": po.status in purchasing.OPEN_PO and po.expected_on is not None and po.expected_on < terms.shop_date(),
-            "sent": bool(po.sent_at),
+            "sent": bool(po.sent_at), "division": books.name(po.division),
         })
     return out
 
@@ -82,7 +82,7 @@ def _po_rows(db: Session, orders, names: dict) -> list[dict[str, Any]]:
 def _invoice_rows(rows, paid: dict, names: dict, orders: dict) -> list[dict[str, Any]]:
     return [{
         "no": r.number, "vendor_number": r.vendor_number, "vendor": names.get(r.supplier_id, ""), "vendor_id": str(r.supplier_id),
-        "po": orders.get(r.purchase_order_id, ""), "date": day(r.invoice_date), "due": day(r.due_on), "for": purchasing.CATEGORIES.get(r.category, r.category),
+        "po": orders.get(r.purchase_order_id, ""), "date": day(r.invoice_date), "due": day(r.due_on), "for": purchasing.CATEGORIES.get(r.category, r.category), "division": books.name(r.division),
         "total": money(r.total), "balance": money(purchasing.balance(r, paid.get(r.id))) if r.status != "void" else live.MISSING,
         "status": purchasing.invoice_state(r, paid.get(r.id)),
     } for r in rows]
@@ -122,7 +122,7 @@ def order_page(request: Request, number: str, db: Session = Depends(get_db), use
     bills = db.scalars(select(MfgVendorInvoice).where(MfgVendorInvoice.purchase_order_id == po.id).order_by(MfgVendorInvoice.invoice_date)).all()
     v = {
         "no": po.number, "status": state, "draft": state == "Draft", "open": po.status in purchasing.OPEN_PO, "status_raw": po.status,
-        "vendor": who.name, "vendor_id": str(who.id), "email": who.email or "", "no_email": po_doc.can_email(db, po),
+        "vendor": who.name, "vendor_id": str(who.id), "division": po.division, "email": who.email or "", "no_email": po_doc.can_email(db, po),
         "ordered": day(po.order_date), "expected": day(po.expected_on), "expected_raw": po.expected_on.isoformat() if po.expected_on else "",
         "terms": terms.label(po.payment_terms), "terms_code": po.payment_terms or terms.DEFAULT, "ship_via": po.shipping_method or "", "ref": po.supplier_reference or "",
         "ship_to": po.ship_to or purchasing.SHIP_TO, "notes": po.notes or "", "sent": f"{live.fmt_dt(po.sent_at)} to {po.sent_to}" if po.sent_at else "",
@@ -156,11 +156,12 @@ def new_order(request: Request, supplier_id: Annotated[str, Form()] = "", db: Se
 def save_order(
     request: Request, number: str, payment_terms: Annotated[str, Form()], expected_on: Annotated[str, Form()] = "", shipping_method: Annotated[str, Form()] = "",
     supplier_reference: Annotated[str, Form()] = "", shipping_amount: Annotated[str, Form()] = "", tax_amount: Annotated[str, Form()] = "",
-    ship_to: Annotated[str, Form()] = "", notes: Annotated[str, Form()] = "", db: Session = Depends(get_db), _: User = Depends(actor("mfg.purchasing")),
+    ship_to: Annotated[str, Form()] = "", notes: Annotated[str, Form()] = "", division: Annotated[str, Form()] = "", db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.purchasing")),
 ):
     def go() -> str:
         purchasing.update_order(db, number, {
-            "payment_terms": payment_terms, "expected_on": _iso(expected_on, "Needed by"), "shipping_method": shipping_method, "supplier_reference": supplier_reference,
+            "payment_terms": payment_terms, "division": division, "expected_on": _iso(expected_on, "Needed by"), "shipping_method": shipping_method, "supplier_reference": supplier_reference,
             "shipping_amount": shipping_amount, "tax_amount": tax_amount, "ship_to": ship_to.replace("\r", ""), "notes": notes.replace("\r", "")})
         return f"{number} saved"
 
@@ -324,15 +325,19 @@ def edit_vendor(request: Request, vendor_id: UUID, data: dict = Depends(_vendor_
 
 
 @router.get(P + "/invoices")
-def invoices_page(request: Request, po: str = "", vendor: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
+def invoices_page(request: Request, po: str = "", vendor: str = "", side: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
     """The list, and the form for entering one. ?po= or ?vendor= opens the form filled in."""
     paid = purchasing.paid_by_invoice(db)
-    rows = db.scalars(select(MfgVendorInvoice).order_by(MfgVendorInvoice.invoice_date.desc(), MfgVendorInvoice.number.desc()).limit(300)).all()
-    from app.mfg.money import owed, period
+    side = books.clean(side)
+    found = select(MfgVendorInvoice).order_by(MfgVendorInvoice.invoice_date.desc(), MfgVendorInvoice.number.desc()).limit(300)
+    rows = db.scalars(found.where(MfgVendorInvoice.division == side) if side else found).all()
+    from app.forge.north_adapters_p010 import side_filter
+    from app.mfg.money import Books
 
     today = terms.shop_date()
-    due = owed(db)
-    values: dict[str, Any] = {"payment_terms": terms.DEFAULT, "category": "materials", "invoice_date": today.isoformat()}
+    money_side = Books(db, side)
+    due = money_side.owed()
+    values: dict[str, Any] = {"payment_terms": terms.DEFAULT, "category": "materials", "invoice_date": today.isoformat(), "division": side or "forge"}
     source = db.scalar(select(MfgPurchaseOrder).where(MfgPurchaseOrder.number == po)) if po else None
     who = db.get(MfgSupplier, source.supplier_id) if source else None
     if who is None and vendor:
@@ -345,11 +350,11 @@ def invoices_page(request: Request, po: str = "", vendor: str = "", db: Session 
     if source is not None:
         sums, billed = purchasing.totals(source, purchasing.lines(db, source)), purchasing.billed_on(db, source)
         rest = {k: max(sums[k] - billed[k], ZERO) for k in ("subtotal", "shipping", "tax")}
-        values.update(po=source.number, vendor=who.name, payment_terms=source.payment_terms or who.payment_terms, subtotal=f"{rest['subtotal']:.2f}" if rest["subtotal"] else "",
+        values.update(po=source.number, division=source.division, vendor=who.name, payment_terms=source.payment_terms or who.payment_terms, subtotal=f"{rest['subtotal']:.2f}" if rest["subtotal"] else "",
                       shipping_amount=f"{rest['shipping']:.2f}" if rest["shipping"] else "", tax_amount=f"{rest['tax']:.2f}" if rest["tax"] else "")
-    month = period(db, today.replace(day=1), today)
+    month = money_side.period(today.replace(day=1), today)
     return _page(request, "vendor_invoices", "invoices", "Vendor Invoices", user, BILLS=_invoice_rows(rows, paid, _names(db), _order_numbers(db)),
-                 FORM_VENDORS=_vendor_options(db), NEW=values, OPEN_FORM=bool(source or who),
+                 **side_filter(side), FORM_VENDORS=_vendor_options(db), NEW=values, OPEN_FORM=bool(source or who),
                  BILL_STATS=[("dollar-sign", money(due["by_us"]), "You Owe", "orange"), ("triangle-alert", money(due["by_us_late"]), "Overdue", "red"),
                              ("send", money(month["cash_out"]), f"Paid in {today:%B}", "green")])
 
@@ -366,12 +371,12 @@ def invoice_page(request: Request, number: str, db: Session = Depends(get_db), u
     methods = purchasing.pay_methods()
     payments = db.scalars(select(MfgVendorPayment).where(MfgVendorPayment.vendor_invoice_id == row.id).order_by(MfgVendorPayment.paid_at)).all()
     v = {
-        "no": row.number, "vendor_number": row.vendor_number, "vendor": who.name, "vendor_id": str(who.id), "po": po.number if po else "",
+        "no": row.number, "division": books.name(row.division), "vendor_number": row.vendor_number, "vendor": who.name, "vendor_id": str(who.id), "po": po.number if po else "",
         "status": purchasing.invoice_state(row, paid), "void": row.status == "void", "void_reason": row.void_reason or "", "date": day(row.invoice_date),
         "due": day(row.due_on), "terms": terms.label(row.payment_terms), "for": purchasing.CATEGORIES.get(row.category, row.category), "notes": row.notes or "",
         "subtotal": money(row.subtotal), "shipping": money(row.shipping_amount), "tax": money(row.tax_amount), "total": money(row.total), "paid": money(paid),
         "balance": money(left), "balance_raw": f"{left:.2f}", "owed": left > 0, "can_edit": row.status != "void" and paid == 0, "files": purchasing.files(row),
-        "edit": {"payment_terms": row.payment_terms, "category": row.category, "invoice_date": row.invoice_date.isoformat(), "due_on": row.due_on.isoformat(),
+        "edit": {"division": row.division, "payment_terms": row.payment_terms, "category": row.category, "invoice_date": row.invoice_date.isoformat(), "due_on": row.due_on.isoformat(),
                  "vendor_number": row.vendor_number, "subtotal": f"{row.subtotal:.2f}", "shipping_amount": f"{row.shipping_amount:.2f}", "tax_amount": f"{row.tax_amount:.2f}",
                  "notes": row.notes or ""},
         "payments": [{
@@ -390,8 +395,9 @@ def _invoice_form(
     vendor_number: Annotated[str, Form()] = "", supplier_id: Annotated[str, Form()] = "", po: Annotated[str, Form()] = "", invoice_date: Annotated[str, Form()] = "",
     due_on: Annotated[str, Form()] = "", payment_terms: Annotated[str, Form()] = "", category: Annotated[str, Form()] = "", subtotal: Annotated[str, Form()] = "",
     shipping_amount: Annotated[str, Form()] = "", tax_amount: Annotated[str, Form()] = "", notes: Annotated[str, Form()] = "",
+    division: Annotated[str, Form()] = "",
 ) -> dict:
-    return {"vendor_number": vendor_number, "supplier_id": supplier_id, "po": po.strip(), "invoice_date": invoice_date, "due_on": due_on, "payment_terms": payment_terms,
+    return {"vendor_number": vendor_number, "division": division, "supplier_id": supplier_id, "po": po.strip(), "invoice_date": invoice_date, "due_on": due_on, "payment_terms": payment_terms,
             "category": category, "subtotal": subtotal, "shipping_amount": shipping_amount, "tax_amount": tax_amount, "notes": notes.replace("\r", "")}
 
 

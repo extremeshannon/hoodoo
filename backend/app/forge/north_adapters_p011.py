@@ -96,14 +96,12 @@ def rpt_library_page(db: Session) -> dict[str, Any]:
 
 
 def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: str = "") -> dict[str, Any]:
-    """Sales report over issued invoices, using the reports service. Runs only when dates are given."""
+    """Sales report over issued invoices, from both divisions. Runs only when dates are given."""
     from datetime import timedelta
     from uuid import UUID
 
-    from sqlalchemy import select
-
-    from app.mfg.reports import ReportError, _window, sales_report
-    from app.mfg.sales_models import MfgInvoice
+    from app.mfg import books
+    from app.mfg.reports import ReportError, _window
 
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -116,19 +114,15 @@ def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: s
     if start and end:
         try:
             cid = UUID(customer_id) if customer_id else None
-            rep = sales_report(db, start, end, cid)
-            begin, finish = _window(start, end, "America/Anchorage")
-            q = select(MfgInvoice).where(MfgInvoice.status == "issued", MfgInvoice.issued_at >= begin, MfgInvoice.issued_at <= finish)
-            if cid:
-                q = q.where(MfgInvoice.customer_id == cid)
-            from app.forge.north_adapters_p010 import _cust_name
-
-            for inv in db.scalars(q.order_by(MfgInvoice.issued_at)).all():
-                rows.append((inv.number, _cust_name(db, inv.customer_id), live.fmt_date(inv.issued_at), inv.kind.title(), live.fmt_money(inv.total)))
+            _window(start, end, "America/Anchorage")
+            first, last = datetime.fromisoformat(start).date(), datetime.fromisoformat(end).date()
+            found = [x for x in books.sales(db) if x.issued and x.day and first <= x.day <= last and (cid is None or x.customer_id == cid)]
+            for x in reversed(found):
+                rows.append((x.number, x.customer, live.fmt_date(x.day), x.kind, live.fmt_money(abs(x.total)), x.href, books.name(x.side)))
             result = {
-                "count": rep["invoice_count"],
-                "invoiced": live.fmt_money(rep["invoiced"]),
-                "credits": live.fmt_money(rep["credits"]),
+                "count": len(found),
+                "invoiced": live.fmt_money(sum((x.total for x in found if x.total > 0), books.ZERO)),
+                "credits": live.fmt_money(-sum((x.total for x in found if x.total < 0), books.ZERO)),
             }
         except (ReportError, ValueError) as exc:
             error = str(exc) or "Check the dates"
@@ -144,50 +138,42 @@ def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: s
     }
 
 
-def rpt_financial_page(db: Session) -> dict[str, Any]:
-    from datetime import date, timedelta
+def rpt_financial_page(db: Session, side: str = "") -> dict[str, Any]:
     from decimal import Decimal
 
-    from sqlalchemy import func, select
+    from app.forge.north_adapters_p010 import side_filter
+    from app.mfg import books, money, terms
 
-    from app.mfg import money, terms
-    from app.mfg.purchasing_models import MfgVendorInvoice, MfgVendorPayment
-    from app.mfg.sales_models import MfgInvoice, MfgPayment
-
-    by_status = []
-    total_issued = Decimal(0)
-    for status, cnt, amt in db.execute(
-        select(MfgInvoice.status, func.count(), func.coalesce(func.sum(MfgInvoice.total), 0)).group_by(MfgInvoice.status)
-    ).all():
-        by_status.append((status.title(), int(cnt), live.fmt_money(amt)))
-        if status == "issued":
-            total_issued = amt
-    received = db.scalar(select(func.coalesce(func.sum(MfgPayment.amount), 0)).where(MfgPayment.voided_at.is_(None))) or Decimal(0)
-    costs = db.scalar(select(func.coalesce(func.sum(MfgVendorInvoice.total), 0)).where(MfgVendorInvoice.status != "void")) or Decimal(0)
-    paid_out = db.scalar(select(func.coalesce(func.sum(MfgVendorPayment.amount), 0)).where(MfgVendorPayment.voided_at.is_(None))) or Decimal(0)
-    today = terms.shop_date()
+    side = books.clean(side)
+    b = money.Books(db, side)
+    zero = Decimal(0)
+    status: dict[str, list] = {}
+    for s in b.sales:
+        row = status.setdefault(s.status.title(), [0, zero])
+        row[0] += 1
+        row[1] += s.total
+    issued = sum((s.total for s in b.sales if s.issued), zero)
+    costs = sum((x.row.total for x in b.bills if x.row.status != "void"), zero)
     months = []
-    y, m = today.year, today.month
-    for _ in range(12):
-        first = date(y, m, 1)
-        last = (date(y + (m == 12), m % 12 + 1, 1)) - timedelta(days=1)
-        f = money.period(db, first, last)
+    for first, last in reversed(money.month_bounds(12)):
+        f = b.period(first, last)
         if any(f.values()):
             months.append((f"{first:%B %Y}", *(live.fmt_money(f[k]) for k in ("sales", "costs", "profit", "cash_in", "cash_out"))))
-        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     return {
         "title": "Financial Reports",
         "sub": "financial",
+        **side_filter(side),
         "RF_KPIS": [
-            ("file-text", live.fmt_money(total_issued), "Invoiced (issued)"),
-            ("credit-card", live.fmt_money(received), "Payments Received"),
-            ("scale", live.fmt_money(total_issued - received), "Outstanding"),
+            ("file-text", live.fmt_money(issued), "Invoiced (issued)"),
+            ("credit-card", live.fmt_money(sum((r.amount for r in b.receipts if not r.void), zero)), "Payments Received"),
+            ("scale", live.fmt_money(b.owed()["to_us"]), "Owed to You"),
             ("package", live.fmt_money(costs), "Costs"),
-            ("send", live.fmt_money(paid_out), "Paid to Vendors"),
-            ("dollar-sign", live.fmt_money(total_issued - costs), "Profit"),
+            ("send", live.fmt_money(sum((p.row.amount for p in b.bill_payments if not p.void), zero)), "Paid to Vendors"),
+            ("dollar-sign", live.fmt_money(issued - costs), "Profit"),
         ],
+        "RF_DIVISIONS": [] if side else money.divisions(b, money.year_start(), terms.shop_date(), live.fmt_money),
         "RF_BY_MONTH": months,
-        "RF_BY_STATUS": by_status,
+        "RF_BY_STATUS": [(k, n, live.fmt_money(v)) for k, (n, v) in sorted(status.items())],
         **_base(db),
     }
 

@@ -654,10 +654,16 @@ def sales_order_counts(db: Session) -> dict[str, int]:
 
 
 def financial_counts(db: Session) -> dict[str, int]:
+    """Both divisions' invoices and payments (one company); quotes are Hoodoo's."""
+    from sqlalchemy import text
+
+    from app.loft import billing
+
+    loft = db.execute(text("SELECT (SELECT COUNT(*) FROM loft.invoices), (SELECT COUNT(*) FROM loft.payments)")).one() if billing.available(db) else (0, 0)
     return {
         "quotes": int(db.scalar(select(func.count()).select_from(MfgQuote)) or 0),
-        "invoices": int(db.scalar(select(func.count()).select_from(MfgInvoice)) or 0),
-        "payments": int(db.scalar(select(func.count()).select_from(MfgPayment)) or 0),
+        "invoices": int(db.scalar(select(func.count()).select_from(MfgInvoice)) or 0) + int(loft[0]),
+        "payments": int(db.scalar(select(func.count()).select_from(MfgPayment)) or 0) + int(loft[1]),
     }
 
 

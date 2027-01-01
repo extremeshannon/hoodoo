@@ -10,6 +10,7 @@
   <div class="page-ic">{{ icon('credit-card') }}</div>
   <div class="page-tt"><h1>Payments &amp; Credits</h1><p>Payments received, what they were applied to, and what each customer still owes.</p></div>
 </div>
+{% include "north/partials/side_filter.html" %}
 {% call f.drawer('Record Payment') %}
 <form class="nform" method="post" action="/forge/actions/payments">
   {{ f.sel('customer_id', 'Customer', FORM_CUSTOMERS, required=False, blank='From the invoice') }}
@@ -17,25 +18,26 @@
   {{ f.payment_fields() }}
   {{ f.submit('Record Payment') }}
 </form>
-<p class="nhint">Records money already received. Never type a full card number.</p>
+<p class="nhint">For Hoodoo invoices. Records money already received. Never type a full card number. To record a payment on a Parachute Loft invoice, open it from <a class="olink" href="/forge/financials/invoices?side=loft">Invoicing</a>.</p>
 {% endcall %}
 {% call f.drawer('Accountant Export') %}
 <form class="nform" method="get" action="/forge/actions/accounting-export">
   {{ f.inp('start', 'From', 'date', True, value=FORM_YEAR_START|default('')) }}
   {{ f.inp('end', 'To', 'date', True, value=FORM_TODAY|default('')) }}
+  {{ f.sel('side', 'Division', SIDES[1:], required=False, blank='Whole company', selected=SIDE) }}
   <label>What to download<select name="part"><option value="quickbooks">QuickBooks Online (zip)</option><option value="">Everything for Excel (zip of 8 files)</option><option value="invoices">Invoices</option><option value="invoice-lines">Invoice lines</option><option value="payments">Payments received</option><option value="open-balances">Open balances (as of today)</option><option value="vendor-invoices">Vendor invoices</option><option value="vendor-payments">Payments to vendors</option><option value="vendor-balances">Owed to vendors (as of today)</option><option value="summary">Summary</option></select></label>
   <button class="btn btn-primary" type="submit">{{ icon('download') }} Download</button>
 </form>
-<p class="nhint">CSV files that open in Excel. Invoices go by issue date, vendor invoices by the date on them, payments by the date paid. Drafts are left out. The QuickBooks Online zip has customers and invoices ready to import, a list of payments to enter, and steps. Vendor invoices are in the Excel files only for now.</p>
+<p class="nhint">CSV files that open in Excel. Invoices go by issue date, vendor invoices by the date on them, payments by the date paid. Drafts are left out. Hoodoo and Parachute Loft are together, with a column that says which. The QuickBooks Online zip has customers, invoices and vendor bills ready to import, lists of payments to enter, and steps.</p>
 {% endcall %}
 
 <div class="fp-grid">
   <div class="ws-col" style="gap:8px">
     <section class="panel">
       {% call ui.panel_head('list', 'Payments (' ~ PAYMENTS|length ~ ')') %}<label class="fsearch" style="margin-left:auto;width:260px">{{ icon('search','sm') }}<input placeholder="Search payments..." data-row-search="#pbody"></label><div class="seg seg-f" data-filter-target="#pbody">{% for l, f in [('All','all'),('Applied','Applied'),('Partly applied','Partly applied'),('Unapplied','Unapplied'),('Void','Void')] %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ f }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
-      <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date</th><th>Applied To</th><th>Customer</th><th>Details</th><th>Method</th><th class="ar">Amount</th><th>Status</th><th></th></tr></thead>
-        <tbody id="pbody">{% for d, inv, c, ref, m, a, s, pid in PAYMENTS %}<tr data-stage="{{ s }}"><td>{{ d }}</td><td>{% for n in inv.split(', ') %}{% if n != '—' %}<a class="olink" href="/forge/financials/invoices/{{ n }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endif %}{% endfor %}</td><td>{{ c }}</td><td>{{ ref }}</td><td>{{ m }}</td><td class="ar">{{ a }}</td><td>{{ s }}</td><td>{% if s != 'Void' %}<form class="nform-inline" method="post" action="/forge/actions/payments/{{ pid }}/void" onsubmit="const r = prompt('Why is this payment being voided? (entered wrong, check bounced…)'); if (!r) return false; this.reason.value = r;"><input type="hidden" name="reason"><button class="btn btn-sm" type="submit">Void</button></form>{% endif %}</td></tr>
-        {% else %}<tr><td colspan="8" style="text-align:center;padding:20px;color:#9aa0a6">No payments recorded yet.</td></tr>{% endfor %}</tbody></table>
+      <table class="tbl tbl-f tbl-pay"><thead><tr><th>Date</th><th>Division</th><th>Applied To</th><th>Customer</th><th>Details</th><th>Method</th><th class="ar">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody id="pbody">{% for d, inv, c, ref, m, a, s, pid, sd, dv in PAYMENTS %}<tr data-stage="{{ s }}"><td>{{ d }}</td><td>{{ dv }}</td><td>{% for n in inv.split(', ') %}{% if n != '—' %}<a class="olink" href="{{ INV_HREF.get(n, '') }}">{{ n }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endif %}{% endfor %}</td><td>{{ c }}</td><td>{{ ref }}</td><td>{{ m }}</td><td class="ar">{{ a }}</td><td>{{ s }}</td><td>{% if s != 'Void' and sd == 'forge' %}<form class="nform-inline" method="post" action="/forge/actions/payments/{{ pid }}/void" onsubmit="const r = prompt('Why is this payment being voided? (entered wrong, check bounced…)'); if (!r) return false; this.reason.value = r;"><input type="hidden" name="reason"><button class="btn btn-sm" type="submit">Void</button></form>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="9" style="text-align:center;padding:20px;color:#9aa0a6">No payments recorded yet.</td></tr>{% endfor %}</tbody></table>
     </section>
     <section class="panel">{% call ui.panel_head('users', 'Customer Balances') %}<a class="btn btn-sm" style="margin-left:auto" href="/forge/customers">View All Customers</a>{% endcall %}
       <table class="tbl tbl-f"><thead><tr><th>Customer</th><th class="ar">Open Invoices</th><th class="ar">Owed</th><th class="ar">Unapplied Payments</th><th class="ar">Net Balance</th></tr></thead>

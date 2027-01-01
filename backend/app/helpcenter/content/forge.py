@@ -154,6 +154,7 @@ SECTIONS = [
             ("p", "Part payments are fine. The same invoice number can't be entered twice for one vendor. An invoice past its due date shows as Overdue."),
             ("p", "Marking paid only records the payment. It doesn't charge a card or move money. Never type a full card number."),
             ("p", "An invoice counts as a cost in Financials from the date on it. Spending shows totals by vendor and by what it was for."),
+            ("p", "Division says whether the purchase was for Hoodoo or the Parachute Loft. Set it on the draft purchase order (its invoices follow) or on the vendor invoice before it is paid."),
         ]},
      ]},
     {"key": "production", "title": "Production", "icon": "factory", "href": "/forge/production",
@@ -245,6 +246,8 @@ SECTIONS = [
         {"slug": "dashboard", "title": "How the Financial Dashboard counts", "body": [
             ("p", "Sales count on the day a customer invoice is issued. Costs count on the date on a vendor's invoice. Profit is sales less costs, whether or not either has been paid yet."),
             ("p", "Net Cash counts money that moved: payments received less payments to vendors. Drafts and voided records are left out."),
+            ("p", "Hoodoo and the Parachute Loft are divisions of one company, so the totals cover both. Use the HHIO (all), Hoodoo and Parachute Loft buttons at the top of the dashboard, Invoicing, Payments & Credits, Vendor Invoices and Financial Reports to see one division. By Division compares them. Get Out Aviation is a separate company and isn't included."),
+            ("p", "Invoice numbers stay separate: HO for Hoodoo, HHIO for the loft. Opening a loft invoice takes you to the Loft side."),
         ]},
         {"slug": "quotes", "title": "Quotes & estimates", "body": [
             ("steps", ["Make the quote for the customer and add the lines.",
@@ -265,7 +268,7 @@ SECTIONS = [
         {"slug": "payments", "title": "Payments", "body": [
             ("p", "Record a Payment on the issued invoice: method, date, amount and the details that go with it (check number and bank, card type and last 4, or a reference). Part payments are fine. The invoice turns Paid when the balance is zero, and Overdue when it is past its due date. Nothing here charges a card; never type a full card number."),
             ("p", "Void a payment entered wrong, or a check that bounced, in Payments & Credits. It stays listed as Void and the invoice is owed again."),
-            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances, vendor invoices, payments to vendors, what you owe vendors, and a summary for the dates you pick. The files open in Excel. QuickBooks Online downloads customers and invoices ready for its Import data page, plus a list of payments to enter; vendor invoices are only in the Excel files for now."),
+            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances, vendor invoices, payments to vendors, what you owe vendors, and a summary for the dates you pick. The files open in Excel. Hoodoo and the Parachute Loft are in the same files with a Division column, or pick one division. QuickBooks Online downloads customers, invoices and vendor bills ready for its Import data page, plus lists of payments to enter."),
         ]},
      ]},
     {"key": "reports", "title": "Reports", "icon": "chart-no-axes-column-increasing", "href": "/forge/reports",

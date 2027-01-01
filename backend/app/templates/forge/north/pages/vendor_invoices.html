@@ -12,6 +12,7 @@
   <div class="page-tt"><h1>Vendor Invoices</h1><p>What vendors have billed you, and what is paid.</p></div>
   {{ ui.hstats(D.BILL_STATS, 'right sf po') }}
 </div>
+{% include "north/partials/side_filter.html" %}
 <details class="ndrawer" id="enter"{{ ' open' if OPEN_FORM }}><summary class="btn btn-primary">{{ icon('plus') }} Enter Vendor Invoice</summary>
   <section class="panel" style="padding:14px">
     <form class="nform" method="post" action="/forge/purchasing/invoices" enctype="multipart/form-data">

@@ -25,8 +25,8 @@
   <div class="rk rk3">{{ icon('rotate-ccw') }}<div><span>Credits</span><b>{{ D.RB_RESULT.credits }}</b></div></div>
 </section>
 <section class="panel" style="margin-top:10px">{{ ui.panel_head('table', 'Invoices in Range') }}
-  <table class="tbl tbl-f"><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Type</th><th class="ar">Total</th></tr></thead>
-    {% for no, c, d, k, t in D.RB_ROWS %}<tr><td><a class="olink" href="/forge/financials/invoices/{{ no }}">{{ no }}</a></td><td>{{ c }}</td><td>{{ d }}</td><td>{{ k }}</td><td class="ar">{{ t }}</td></tr>
+  <table class="tbl tbl-f"><thead><tr><th>Invoice</th><th>Division</th><th>Customer</th><th>Issued</th><th>Type</th><th class="ar">Total</th></tr></thead>
+    {% for no, c, d, k, t, href, dv in D.RB_ROWS %}<tr><td><a class="olink" href="{{ href }}">{{ no }}</a></td><td>{{ dv }}</td><td>{{ c }}</td><td>{{ d }}</td><td>{{ k }}</td><td class="ar">{{ t }}</td></tr>
     {% else %}<tr><td colspan="5" style="text-align:center;padding:20px;color:#9aa0a6">No issued invoices in this range.</td></tr>{% endfor %}</table>
 </section>
 <section class="panel" style="margin-top:10px;padding:14px">{{ ui.panel_head('bookmark', 'Save This Report') }}

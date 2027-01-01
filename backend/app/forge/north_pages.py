@@ -733,22 +733,22 @@ def forge_financial_invoice(request: Request, iid: str, db: Session = Depends(ge
 
 
 @router.get("/forge/financials/invoices")
-def forge_financial_invoices(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p010.fin_invoices_page(db)
+def forge_financial_invoices(request: Request, side: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_invoices_page(db, side)
     ctx = _with_forms(db, ctx, "orders")
     return render_page(request, "fin_invoices", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials/payments")
-def forge_financial_payments(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p010.fin_payments_page(db)
+def forge_financial_payments(request: Request, side: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_payments_page(db, side)
     ctx = _with_forms(db, ctx, "customers,payments,invoices")
     return render_page(request, "fin_payments", active="financials", ctx=ctx, user=user)
 
 
 @router.get("/forge/financials")
-def forge_financial_dashboard(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p010.fin_dashboard_page(db)
+def forge_financial_dashboard(request: Request, side: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p010.fin_dashboard_page(db, side)
     return render_page(request, "fin_dashboard", active="financials", ctx=ctx, user=user)
 
 
@@ -773,8 +773,8 @@ def forge_reports_builder(
 
 
 @router.get("/forge/reports/financial")
-def forge_reports_financial(request: Request, db: Session = Depends(get_db), user: User = Depends(reader)):
-    ctx = p011.rpt_financial_page(db)
+def forge_reports_financial(request: Request, side: str = "", db: Session = Depends(get_db), user: User = Depends(reader)):
+    ctx = p011.rpt_financial_page(db, side)
     return render_page(request, "rpt_financial", active="reports", ctx=ctx, user=user)
 
 
