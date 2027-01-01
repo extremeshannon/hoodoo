@@ -323,6 +323,21 @@ def release_order_line(db: Session, line_id, release_id, actor_id) -> MfgSalesOr
     return line
 
 
+# How an order reaches the customer, as staff pick it on the order page.
+ORDER_FULFILLMENTS = {"pickup": "Pickup", "ship": "Ship", "delivered": "Delivered", "dropped_off": "Dropped Off"}
+
+
+def set_order_fulfillment(db: Session, number: str, fulfillment: str) -> MfgSalesOrder:
+    if fulfillment not in ORDER_FULFILLMENTS:
+        raise SalesError("Pick Pickup, Ship, Delivered or Dropped Off")
+    order = db.scalar(select(MfgSalesOrder).where(MfgSalesOrder.number == number).with_for_update())
+    if order is None:
+        raise SalesError("Sales order not found", 404)
+    order.fulfillment = fulfillment
+    db.commit()
+    return order
+
+
 def order_detail(db: Session, order_id) -> dict:
     order = db.get(MfgSalesOrder, order_id)
     if order is None:

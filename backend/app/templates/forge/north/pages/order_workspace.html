@@ -18,7 +18,7 @@
 <section class="ow-kpis">
   <div class="owk">{{ icon('shirt','c-or') }}<span><small>Qty</small><b>{{ o.qty }}</b></span></div>
   <div class="owk">{{ icon('dollar-sign','c-or') }}<span><small>Order Value</small><b>{{ o.value }}</b></span></div>
-  <div class="owk">{{ icon('truck','c-bl') }}<span><small>Fulfillment</small><b>{{ o.fulfillment|default('—') }}</b></span></div>
+  <div class="owk">{{ icon('truck','c-bl') }}<span><small>Fulfillment</small><form class="nform-inline" method="post" action="/forge/actions/orders/{{ o.no }}/fulfillment"><select name="fulfillment" aria-label="Fulfillment" onchange="this.form.submit()" style="height:34px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;width:128px;font:inherit;font-size:16px;font-weight:600">{% if o.fulfillment_key not in o.fulfillment_options|map('first')|list %}<option value="" selected disabled>{{ o.fulfillment }}</option>{% endif %}{% for k, l in o.fulfillment_options %}<option value="{{ k }}" {{ 'selected' if k == o.fulfillment_key }}>{{ l }}</option>{% endfor %}</select><noscript><button class="btn btn-sm" type="submit">Save</button></noscript></form></span></div>
 </section>
 
 <div class="ow-grid" style="grid-template-columns:1fr 340px">

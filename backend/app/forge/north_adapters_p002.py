@@ -12,6 +12,7 @@ from app.forge import north_live as live
 from app.mfg.models import MfgFileVersion
 from app.mfg.business_models import MfgCustomer
 from app.mfg.models import MfgProduct
+from app.mfg.sales import ORDER_FULFILLMENTS
 from app.mfg.sales_models import MfgInvoice, MfgPaymentAllocation, MfgQuoteProofRevision, MfgSalesOrder, MfgSalesOrderLine
 
 ORDER_TABS = [("all", "All Orders")]
@@ -138,7 +139,9 @@ def order_detail_page(db: Session, order_no: str) -> dict[str, Any] | None:
             "qty": qty,
             "ordered": live.fmt_dt(row.created_at),
             "value": live.fmt_money(total),
-            "fulfillment": row.fulfillment.title(),
+            "fulfillment": row.fulfillment.replace("_", " ").title(),
+            "fulfillment_key": row.fulfillment,
+            "fulfillment_options": list(ORDER_FULFILLMENTS.items()),
             "lines": [
                 {
                     "description": line.description,

@@ -334,6 +334,23 @@ def convert_quote(
     return _run(request, f"/forge/financials/quotes/{number}", go)
 
 
+@router.post("/orders/{number}/fulfillment")
+def set_order_fulfillment(
+    request: Request,
+    number: str,
+    fulfillment: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import ORDER_FULFILLMENTS, set_order_fulfillment as svc
+
+    def go() -> str:
+        order = svc(db, number, fulfillment)
+        return f"{order.number} fulfillment set to {ORDER_FULFILLMENTS[order.fulfillment]}"
+
+    return _run(request, f"/forge/orders/{number}", go)
+
+
 # ---------------------------------------------------------------- invoices and payments
 
 
