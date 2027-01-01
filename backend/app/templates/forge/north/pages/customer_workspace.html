@@ -15,11 +15,11 @@
   </section>
   <section class="panel" style="padding:14px">
     {{ ui.panel_head('lock', 'Customer Sign-in') }}
-    <p style="margin:0 0 10px">{% if c.sign_in %}<span class="npill npill-on">On</span>&nbsp; {{ c.sign_in_email }} can sign in at hoodooak.com and see their proofs and orders.{% else %}<span class="npill npill-off">Off</span>&nbsp; This customer has no sign-in.{% endif %}</p>
+    <p style="margin:0 0 10px">{% if c.sign_in %}<span class="npill npill-on">On</span>&nbsp; {{ c.sign_in_email }} can sign in at hoodooak.com and heres-hopin-it-opens.com with one login, and see their orders, rigs, loft jobs and invoices.{% else %}<span class="npill npill-off">Off</span>&nbsp; This customer has no sign-in.{% endif %}</p>
     <form method="post" action="/forge/actions/customers/{{ c.id }}/sign-in" class="nform" style="grid-template-columns:1fr">
       {% if c.sign_in %}
         <button class="btn" type="submit">{{ icon('x') }} Turn off sign-in</button>
-        <p class="nhint">Their hoodooak.com account stays; it just stops showing this customer's orders and proofs.</p>
+        <p class="nhint">Their hoodooak.com account stays; it just stops showing this customer's orders, rigs and invoices on both websites.</p>
       {% else %}
         <input type="hidden" name="enabled" value="1">
         <button class="btn btn-primary" type="submit" {% if not c.active %}disabled title="Make the customer active first"{% endif %}>{{ icon('check') }} Turn on sign-in</button>
@@ -27,7 +27,7 @@
       {% endif %}
     </form>
     {% if not c.portal_on %}
-    <div class="nflash nflash-err" style="margin-top:12px;flex-wrap:wrap">{{ icon('triangle-alert') }}<span>Customer account pages are turned off for the whole shop, so signed-in customers won't see proofs or orders yet.</span>
+    <div class="nflash nflash-err" style="margin-top:12px;flex-wrap:wrap">{{ icon('triangle-alert') }}<span>Customer account pages are turned off for the whole shop, so signed-in customers won't see proofs yet.</span>
       <form method="post" action="/forge/actions/settings/customer-portal" style="flex-basis:100%;margin-top:8px"><input type="hidden" name="enabled" value="1"><input type="hidden" name="back" value="/forge/customers/{{ c.id }}"><button class="btn btn-sm" type="submit">Turn on customer pages (admin)</button></form>
     </div>
     {% endif %}
@@ -50,5 +50,26 @@
     <ul class="chk">{% for k, lines in c.addresses %}<li>{{ icon('map-pin') }}<b>{{ k }}:</b>&nbsp;{{ lines }}</li>{% else %}<li style="color:#9aa0a6">No addresses recorded.</li>{% endfor %}</ul>
     <h3 style="margin:10px 0 4px">Notes</h3><p style="margin:0">{{ c.notes }}</p>
   </section>
+</div>
+<div class="cm-grid" style="grid-template-columns:1fr 1fr;margin-top:10px">
+  <section class="panel or-b">
+    {{ ui.panel_head('file-text', 'Invoices') }}
+    {% set L = c.loft %}
+    <table class="tbl"><thead><tr><th>Invoice</th><th>Division</th><th>Date</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
+      {% for i in c.invoices %}<tr><td><a class="olink" href="/forge/financials/invoices/{{ i.number }}">{{ i.number }}</a></td><td>Hoodoo</td><td>{{ i.issued.strftime('%b %-d, %Y') if i.issued else '—' }}</td><td>${{ '{:,.2f}'.format(i.total) }}</td><td>${{ '{:,.2f}'.format(i.balance) }}</td><td>{{ i.state }}</td></tr>{% endfor %}
+      {% for i in (L.invoices if L else []) %}<tr><td><a class="olink" href="/loft/invoices/{{ i.id }}">{{ i.invoice_number }}</a></td><td>Parachute Loft</td><td>{{ i.issued_on.strftime('%b %-d, %Y') if i.issued_on else '—' }}</td><td>{{ L.money(i.amount_cents) }}</td><td>{{ L.money(i.balance_cents) }}</td><td>{{ i.st[0] }}</td></tr>{% endfor %}
+      {% if not c.invoices and not (L and L.invoices) %}<tr><td colspan="6" style="color:#9aa0a6">No invoices yet.</td></tr>{% endif %}</table>
+  </section>
+  {% if L %}
+  <section class="panel or-b">
+    {{ ui.panel_head('package', 'Parachute Loft · ' ~ L.cno) }}
+    <table class="tbl"><thead><tr><th>Rig</th><th>Container</th><th>Reserve due</th></tr></thead>
+      {% for r in L.rigs %}<tr><td><a class="olink" href="/loft/rigs/{{ r.id }}">{{ r.label }}</a></td><td>{{ r.container or '—' }}</td><td>{{ r.reserve_due.strftime('%b %-d, %Y') if r.reserve_due else '—' }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No rigs on file.</td></tr>{% endfor %}</table>
+    {% if L.jobs %}<table class="tbl"><thead><tr><th>Loft job</th><th>Services</th><th>Status</th></tr></thead>
+      {% for w in L.jobs %}<tr><td><a class="olink" href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td>{{ w.service_labels }}</td><td>{{ w.st[0] }}</td></tr>{% endfor %}</table>{% endif %}
+    {% if L.notes %}<h3 style="margin:10px 0 4px">Loft notes</h3><p style="margin:0">{{ L.notes }}</p>{% endif %}
+    <p style="margin:10px 0 0"><a class="btn btn-sm" href="/loft/customers?id={{ L.id }}">{{ icon('external-link') }} Open in the Loft</a></p>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

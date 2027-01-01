@@ -194,6 +194,9 @@ def customers(request: Request, db: DB, user: Reader, id: int = 0, q: str = "", 
         ctx = {"own": own, "hist": sv.records(db, owner_id=sel["id"], limit=50), "wos": sv.work_orders(db, customer_id=sel["id"]),
                "c_ok": sum(1 for r in own if r["state"]["key"] == "ok"), "c_soon": sum(1 for r in own if r["state"]["key"] in ("due7", "due30")),
                "c_over": sum(1 for r in own if r["state"]["key"] == "overdue")}
+        from app.loft import billing as bl
+        from app.shared_customers import hoodoo_side
+        ctx |= {"hoodoo": hoodoo_side(db, sel["id"]), "loft_invs": bl.invoices(db, customer_id=sel["id"]), "money": bl.money}
     all_rigs = sv.rigs(db)
     n_inactive = db.execute(text("SELECT COUNT(*) FROM loft.customers WHERE NOT is_active")).scalar() or 0
     return render(request, "customers", "customers", user, title="Customers & Equipment Records", cs=cs, sel=sel, q=q, tab=tab, new=new,

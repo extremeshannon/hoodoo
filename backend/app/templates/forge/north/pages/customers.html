@@ -7,7 +7,7 @@
 {% block content %}
 <div class="page-head">
   <div class="page-ic">{{ icon('users') }}</div>
-  <div class="page-tt"><h1>Staff Customer Directory</h1><p>Manage customers, contacts, projects, orders, approvals and account activity.</p></div>
+  <div class="page-tt"><h1>Staff Customer Directory</h1><p>One customer list for Hoodoo and the parachute loft.</p></div>
   <div class="page-actions">
     
     {% if D.FIRST_CUSTOMER_ID %}<a class="btn" href="/forge/customers/{{ D.FIRST_CUSTOMER_ID }}/portal">{{ icon('external-link') }} Customer Portal</a>{% endif %}
@@ -27,19 +27,20 @@
 <div class="sd-f">
   <label class="input">{{ icon('search') }}<input id="sd-q" placeholder="Search company, contact, email, phone, or project..."></label>
   <label class="select"><select id="sd-s"><option value="">Status: All</option>{% for s in D.SD_ST %}<option>{{ s }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+  <label class="select"><select id="sd-w" aria-label="Show"><option value="">Show: Everyone</option><option value="h">Hoodoo quotes or orders</option><option value="r">Rigs at the loft</option></select>{{ icon('chevron-down') }}</label>
   <button class="btn btn-clear" id="sd-reset">Reset</button>
 </div>
 <section class="panel" style="padding:2px 8px 8px">
   <table class="tbl tbl-sd tbl-sel">
-    <thead><tr><th class="cb"><input type="checkbox" data-select-all="#sd-body" aria-label="Select all"></th><th>Company / Customer {{ icon('arrow-up-down','xs') }}</th><th>Primary Contact</th><th>Quotes</th><th>Open Orders</th><th>Status</th><th>Added</th><th>Invoiced {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Actions</th></tr></thead>
+    <thead><tr><th class="cb"><input type="checkbox" data-select-all="#sd-body" aria-label="Select all"></th><th>Company / Customer {{ icon('arrow-up-down','xs') }}</th><th>Primary Contact</th><th>Quotes</th><th>Open Orders</th><th>Rigs</th><th>Loft Jobs</th><th>Status</th><th>Added</th><th>Invoiced {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Actions</th></tr></thead>
     <tbody id="sd-body">
-    {% if D.DIRECTORY_EMPTY %}<tr><td colspan="9"><p>No customers yet.</p></td></tr>{% endif %}
-    {% for cid, img, co, seg, ct, em, ph, pj, oo, st, la, val in D.DIRECTORY %}
-      <tr class="{{ 'sel' if loop.first }}" data-id="{{ cid }}" data-s="{{ st }}" data-q="{{ co }} {{ ct }} {{ em }} {{ ph }} {{ seg }}">
+    {% if D.DIRECTORY_EMPTY %}<tr><td colspan="11"><p>No customers yet.</p></td></tr>{% endif %}
+    {% for cid, img, co, seg, ct, em, ph, pj, oo, st, la, val, rg, lj in D.DIRECTORY %}
+      <tr class="{{ 'sel' if loop.first }}" data-id="{{ cid }}" data-s="{{ st }}" data-w="{{ 'h' if pj or oo or val != '—' }}{{ 'r' if rg }}" data-q="{{ co }} {{ ct }} {{ em }} {{ ph }} {{ seg }}">
         <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ co }}"></td>
         <td><div class="prod"><img src="{{ media_src(img) }}" alt=""><span><b>{{ co }}</b><small>{{ seg }}</small></span></div></td>
         <td><div class="ctc"><span>{{ icon('user-round','xs') }}<b>{{ ct }}</b></span><span>{{ icon('mail','xs') }}{{ em }}</span><span>{{ icon('phone','xs') }}{{ ph }}</span></div></td>
-        <td class="num">{{ pj }}</td><td class="num">{{ oo }}</td><td>{{ ui.bs(st, D.SD_ST) }}</td><td>{{ la }}</td><td class="tot">{{ val }}</td>
+        <td class="num">{{ pj }}</td><td class="num">{{ oo }}</td><td class="num">{{ rg or '' }}</td><td class="num">{{ lj or '' }}</td><td>{{ ui.bs(st, D.SD_ST) }}</td><td>{{ la }}</td><td class="tot">{{ val }}</td>
         <td><div class="fgact"><a class="fga" href="/forge/customers/{{ cid }}" aria-label="Open workspace">{{ icon("folder") }}</a><a class="fga" href="/forge/customers/{{ cid }}/portal" aria-label="Portal">{{ icon("external-link") }}</a></div></td>
       </tr>
     {% endfor %}
@@ -55,11 +56,11 @@
 (() => {
   const $ = (i) => document.getElementById(i), body = $("sd-body");
   const apply = () => {
-    const q = $("sd-q").value.toLowerCase(), s = $("sd-s").value;
-    body.querySelectorAll("tr").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s));
+    const q = $("sd-q").value.toLowerCase(), s = $("sd-s").value, w = $("sd-w").value;
+    body.querySelectorAll("tr[data-id]").forEach((r) => r.hidden = !r.dataset.q.toLowerCase().includes(q) || (s && r.dataset.s !== s) || (w && !(r.dataset.w || "").includes(w)));
   };
-  $("sd-q").addEventListener("input", apply); $("sd-s").addEventListener("input", apply);
-  $("sd-reset").onclick = () => { $("sd-q").value = $("sd-s").value = ""; apply(); };
+  $("sd-q").addEventListener("input", apply); $("sd-s").addEventListener("input", apply); $("sd-w").addEventListener("input", apply);
+  $("sd-reset").onclick = () => { $("sd-q").value = $("sd-s").value = $("sd-w").value = ""; apply(); };
   body.addEventListener("dblclick", (e) => {
     const tr = e.target.closest("tr");
     if (tr?.dataset.id) location.href = "/forge/customers/" + tr.dataset.id;

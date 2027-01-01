@@ -333,7 +333,11 @@ def first_work_order_no(db: Session) -> str | None:
 
 
 def first_customer_id(db: Session) -> str | None:
-    row = db.scalar(select(MfgCustomer.id).order_by(MfgCustomer.name).limit(1))
+    from app.mfg.sales_models import MfgQuote
+
+    # Someone Hoodoo sells to, when there is one: the list also holds every loft customer.
+    sells = select(MfgQuote.id).where(MfgQuote.customer_id == MfgCustomer.id).exists()
+    row = db.scalar(select(MfgCustomer.id).order_by(sells.desc(), MfgCustomer.name).limit(1))
     return str(row) if row else None
 
 

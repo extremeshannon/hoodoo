@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, oauth2_scheme, user_from_bearer_or_session
 from app.mailer import base_url, mail_enabled
 from app.models import User
 from app.schemas import Token
@@ -157,6 +157,8 @@ def register(body: RegisterIn, request: Request, background: BackgroundTasks, db
     db.add(row)
     if not send_verification(row, user, background, first=True):
         row.email_verified_at = None  # no mail server yet: nothing to confirm with, so ordering is not blocked
+    from app.shared_customers import link_login
+    link_login(db, user, body.phone, note="Signed up on hoodooak.com")
     db.commit()
     request.session["uid"] = str(user.id)
     request.session["role"] = user.role
@@ -194,6 +196,57 @@ def resend(request: Request, background: BackgroundTasks, db: Session = Depends(
 @router.get("")
 def get_account(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
     return account_out(db, user)
+
+
+@router.get("/together")
+def together(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """Everything on the customer's shared record besides store orders: orders and invoices made in Forge, and their
+    rigs, jobs and invoices at the HHIO parachute loft. Empty until the login is linked to a customer."""
+    from app import shared_customers as shared
+    from app.hhio import service as hs
+
+    if shared.linked_id(db, user) is None:
+        return {"linked": False, "orders": [], "invoices": [], "rigs": [], "jobs": []}
+    me = hs.my_loft(db, user)
+    d = lambda v: v.isoformat() if v else None  # noqa: E731
+    invoices = [{"number": i["number"], "from": "Hoodoo", "date": d(i["issued"]), "due": d(i["due"]), "total": f"{i['total']:.2f}",
+                 "balance": f"{i['balance']:.2f}", "status": i["state"], "pdf": f"/api/store/account/invoices/{i['number']}.pdf", "pay": None}
+                for i in me["hoodoo"]["invoices"]]
+    invoices += [{"number": i["invoice_number"], "from": "Parachute Loft", "date": d(i["issued_on"]), "due": d(i["due_date"]),
+                  "total": f"{i['amount_cents'] / 100:.2f}", "balance": f"{i['balance_cents'] / 100:.2f}", "status": i["st"][0],
+                  "pdf": f"/api/store/account/invoices/{i['invoice_number']}.pdf", "pay": i.get("pay_url")} for i in me["invoices"]]
+    return {"linked": True, "invoices": invoices,
+            "orders": [{"number": o["number"], "date": d(o["created"]), "items": o["what"], "status": o["status"], "payment": o["payment"]}
+                       for o in me["hoodoo"]["orders"]],
+            "rigs": [{"label": r["label"], "container": r["container"], "reserve_due": d(r["reserve_due"])} for r in me["rigs"]],
+            "jobs": [{"number": w["no"], "rig": w.get("rig_label"), "services": w["service_labels"], "date": d(w["created_at"]),
+                      "status": w.get("stage_name") or w["st"][0]} for w in me["orders"]]}
+
+
+@router.get("/invoices/{number}.pdf")
+def invoice_file(number: str, request: Request, db: Session = Depends(get_db), token: str | None = Depends(oauth2_scheme)):
+    from fastapi.responses import Response
+
+    from app import shared_customers as shared
+    from app.hhio import service as hs
+
+    user = user_from_bearer_or_session(db, token, request.session)  # opened as a link, so the cookie counts too
+    if user is None:
+        raise HTTPException(status_code=401, detail="Please sign in again.")
+    data, loft_id = None, shared.linked_id(db, user)
+    inv = shared.my_hoodoo_invoice(db, user, number)
+    if inv is not None:
+        from app.mfg.invoice_doc import invoice_pdf
+        data = bytes(invoice_pdf(db, inv))
+    elif loft_id is not None:
+        from app.loft import billing as bl
+        mine = next((i for i in bl.invoices(db, customer_id=loft_id, portal=True) if i["invoice_number"] == number), None)
+        full = hs.my_invoice(db, user, mine["id"]) if mine else None
+        data = bl.pdf_bytes(full) if full else None
+    if not data:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{number}.pdf"',
+                                                                 "Cache-Control": "private, no-store"})
 
 
 @router.put("")

@@ -128,6 +128,8 @@ SECTIONS = [
                        "Add equipment to give them a rig.",
                        "Work Order starts a job for them."]),
             ("p", "The email links the customer to their website login and, for skydivers, to their SkyForge account."),
+            ("p", "This is one list shared with Hoodoo: the same customer shows in Forge > Customers. Name, email, phone, address and Active are the same on both sides. "
+                  "The Invoices tab shows loft and Hoodoo invoices together, and the Hoodoo tab shows their orders, quotes and payment terms."),
         ]},
         {"slug": "rig", "title": "A rig's page", "body": [
             ("p", "The rig page shows the harness/container, reserve, main and AAD, its AD/SB & service-life status, its rigging logbook and its work orders. "
