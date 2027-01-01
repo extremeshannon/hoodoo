@@ -166,6 +166,67 @@ def my_hoodoo_invoice(db: Session, user, number: str):
         MfgCustomer.loft_customer_id == loft_id, MfgInvoice.number == number, MfgInvoice.status == "issued"))
 
 
+def invoice_view(db: Session, user, number: str) -> dict[str, Any] | None:
+    """One of the signed-in customer's own invoices, Hoodoo or loft, for the website and phone apps. None when it isn't theirs."""
+    d = lambda v: v.isoformat() if v else None  # noqa: E731
+    m = lambda v: f"{Decimal(v):.2f}"  # noqa: E731
+    inv = my_hoodoo_invoice(db, user, number)
+    if inv is not None:
+        from app.mfg import terms
+        from app.mfg.order_status import invoice_state, paid_by_invoice
+        from app.mfg.sales import METHOD_LABELS
+        from app.mfg.sales_models import MfgInvoiceLine, MfgPayment, MfgPaymentAllocation
+
+        paid = paid_by_invoice(db, [inv.id]).get(inv.id, Decimal(0))
+        pays = db.execute(select(MfgPaymentAllocation.amount, MfgPayment).join(MfgPayment, MfgPayment.id == MfgPaymentAllocation.payment_id)
+                          .where(MfgPaymentAllocation.invoice_id == inv.id, MfgPayment.voided_at.is_(None)).order_by(MfgPayment.posted_at)).all()
+        credit = inv.kind in ("credit", "refund")
+        return {"number": inv.number, "from": "Hoodoo", "date": d(terms.shop_date(inv.issued_at)) if inv.issued_at else None, "due": d(terms.invoice_due(inv)),
+                "terms": terms.label(inv.payment_terms), "status": invoice_state(inv, paid), "total": m(inv.total), "paid": m(paid),
+                "balance": m(0 if credit else max(inv.total - paid, Decimal(0))), "shipping": m(inv.shipping_amount), "tax": m(inv.tax_amount),
+                "lines": [{"description": ln.description, "qty": format(Decimal(ln.quantity).normalize(), "f"), "amount": m(ln.quantity * ln.unit_price)}
+                          for ln in db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == inv.id)).all()],
+                "payments": [{"date": d(terms.shop_date(p.posted_at)), "method": METHOD_LABELS.get(p.method, p.method), "amount": m(a)} for a, p in pays],
+                "pay": None}
+    loft_id = linked_id(db, user)
+    if loft_id is None:
+        return None
+    from app.hhio import service as hs
+    from app.loft import billing as bl
+
+    mine = next((i for i in bl.invoices(db, customer_id=loft_id, portal=True) if i["invoice_number"] == number), None)
+    full = hs.my_invoice(db, user, mine["id"]) if mine else None
+    if full is None:
+        return None
+    c = lambda v: m(Decimal(int(v or 0)) / 100)  # noqa: E731
+    methods = dict(bl.PAY_METHODS)
+    return {"number": number, "from": "Parachute Loft", "date": d(full["issued_on"]), "due": d(full["due_date"]), "terms": full.get("terms"),
+            "status": full["st"][0], "total": c(full["amount_cents"]), "paid": c(full["paid_cents"]), "balance": c(full["balance_cents"]), "shipping": "0.00",
+            "tax": c(full["tax_cents"]),
+            "lines": [{"description": ln["description"], "qty": ln["qty_s"], "amount": c(ln["amount_cents"])} for g in full["groups"] for ln in g["lines"]],
+            "payments": [{"date": d(p["received_on"]), "method": methods.get(p["method"], p["method"]), "amount": c(p["amount_cents"])}
+                         for p in full["payments"] if not p["voided_at"]],
+            "pay": full.get("pay_url")}
+
+
+def invoice_pdf_bytes(db: Session, user, number: str) -> bytes | None:
+    """The PDF of one of the signed-in customer's own invoices, from either side."""
+    inv = my_hoodoo_invoice(db, user, number)
+    if inv is not None:
+        from app.mfg.invoice_doc import invoice_pdf
+
+        return bytes(invoice_pdf(db, inv))
+    loft_id = linked_id(db, user)
+    if loft_id is None:
+        return None
+    from app.hhio import service as hs
+    from app.loft import billing as bl
+
+    mine = next((i for i in bl.invoices(db, customer_id=loft_id, portal=True) if i["invoice_number"] == number), None)
+    full = hs.my_invoice(db, user, mine["id"]) if mine else None
+    return bl.pdf_bytes(full) if full else None
+
+
 def linked_id(db: Session, user) -> int | None:
     """The customer this login may see: only once it is linked (an email match waits for staff)."""
     if user is None or user.role != "customer":

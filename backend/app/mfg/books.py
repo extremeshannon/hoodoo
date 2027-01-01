@@ -3,6 +3,9 @@
 One legal company, two divisions. Each side keeps its own invoice tables, numbers and design. This module only reads
 them and turns them into the same shape, so dashboards, reports and the accountant export can show the company total
 or one division. Amounts are Decimal dollars; credits are negative. Get Out Aviation is a separate company and is not here.
+
+A hoodooak.com store order counts as a Hoodoo sale, and as its own payment, once the customer has paid online with a real
+card. Test-mode payments never count, and neither do unpaid orders: money taken for those another way goes on a Forge invoice.
 """
 from __future__ import annotations
 
@@ -60,6 +63,7 @@ class Sale:
     paid: Decimal
     jurisdiction: str
     href: str
+    source: str = "invoice"  # or store: a hoodooak.com order paid online
 
     @property
     def issued(self) -> bool:
@@ -102,6 +106,7 @@ class Receipt:
     void_reason: str
     href: str
     applied: list[tuple[str, Decimal]] = field(default_factory=list)  # (invoice number, amount)
+    source: str = "invoice"  # or store: paid online on hoodooak.com, so it can't be voided here
 
 
 @dataclass
@@ -187,9 +192,38 @@ def _loft_sales(db: Session) -> list[Sale]:
     return out
 
 
+def _store_orders(db: Session) -> list[tuple[Any, Any, str, date]]:
+    """(order, shared customer id or None, customer name, the day it was paid) for store orders paid with a real card."""
+    from app.models import Order, User
+
+    shared = {k: (cid, who) for k, cid, who in db.execute(text(
+        "SELECT l.portal_user_id::text, m.id, m.name FROM loft.customers l JOIN public.mfg_customers m ON m.loft_customer_id = l.id "
+        "WHERE l.portal_user_id IS NOT NULL AND l.portal_status = 'linked'")).all()} if _loft(db) else {}
+    out = []
+    for o, full_name, email in db.execute(select(Order, User.full_name, User.email).join(User, User.id == Order.user_id).where(
+            Order.payment_status == "paid", Order.payment_mode == "live", Order.paid_at.is_not(None))).all():
+        cid, who = shared.get(str(o.user_id), (None, full_name or email or "Store customer"))
+        out.append((o, cid, who, terms.shop_date(o.paid_at)))
+    return out
+
+
+def _store_sales(db: Session) -> list[Sale]:
+    from app.store_emails import order_number
+
+    out = []
+    for o, cid, who, day in _store_orders(db):
+        gone = o.status == "cancelled"
+        total, shipping = Decimal(o.total), Decimal(o.shipping_amount or 0)
+        out.append(Sale(
+            "forge", o.id, order_number(o.id), cid, who, o.paid_at, day, day, "Paid online", "Paid online", "Website order", "Store Order",
+            "void" if gone else "issued", "Void" if gone else "Paid", Decimal(o.subtotal), shipping, total - Decimal(o.subtotal) - shipping, total,
+            ZERO if gone else total, "", "/forge/orders/web", "store"))
+    return out
+
+
 def sales(db: Session, side: str = "") -> list[Sale]:
-    """Every customer invoice, drafts and void ones too, newest first with drafts on top."""
-    rows = (_forge_sales(db) if side != "loft" else []) + (_loft_sales(db) if side != "forge" and _loft(db) else [])
+    """Every customer invoice and paid store order, drafts and void ones too, newest first with drafts on top."""
+    rows = (_forge_sales(db) + _store_sales(db) if side != "loft" else []) + (_loft_sales(db) if side != "forge" and _loft(db) else [])
     rows.sort(key=lambda r: r.number, reverse=True)
     rows.sort(key=lambda r: r.day or date.max, reverse=True)
     return rows
@@ -198,13 +232,19 @@ def sales(db: Session, side: str = "") -> list[Sale]:
 def sale_lines(db: Session, rows: list[Sale]) -> dict[str, list[Line]]:
     """Invoice number to its lines."""
     out: dict[str, list[Line]] = {r.number: [] for r in rows}
-    forge = {r.id: r for r in rows if r.side == "forge"}
+    store = {r.id: r for r in rows if r.source == "store"}
+    forge = {r.id: r for r in rows if r.side == "forge" and r.source != "store"}
     loft = {r.id: r for r in rows if r.side == "loft"}
     if forge:
         for ln in db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id.in_(list(forge)))).all():
             r = forge[ln.invoice_id]
             amount = (ln.quantity * ln.unit_price).quantize(CENT)
             out[r.number].append(Line(ln.description, ln.quantity, ln.unit_price, -amount if r.kind in ("Credit", "Refund") else amount, bool(ln.taxable)))
+    if store:
+        from app.models import OrderLine
+
+        for ln in db.scalars(select(OrderLine).where(OrderLine.order_id.in_(list(store))).order_by(OrderLine.id)).all():
+            out[store[ln.order_id].number].append(Line(ln.label_snapshot or ln.product_name_snapshot, Decimal(ln.quantity), ln.unit_price, ln.line_total, False))
     if loft:
         for ln in db.execute(text("SELECT * FROM loft.invoice_lines WHERE invoice_id = ANY(:ids) ORDER BY invoice_id, sort_order, id"), {"ids": list(loft)}).mappings():
             qty, amount = Decimal(ln["qty"] or 1), _usd(ln["amount_cents"])
@@ -247,9 +287,21 @@ def _loft_receipts(db: Session) -> list[Receipt]:
     return out
 
 
+def _store_receipts(db: Session) -> list[Receipt]:
+    from app.store_emails import order_number
+
+    out = []
+    for o, cid, who, day in _store_orders(db):
+        gone, number, amount = o.status == "cancelled", order_number(o.id), Decimal(o.amount_paid if o.amount_paid is not None else o.total)
+        out.append(Receipt(
+            "forge", str(o.id), cid, who, o.paid_at, day, "Card (online)", amount, o.payment_intent_id or "", "", "", "", "Website order", gone,
+            "Order cancelled" if gone else "", "/forge/orders/web", [] if gone else [(number, amount)], "store"))
+    return out
+
+
 def receipts(db: Session, side: str = "") -> list[Receipt]:
     """Payments from customers, void ones too, newest first."""
-    rows = (_forge_receipts(db) if side != "loft" else []) + (_loft_receipts(db) if side != "forge" and _loft(db) else [])
+    rows = (_forge_receipts(db) + _store_receipts(db) if side != "loft" else []) + (_loft_receipts(db) if side != "forge" and _loft(db) else [])
     return sorted(rows, key=lambda r: r.at, reverse=True)
 
 

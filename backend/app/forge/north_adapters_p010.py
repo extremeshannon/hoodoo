@@ -183,7 +183,7 @@ def fin_payments_page(db: Session, side: str = "") -> dict[str, Any]:
             " ".join(x for x in (r.card_brand, f"ending {r.card_last4}" if r.card_last4 else "") if x), r.note, f"Void: {r.void_reason}" if r.void and r.void_reason else "",
         ]
         pays.append((live.fmt_date(r.day), ", ".join(n for n, _ in r.applied) or live.MISSING, r.customer or live.MISSING, " · ".join(b for b in bits if b) or live.MISSING,
-                     r.method, live.fmt_money(r.amount), status, str(r.id), r.side, books.name(r.side)))
+                     r.method, live.fmt_money(r.amount), status, str(r.id), "store" if r.source == "store" else r.side, books.name(r.side)))
         if not r.void:
             by_method[r.method] = by_method.get(r.method, Decimal(0)) + r.amount
     # Per customer: open invoice count and balance, and payments not yet applied.

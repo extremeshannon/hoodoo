@@ -251,6 +251,7 @@ SECTIONS = [
             ("p", "Net Cash counts money that moved: payments received less payments to vendors. Drafts and voided records are left out."),
             ("p", "Hoodoo and the Parachute Loft are divisions of one company, so the totals cover both. Use the HHIO (all), Hoodoo and Parachute Loft buttons at the top of the dashboard, Invoicing, Payments & Credits, Vendor Invoices and Financial Reports to see one division. By Division compares them. Get Out Aviation is a separate company and isn't included."),
             ("p", "Invoice numbers stay separate: HO for Hoodoo, HHIO for the loft. Opening a loft invoice takes you to the Loft side."),
+            ("p", "A hoodooak.com store order counts as a Hoodoo sale on the day the customer pays online with a real card. It shows with its HAK order number. Test payments, unpaid orders and cancelled orders don't count. If someone pays for a store order another way, make a Forge invoice for it."),
         ]},
         {"slug": "quotes", "title": "Quotes & estimates", "body": [
             ("steps", ["Make the quote for the customer and add the lines.",

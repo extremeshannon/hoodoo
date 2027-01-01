@@ -118,6 +118,13 @@ def me(user: Me, db: DB):
         "orders": [_order(w) for w in m["orders"]],
         "invoices": [_invoice(i) for i in m.get("invoices", [])],
         "requests": [_request(q) for q in m["requests"]],
+        # Hoodoo is a division of HHIO with the same customer list. One invoice: GET /api/store/account/invoices/{number}
+        "hoodoo_orders": [{"number": o["number"], "date": o["created"].isoformat() if o["created"] else None, "items": o["what"], "status": o["status"],
+                           "payment": o["payment"]} for o in m["hoodoo"]["orders"]],
+        "hoodoo_invoices": [{"number": i["number"], "date": _d(i["issued"]), "due": _d(i["due"]), "total": f"{i['total']:.2f}",
+                             "balance": f"{i['balance']:.2f}", "status": i["state"]} for i in m["hoodoo"]["invoices"]],
+        "store_orders": [{"number": o["number"], "date": o["created"].isoformat() if o["created"] else None, "items": o["what"], "status": o["status"],
+                          "payment": o["payment"], "total": f"{o['total']:.2f}"} for o in m["store_orders"]],
     }
 
 

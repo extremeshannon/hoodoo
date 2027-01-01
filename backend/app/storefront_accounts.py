@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -223,30 +224,63 @@ def together(db: Session = Depends(get_db), user: User = Depends(get_current_use
                       "status": w.get("stage_name") or w["st"][0]} for w in me["orders"]]}
 
 
-@router.get("/invoices/{number}.pdf")
-def invoice_file(number: str, request: Request, db: Session = Depends(get_db), token: str | None = Depends(oauth2_scheme)):
+PDF_LINK_SECONDS = 900  # a phone app opens the PDF in a browser sheet, which can't send the app's sign-in
+
+
+def _pdf_signer():
+    from itsdangerous import URLSafeTimedSerializer
+
+    from app.config import get_settings
+
+    return URLSafeTimedSerializer(get_settings().jwt_secret, salt="customer-invoice-pdf")
+
+
+def _pdf(data: bytes | None, number: str):
     from fastapi.responses import Response
 
+    if not data:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{number}.pdf"',
+                                                                 "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"})
+
+
+@router.get("/invoices/{number}.pdf")
+def invoice_file(number: str, request: Request, db: Session = Depends(get_db), token: str | None = Depends(oauth2_scheme)):
     from app import shared_customers as shared
-    from app.hhio import service as hs
 
     user = user_from_bearer_or_session(db, token, request.session)  # opened as a link, so the cookie counts too
     if user is None:
         raise HTTPException(status_code=401, detail="Please sign in again.")
-    data, loft_id = None, shared.linked_id(db, user)
-    inv = shared.my_hoodoo_invoice(db, user, number)
-    if inv is not None:
-        from app.mfg.invoice_doc import invoice_pdf
-        data = bytes(invoice_pdf(db, inv))
-    elif loft_id is not None:
-        from app.loft import billing as bl
-        mine = next((i for i in bl.invoices(db, customer_id=loft_id, portal=True) if i["invoice_number"] == number), None)
-        full = hs.my_invoice(db, user, mine["id"]) if mine else None
-        data = bl.pdf_bytes(full) if full else None
-    if not data:
+    return _pdf(shared.invoice_pdf_bytes(db, user, number), number)
+
+
+@router.get("/invoice-link/{signed}")
+def invoice_file_link(signed: str, db: Session = Depends(get_db)):
+    """The PDF behind a link the phone apps were just given. Good for a few minutes, for one invoice and its own customer."""
+    from itsdangerous import BadSignature
+
+    from app import shared_customers as shared
+
+    try:
+        uid, cv, number = _pdf_signer().loads(signed, max_age=PDF_LINK_SECONDS)
+        user = db.get(User, uuid.UUID(uid))
+    except (BadSignature, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=404, detail="This link has expired. Open the invoice in the app again.") from exc
+    if user is None or not user.is_active or int(user.credential_version or 0) != cv:
+        raise HTTPException(status_code=404, detail="This link has expired. Open the invoice in the app again.")
+    return _pdf(shared.invoice_pdf_bytes(db, user, number), number)
+
+
+@router.get("/invoices/{number}")
+def invoice_detail(number: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """One invoice, Hoodoo or loft, for the phone apps."""
+    from app import shared_customers as shared
+
+    view = shared.invoice_view(db, user, number)
+    if view is None:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{number}.pdf"',
-                                                                 "Cache-Control": "private, no-store"})
+    signed = _pdf_signer().dumps([str(user.id), int(user.credential_version or 0), view["number"]])
+    return {**view, "pdf": f"/api/store/account/invoice-link/{signed}"}
 
 
 @router.put("")
