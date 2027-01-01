@@ -23,10 +23,10 @@
 <form class="nform" method="get" action="/forge/actions/accounting-export">
   {{ f.inp('start', 'From', 'date', True, value=FORM_YEAR_START|default('')) }}
   {{ f.inp('end', 'To', 'date', True, value=FORM_TODAY|default('')) }}
-  <label>What to download<select name="part"><option value="">Everything (zip of 8 files)</option><option value="invoices">Invoices</option><option value="invoice-lines">Invoice lines</option><option value="payments">Payments received</option><option value="open-balances">Open balances (as of today)</option><option value="vendor-invoices">Vendor invoices</option><option value="vendor-payments">Payments to vendors</option><option value="vendor-balances">Owed to vendors (as of today)</option><option value="summary">Summary</option></select></label>
+  <label>What to download<select name="part"><option value="quickbooks">QuickBooks Online (zip)</option><option value="">Everything for Excel (zip of 8 files)</option><option value="invoices">Invoices</option><option value="invoice-lines">Invoice lines</option><option value="payments">Payments received</option><option value="open-balances">Open balances (as of today)</option><option value="vendor-invoices">Vendor invoices</option><option value="vendor-payments">Payments to vendors</option><option value="vendor-balances">Owed to vendors (as of today)</option><option value="summary">Summary</option></select></label>
   <button class="btn btn-primary" type="submit">{{ icon('download') }} Download</button>
 </form>
-<p class="nhint">CSV files that open in Excel. Invoices go by issue date, vendor invoices by the date on them, payments by the date paid. Drafts are left out.</p>
+<p class="nhint">CSV files that open in Excel. Invoices go by issue date, vendor invoices by the date on them, payments by the date paid. Drafts are left out. The QuickBooks Online zip has customers and invoices ready to import, a list of payments to enter, and steps. Vendor invoices are in the Excel files only for now.</p>
 {% endcall %}
 
 <div class="fp-grid">

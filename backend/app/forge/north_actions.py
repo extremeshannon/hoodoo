@@ -595,7 +595,13 @@ def accounting_export(start: str, end: str, part: str = "", db: Session = Depend
     from app.mfg.accounting_export import PARTS, as_zip, build
 
     try:
-        files = build(db, date.fromisoformat(start), date.fromisoformat(end))
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
+        if part == "quickbooks":
+            from app.mfg import quickbooks_export as qb
+
+            return Response(qb.as_zip(qb.build(db, first, last)), media_type="application/zip",
+                            headers={"Content-Disposition": f'attachment; filename="hoodoo-quickbooks-{start}-to-{end}.zip"'})
+        files = build(db, first, last)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"Check the dates ({exc})") from exc
     name = f"hoodoo-{part or 'accounting'}-{start}-to-{end}"

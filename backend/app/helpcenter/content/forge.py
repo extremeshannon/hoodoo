@@ -263,7 +263,7 @@ SECTIONS = [
         {"slug": "payments", "title": "Payments", "body": [
             ("p", "Record a Payment on the issued invoice: method, date, amount and the details that go with it (check number and bank, card type and last 4, or a reference). Part payments are fine. The invoice turns Paid when the balance is zero, and Overdue when it is past its due date. Nothing here charges a card; never type a full card number."),
             ("p", "Void a payment entered wrong, or a check that bounced, in Payments & Credits. It stays listed as Void and the invoice is owed again."),
-            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances, vendor invoices, payments to vendors, what you owe vendors, and a summary for the dates you pick. The files open in Excel."),
+            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances, vendor invoices, payments to vendors, what you owe vendors, and a summary for the dates you pick. The files open in Excel. QuickBooks Online downloads customers and invoices ready for its Import data page, plus a list of payments to enter; vendor invoices are only in the Excel files for now."),
         ]},
      ]},
     {"key": "reports", "title": "Reports", "icon": "chart-no-axes-column-increasing", "href": "/forge/reports",
