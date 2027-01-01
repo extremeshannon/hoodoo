@@ -141,10 +141,10 @@ SECTIONS = [
      "articles": [
         {"slug": "po", "title": "Ordering from a vendor", "body": [
             ("steps", ["Add the vendor in Vendors, with the email address orders go to and your usual terms with them.",
-                       "New Purchase Order: pick the vendor, then add lines. A line can be a stock item or anything you type in.",
+                       "New Purchase Order: pick the vendor, then Add Item. An item can be a stock item or anything you type in.",
                        "Open the PDF to check what the vendor will get.",
-                       "Approve & Email to Vendor sends the PDF and marks it Ordered. Mark Ordered (No Email) is for orders placed by phone or on a website.",
-                       "When it arrives, type what came in under Receive. Stock items are added to inventory."]),
+                       "Approve & Email to Vendor sends the PDF and marks it Ordered. Mark Ordered without email is for orders placed by phone or on a website.",
+                       "When it arrives, type what came in under Receive What Arrived. Stock items are added to inventory."]),
             ("p", "An ordered purchase order can't be edited. Cancel it if it was wrong, or Close it when nothing more is coming."),
         ]},
         {"slug": "bills", "title": "Vendor invoices and paying them", "body": [
