@@ -1,4 +1,4 @@
-"""Hoodoo AK "Alpine" invoice PDF (Shannon's template, 2026-12-16).
+"""Hoodoo "Alpine" invoice PDF (Shannon's template, 2026-12-16).
 
 Artwork (header with logo and INVOICE, Alaska map, mountain footer) is one background image,
 invoice_assets/alpine_bg.jpg, cut from the approved template. Everything that changes per invoice is drawn on top
@@ -106,6 +106,17 @@ class _Doc:
         pdf.set_xy(_p(x), _p(y))
         pdf.multi_cell(_p(w), _p(lh), s, align="L")
 
+    def card(self, x1, y1, x2, s, size, pad=30, lh=27):
+        """Paragraph on a light panel, so it stays readable over the mountain artwork."""
+        pdf = self.pdf
+        pdf.set_font("Bar", "", size)
+        n = len(pdf.multi_cell(_p(x2 - x1 - 2 * pad), _p(lh), s, align="L", dry_run=True, output="LINES"))
+        pdf.set_draw_color(*RULE)
+        pdf.set_line_width(0.8)
+        pdf.set_fill_color(252, 253, 254)
+        pdf.rect(_p(x1), _p(y1), _p(x2 - x1), _p(34 + n * lh + 14), round_corners=True, corner_radius=_p(12), style="DF")
+        self.para(x1 + pad, y1 + 34, x2 - x1 - 2 * pad, s, size, lh=lh)
+
 
 def _money(v) -> str:
     return f"${Decimal(v or 0):,.2f}"
@@ -127,7 +138,7 @@ def render(*, number: str, status: str, issued: date, due: date | None, customer
     d.text(970, 213, status.upper(), 20, ("Cond", "BI"), NAVY, align="C")
 
     # company block
-    d.text(58, 285, "Hoodoo AK™", 15, ("Bar", "B"))
+    d.text(58, 285, "Hoodoo™", 15, ("Bar", "B"))
     y = 313
     for t in (brand["legal"], brand["addr1"], brand["addr2"]):
         d.text(58, y, t, 12)
@@ -213,10 +224,9 @@ def render(*, number: str, status: str, issued: date, due: date | None, customer
 
     # how to pay / notes
     sy = max(box_end + 33, 910)
+    d.card(40, sy + 28, 535, pay_note, 12)
     d.tab(35, sy, 385, sy + 52, "HOW TO PAY", icon="card")
-    d.para(73, sy + 62, 450, pay_note, 12)
-    d.rect(546, sy + 8, 549, sy + 148, CYAN)
     if notes:
-        d.tab(585, sy, 850, sy + 52, "NOTES", icon="clip")
-        d.para(613, sy + 66, 440, notes, 12)
+        d.card(575, sy + 28, 1070, notes, 12)
+        d.tab(570, sy, 850, sy + 52, "NOTES", icon="clip")
     return bytes(pdf.output())
