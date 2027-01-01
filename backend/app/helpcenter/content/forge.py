@@ -238,6 +238,7 @@ SECTIONS = [
         ]},
         {"slug": "invoices", "title": "Invoices", "body": [
             ("p", "An invoice starts as a draft from the sales order. Invoice numbers run HO-100001 and up."),
+            ("p", "Terms (Due on Receipt, Net 30 and so on) start from the customer's usual terms in Customer Details. Change them on the invoice while it is a draft. The due date counts from the day you issue it."),
             ("terms", [("Approve & Email to Customer", "Issues the draft and emails the PDF to the customer."),
                        ("Issue without email", "Issues it without sending, for example when you hand it over in person."),
                        ("Email Again", "Re-sends an issued invoice."),

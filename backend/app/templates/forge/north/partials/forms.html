@@ -29,12 +29,13 @@
 {%- endmacro %}
 
 {# Customer details: same fields for Add and Edit. v = current values (empty for Add). #}
-{% macro customer_fields(v, kinds) -%}
+{% macro customer_fields(v, kinds, terms=()) -%}
   {{ inp('name', 'Customer / company name', required=True, value=v.name|default('')) }}
   {{ sel('kind', 'Type', kinds, blank='', selected=v.kind|default('business')) }}
   {{ inp('contact_name', 'Contact person', value=v.contact_name|default('')) }}
   {{ inp('email', 'Email', 'email', value=v.email|default(''), ph='used to sign in') }}
   {{ inp('phone', 'Phone', 'tel', value=v.phone|default('')) }}
+  {% if terms %}{{ sel('payment_terms', 'Payment terms', terms, blank='', selected=v.payment_terms|default('due_on_receipt')) }}{% endif %}
   {{ inp('address', 'Street address', value=v.address|default(''), cls='wide') }}
   {{ inp('city', 'City', value=v.city|default('')) }}
   {{ inp('region', 'State', value=v.region|default(''), ph='AK') }}

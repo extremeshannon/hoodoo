@@ -11,12 +11,12 @@ from __future__ import annotations
 
 import html
 import logging
-from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.mfg import terms
 from app.mfg.business_models import MfgCustomer
 from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact, MfgInvoice, MfgInvoiceLine, MfgPaymentAllocation, MfgSalesOrder
 
@@ -108,9 +108,9 @@ def _alpine_pdf(db: Session, invoice: MfgInvoice) -> bytes:
     from app.mfg import invoice_alpine
 
     lines = db.scalars(select(MfgInvoiceLine).where(MfgInvoiceLine.invoice_id == invoice.id)).all()
-    issued = invoice.issued_at.date() if invoice.issued_at else date.today()
+    issued = terms.shop_date(invoice.issued_at)
     return invoice_alpine.render(
-        number=invoice.number, status=_status_word(db, invoice), issued=issued, due=invoice.due_on,
+        number=invoice.number, status=_status_word(db, invoice), issued=issued, due=terms.due_text(invoice), terms=terms.label(invoice.payment_terms),
         customer=customer_contact(db, invoice.customer_id),
         lines=[(ln.description, Decimal(ln.quantity), Decimal(ln.unit_price)) for ln in lines],
         subtotal=invoice.subtotal, shipping=invoice.shipping_amount, tax=invoice.tax_amount, total=invoice.total,
@@ -137,7 +137,6 @@ def _plain_pdf(db: Session, invoice: MfgInvoice) -> bytes:
     pdf.set_fill_color(*dark); pdf.rect(0, 0, 612, 92, "F")
     pdf.set_fill_color(*cyan); pdf.rect(0, 92, 612, 4, "F")
     pdf.set_xy(54, 30); pdf.set_font("Helvetica", "B", 24); pdf.set_text_color(255, 255, 255); pdf.cell(118, 26, "HOODOO")
-    pdf.set_text_color(*cyan); pdf.cell(60, 26, "AK")
     pdf.set_xy(54, 58); pdf.set_font("Helvetica", "", 9.5); pdf.set_text_color(190, 205, 215); pdf.cell(200, 12, BRAND["tag"].upper())
     pdf.set_xy(358, 34); pdf.set_font("Helvetica", "B", 24); pdf.set_text_color(255, 255, 255); pdf.cell(200, 26, "INVOICE", align="R")
     status = "PAID" if invoice.status == "issued" and balance <= 0 else ("VOID" if invoice.status == "void" else ("DRAFT" if invoice.status == "draft" else ""))
@@ -150,9 +149,9 @@ def _plain_pdf(db: Session, invoice: MfgInvoice) -> bytes:
     for t in (BRAND["legal"], BRAND["addr1"], BRAND["addr2"], f"{BRAND['phone']}  -  {BRAND['web']}"):
         pdf.set_xy(54, y); pdf.cell(300, 13, _latin(t)); y += 13
     y2 = 116
-    issued = invoice.issued_at.date() if invoice.issued_at else date.today()
-    for k, v in (("Invoice #", invoice.number), ("Date", _date(issued)), ("Due", _date(invoice.due_on) if invoice.due_on else "On receipt"),
-                 ("Terms", "Due on receipt")):
+    issued = terms.shop_date(invoice.issued_at)
+    for k, v in (("Invoice #", invoice.number), ("Date", _date(issued)), ("Due", terms.due_text(invoice)),
+                 ("Terms", terms.label(invoice.payment_terms))):
         pdf.set_xy(380, y2); pdf.set_font("Helvetica", "", 9.5); pdf.set_text_color(*slate); pdf.cell(70, 13, k)
         pdf.set_font("Helvetica", "B", 9.5); pdf.set_text_color(*ink); pdf.cell(108, 13, _latin(v), align="R"); y2 += 13
 
@@ -235,7 +234,7 @@ def email_invoice(db: Session, invoice: MfgInvoice) -> tuple[bool, str]:
         '<b style="font-size:22px;letter-spacing:.04em;color:#fff">HOODOO</b>'
         '<div style="color:#bccdd7;font-size:11px;letter-spacing:.12em">ALASKA BUILT GEAR</div></div>'
         f'<div style="padding:18px 20px;font-size:15px;line-height:1.5"><p>Hi {greet},</p>'
-        f'<p>Here is invoice <b>{html.escape(invoice.number)}</b> from Hoodoo. The amount due is <b>{_money(balance)}</b>, due on receipt. '
+        f'<p>Here is invoice <b>{html.escape(invoice.number)}</b> from Hoodoo. The amount due is <b>{_money(balance)}</b>, {terms.due_phrase(invoice)}. '
         'The PDF is attached.</p>'
         f'<table style="border-collapse:collapse;width:100%;font-size:14px;margin:10px 0"><tr style="background:#eef5f8">'
         '<th style="padding:6px 10px;text-align:left">Item</th><th style="padding:6px 10px;text-align:right">Qty</th>'
@@ -248,7 +247,7 @@ def email_invoice(db: Session, invoice: MfgInvoice) -> tuple[bool, str]:
         'Hoodoo - 7362 W Parks Hwy PMB 213, Wasilla, AK 99623 - 907.202.5634</div></div>'
     )
     text = (f"Hi {c['contact'] or c['name']},\n\nHere is invoice {invoice.number} from Hoodoo. Amount due: {_money(balance)}, "
-            f"due on receipt. The PDF is attached.\n\nHow to pay: {pay_note(db, invoice)}\n\nThank you,\nShannon\nHoodoo\n907.202.5634")
+            f"{terms.due_phrase(invoice)}. The PDF is attached.\n\nHow to pay: {pay_note(db, invoice)}\n\nThank you,\nShannon\nHoodoo\n907.202.5634")
     ok = mail.send_document(
         to=to, subject=f"Hoodoo invoice {invoice.number} - {_money(balance)}", html_body=body, text_body=text,
         attachment=invoice_pdf(db, invoice), filename=f"Hoodoo-{invoice.number}.pdf", from_name="Hoodoo",

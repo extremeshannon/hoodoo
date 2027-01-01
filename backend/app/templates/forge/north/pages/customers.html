@@ -15,7 +15,7 @@
 </div>
 {% call f.drawer('Add Customer') %}
 <form class="nform" method="post" action="/forge/actions/customers">
-  {{ f.customer_fields({}, FORM_CUSTOMER_KINDS) }}
+  {{ f.customer_fields({}, FORM_CUSTOMER_KINDS, FORM_TERMS) }}
   <div class="wide" style="display:flex;gap:28px;flex-wrap:wrap">
     {{ f.switch('active', 'Active', True) }}
     {{ f.switch('sign_in', 'Customer can sign in', False, 'Creates their hoodooak.com login and sends a set-password link to the email above') }}

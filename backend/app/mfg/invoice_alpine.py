@@ -126,7 +126,7 @@ def _qty(v) -> str:
     return format(Decimal(v or 0).normalize(), "f")
 
 
-def render(*, number: str, status: str, issued: date, due: date | None, customer: dict, lines: list[tuple[str, Decimal, Decimal]],
+def render(*, number: str, status: str, issued: date, due: str, terms: str, customer: dict, lines: list[tuple[str, Decimal, Decimal]],
            subtotal, shipping, tax, total, paid, notes: str | None, pay_note: str, brand: dict) -> bytes:
     d = _Doc()
     pdf = d.pdf
@@ -150,7 +150,7 @@ def render(*, number: str, status: str, issued: date, due: date | None, customer
     # invoice meta
     d.rect(707, 282, 711, 413, CYAN)
     rows = (("Invoice #", number), ("Date", issued.strftime("%b %-d, %Y")),
-            ("Due", due.strftime("%b %-d, %Y") if due and due != issued else "On Receipt"), ("Terms", "Due on Receipt"))
+            ("Due", due), ("Terms", terms))
     for i, (k, v) in enumerate(rows):
         yy = 292 + i * 36
         d.text(742, yy, k, 12)

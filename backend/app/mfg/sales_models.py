@@ -181,6 +181,7 @@ class MfgInvoice(Base):
     tax_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
     tax_state: Mapped[str] = mapped_column(String(30), nullable=False, default="not_configured")
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"))
+    payment_terms: Mapped[str] = mapped_column(String(30), nullable=False, default="due_on_receipt", server_default="due_on_receipt")
     due_on: Mapped[date | None] = mapped_column(Date)
     issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)

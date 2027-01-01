@@ -130,6 +130,7 @@ def _customer_edit(db: Session, row: MfgCustomer) -> dict[str, Any]:
             "name": row.name,
             "kind": row.kind,
             "notes": row.notes or "",
+            "payment_terms": row.payment_terms,
             "contact_name": contact.name if contact else "",
             "email": (contact.email or "") if contact else "",
             "phone": (contact.phone or "") if contact else "",

@@ -108,12 +108,12 @@ def _opt(value: str | None) -> str | None:
 
 def _customer_form(
     name: str, kind: str, notes: str, contact_name: str, email: str, phone: str,
-    address: str, city: str, region: str, postal_code: str, country: str, active: str,
+    address: str, city: str, region: str, postal_code: str, country: str, active: str, payment_terms: str,
 ) -> dict:
     return {
         "name": name, "kind": kind, "notes": notes, "contact_name": contact_name, "email": email, "phone": phone,
         "address": address, "city": city, "region": region, "postal_code": postal_code, "country": country,
-        "active": bool(active),
+        "active": bool(active), "payment_terms": payment_terms,
     }
 
 
@@ -132,6 +132,7 @@ def create_customer(
     postal_code: Annotated[str, Form()] = "",
     country: Annotated[str, Form()] = "",
     active: Annotated[str, Form()] = "",
+    payment_terms: Annotated[str, Form()] = "",
     sign_in: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "/forge/customers",
     db: Session = Depends(get_db),
@@ -139,7 +140,7 @@ def create_customer(
 ):
     from app.mfg.customer_accounts import CustomerError, save_customer
 
-    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active)
+    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active, payment_terms)
     try:
         row = save_customer(db, None, form)
     except CustomerError as exc:
@@ -166,12 +167,13 @@ def update_customer(
     postal_code: Annotated[str, Form()] = "",
     country: Annotated[str, Form()] = "",
     active: Annotated[str, Form()] = "",
+    payment_terms: Annotated[str, Form()] = "",
     db: Session = Depends(get_db),
     _: User = Depends(actor("mfg.sales")),
 ):
     from app.mfg.customer_accounts import save_customer
 
-    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active)
+    form = _customer_form(name, kind, notes, contact_name, email, phone, address, city, region, postal_code, country, active, payment_terms)
 
     def go() -> str:
         row = save_customer(db, customer_id, form)
@@ -420,6 +422,26 @@ def invoice_pdf(number: str, db: Session = Depends(get_db), _: User = Depends(ac
     return Response(content=payload, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{number}.pdf"'})
 
 
+@router.post("/invoices/{number}/terms")
+def set_invoice_terms(
+    request: Request,
+    number: str,
+    payment_terms: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    _: User = Depends(actor("mfg.sales")),
+):
+    from app.mfg.sales import set_invoice_terms as svc
+    from app.mfg.terms import label
+
+    inv = _invoice(db, number)
+
+    def go() -> str:
+        svc(db, inv.id, payment_terms)
+        return f"Invoice {number} terms set to {label(payment_terms)}"
+
+    return _run(request, f"/forge/financials/invoices/{number}", go)
+
+
 @router.post("/invoices/{number}/issue")
 def issue_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
     from app.mfg.sales import issue_invoice as svc
@@ -435,7 +457,7 @@ def issue_invoice(request: Request, number: str, db: Session = Depends(get_db), 
 
 @router.post("/invoices/{number}/send")
 def send_invoice(request: Request, number: str, db: Session = Depends(get_db), _: User = Depends(actor("mfg.sales"))):
-    """Approve & Email: issues a draft (due on receipt) and emails the PDF to the customer. On an issued invoice it emails it again."""
+    """Approve & Email: issues a draft (due date from its payment terms) and emails the PDF to the customer. On an issued invoice it emails it again."""
     from app.mfg.invoice_doc import email_invoice
     from app.mfg.sales import issue_invoice as issue
 
@@ -447,8 +469,6 @@ def send_invoice(request: Request, number: str, db: Session = Depends(get_db), _
             raise ValueError("a void invoice can't be sent")
         was_draft = inv.status == "draft"
         if was_draft:
-            if inv.due_on is None:
-                inv.due_on = date.today()
             issue(db, inv.id)
         ok, info = email_invoice(db, inv)
         done = f"Invoice {number} approved and issued. " if was_draft else ""

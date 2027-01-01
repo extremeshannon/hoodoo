@@ -308,6 +308,7 @@ def _invoice_email(db: Session, customer_id) -> str:
 def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
     from decimal import Decimal
 
+    from app.mfg import terms
     from app.mfg.sales_models import MfgInvoiceLine, MfgPaymentAllocation, MfgSalesOrder
 
     row = db.scalar(select(MfgInvoice).where(MfgInvoice.number == iid))
@@ -333,7 +334,10 @@ def fin_invoice_page(db: Session, iid: str) -> dict[str, Any] | None:
         "email": _invoice_email(db, row.customer_id),
         "order": so.number if so else "",
         "issued": live.fmt_date(row.issued_at),
-        "due": live.fmt_date(row.due_on),
+        "due": terms.due_text(row),
+        "terms": terms.label(row.payment_terms),
+        "terms_code": row.payment_terms,
+        "terms_options": terms.OPTIONS,
         "subtotal": live.fmt_money(row.subtotal),
         "shipping": live.fmt_money(row.shipping_amount),
         "tax": live.fmt_money(row.tax_amount),

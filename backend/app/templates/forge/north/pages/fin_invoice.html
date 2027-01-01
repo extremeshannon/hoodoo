@@ -17,7 +17,7 @@
   </div>
 </div>
 <section class="panel ivk">
-  <div><span>Issued<b>{{ v.issued }}</b></span></div><div><span>Due<b>{{ v.due }}</b></span></div><div><span>Total<b class="big">{{ v.total }}</b></span></div>
+  <div><span>Issued<b>{{ v.issued }}</b></span></div><div><span>Terms{% if v.status_raw == 'draft' %}<form class="nform-inline" method="post" action="/forge/actions/invoices/{{ v.no }}/terms"><select name="payment_terms" aria-label="Payment terms" onchange="this.form.submit()" style="height:34px;max-width:170px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font:inherit;font-weight:600">{% for k, l in v.terms_options %}<option value="{{ k }}" {{ 'selected' if k == v.terms_code }}>{{ l }}</option>{% endfor %}</select><noscript><button class="btn btn-sm" type="submit">Save</button></noscript></form>{% else %}<b>{{ v.terms }}</b>{% endif %}</span></div><div><span>Due<b>{{ v.due }}</b>{% if v.status_raw == 'draft' %}<small>if sent today</small>{% endif %}</span></div><div><span>Total<b class="big">{{ v.total }}</b></span></div>
   <div><span>Paid<b>{{ v.paid }}</b></span></div><div><span>Balance Due<b class="o big">{{ v.balance }}</b></span></div>
 </section>
 <div class="fiv-grid">

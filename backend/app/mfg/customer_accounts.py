@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.mfg.business_models import MfgCustomer
 from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact
+from app.mfg.terms import TERMS
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +71,11 @@ def save_customer(db: Session, customer_id, data: dict) -> MfgCustomer:
             raise CustomerError("Customer not found", 404)
     row.name, row.kind = name, kind
     row.notes = _clean(data.get("notes"))
+    terms = _clean(data.get("payment_terms"))
+    if terms:  # blank or not on the form: leave as is
+        if terms not in TERMS:
+            raise CustomerError("Payment terms are not on the list")
+        row.payment_terms = terms
     row.active = bool(data.get("active", True))
     if not row.active:
         # An inactive customer can't see their orders and proofs.

@@ -21,6 +21,7 @@ from app.mfg.business_models import MfgCustomer, MfgInventoryItem
 from app.mfg.inventory import InventoryError, post_transaction
 from app.mfg.models import MfgProduct, MfgProductRelease, MfgProductRevision, MfgProductVariant
 from app.mfg.proofs import ProofError, approved_revisions
+from app.mfg.terms import TERMS, due_date, shop_date
 from app.mfg.sales_models import (
     MfgCustomerAddress,
     MfgCustomerContact,
@@ -374,7 +375,7 @@ def create_invoice(db: Session, payload: dict) -> MfgInvoice:
     kind = payload.get("kind") or "standard"
     if kind not in {"standard", "deposit", "progress", "partial", "final", "credit", "refund"}:
         raise SalesError("Invoice kind is not configured")
-    invoice = MfgInvoice(number=_number(db, MfgInvoice, "HO", 100001), customer_id=customer_id, sales_order_id=None if order is None else order.id, kind=kind, jurisdiction=payload.get("jurisdiction") or (None if order is None else db.get(MfgQuote, order.quote_id).jurisdiction if order.quote_id else None), shipping_amount=_money(payload.get("shipping_amount") or 0), notes=payload.get("notes"))
+    invoice = MfgInvoice(number=_number(db, MfgInvoice, "HO", 100001), customer_id=customer_id, sales_order_id=None if order is None else order.id, kind=kind, jurisdiction=payload.get("jurisdiction") or (None if order is None else db.get(MfgQuote, order.quote_id).jurisdiction if order.quote_id else None), shipping_amount=_money(payload.get("shipping_amount") or 0), notes=payload.get("notes"), payment_terms=db.get(MfgCustomer, customer_id).payment_terms)
     db.add(invoice)
     db.flush()
     taxable = Decimal("0.00")
@@ -421,8 +422,25 @@ def issue_invoice(db: Session, invoice_id) -> MfgInvoice:
         raise SalesError("Only a draft invoice can be issued")
     if invoice.tax_state == "not_configured":
         raise SalesError("Tax is not configured for this invoice. Add a tax rule or an exemption before issuing.")
+    now = datetime.now(timezone.utc)
+    if invoice.due_on is None:
+        invoice.due_on = due_date(invoice.payment_terms, shop_date(now))
     invoice.status = "issued"
-    invoice.issued_at = datetime.now(timezone.utc)
+    invoice.issued_at = now
+    db.commit()
+    return invoice
+
+
+def set_invoice_terms(db: Session, invoice_id, terms: str) -> MfgInvoice:
+    if terms not in TERMS:
+        raise SalesError("Payment terms are not on the list")
+    invoice = db.get(MfgInvoice, invoice_id, with_for_update=True)
+    if invoice is None:
+        raise SalesError("Invoice not found", 404)
+    if invoice.status != "draft":
+        raise SalesError("Terms can only be changed while the invoice is a draft")
+    invoice.payment_terms = terms
+    invoice.due_on = None  # set from the terms when it is issued
     db.commit()
     return invoice
 

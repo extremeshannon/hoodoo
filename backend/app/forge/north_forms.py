@@ -22,6 +22,9 @@ def options(db: Session, *kinds: str) -> dict[str, Any]:
             (str(r.id), r.name)
             for r in db.scalars(select(MfgCustomer).where(MfgCustomer.active.is_(True)).order_by(MfgCustomer.name)).all()
         ]
+        from app.mfg.terms import OPTIONS
+
+        out["FORM_TERMS"] = OPTIONS
         out["FORM_CUSTOMER_KINDS"] = [(k, _label(k)) for k in ("business", "individual", "wholesale", "retail")]
     if "products" in kinds:
         from app.mfg.models import MfgProduct, MfgProductCategory

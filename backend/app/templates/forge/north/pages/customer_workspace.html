@@ -8,7 +8,7 @@
   <section class="panel" style="padding:14px">
     {{ ui.panel_head('user-round', 'Customer Details') }}
     <form class="nform" method="post" action="/forge/actions/customers/{{ c.id }}">
-      {{ f.customer_fields(c.form, FORM_CUSTOMER_KINDS) }}
+      {{ f.customer_fields(c.form, FORM_CUSTOMER_KINDS, FORM_TERMS) }}
       <div class="wide">{{ f.switch('active', 'Active', c.active, 'Inactive customers drop out of quote and order pickers and lose sign-in') }}</div>
       {{ f.submit('Save Details') }}
     </form>
