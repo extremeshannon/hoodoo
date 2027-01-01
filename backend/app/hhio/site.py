@@ -476,6 +476,19 @@ def account_invoice_pdf(request: Request, iid: int, db: DB, user: Viewer):
                                                                   "Cache-Control": "private, no-store"})
 
 
+@router.get("/account/hoodoo-invoices/{number}.pdf")
+def account_hoodoo_invoice_pdf(request: Request, number: str, db: DB, user: Viewer):
+    if not user:
+        return go(request, "/login")
+    from app.mfg.invoice_doc import invoice_pdf
+    from app.shared_customers import my_hoodoo_invoice
+    inv = my_hoodoo_invoice(db, user, number)
+    if inv is None:
+        raise HTTPException(status_code=404)
+    return Response(bytes(invoice_pdf(db, inv)), media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="{inv.number}.pdf"', "Cache-Control": "private, no-store"})
+
+
 # ------------------------------------------------------------------ rig intake (manifest QR code -> /intake?src=manifest)
 SITE_URL = os.getenv("HHIO_SITE_URL", "https://www.heres-hopin-it-opens.com").rstrip("/")
 LOFT_URL = os.getenv("HHIO_LOFT_URL", "https://forge.hoodooak.com/loft").rstrip("/")

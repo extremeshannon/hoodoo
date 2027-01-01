@@ -86,7 +86,7 @@
     </div>
     <div class="card">
       <div class="tabs">
-        {% for k, l in [('equipment', 'Equipment (%d)' % own|length), ('history', 'Service History'), ('work', 'Work Orders (%d)' % wos|length)] %}
+        {% for k, l in [('equipment', 'Equipment (%d)' % own|length), ('history', 'Service History'), ('work', 'Work Orders (%d)' % wos|length), ('invoices', 'Invoices (%d)' % (loft_invs|length + hoodoo.invoices|length)), ('hoodoo', 'Hoodoo (%d)' % (hoodoo.orders|length + hoodoo.quotes|length))] %}
         <a class="{{ 'on' if tab == k }}" href="?id={{ sel.id }}&tab={{ k }}">{{ l }}</a>{% endfor %}
       </div>
       {% if tab == 'history' %}
@@ -97,6 +97,18 @@
         <div class="tw"><table class="t"><thead><tr><th>Work Order</th><th>Rig</th><th>Services</th><th>Due</th><th>Status</th></tr></thead><tbody>
         {% for w in wos %}<tr><td><a class="tag" href="/loft/work-orders/{{ w.id }}">{{ w.no }}</a></td><td class="tag">{{ w.rig_label or '—' }}</td><td>{{ w.service_labels }}</td><td>{{ fd(w.due_date) }}</td><td>{{ pill(w.st[1], w.st[0]) }}</td></tr>
         {% else %}<tr><td colspan="5" class="empty">No work orders.</td></tr>{% endfor %}</tbody></table></div>
+      {% elif tab == 'invoices' %}
+        <div class="tw"><table class="t"><thead><tr><th>Invoice</th><th>Division</th><th>Date</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>
+        {% for i in loft_invs %}<tr><td><a class="tag" href="/loft/invoices/{{ i.id }}">{{ i.invoice_number }}</a></td><td>Parachute Loft</td><td>{{ fd(i.issued_on) }}</td><td class="num">{{ money(i.amount_cents) }}</td><td class="num">{{ money(i.balance_cents) }}</td><td>{{ pill(i.st[1], i.st[0]) }}</td></tr>{% endfor %}
+        {% for i in hoodoo.invoices %}<tr><td><a class="tag" href="/forge/financials/invoices/{{ i.number }}">{{ i.number }}</a></td><td>Hoodoo</td><td>{{ fd(i.issued) }}</td><td class="num">${{ '{:,.2f}'.format(i.total) }}</td><td class="num">${{ '{:,.2f}'.format(i.balance) }}</td><td>{{ pill({'Paid': 'ok', 'Overdue': 'bad', 'Unpaid': 'warn', 'Partly Paid': 'warn'}.get(i.state, 'muted'), i.state) }}</td></tr>{% endfor %}
+        {% if not loft_invs and not hoodoo.invoices %}<tr><td colspan="6" class="empty">No invoices.</td></tr>{% endif %}</tbody></table></div>
+      {% elif tab == 'hoodoo' %}
+        <div class="bar"><span class="note">{{ hoodoo.kind }} · Terms: {{ hoodoo.terms }}</span><span class="sp"></span>{% if hoodoo.id %}<a class="btn sm" href="/forge/customers/{{ hoodoo.id }}">{{ icon('external-link') }} Open in Forge</a>{% endif %}</div>
+        {% if hoodoo.notes %}<p class="note">{{ hoodoo.notes }}</p>{% endif %}
+        <div class="tw"><table class="t"><thead><tr><th>Number</th><th>Items</th><th>Date</th><th>Status</th><th>Payment</th></tr></thead><tbody>
+        {% for o in hoodoo.orders %}<tr><td><a class="tag" href="/forge/orders/{{ o.number }}">{{ o.number }}</a></td><td>{{ o.what }}</td><td>{{ fd(o.created) }}</td><td>{{ o.status }}</td><td>{{ o.payment }}</td></tr>{% endfor %}
+        {% for x in hoodoo.quotes %}<tr><td><a class="tag" href="/forge/financials/quotes/{{ x.number }}">{{ x.number }}</a></td><td>Quote</td><td>{{ fd(x.created) }}</td><td>{{ x.status }}</td><td></td></tr>{% endfor %}
+        {% if not hoodoo.orders and not hoodoo.quotes %}<tr><td colspan="5" class="empty">No Hoodoo orders or quotes.</td></tr>{% endif %}</tbody></table></div>
       {% else %}
         <div class="bar">{% if sel.is_active and sel.n_inactive_rigs %}<a class="note" href="?id={{ sel.id }}&tab=equipment{{ '' if show_inactive else '&show_inactive=1' }}">{{ 'Hide' if show_inactive else 'Show' }} {{ sel.n_inactive_rigs }} inactive rig{{ 's' if sel.n_inactive_rigs != 1 }}</a>{% endif %}<span class="sp"></span><a class="btn sm" href="/loft/rigs/new?owner={{ sel.id }}">{{ icon('plus') }} Add equipment</a></div>
         <div class="tw"><table class="t"><thead><tr><th>Rig</th><th>Container</th><th>Reserve</th><th>AAD</th><th>Reserve Due</th><th>Status</th></tr></thead><tbody>

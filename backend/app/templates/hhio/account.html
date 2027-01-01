@@ -2,11 +2,19 @@
 {% import "_m.html" as m with context %}
 {% block title %}My Loft · Here's Hopin It Opens{% endblock %}
 {% block hero %}
-{% call m.hero("My Loft", "Hi, " ~ ((user.full_name or user.email).split(' ')[0]), "Your gear, due dates and service history with Here's Hopin It Opens.") %}
+{% call m.hero("My Loft", "Hi, " ~ ((user.full_name or user.email).split(' ')[0]), "Your gear, loft jobs, Hoodoo orders and invoices in one place.") %}
 <div class="row"><a class="btn" href="{{ u('/request') }}">{{ icon('send') }} Send a Gear Request</a><a class="btn ghost" href="{{ u('/pricing') }}">{{ icon('tag') }} Prices</a></div>
 {% endcall %}
 {% endblock %}
 {% macro due(days, d) %}{% if days is none %}<span class="pill muted">No record</span>{% elif days < 0 %}<span class="pill bad">Overdue since {{ d.strftime('%b %-d, %Y') }}</span>{% elif days <= 30 %}<span class="pill warn">Due {{ d.strftime('%b %-d, %Y') }} · {{ days }} days</span>{% else %}<span class="pill ok">Due {{ d.strftime('%b %-d, %Y') }}</span>{% endif %}{% endmacro %}
+{% macro hoodoo_orders() %}{% if me.hoodoo.orders or me.store_orders %}
+    <h2 class="h2 l" style="font-size:30px">Hoodoo Orders</h2>
+    <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
+      <table class="t"><tr><th>Order</th><th>Date</th><th>Items</th><th>Status</th><th>Payment</th></tr>
+      {% for o in me.hoodoo.orders + me.store_orders %}<tr><td>{{ o.number }}</td><td>{{ o.created.strftime('%b %-d, %Y') }}</td><td>{{ o.what }}</td><td>{{ o.status }}</td><td>{{ o.payment }}</td></tr>{% endfor %}
+      </table>
+    </div>
+{% endif %}{% endmacro %}
 {% block body %}
 <section class="sec">
   <div class="wrap">
@@ -84,18 +92,24 @@
     </div>
     {% endif %}
 
-    {% if me.invoices %}
+    {% if me.invoices or me.hoodoo.invoices %}
     <h2 class="h2 l" style="font-size:30px">Invoices</h2>
     <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">
-      <table class="t"><tr><th>Invoice</th><th>Date</th><th>For</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr>
-      {% for i in me.invoices %}<tr><td>{{ i.invoice_number }}</td><td>{{ i.issued_on.strftime('%b %-d, %Y') if i.issued_on else '' }}</td>
+      <table class="t"><tr><th>Invoice</th><th>From</th><th>Date</th><th>For</th><th>Total</th><th>Balance</th><th>Status</th><th></th></tr>
+      {% for i in me.invoices %}<tr><td>{{ i.invoice_number }}</td><td>Parachute Loft</td><td>{{ i.issued_on.strftime('%b %-d, %Y') if i.issued_on else '' }}</td>
         <td>{{ (i.description or '').replace('Loft work: ', '') }}</td><td>{{ money(i.amount_cents) }}</td><td>{{ money(i.balance_cents) }}</td>
         <td><span class="pill {{ i.st[1] }}">{{ 'Unpaid' if i.status == 'open' and not i.overdue else i.st[0] }}</span></td>
         <td style="white-space:nowrap">{% if i.pay_url %}<a class="btn sm" href="{{ u('/pay/' ~ i.pay_token) }}">{{ icon('credit-card') }} Pay now</a> {% endif %}<a class="btn line sm" href="{{ u('/account/invoices/%d.pdf' % i.id) }}" target="_blank">{{ icon('download') }} PDF</a></td></tr>{% endfor %}
+      {% for i in me.hoodoo.invoices %}<tr><td>{{ i.number }}</td><td>Hoodoo</td><td>{{ i.issued.strftime('%b %-d, %Y') if i.issued else '' }}</td><td>Due {{ i.due.strftime('%b %-d, %Y') if i.due else '' }}</td>
+        <td>${{ '{:,.2f}'.format(i.total) }}</td><td>${{ '{:,.2f}'.format(i.balance) }}</td>
+        <td><span class="pill {{ {'Paid': 'ok', 'Overdue': 'bad', 'Unpaid': 'warn', 'Partly Paid': 'warn'}.get(i.state, 'muted') }}">{{ i.state }}</span></td>
+        <td><a class="btn line sm" href="{{ u('/account/hoodoo-invoices/%s.pdf' % i.number) }}" target="_blank">{{ icon('download') }} PDF</a></td></tr>{% endfor %}
       </table>
-      <p style="color:var(--dim);font-size:14px;margin:10px 0 4px">Pay online with Pay now, or at the loft by cash, check or card.</p>
+      <p style="color:var(--dim);font-size:14px;margin:10px 0 4px">{% if me.invoices %}Pay loft invoices online with Pay now, or at the loft by cash, check or card. {% endif %}{% if me.hoodoo.invoices %}Hoodoo is a division of Here's Hopin It Opens; how to pay is on each Hoodoo invoice.{% endif %}</p>
     </div>
     {% endif %}
+
+    {{ hoodoo_orders() }}
 
     <h2 class="h2 l" style="font-size:30px">Service History</h2>
     <div class="card" style="padding:8px 14px;margin-bottom:34px;overflow-x:auto">

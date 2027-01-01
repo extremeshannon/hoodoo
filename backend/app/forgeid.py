@@ -117,6 +117,8 @@ def _first_sign_in(db: Session, ident: dict) -> User | None:
     db.add(user)
     db.flush()
     _call("PUT", "/v1/links", {"identity_id": ident["id"], "app_user_id": str(user.id)})
+    from app.shared_customers import link_login
+    link_login(db, user, note="First signed in with their shared account")
     db.commit()
     log.info("forgeid: first sign-in made customer account %s for identity %s", user.id, ident["id"])
     return user

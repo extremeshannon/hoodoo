@@ -104,8 +104,14 @@ def create_customer(db: Session, payload: dict) -> MfgCustomer:
         raise InventoryError("A customer needs a name")
     row = MfgCustomer(kind=kind, name=name, branding_customer_id=payload.get("branding_customer_id"), user_id=payload.get("user_id"), notes=payload.get("notes"))
     db.add(row)
+    from app.shared_customers import SharedCustomerError, push_to_loft
+
     try:
+        push_to_loft(db, row)
         db.commit()
+    except SharedCustomerError as exc:
+        db.rollback()
+        raise InventoryError(str(exc)) from exc
     except IntegrityError as exc:
         db.rollback()
         raise InventoryError("That customer is already linked", 409) from exc

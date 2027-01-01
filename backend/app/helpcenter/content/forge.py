@@ -199,10 +199,12 @@ SECTIONS = [
      "articles": [
         {"slug": "dir", "title": "Customer directory and workspace", "body": [
             ("p", "Each customer has a workspace with their orders, quotes, contacts, addresses, notes, branding and artwork, and communications."),
+            ("p", "This is one list shared with the HHIO parachute loft. Name, email, phone, address and Active are the same on both sides; payment terms, type and notes here belong to Hoodoo. "
+                  "The workspace also shows their rigs, loft jobs and invoices from both. Use Show to see only Hoodoo buyers or only people with rigs."),
         ]},
         {"slug": "portal", "title": "Customer sign-in (portal)", "body": [
             ("p", "Turn on sign-in uses the email in Customer Details. It creates their store login (or links an existing one) and sends a welcome email with a set-password link (while store emails are in test mode, or if the email fails, the link shows on screen to pass on). "
-                  "They can then see their proofs and orders. Turn off sign-in stops that without deleting their account."),
+                  "One login works on hoodooak.com and heres-hopin-it-opens.com, and shows their orders, rigs, loft jobs and invoices. Turn off sign-in stops that on both without deleting their account."),
             ("warn", "Customer account pages can be off for the whole shop. An admin turns them on with Turn on customer pages."),
         ]},
         {"slug": "inq", "title": "Web inquiries", "body": [

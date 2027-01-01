@@ -39,6 +39,8 @@ class MfgCustomer(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     branding_customer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_branding_customers.id", ondelete="RESTRICT"))
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # The same customer on the shared HHIO + Hoodoo list (loft.customers; see app/shared_customers.py).
+    loft_customer_id: Mapped[int | None] = mapped_column(Integer, unique=True)
     notes: Mapped[str | None] = mapped_column(Text)
     payment_terms: Mapped[str] = mapped_column(String(30), nullable=False, default="due_on_receipt", server_default="due_on_receipt")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")

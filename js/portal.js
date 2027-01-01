@@ -23,6 +23,9 @@
   /* ---------- data ---------- */
   var liveOrders = null;
   var orders = function () { return LIVE ? (liveOrders || []) : get("hak-orders", []); };
+  var both = { linked: false, orders: [], invoices: [], rigs: [], jobs: [] };  // shared HHIO + Hoodoo customer record (live)
+  var owed = function () { return both.invoices.filter(function (i) { return +i.balance > 0; }); };
+  var day = function (d) { return d ? fmt(d.length === 10 ? d + "T12:00:00" : d) : "—"; };
   var projects = function () { return get("hak-projects", []); };
   var designs = function () { return get("hak-designs", []); };
   var S = get("hak-portal", { proofs: [], quotes: [], invoices: [], activity: [], favs: {}, archived: {}, sample: false });
@@ -131,7 +134,7 @@
   function renderDash() {
     var os = orders(), pj = projects(), ds = designs(), act = os.filter(function (o) { return stageIx(o) < 6; });
     var cards = [["box", "Active orders", act.length, "portal-orders.html?status=active"], ["gear", "In production", os.filter(function (o) { return o.stage === "production"; }).length, "portal-orders.html?status=production"], ["image", "Saved designs", ds.length, "portal-designs.html"],
-      ["badge", "Pending approvals", pendingProofs().length, "portal-approvals.html"], ["file", "Open quotes", S.quotes.filter(function (q) { return q.status === "open"; }).length + pj.length, "portal-quotes.html"], ["file", "Invoices due", S.invoices.filter(function (i) { return i.status === "due"; }).length, "portal-quotes.html?tab=invoices"]];
+      ["badge", "Pending approvals", pendingProofs().length, "portal-approvals.html"], ["file", "Open quotes", S.quotes.filter(function (q) { return q.status === "open"; }).length + pj.length, "portal-quotes.html"], ["file", "Invoices due", LIVE ? owed().length : S.invoices.filter(function (i) { return i.status === "due"; }).length, "portal-quotes.html?tab=invoices"]];
     var acts = S.activity.slice(0, 6).concat(os.slice(0, 3).map(function (o) { return { at: o.created, text: "Order " + o.number + " placed" }; })).concat(pj.slice(0, 3).map(function (p) { return { at: p.at, text: "Project " + p.ref + " submitted" }; })).sort(function (a, b) { return b.at.localeCompare(a.at); }).slice(0, 6);
     var focus = os[0];
     $("#pt-main").innerHTML = sampleBanner() + '<div class="kpis">' + cards.map(function (c) { return '<a class="kpi" href="' + c[3] + '"><svg class="i"><use href="#' + c[0] + '"/></svg><span>' + c[1] + "</span><b>" + c[2] + "</b></a>"; }).join("") + "</div>" +
@@ -139,7 +142,7 @@
       '<section class="box"><div class="bh"><svg class="i"><use href="#gear"/></svg>Production overview</div><div class="bb">' + (focus ? '<p style="margin:0 0 8px"><b>' + esc(focus.number) + "</b> · " + esc(focus.lines.map(function (l) { return l.name; }).join(", ")) + "</p>" + milestones(focus) + '<a class="btn btn-ghost btn-sm" href="portal-order.html?id=' + encodeURIComponent(focus.id) + '#tracking" style="margin-top:10px">View tracking</a>' : empty("Nothing in production", "Your next order’s progress appears here.")) + "</div></section></div>" +
       '<div class="two" style="margin-top:14px"><section class="box"><div class="bh"><svg class="i"><use href="#refresh"/></svg>Recent activity</div><div class="bb">' + (acts.length ? '<ul class="profiles">' + acts.map(function (a) { return "<li><span>" + esc(a.text) + '</span><small class="muted" style="margin-left:auto">' + fmt(a.at, true) + "</small></li>"; }).join("") + "</ul>" : empty("No activity yet", "")) + "</div></section>" +
       '<section class="box"><div class="bh"><svg class="i"><use href="#sliders"/></svg>Quick actions</div><div class="bb"><div class="qa">' + [["design-studio.html", "design", "Start a new design"], ["project-artwork.html", "upload", "Upload artwork"], ["request-quote.html", "file", "Request a quote"], ["shop.html", "cart", "Place an order"], ["portal-orders.html", "refresh", "Reorder"], ["contact.html", "mail", "Get support"]].map(function (q) { return '<a href="' + q[0] + '"><svg class="i"><use href="#' + q[1] + '"/></svg>' + q[2] + "</a>"; }).join("") + "</div>" +
-      ((S.sample || LIVE) ? "" : '<p class="hint" style="margin-top:12px">Mockup: no proofs, quotes or invoices exist yet. <button class="linkbtn" type="button" id="load-sample">Load sample data</button> to preview those pages.</p>') + "</div></section></div>";
+      ((S.sample || LIVE) ? "" : '<p class="hint" style="margin-top:12px">Mockup: no proofs, quotes or invoices exist yet. <button class="linkbtn" type="button" id="load-sample">Load sample data</button> to preview those pages.</p>') + "</div></section></div>" + sharedBoxes();
   }
   function empty(t, p, extra) { return '<div class="state" style="padding:22px"><h3 style="font-size:20px">' + t + "</h3>" + (p ? "<p>" + p + "</p>" : "") + (extra || "") + "</div>"; }
   function milestones(o) {
@@ -289,14 +292,25 @@
   }
 
   /* ---------- 007-09 quotes & invoices ---------- */
+  function rowsTable(h, rows) { return '<div class="tscroll" tabindex="0" role="region"><table class="ptable" style="min-width:520px"><thead><tr>' + h.map(function (x) { return '<th scope="col">' + x + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return i ? "<td>" + c + "</td>" : '<th scope="row">' + c + "</th>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; }
+  function sharedBoxes() {
+    var h = "";
+    if (both.orders.length) h += '<section class="box" style="margin-top:14px"><div class="bh"><svg class="i"><use href="#box"/></svg>Shop orders</div><div class="bb">' + rowsTable(["Order", "Date", "Items", "Status", "Payment"], both.orders.map(function (o) { return [esc(o.number), day(o.date), esc(o.items), esc(o.status), esc(o.payment)]; })) + "</div></section>";
+    if (both.rigs.length || both.jobs.length) h += '<section class="box" style="margin-top:14px"><div class="bh"><svg class="i"><use href="#chute"/></svg>Parachute loft<a class="lnk" href="https://www.heres-hopin-it-opens.com/account" style="margin-left:auto;font:600 14px var(--body);text-transform:none">Full loft records</a></div><div class="bb"><p class="hint">Hoodoo is a division of Here’s Hopin It Opens. Your login works on both sites.</p>' +
+      (both.rigs.length ? rowsTable(["Rig", "Container", "Reserve due"], both.rigs.map(function (r) { return [esc(r.label), esc(r.container || "—"), day(r.reserve_due)]; })) : "") +
+      (both.jobs.length ? rowsTable(["Loft job", "Date", "Rig", "Services", "Status"], both.jobs.map(function (w) { return [esc(w.number), day(w.date), esc(w.rig || "—"), esc(w.services), esc(w.status)]; })) : "") + "</div></section>";
+    return h;
+  }
   function renderQuotes() {
     var tab = new URLSearchParams(location.search).get("tab") === "invoices" ? "inv" : "q";
     function draw() {
       var pj = projects(), qrows = pj.map(function (p) { return { id: p.ref, title: p.project.details.name, amount: null, status: "review", at: p.at }; }).concat(S.quotes);
-      var due = S.invoices.filter(function (i) { return i.status === "due"; }).reduce(function (n, i) { return n + i.amount; }, 0);
-      $("#pt-main").innerHTML = sampleBanner() + '<div class="kpis">' + [["file", "Open quotes", qrows.filter(function (q) { return q.status === "open" || q.status === "review"; }).length], ["file", "Open invoices", S.invoices.filter(function (i) { return i.status === "due"; }).length], ["cart", "Total due", money(due)], ["badge", "Paid", S.invoices.filter(function (i) { return i.status === "paid"; }).length]].map(function (c) { return '<div class="kpi"><svg class="i"><use href="#' + c[0] + '"/></svg><span>' + c[1] + "</span><b>" + c[2] + "</b></div>"; }).join("") + "</div>" +
-        '<div class="tabs" role="tablist" style="margin-top:14px"><button type="button" role="tab" aria-selected="' + (tab === "q") + '" data-tab="q">Quotes (' + qrows.length + ')</button><button type="button" role="tab" aria-selected="' + (tab === "inv") + '" data-tab="inv">Invoices (' + S.invoices.length + ")</button></div>" +
+      var due = LIVE ? owed().reduce(function (n, i) { return n + +i.balance; }, 0) : S.invoices.filter(function (i) { return i.status === "due"; }).reduce(function (n, i) { return n + i.amount; }, 0);
+      var nDue = LIVE ? owed().length : S.invoices.filter(function (i) { return i.status === "due"; }).length, nInv = LIVE ? both.invoices.length : S.invoices.length;
+      $("#pt-main").innerHTML = sampleBanner() + '<div class="kpis">' + [["file", "Open quotes", qrows.filter(function (q) { return q.status === "open" || q.status === "review"; }).length], ["file", "Open invoices", nDue], ["cart", "Total due", money(due)], ["badge", "Paid", LIVE ? both.invoices.filter(function (i) { return i.status === "Paid"; }).length : S.invoices.filter(function (i) { return i.status === "paid"; }).length]].map(function (c) { return '<div class="kpi"><svg class="i"><use href="#' + c[0] + '"/></svg><span>' + c[1] + "</span><b>" + c[2] + "</b></div>"; }).join("") + "</div>" +
+        '<div class="tabs" role="tablist" style="margin-top:14px"><button type="button" role="tab" aria-selected="' + (tab === "q") + '" data-tab="q">Quotes (' + qrows.length + ')</button><button type="button" role="tab" aria-selected="' + (tab === "inv") + '" data-tab="inv">Invoices (' + nInv + ")</button></div>" +
         '<div class="tabpanel">' + (tab === "q" ? (qrows.length ? table(["Quote", "Date", "Description", "Amount", "Status", ""], qrows.map(function (q) { return ["<b>" + esc(q.id) + "</b>" + (/SAMPLE/.test(q.id) ? ' <span class="ph-tag">Sample</span>' : ""), fmt(q.at), esc(q.title), q.amount == null ? '<span class="muted">Pending review</span>' : money(q.amount), '<span class="st">' + ({ review: "Awaiting our review", open: "Open · expires " + fmt(q.expires), accepted: "Accepted", expired: "Expired" })[q.status] + "</span>", q.status === "open" ? '<button class="btn btn-solid btn-sm" type="button" data-accept="' + esc(q.id) + '">Accept</button>' : ""]; })) : empty("No quotes yet", "Quotes for your projects appear here.", '<a class="btn btn-solid btn-sm" href="request-quote.html">Request a quote</a>')) :
+          LIVE ? (nInv ? rowsTable(["Invoice", "From", "Date", "Due", "Total", "Balance", "Status", ""], both.invoices.map(function (i) { return [esc(i.number), esc(i.from), day(i.date), day(i.due), money(+i.total), money(+i.balance), '<span class="st">' + esc(i.status) + "</span>", (i.pay ? '<a class="btn btn-solid btn-sm" href="' + esc(i.pay) + '">Pay now</a> ' : "") + '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + esc(i.pdf) + '">PDF</a>']; })) : empty("No invoices", "Invoices from Hoodoo and the parachute loft appear here.")) :
           (S.invoices.length ? table(["Invoice", "Date", "Description", "Amount", "Status", ""], S.invoices.map(function (i) { return ["<b>" + esc(i.id) + '</b> <span class="ph-tag">Sample</span>', fmt(i.at), esc(i.title), money(i.amount), '<span class="st">' + (i.status === "due" ? "Payment due" : "Paid") + "</span>", i.status === "due" ? '<button class="btn btn-solid btn-sm" type="button" data-pay="' + esc(i.id) + '">Pay now</button>' : ""]; })) : empty("No invoices", "Invoices appear here once a quote is accepted.", (S.sample || LIVE) ? "" : '<button class="btn btn-ghost btn-sm" type="button" id="load-sample">Load sample data (mockup)</button>'))) + "</div>";
       $$("[data-tab]").forEach(function (b) { b.onclick = function () { tab = b.dataset.tab; draw(); }; });
       $$("[data-accept]").forEach(function (b) { b.onclick = function () { var q = S.quotes.filter(function (x) { return x.id === b.dataset.accept; })[0]; if (!q || q.status !== "open") { toast("This quote was already accepted."); return; } if (new Date(q.expires) < new Date()) { q.status = "expired"; save(); draw(); return; } q.status = "accepted"; log("Accepted quote " + q.id); save(); draw(); toast("Quote " + esc(q.id) + " accepted. We’ll issue an invoice."); }; });
@@ -416,8 +430,8 @@
     $("#pt-main").innerHTML = '<div class="state"><div class="spinner" aria-hidden="true"></div><p>Loading your account…</p></div>';
     LV.refreshMe().then(function (me) {
       session = { email: me.email, name: me.full_name || "", role: me.role };
-      return Promise.all([LV.orders(), LV.req("GET", "/api/store/account")]);
-    }).then(function (res) { liveOrders = res[0]; acct = res[1]; render(); }, function (e) {
+      return Promise.all([LV.orders(), LV.req("GET", "/api/store/account"), LV.req("GET", "/api/store/account/together").catch(function () { return both; })]);
+    }).then(function (res) { liveOrders = res[0]; acct = res[1]; both = res[2]; render(); }, function (e) {
       if (e.status === 401) { location.replace("portal-login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search)); return; }
       $("#pt-main").innerHTML = '<div class="state err"><svg class="i"><use href="#alert"/></svg><h3>We couldn’t load your account</h3><p>' + esc(e.message) + '</p><a class="btn btn-ghost btn-sm" href="">Try again</a></div>';
     });

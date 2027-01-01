@@ -12,7 +12,7 @@ from app.mfg.business_models import MfgCustomer
 
 
 def _customers_map(db: Session) -> dict[str, str]:
-    rows = db.scalars(select(MfgCustomer).order_by(MfgCustomer.name).limit(200)).all()
+    rows = db.scalars(select(MfgCustomer).order_by(MfgCustomer.name)).all()
     return {r.name: "person" for r in rows}
 
 
@@ -31,8 +31,13 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
         ).all()
     )
     quotes = dict(db.execute(select(MfgQuote.customer_id, func.count()).group_by(MfgQuote.customer_id)).all())
-    from app.mfg.customer_accounts import main_contact
-    from app.mfg.sales_models import MfgInvoice
+    from app import shared_customers as shared
+    from app.mfg.sales_models import MfgCustomerContact, MfgInvoice
+
+    contacts: dict = {}
+    for ct in db.scalars(select(MfgCustomerContact).order_by(MfgCustomerContact.can_access_portal.desc(), MfgCustomerContact.id)).all():
+        contacts.setdefault(ct.customer_id, ct)
+    loft = shared.counts(db)
 
     invoiced = dict(
         db.execute(
@@ -41,7 +46,8 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
     )
     directory = []
     for row in rows:
-        ct = main_contact(db, row.id)
+        ct = contacts.get(row.id)
+        side = loft.get(str(row.id), {})
         directory.append(
             (
                 str(row.id),
@@ -56,6 +62,8 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
                 "Active" if row.active else "Inactive",
                 live.fmt_date(row.created_at),
                 live.fmt_money(invoiced[row.id]) if row.id in invoiced else live.MISSING,
+                int(side.get("rigs", 0)),
+                int(side.get("jobs", 0)),
             )
         )
     first_id = str(rows[0].id) if rows else None
@@ -65,10 +73,10 @@ def customers_directory_page(db: Session) -> dict[str, Any]:
         "SD_STATS": live.stats(
             [
                 ("users", "Customers", "orange"),
-                ("briefcase", "Active Projects", "blue"),
+                ("package", "With Rigs", "blue"),
                 ("shopping-cart", "Open Orders", "green"),
             ],
-            {"Customers": len(directory), "Open Orders": live.sales_order_counts(db)["total"]},
+            {"Customers": len(directory), "With Rigs": sum(1 for s in loft.values() if s["rigs"]), "Open Orders": live.sales_order_counts(db)["total"]},
         ),
         "SD_ST": {"Active": ("bs-green", "circle-check"), "Inactive": ("bs-gray", "circle-pause")},
         "DIRECTORY": directory,
@@ -87,6 +95,7 @@ def _load_customer(db: Session, customer_id: str) -> MfgCustomer | None:
 
 
 def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
+    from app import shared_customers as shared
     from app.mfg.order_status import ORDER_STATUSES
     from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact, MfgQuote, MfgSalesOrder
 
@@ -110,6 +119,8 @@ def _customer_record(db: Session, row: MfgCustomer) -> dict[str, Any]:
         "addresses": [(a.kind.title(), a.lines.replace("\n", ", ")) for a in addresses],
         "orders": [(o.number, ORDER_STATUSES.get(o.status, o.status), live.fmt_date(o.created_at)) for o in orders],
         "quotes": [(q.number, q.status.replace("_", " ").title(), live.fmt_date(q.created_at)) for q in quotes],
+        "loft": shared.loft_side(db, row.loft_customer_id),
+        "invoices": shared.hoodoo_side(db, row.loft_customer_id)["invoices"] if row.loft_customer_id else [],
         **_customer_edit(db, row),
     }
 

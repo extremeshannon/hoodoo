@@ -264,6 +264,12 @@ def save_customer(db: Session, cid: int | None, name: str, email: str, phone: st
     if not name.strip():
         raise ValueError("A customer name is required")
     p = {"n": name.strip(), "e": email.strip() or None, "p": phone.strip() or None, "a": address.strip() or None, "no": notes.strip() or None}
+    from app.shared_customers import email_owner
+    old = customer(db, cid) if cid else None
+    if p["e"] and p["e"].lower() != ((old or {}).get("email") or "").lower():
+        dup = email_owner(db, p["e"], not_loft_id=cid)
+        if dup:
+            raise ValueError(f"{dup['name']} already has that email on the customer list. Open their record instead.")
     if cid:
         db.execute(text("UPDATE loft.customers SET name=:n, email=:e, phone=:p, address=:a, notes=:no, updated_at=now() WHERE id=:id"), {**p, "id": cid})
     else:

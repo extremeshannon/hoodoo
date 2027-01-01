@@ -50,15 +50,8 @@ def register(db: Session, *, first: str, last: str, email: str, phone: str, pass
     db.flush()
     forgeid.user_created(user)
     db.add(CustomerProfile(user_id=user.id, phone=phone.strip() or None, address={}, measurements={}))
-    match = sv._one(db, """SELECT id FROM loft.customers WHERE lower(email) = :e AND portal_user_id IS NULL
-                           ORDER BY id LIMIT 1""", {"e": email})
-    if match:
-        db.execute(text("UPDATE loft.customers SET portal_user_id = :u, portal_status = 'pending', updated_at = now() WHERE id = :id"),
-                   {"u": str(user.id), "id": match["id"]})
-    else:
-        db.execute(text("""INSERT INTO loft.customers (name, email, phone, portal_user_id, portal_status, notes)
-                           VALUES (:n, :e, :p, :u, 'linked', 'Signed up on the website')"""),
-                   {"n": name, "e": email, "p": phone.strip() or None, "u": str(user.id)})
+    from app.shared_customers import link_login
+    link_login(db, user, phone)
     db.commit()
     return user
 
@@ -66,12 +59,17 @@ def register(db: Session, *, first: str, last: str, email: str, phone: str, pass
 def my_loft(db: Session, user: User) -> dict:
     c = customer_for(db, user.id)
     out = {"customer": c, "linked": bool(c and c["portal_status"] == "linked"), "rigs": [], "history": [], "orders": [], "invoices": [],
+           "hoodoo": {"orders": [], "invoices": []}, "store_orders": [],
            "requests": sv._rows(db, """SELECT * FROM loft.service_requests WHERE portal_user_id = :u ORDER BY id DESC LIMIT 20""",
                                 {"u": str(user.id)})}
     for q in out["requests"]:
         q["label"] = request_label(q)
+    from app import shared_customers as shared
+    if user.role == "customer":
+        out["store_orders"] = shared.store_orders(db, user)
     if not out["linked"]:
         return out
+    out["hoodoo"] = shared.hoodoo_side(db, c["id"], customer_view=True)
     t = sv.today()
     rigs = sv.rigs(db, owner_id=c["id"])
     if c["id"] == sv.dz_customer_id(db):  # the dropzone's own login also sees its dropzone-owned rigs

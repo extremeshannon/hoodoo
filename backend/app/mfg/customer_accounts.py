@@ -17,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app import shared_customers as shared
 from app.mfg.business_models import MfgCustomer
 from app.mfg.sales_models import MfgCustomerAddress, MfgCustomerContact
 from app.mfg.terms import TERMS
@@ -61,6 +62,10 @@ def save_customer(db: Session, customer_id, data: dict) -> MfgCustomer:
         email = email.lower()
         if not _EMAIL_RE.match(email):
             raise CustomerError("That email address doesn't look right")
+    old = db.get(MfgCustomer, customer_id) if customer_id is not None else None
+    dup = shared.email_owner(db, email, not_loft_id=old.loft_customer_id if old else None)
+    if dup:
+        raise CustomerError(f"{dup['name']} already has that email on the customer list. Open their record instead.", 409)
     if customer_id is None:
         row = MfgCustomer(kind=kind, name=name)
         db.add(row)
@@ -106,6 +111,11 @@ def save_customer(db: Session, customer_id, data: dict) -> MfgCustomer:
             address = MfgCustomerAddress(customer_id=row.id, kind="billing", lines=text_lines)
             db.add(address)
         address.lines, address.region, address.postal_code, address.country = text_lines, region, postal, country
+    try:
+        shared.push_to_loft(db, row)  # name, email, phone, address and active are shared with the loft
+    except shared.SharedCustomerError as exc:
+        db.rollback()
+        raise CustomerError(str(exc)) from exc
     db.commit()
     return row
 
@@ -130,8 +140,10 @@ def set_sign_in(db: Session, customer_id, enabled: bool, site_url: str | None = 
     if not enabled:
         if contact is not None:
             contact.can_access_portal = False
-            db.commit()
-        return SignInResult(f"{row.name} can no longer see orders and proofs when signed in")
+        if row.loft_customer_id is not None:
+            shared.set_login(db, row.loft_customer_id, None)
+        db.commit()
+        return SignInResult(f"{row.name} can no longer see their orders, rigs or invoices when signed in")
     if not row.active:
         raise CustomerError("Make the customer active before turning on sign-in", 409)
     if contact is None or not contact.email:
@@ -155,6 +167,13 @@ def set_sign_in(db: Session, customer_id, enabled: bool, site_url: str | None = 
         user.is_active = True
     contact.user_id = user.id
     contact.can_access_portal = True
+    if row.loft_customer_id is not None:  # one login for hoodooak.com and heres-hopin-it-opens.com
+        db.flush()
+        try:
+            shared.set_login(db, row.loft_customer_id, user.id)
+        except shared.SharedCustomerError as exc:
+            db.rollback()
+            raise CustomerError(str(exc), 409) from exc
 
     settings = get_settings()
     db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)))
