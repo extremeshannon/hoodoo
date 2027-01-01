@@ -263,7 +263,7 @@ def receiving_location(db: Session) -> MfgStorageLocation:
             return row
     if len(found) == 1:
         return found[0]
-    return inventory.create_location(db, {"code": "SHOP", "name": "Shop", "kind": "facility"})
+    return inventory.create_location(db, {"code": "SHOP", "name": "Shop", "kind": "room"})
 
 
 def receive(db: Session, number: str, quantities: dict[str, str], *, location_id=None, packing_slip: str | None = None, user_id=None) -> MfgPurchaseOrder:
