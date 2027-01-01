@@ -33,7 +33,7 @@
 <div class="fiv-grid">
   <section class="panel span2">{{ ui.panel_head('box', 'Items (' ~ v.lines|length ~ ')') }}
     <table class="tbl tbl-f"><thead><tr><th>Item</th><th>Vendor Part #</th><th class="ar">Qty</th>{% if not v.draft %}<th class="ar">Received</th>{% endif %}<th class="ar">Unit Price</th><th class="ar">Amount</th>{% if v.draft %}<th></th>{% endif %}</tr></thead>
-      {% for l in v.lines %}<tr><td>{{ l.what }}{% if l.code %} <small style="color:#9aa0a6">{{ l.code }}</small>{% endif %}</td><td>{{ l.part }}</td><td class="ar">{{ l.qty }}</td>{% if not v.draft %}<td class="ar">{{ l.got }}</td>{% endif %}<td class="ar">{{ l.price }}</td><td class="ar b">{{ l.amount }}</td>{% if v.draft %}<td class="ar">{{ pur.act(url ~ '/lines/' ~ l.id ~ '/remove', 'Remove', 'x', cls='btn-sm') }}</td>{% endif %}</tr>
+      {% for l in v.lines %}<tr><td style="white-space:normal;min-width:180px">{{ l.what }}{% if l.code %} <small style="color:#9aa0a6">{{ l.code }}</small>{% endif %}</td><td>{{ l.part }}</td><td class="ar">{{ l.qty }}</td>{% if not v.draft %}<td class="ar">{{ l.got }}</td>{% endif %}<td class="ar">{{ l.price }}</td><td class="ar b">{{ l.amount }}</td>{% if v.draft %}<td class="ar">{{ pur.act(url ~ '/lines/' ~ l.id ~ '/remove', 'Remove', 'x', cls='btn-sm') }}</td>{% endif %}</tr>
       {% else %}{{ pur.empty_row(7, 'Nothing on this order yet. Add the first item below.') }}{% endfor %}</table></section>
   <section class="panel ivsum">{{ ui.panel_head('calculator', 'Total') }}
     <div class="fsum"><div><span>Items</span><b>{{ v.subtotal }}</b></div><div><span>Shipping</span><b>{{ v.shipping }}</b></div><div><span>Tax</span><b>{{ v.tax }}</b></div><div class="ta"><span>Total</span><b>{{ v.total }}</b></div></div>
@@ -67,7 +67,7 @@
 <section class="panel" id="receive" style="margin-top:10px">{{ ui.panel_head('package-check', 'Receive What Arrived') }}
   <form method="post" action="{{ url }}/receive">
     <table class="tbl tbl-f"><thead><tr><th>Item</th><th class="ar">Ordered</th><th class="ar">Received So Far</th><th class="ar">Arrived Now</th></tr></thead>
-      {% for l in v.lines if l.left != '0' %}<tr><td>{{ l.what }}</td><td class="ar">{{ l.qty }}</td><td class="ar">{{ l.got }}</td><td class="ar"><input name="qty_{{ l.id }}" type="number" step="any" min="0" max="{{ l.left }}" value="{{ l.left }}" aria-label="Arrived now: {{ l.what }}" style="width:110px;height:34px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font:inherit;text-align:right"></td></tr>{% endfor %}</table>
+      {% for l in v.lines if l.left != '0' %}<tr><td style="white-space:normal">{{ l.what }}</td><td class="ar">{{ l.qty }}</td><td class="ar">{{ l.got }}</td><td class="ar"><input name="qty_{{ l.id }}" type="number" step="any" min="0" max="{{ l.left }}" value="{{ l.left }}" aria-label="Arrived now: {{ l.what }}" style="width:110px;height:34px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font:inherit;text-align:right"></td></tr>{% endfor %}</table>
     <div class="nform" style="margin-top:10px">{{ f.inp('packing_slip', 'Packing slip #') }}{% if FORM_LOCATIONS|length > 1 %}{{ f.sel('location_id', 'Put it in', FORM_LOCATIONS, required=False, blank='Shop') }}{% endif %}{{ f.submit('Receive') }}</div>
   </form>
   <p class="nhint">Set a line to 0 if it didn't come. Stock items go into inventory at the price on this order.</p></section>

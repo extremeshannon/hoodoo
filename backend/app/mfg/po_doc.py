@@ -21,7 +21,9 @@ from app.mfg.models import MfgSupplier, MfgUnit
 logger = logging.getLogger("hoodoo.mfg.purchase_order")
 
 WHITE = (255, 255, 255)
-ROW = 36  # template px per line
+ROW = 36  # template px per item
+LINE = 22  # and for each further line of a long description
+MORE = 32  # room for "Continued on the next page"
 BOTTOM = 1085  # where the mountains start
 TABLE_END = 1240  # how far a table that carries on to the next page may run
 
@@ -43,6 +45,19 @@ def _fit(d: _Doc, text: str, width: float, size: float, font=("Bar", "")) -> str
     while text and d.pdf.get_string_width(text + "…") > _p(width):
         text = text[:-1]
     return text.rstrip() + "…"
+
+
+def _wrap(d: _Doc, text: str, width: float, size: float) -> list[str]:
+    """All of the text, on as many lines as it takes."""
+    out, line = [], ""
+    for word in _clean(text).split():
+        d.pdf.set_font("Bar", "", size)
+        if not line or d.pdf.get_string_width(f"{line} {word}") <= _p(width):
+            line = f"{line} {word}".strip()
+        else:
+            out.append(line)
+            line = word
+    return [_fit(d, t, width, size) for t in [*out, line]]
 
 
 def _qty_unit(db: Session, line) -> str:
@@ -114,11 +129,11 @@ def po_pdf(db: Session, po: MfgPurchaseOrder, *, status: str | None = None) -> b
         ends.append(y)
     top = max(ends) + 18
 
-    def header(top: float, count: int, foot: float) -> float:
+    def header(top: float, body: float, foot: float) -> float:
         pdf.set_draw_color(*RULE)
         pdf.set_line_width(0.8)
         pdf.set_fill_color(252, 253, 254)
-        pdf.rect(_p(40), _p(top), _p(1030), _p(50 + ROW * count + foot), round_corners=True, corner_radius=_p(14), style="DF")
+        pdf.rect(_p(40), _p(top), _p(1030), _p(50 + body + foot), round_corners=True, corner_radius=_p(14), style="DF")
         pdf.set_fill_color(*NAVY)
         pdf.rect(_p(40), _p(top), _p(1030), _p(46), round_corners=("TOP_LEFT", "TOP_RIGHT"), corner_radius=_p(14), style="F")
         d.rect(40, top + 46, 1070, top + 50, CYAN)
@@ -132,28 +147,31 @@ def po_pdf(db: Session, po: MfgPurchaseOrder, *, status: str | None = None) -> b
     if sums["tax"]:
         summary.append(("Tax", sums["tax"]))
     foot = 36 * len(summary) + 88 + (26 if missing else 0)
-    left = list(rows)
+    left = [(line, _wrap(d, line.description, 478, 11.5)) for line in rows]
+    height = lambda items: sum(ROW + LINE * (len(t) - 1) for _, t in items)  # noqa: E731
     while True:
-        last_fits = max(0, int((BOTTOM - top - 50 - foot) // ROW))
-        full_fits = max(1, int((TABLE_END - top - 50) // ROW))
-        if len(left) <= last_fits:
-            part, left, last = left, [], True
-        else:
-            take = min(full_fits, max(1, len(left) - 1))  # keep a line to go with the totals
-            part, left, last = left[:take], left[take:], False
-        y = header(top, max(1, len(part)), foot if last else 0)
-        for line in part:
+        last = height(left) <= BOTTOM - top - 50 - foot
+        part = left
+        if not last:
+            take = 1
+            while take < len(left) - 1 and height(left[: take + 1]) <= TABLE_END - top - 50 - MORE:  # keep a line to go with the totals
+                take += 1
+            part = left[:take]
+        left = left[len(part):]
+        y = header(top, max(ROW, height(part)), foot if last else MORE)
+        for line, texts in part:
             yc = y + ROW / 2
-            d.text(66, yc, _fit(d, line.description, 478, 11.5), 11.5)
+            for n, t in enumerate(texts):
+                d.text(66, yc + LINE * n, t, 11.5)
             d.text(560, yc, _fit(d, line.supplier_part_number or "", 150, 11.5), 11.5)
             d.text(790, yc, _qty_unit(db, line), 11.5, align="R")
-            d.text(920, yc, "To confirm" if line.unit_price is None else _money(line.unit_price), 11.5, align="R")
+            d.text(920, yc, "To confirm" if line.unit_price is None else purchasing.price_text(line.unit_price), 11.5, align="R")
             d.text(1046, yc, "" if line.unit_price is None else _money(purchasing.line_amount(line)), 11.5, align="R")
-            y += ROW
+            y += ROW + LINE * (len(texts) - 1)
             d.line(52, y, 1057, y, RULE, 0.5)
         if last:
             break
-        d.text(1055, min(y + 20, 1262), "Continued on the next page", 10.5, ("BarS", ""), NAVY, align="R")
+        d.text(1046, y + MORE / 2, "Continued on the next page", 10.5, ("BarS", ""), NAVY, align="R")
         page()
         d.text(58, 285, f"{po.number} (continued)", 15, ("Bar", "B"))
         top = 312
@@ -210,7 +228,7 @@ def email_po(db: Session, po: MfgPurchaseOrder) -> tuple[bool, str]:
         f'<tr><td style="{cell}">{html.escape(r.description)}'
         + (f'<br><span style="color:#5a6874;font-size:12px">Part # {html.escape(r.supplier_part_number)}</span>' if r.supplier_part_number else "")
         + f'</td><td style="{cell};text-align:right;white-space:nowrap">{html.escape(_qty_unit(db, r))}</td>'
-        f'<td style="{cell};text-align:right">{"Please confirm" if r.unit_price is None else _money(r.unit_price)}</td>'
+        f'<td style="{cell};text-align:right">{"Please confirm" if r.unit_price is None else purchasing.price_text(r.unit_price)}</td>'
         f'<td style="{cell};text-align:right">{"" if r.unit_price is None else _money(purchasing.line_amount(r))}</td></tr>'
         for r in rows
     )

@@ -6,14 +6,14 @@
 <div class="crumbs"><a href="/forge/reports">Reports &amp; Analytics</a>{{ icon('chevron-right','xs') }}<span>Financial Reports</span></div>
 <div class="page-head">
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
-  <div class="page-tt"><h1>Financial Reports</h1><p>Sales, costs and payments as recorded. All time.</p></div>
+  <div class="page-tt"><h1>Financial Reports</h1><p>All time. Costs are what vendors invoiced; profit is invoiced less costs.</p></div>
   <div class="page-actions"><a class="btn" href="/forge/financials/invoices">{{ icon('file-text') }} Invoices</a><a class="btn" href="/forge/financials/payments">{{ icon('credit-card') }} Payments</a><a class="btn" href="/forge/purchasing/invoices">{{ icon('package') }} Vendor Invoices</a></div>
 </div>
-<section class="rkpi">{% for ic, v, t in D.RF_KPIS %}<div class="rk rk3">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }}</b></div></div>{% endfor %}</section>
+<section class="rkpi six">{% for ic, v, t in D.RF_KPIS %}<div class="rk rk3">{{ icon(ic) }}<div><span>{{ t }}</span><b>{{ v }}</b></div></div>{% endfor %}</section>
 <section class="panel" style="margin-top:10px">
   {{ ui.panel_head('calendar-days', 'By Month') }}
   <table class="tbl tbl-f"><thead><tr><th>Month</th><th class="ar">Sales</th><th class="ar">Costs</th><th class="ar">Profit</th><th class="ar">Received</th><th class="ar">Paid to Vendors</th></tr></thead>
-    {% for name, a, b, c, d, e in D.RF_MONTHS %}<tr><td>{{ name }}</td><td class="ar">{{ a }}</td><td class="ar">{{ b }}</td><td class="ar">{{ c }}</td><td class="ar">{{ d }}</td><td class="ar">{{ e }}</td></tr>
+    {% for name, a, b, c, d, e in D.RF_BY_MONTH %}<tr><td>{{ name }}</td><td class="ar">{{ a }}</td><td class="ar">{{ b }}</td><td class="ar">{{ c }}</td><td class="ar">{{ d }}</td><td class="ar">{{ e }}</td></tr>
     {% else %}<tr><td colspan="6" style="text-align:center;padding:20px;color:#9aa0a6">Nothing invoiced in the last 12 months.</td></tr>{% endfor %}</table>
 </section>
 <section class="panel" style="margin-top:10px">

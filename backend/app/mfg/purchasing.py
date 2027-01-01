@@ -149,6 +149,13 @@ def line_amount(line: MfgPurchaseOrderLine) -> Decimal:
     return (gross - Decimal(line.discount_amount or 0) + Decimal(line.tax_amount or 0)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def price_text(value) -> str:
+    """A unit price: cents, or up to 4 places when it has them ($4.255 a yard), so quantity times price adds up."""
+    text = f"{Decimal(value):,.4f}"
+    whole, places = text.split(".")
+    return f"${whole}.{places.rstrip('0').ljust(2, '0')}"
+
+
 def totals(po: MfgPurchaseOrder, rows: list[MfgPurchaseOrderLine]) -> dict[str, Decimal]:
     subtotal = sum((line_amount(r) for r in rows), ZERO)
     shipping, tax = Decimal(po.shipping_amount or 0), Decimal(po.tax_amount or 0)

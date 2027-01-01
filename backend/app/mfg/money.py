@@ -145,12 +145,12 @@ def dashboard(db: Session, fmt) -> dict[str, Any]:
     late = lambda v: f"{fmt(v)} overdue" if v else "Nothing overdue"  # noqa: E731
     return {
         "FIN_KPI": [
-            ("trending-up", "Sales", fmt(year["sales"]), "", "Invoiced, last 12 months"),
-            ("package", "Costs", fmt(year["costs"]), "", "Vendor invoices, last 12 months"),
+            ("trending-up", "Sales", fmt(year["sales"]), "", "Last 12 months"),
+            ("package", "Costs", fmt(year["costs"]), "", "Last 12 months"),
             ("scale", "Profit", fmt(year["profit"]), "r" if year["profit"] < 0 else "g", "Sales less costs"),
             ("arrow-down", "Owed to You", fmt(due["to_us"]), "", late(due["to_us_late"])),
             ("arrow-up", "You Owe Vendors", fmt(due["by_us"]), "", late(due["by_us_late"])),
-            ("dollar-sign", "Net Cash", fmt(last30["cash"]), "r" if last30["cash"] < 0 else "g", "Received less paid, 30 days"),
+            ("dollar-sign", "Net Cash", fmt(last30["cash"]), "r" if last30["cash"] < 0 else "g", "Last 30 days"),
         ],
         "FIN_MONTHS": [m.strftime("%b") for m in months],
         "FIN_REV": sales,

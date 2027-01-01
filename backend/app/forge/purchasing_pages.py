@@ -131,7 +131,7 @@ def order_page(request: Request, number: str, db: Session = Depends(get_db), use
         "unpriced": purchasing.unpriced(rows), "billed": money(billed["total"]), "can_bill": po.status in (*purchasing.OPEN_PO, "received", "closed"),
         "lines": [{
             "id": str(r.id), "what": r.description, "code": items[r.item_id].code if r.item_id in items else "", "part": r.supplier_part_number or "",
-            "qty": f"{_n(r.quantity)} {units[r.unit_id].code}", "price": "To confirm" if r.unit_price is None else money(r.unit_price),
+            "qty": f"{_n(r.quantity)} {units[r.unit_id].code}", "price": "To confirm" if r.unit_price is None else purchasing.price_text(r.unit_price),
             "amount": live.MISSING if r.unit_price is None else money(purchasing.line_amount(r)), "got": _n(r.qty_received),
             "left": _n(max(Decimal(r.quantity) - Decimal(r.qty_received), Decimal(0))),
         } for r in rows],

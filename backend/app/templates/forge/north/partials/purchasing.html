@@ -40,7 +40,7 @@
 
 {% macro orders_table(rows, show_vendor=True) -%}
 <table class="tbl tbl-f"><thead><tr><th>PO #</th>{% if show_vendor %}<th>Vendor</th>{% endif %}<th>Items</th><th>Date</th><th>Needed By</th><th>Received</th><th class="ar">Total</th><th class="ar">Invoiced</th><th>Status</th></tr></thead>
-  <tbody id="po-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/orders/{{ r.no }}">{{ r.no }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td>{{ r.what }}</td><td>{{ r.date }}</td><td>{{ r.expected }}{% if r.late %} <b class="r">Late</b>{% endif %}</td><td>{{ r.got }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.billed }}</td><td>{{ pur_status(r.status) }}</td></tr>
+  <tbody id="po-body">{% for r in rows %}<tr data-stage="{{ r.status }}"><td><a class="olink" href="/forge/purchasing/orders/{{ r.no }}">{{ r.no }}</a></td>{% if show_vendor %}<td><a class="olink" href="/forge/purchasing/vendors/{{ r.vendor_id }}">{{ r.vendor }}</a></td>{% endif %}<td style="white-space:normal;min-width:180px">{{ r.what }}</td><td>{{ r.date }}</td><td>{{ r.expected }}{% if r.late %} <b class="r">Late</b>{% endif %}</td><td>{{ r.got }}</td><td class="ar">{{ r.total }}</td><td class="ar">{{ r.billed }}</td><td>{{ pur_status(r.status) }}</td></tr>
   {% else %}{{ empty_row(9 if show_vendor else 8, 'No purchase orders yet.') }}{% endfor %}</tbody></table>
 {%- endmacro %}
 
