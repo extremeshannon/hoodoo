@@ -1,0 +1,23 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
+{% import "north/partials/purchasing.html" as pur with context %}
+{% block body_class %}pg-mon pg-fin{% endblock %}
+{% block topbar_ctx %}<div class="fctx"><i>///</i><b>Purchasing</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+{{ pur.crumbs('Vendors') }}
+<div class="page-head">
+  <div class="page-ic">{{ icon('users') }}</div>
+  <div class="page-tt"><h1>Vendors</h1><p>Who you buy from, what you have on order and what you owe them.</p></div>
+</div>
+{% call f.drawer('Add Vendor') %}
+<form class="nform" method="post" action="/forge/purchasing/vendors">{{ pur.vendor_fields({}) }}{{ f.submit('Add Vendor', 'plus') }}</form>
+{% endcall %}
+<section class="panel">
+  {% call ui.panel_head('list', 'Vendors (' ~ VENDORS|length ~ ')') %}<label class="fsearch" style="margin-left:auto;width:260px">{{ icon('search','sm') }}<input placeholder="Search vendors..." data-row-search="#ven-body"></label>{% endcall %}
+  <table class="tbl tbl-f"><thead><tr><th>Vendor</th><th>Contact</th><th>Email</th><th>Phone</th><th>Terms</th><th class="ar">On Order</th><th class="ar">You Owe</th><th class="ar">Invoiced to Date</th></tr></thead>
+    <tbody id="ven-body">{% for r in VENDORS %}<tr><td><a class="olink" href="/forge/purchasing/vendors/{{ r.id }}">{{ r.name }}</a>{% if not r.active %} <small style="color:#9aa0a6">(off)</small>{% endif %}</td><td>{{ r.contact_name or '—' }}</td><td>{% if r.email %}{{ r.email }}{% else %}<span style="color:#F5C400">Needs email</span>{% endif %}</td><td>{{ r.phone or '—' }}</td><td>{{ r.terms }}</td><td class="ar">{{ r.open }}</td><td class="ar">{{ r.owed }}</td><td class="ar">{{ r.spent }}</td></tr>
+    {% else %}{{ pur.none(8, 'No vendors yet.') }}{% endfor %}</tbody></table>
+</section>
+{% endblock %}

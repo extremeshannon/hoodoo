@@ -49,10 +49,9 @@ _SUBNAV_INV: list[tuple[str, str, str]] = [
 
 _SUBNAV_PUR: list[tuple[str, str, str]] = [
     ("orders", "Purchase Orders", "/forge/purchasing"),
-    ("receiving", "Receiving", "/forge/purchasing/receiving"),
-    ("suppliers", "Suppliers", "/forge/purchasing/suppliers"),
-    ("alerts", "Reorder Alerts", "/forge/purchasing/alerts"),
-    ("spend", "Spend Analysis", "/forge/purchasing/spend"),
+    ("vendors", "Vendors", "/forge/purchasing/vendors"),
+    ("invoices", "Vendor Invoices", "/forge/purchasing/invoices"),
+    ("spend", "Spending", "/forge/purchasing/spend"),
 ]
 
 _SUBNAV_CUST: list[tuple[str, str, str]] = [

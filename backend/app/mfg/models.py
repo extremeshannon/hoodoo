@@ -111,6 +111,10 @@ class MfgSupplier(Base):
     phone: Mapped[str | None] = mapped_column(String(40))
     address: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
+    payment_terms: Mapped[str] = mapped_column(String(30), nullable=False, default="due_on_receipt", server_default="due_on_receipt")
+    account_number: Mapped[str | None] = mapped_column(String(80))
+    website: Mapped[str | None] = mapped_column(String(255))
+    category: Mapped[str | None] = mapped_column(String(30))
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 

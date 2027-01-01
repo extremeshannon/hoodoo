@@ -1,0 +1,30 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
+{% import "north/partials/purchasing.html" as pur with context %}
+{% block body_class %}pg-mon pg-fin{% endblock %}
+{% block topbar_ctx %}<div class="fctx"><i>///</i><b>Purchasing</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+{{ pur.crumbs('Vendor Invoices') }}
+<div class="page-head">
+  <div class="page-ic">{{ icon('file-text') }}</div>
+  <div class="page-tt"><h1>Vendor Invoices</h1><p>What vendors have billed you, and what is paid.</p></div>
+  {{ ui.hstats(D.BILL_STATS, 'right sf po') }}
+</div>
+<details class="ndrawer" id="enter"{{ ' open' if OPEN_FORM }}><summary class="btn btn-primary">{{ icon('plus') }} Enter Vendor Invoice</summary>
+  <section class="panel" style="padding:14px">
+    <form class="nform" method="post" action="/forge/purchasing/invoices" enctype="multipart/form-data">
+      {% if NEW.po %}<input type="hidden" name="po" value="{{ NEW.po }}"><label>For<input value="{{ NEW.po }}, {{ NEW.vendor }}" disabled></label>{% else %}{{ f.sel('supplier_id', 'Vendor', FORM_VENDORS, selected=NEW.supplier_id|default('')) }}{% endif %}
+      {{ pur.invoice_fields(NEW) }}
+      <label>Attach the invoice (PDF or photo)<input type="file" name="file" accept=".pdf,image/jpeg,image/png,image/webp" style="padding:7px 10px"></label>
+      <label class="wide">Notes<textarea name="notes"></textarea></label>
+      {{ f.submit('Save Invoice') }}
+    </form>
+    <p class="nhint">{% if NEW.po %}Filled in with what is left to invoice on {{ NEW.po }}. Change it to match the vendor's invoice.{% else %}For an invoice on a purchase order, open the order and press Enter Vendor Invoice, so the two are linked.{% endif %}</p>
+  </section></details>
+<section class="panel">
+  {% call ui.panel_head('list', 'Vendor Invoices (' ~ BILLS|length ~ ')') %}<label class="fsearch" style="margin-left:auto;width:260px">{{ icon('search','sm') }}<input placeholder="Search vendor invoices..." data-row-search="#bill-body"></label><div class="seg seg-f" data-filter-target="#bill-body">{% for l in ('All', 'Unpaid', 'Partly Paid', 'Overdue', 'Paid') %}<button class="seg-b {{ 'on' if loop.first }}" data-filter="{{ 'all' if loop.first else l }}">{{ l }}</button>{% endfor %}</div>{% endcall %}
+  {{ pur.bills_table(BILLS) }}
+</section>
+{% endblock %}

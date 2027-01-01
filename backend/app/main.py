@@ -380,6 +380,8 @@ from app.hhio.mobile import router as hhio_mobile_router  # noqa: E402
 app.include_router(hhio_mobile_router, prefix="/api")
 from app.hhio.site import HHIOHostMiddleware, router as hhio_router  # noqa: E402
 app.include_router(hhio_router)
+from app.forge.purchasing_pages import router as purchasing_router  # noqa: E402
+app.include_router(purchasing_router)  # before the North pages: theirs has a catch-all for /forge/purchasing/{section}
 app.include_router(forge_north_actions_router)
 app.include_router(forge_north_page_router)
 app.include_router(forge_page_router)

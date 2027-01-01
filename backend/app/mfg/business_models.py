@@ -91,6 +91,13 @@ class MfgPurchaseOrder(Base):
     shipping_method: Mapped[str | None] = mapped_column(String(120))
     tracking: Mapped[str | None] = mapped_column(String(120))
     supplier_reference: Mapped[str | None] = mapped_column(String(120))
+    ship_to: Mapped[str | None] = mapped_column(Text)
+    shipping_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"), server_default="0")
+    tax_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0"), server_default="0")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sent_to: Mapped[str | None] = mapped_column(String(320))
+    ordered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    division: Mapped[str] = mapped_column(String(20), nullable=False, default="forge", server_default="forge")  # forge or loft
     currency: Mapped[str] = mapped_column(CHAR(3), nullable=False, default="USD")
     notes: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -102,7 +109,9 @@ class MfgPurchaseOrderLine(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     purchase_order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_purchase_orders.id", ondelete="CASCADE"), nullable=False)
-    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mfg_inventory_items.id", ondelete="RESTRICT"), nullable=False)
+    item_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("mfg_inventory_items.id", ondelete="RESTRICT"))  # None = not a stock item
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    supplier_part_number: Mapped[str | None] = mapped_column(String(80))
     description: Mapped[str] = mapped_column(String(255), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
     unit_id: Mapped[int] = mapped_column(ForeignKey("mfg_units.id", ondelete="RESTRICT"), nullable=False)

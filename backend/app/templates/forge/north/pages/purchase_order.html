@@ -1,0 +1,80 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
+{% import "north/partials/purchasing.html" as pur with context %}
+{% block body_class %}pg-mon pg-fin{% endblock %}
+{% block topbar_ctx %}<div class="fctx"><i>///</i><b>Purchasing</b></div>{% endblock %}
+{% block topbar_tools %}{% include "north/partials/mon_tools.html" %}{% endblock %}
+{% block content %}
+{{ pur.crumbs(v.no, '/forge/purchasing', 'Purchase Orders') }}
+{% set url = '/forge/purchasing/orders/' ~ v.no %}
+<div class="page-head">
+  <div class="page-ic">{{ icon('shopping-cart') }}</div>
+  <div class="page-tt"><h1>{{ v.no }} {{ pur.pur_status(v.status) }}</h1><p><a class="olink" href="/forge/purchasing/vendors/{{ v.vendor_id }}">{{ v.vendor }}</a>{% if v.email %} &nbsp;•&nbsp; {{ v.email }}{% endif %}{% if v.sent %} &nbsp;•&nbsp; Emailed {{ v.sent }}{% endif %}</p></div>
+  <div class="page-actions" style="flex-wrap:wrap;justify-content:flex-end;gap:8px"><a class="btn" href="{{ url }}/pdf" target="_blank" rel="noopener">{{ icon('eye') }} View PDF</a>
+    {% if v.draft %}
+      {% if v.lines and not v.no_email %}{{ pur.act(url ~ '/send', 'Approve & Email to Vendor', 'send', 'Approve ' ~ v.no ~ ' for ' ~ v.total ~ ' and email it to ' ~ v.vendor ~ ' (' ~ v.email ~ ')? It locks once ordered.', 'btn-primary') }}{% endif %}
+      {% if v.lines %}{{ pur.act(url ~ '/place', 'Mark Ordered without email', 'check', 'Mark ' ~ v.no ~ ' as ordered? Use this if you ordered by phone or on their website. It locks once ordered.') }}{% endif %}
+      {{ pur.act(url ~ '/cancel', 'Cancel', 'ban', 'Cancel ' ~ v.no ~ '?') }}
+    {% else %}
+      {% if v.can_bill %}<a class="btn btn-primary" href="/forge/purchasing/invoices?po={{ v.no }}">{{ icon('plus') }} Enter Vendor Invoice</a>{% endif %}
+      {% if v.status != 'Cancelled' and not v.no_email %}{{ pur.act(url ~ '/send', 'Email Again' if v.sent else 'Email to Vendor', 'send', 'Email ' ~ v.no ~ ' to ' ~ v.vendor ~ ' (' ~ v.email ~ ')?') }}{% endif %}
+      {% if v.status_raw == 'partially_received' %}{{ pur.act(url ~ '/close', 'Close (rest isn\'t coming)', 'check', 'Close ' ~ v.no ~ '? The items still to come are dropped.') }}{% endif %}
+      {% if v.status_raw == 'received' %}{{ pur.act(url ~ '/close', 'Close', 'check') }}{% endif %}
+      {% if v.status_raw == 'ordered' %}{{ pur.act(url ~ '/cancel', 'Cancel', 'ban', 'Cancel ' ~ v.no ~ '? The vendor is not told, so let them know yourself.') }}{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if v.no_email and v.status != 'Cancelled' %}<p class="nhint" style="margin:0 0 8px">This can't be emailed yet: {{ v.no_email }}. <a class="link" href="/forge/purchasing/vendors/{{ v.vendor_id }}">Open {{ v.vendor }}</a></p>{% endif %}
+<section class="panel ivk">
+  <div><span>Ordered<b>{{ v.ordered }}</b></span></div><div><span>Needed By<b>{{ v.expected }}</b></span></div><div><span>Terms<b>{{ v.terms }}</b></span></div>
+  <div><span>Ship Via<b>{{ v.ship_via or '—' }}</b></span></div><div><span>Invoiced<b>{{ v.billed }}</b></span></div><div><span>Total<b class="o big">{{ v.total }}</b></span></div>
+</section>
+<div class="fiv-grid">
+  <section class="panel span2">{{ ui.panel_head('box', 'Items (' ~ v.lines|length ~ ')') }}
+    <table class="tbl tbl-f"><thead><tr><th>Item</th><th>Vendor Part #</th><th class="ar">Qty</th>{% if not v.draft %}<th class="ar">Received</th>{% endif %}<th class="ar">Unit Price</th><th class="ar">Amount</th>{% if v.draft %}<th></th>{% endif %}</tr></thead>
+      {% for l in v.lines %}<tr><td>{{ l.what }}{% if l.code %} <small style="color:#9aa0a6">{{ l.code }}</small>{% endif %}</td><td>{{ l.part }}</td><td class="ar">{{ l.qty }}</td>{% if not v.draft %}<td class="ar">{{ l.got }}</td>{% endif %}<td class="ar">{{ l.price }}</td><td class="ar b">{{ l.amount }}</td>{% if v.draft %}<td class="ar">{{ pur.act(url ~ '/lines/' ~ l.id ~ '/remove', 'Remove', 'x', cls='btn-sm') }}</td>{% endif %}</tr>
+      {% else %}{{ pur.none(7, 'Nothing on this order yet. Add the first item below.') }}{% endfor %}</table></section>
+  <section class="panel ivsum">{{ ui.panel_head('calculator', 'Total') }}
+    <div class="fsum"><div><span>Items</span><b>{{ v.subtotal }}</b></div><div><span>Shipping</span><b>{{ v.shipping }}</b></div><div><span>Tax</span><b>{{ v.tax }}</b></div><div class="ta"><span>Total</span><b>{{ v.total }}</b></div></div>
+    {% if v.unpriced %}<p class="nhint">{{ v.unpriced }} item{{ '' if v.unpriced == 1 else 's' }} with no price. The PO asks the vendor to confirm the price.</p>{% endif %}</section>
+</div>
+{% if v.draft %}
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('plus', 'Add an Item') }}
+  <form class="nform" method="post" action="{{ url }}/lines">
+    {{ f.sel('item_id', 'Stock item', FORM_ITEMS, required=False, blank='Not a stock item') }}
+    {{ f.inp('description', 'Description (blank = stock item name)', ph='e.g. 500D Cordura, black') }}
+    {{ f.inp('supplier_part_number', 'Vendor part #') }}
+    {{ f.inp('quantity', 'Quantity', 'number', True, step='any') }}
+    {{ f.sel('unit', 'Unit', FORM_UNITS, required=False, blank='Each, or the stock item\'s unit') }}
+    {{ f.inp('unit_price', 'Price each ($, blank = ask the vendor)', 'number', step='any') }}
+    {{ f.submit('Add Item', 'plus') }}
+  </form></section>
+<section class="panel" style="margin-top:10px">{{ ui.panel_head('file-text', 'Order Details') }}
+  <form class="nform" method="post" action="{{ url }}/details">
+    {{ f.inp('expected_on', 'Needed by', 'date', value=v.expected_raw) }}
+    {{ f.sel('payment_terms', 'Terms', FORM_TERMS, blank='', selected=v.terms_code) }}
+    {{ f.inp('shipping_method', 'Ship via', value=v.ship_via, ph='UPS Ground, USPS…') }}
+    {{ f.inp('supplier_reference', 'Their quote or reference #', value=v.ref) }}
+    {{ f.inp('shipping_amount', 'Shipping ($)', 'number', value=v.shipping_raw, step='0.01') }}
+    {{ f.inp('tax_amount', 'Tax ($)', 'number', value=v.tax_raw, step='0.01') }}
+    <label class="wide">Ship to<textarea name="ship_to" style="height:84px">{{ v.ship_to }}</textarea></label>
+    <label class="wide">Notes to the vendor (printed on the PO)<textarea name="notes" maxlength="400">{{ v.notes }}</textarea></label>
+    {{ f.submit('Save Details') }}
+  </form></section>
+{% else %}
+{% if v.open %}
+<section class="panel" id="receive" style="margin-top:10px">{{ ui.panel_head('package-check', 'Receive What Arrived') }}
+  <form method="post" action="{{ url }}/receive">
+    <table class="tbl tbl-f"><thead><tr><th>Item</th><th class="ar">Ordered</th><th class="ar">Received So Far</th><th class="ar">Arrived Now</th></tr></thead>
+      {% for l in v.lines if l.left != '0' %}<tr><td>{{ l.what }}</td><td class="ar">{{ l.qty }}</td><td class="ar">{{ l.got }}</td><td class="ar"><input name="qty_{{ l.id }}" type="number" step="any" min="0" max="{{ l.left }}" value="{{ l.left }}" aria-label="Arrived now: {{ l.what }}" style="width:110px;height:34px;padding:0 8px;background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#F2F3F5;font:inherit;text-align:right"></td></tr>{% endfor %}</table>
+    <div class="nform" style="margin-top:10px">{{ f.inp('packing_slip', 'Packing slip #') }}{% if FORM_LOCATIONS|length > 1 %}{{ f.sel('location_id', 'Put it in', FORM_LOCATIONS, required=False, blank='Shop') }}{% endif %}{{ f.submit('Receive') }}</div>
+  </form>
+  <p class="nhint">Set a line to 0 if it didn't come. Stock items go into inventory at the price on this order.</p></section>
+{% endif %}
+<div class="fiv-grid" style="margin-top:10px">
+  <section class="panel span2">{{ ui.panel_head('file-text', 'Vendor Invoices for ' ~ v.no) }}{{ pur.bills_table(BILLS, False) }}</section>
+  <section class="panel">{{ ui.panel_head('truck', 'Ship To') }}<p style="margin:0;white-space:pre-line">{{ v.ship_to }}</p>{% if v.ref %}<p class="nhint">Their reference: {{ v.ref }}</p>{% endif %}{% if v.notes %}<p class="nhint" style="white-space:pre-line">{{ v.notes }}</p>{% endif %}</section>
+</div>
+{% endif %}
+{% endblock %}

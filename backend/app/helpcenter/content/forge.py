@@ -136,14 +136,24 @@ SECTIONS = [
         ]},
      ]},
     {"key": "purchasing", "title": "Purchasing", "icon": "shopping-cart", "href": "/forge/purchasing",
-     "summary": "Purchase orders, receiving, suppliers, reorder alerts and spend.",
+     "summary": "Vendors, purchase orders, vendor invoices and paying them.",
      "paths": ["/forge/purchasing"],
      "articles": [
-        {"slug": "po", "title": "Buying materials", "body": [
-            ("steps", ["Reorder Alerts shows what has fallen below its reorder level.",
-                       "Create Purchase Order for a supplier and add the lines.",
-                       "When it arrives, use Receiving to receive it into stock.",
-                       "Suppliers keeps contacts and terms; Spend Analysis shows spending by supplier and month."]),
+        {"slug": "po", "title": "Ordering from a vendor", "body": [
+            ("steps", ["Add the vendor in Vendors, with the email address orders go to and your usual terms with them.",
+                       "New Purchase Order: pick the vendor, then add lines. A line can be a stock item or anything you type in.",
+                       "Open the PDF to check what the vendor will get.",
+                       "Approve & Email to Vendor sends the PDF and marks it Ordered. Mark Ordered (No Email) is for orders placed by phone or on a website.",
+                       "When it arrives, type what came in under Receive. Stock items are added to inventory."]),
+            ("p", "An ordered purchase order can't be edited. Cancel it if it was wrong, or Close it when nothing more is coming."),
+        ]},
+        {"slug": "bills", "title": "Vendor invoices and paying them", "body": [
+            ("steps", ["When the vendor's invoice comes in, open the purchase order and use Enter Vendor Invoice. With no purchase order (a subscription, for example), use Vendor Invoices instead.",
+                       "Type the invoice number, date and amount from their invoice, pick what it was for, and attach the PDF or a photo.",
+                       "When you have paid it, Mark as Paid: how, when, how much, and the check number, card type and last 4, or confirmation number."]),
+            ("p", "Part payments are fine. The same invoice number can't be entered twice for one vendor. An invoice past its due date shows as Overdue."),
+            ("p", "Marking paid only records the payment. It doesn't charge a card or move money. Never type a full card number."),
+            ("p", "An invoice counts as a cost in Financials from the date on it. Spending shows totals by vendor and by what it was for."),
         ]},
      ]},
     {"key": "production", "title": "Production", "icon": "factory", "href": "/forge/production",
@@ -227,9 +237,13 @@ SECTIONS = [
         ]},
      ]},
     {"key": "financials", "title": "Financials", "icon": "dollar-sign", "href": "/forge/financials",
-     "summary": "Quotes, invoices, emailing invoices and recording payments.",
+     "summary": "Sales, costs, quotes, invoices, emailing invoices and recording payments.",
      "paths": ["/forge/financials"],
      "articles": [
+        {"slug": "dashboard", "title": "How the Financial Dashboard counts", "body": [
+            ("p", "Sales count on the day a customer invoice is issued. Costs count on the date on a vendor's invoice. Profit is sales less costs, whether or not either has been paid yet."),
+            ("p", "Net Cash counts money that moved: payments received less payments to vendors. Drafts and voided records are left out."),
+        ]},
         {"slug": "quotes", "title": "Quotes & estimates", "body": [
             ("steps", ["Make the quote for the customer and add the lines.",
                        "Mark Sent when it goes to the customer.",
@@ -249,7 +263,7 @@ SECTIONS = [
         {"slug": "payments", "title": "Payments", "body": [
             ("p", "Record a Payment on the issued invoice: method, date, amount and the details that go with it (check number and bank, card type and last 4, or a reference). Part payments are fine. The invoice turns Paid when the balance is zero, and Overdue when it is past its due date. Nothing here charges a card; never type a full card number."),
             ("p", "Void a payment entered wrong, or a check that bounced, in Payments & Credits. It stays listed as Void and the invoice is owed again."),
-            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances and a summary for the dates you pick. The files open in Excel."),
+            ("p", "Accountant Export in Payments & Credits downloads invoices, invoice lines, payments, open balances, vendor invoices, payments to vendors, what you owe vendors, and a summary for the dates you pick. The files open in Excel."),
         ]},
      ]},
     {"key": "reports", "title": "Reports", "icon": "chart-no-axes-column-increasing", "href": "/forge/reports",

@@ -692,17 +692,36 @@ def set_po_status(db: Session, purchase_order_id, status: str, user_id) -> MfgPu
         "awaiting_approval": {"approved", "draft", "cancelled"},
         "approved": {"ordered", "cancelled"},
         "ordered": {"cancelled"},
-        "partially_received": set(),
+        "partially_received": {"closed"},
         "received": {"closed"},
         "closed": set(),
         "cancelled": set(),
     }
     if status not in allowed.get(order.status, set()):
         raise InventoryError("That purchase order status change is not allowed")
+    was = order.status
     order.status = status
+    stock_lines = select(MfgPurchaseOrderLine).where(MfgPurchaseOrderLine.purchase_order_id == order.id, MfgPurchaseOrderLine.item_id.is_not(None))
+    if status in {"cancelled", "closed"} and was in {"ordered", "partially_received"}:
+        # What never arrived is no longer on its way.
+        for line in db.scalars(stock_lines).all():
+            left = Decimal(line.quantity) - Decimal(line.qty_received)
+            if left <= 0:
+                continue
+            item = _item(db, line.item_id, lock=True)
+            unit = db.get(MfgUnit, line.unit_id)
+            stock_qty, factor = convert(db, item, left, unit.code)
+            _insert(
+                db,
+                item,
+                {"txn_type": "incoming", "unit_id": unit.id, "input_qty": left, "source_type": "purchase_order", "source_id": line.id, "reason": f"{order.number} {status}"},
+                {"on_hand": Decimal("0"), "reserved": Decimal("0"), "incoming": -stock_qty, "damaged": Decimal("0"), "quarantine": Decimal("0")},
+                factor,
+                user_id,
+                f"po-not-coming:{line.id}",
+            )
     if status == "ordered":
-        lines = list(db.scalars(select(MfgPurchaseOrderLine).where(MfgPurchaseOrderLine.purchase_order_id == order.id)).all())
-        for line in lines:
+        for line in db.scalars(stock_lines).all():
             item = _item(db, line.item_id, lock=True)
             unit = db.get(MfgUnit, line.unit_id)
             stock_qty, factor = convert(db, item, Decimal(line.quantity), unit.code)

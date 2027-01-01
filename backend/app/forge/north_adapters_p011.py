@@ -145,10 +145,13 @@ def rpt_builder_page(db: Session, start: str = "", end: str = "", customer_id: s
 
 
 def rpt_financial_page(db: Session) -> dict[str, Any]:
+    from datetime import date, timedelta
     from decimal import Decimal
 
     from sqlalchemy import func, select
 
+    from app.mfg import money, terms
+    from app.mfg.purchasing_models import MfgVendorInvoice, MfgVendorPayment
     from app.mfg.sales_models import MfgInvoice, MfgPayment
 
     by_status = []
@@ -160,6 +163,18 @@ def rpt_financial_page(db: Session) -> dict[str, Any]:
         if status == "issued":
             total_issued = amt
     received = db.scalar(select(func.coalesce(func.sum(MfgPayment.amount), 0)).where(MfgPayment.voided_at.is_(None))) or Decimal(0)
+    costs = db.scalar(select(func.coalesce(func.sum(MfgVendorInvoice.total), 0)).where(MfgVendorInvoice.status != "void")) or Decimal(0)
+    paid_out = db.scalar(select(func.coalesce(func.sum(MfgVendorPayment.amount), 0)).where(MfgVendorPayment.voided_at.is_(None))) or Decimal(0)
+    today = terms.shop_date()
+    months = []
+    y, m = today.year, today.month
+    for _ in range(12):
+        first = date(y, m, 1)
+        last = (date(y + (m == 12), m % 12 + 1, 1)) - timedelta(days=1)
+        f = money.period(db, first, last)
+        if any(f.values()):
+            months.append((f"{first:%B %Y}", *(live.fmt_money(f[k]) for k in ("sales", "costs", "profit", "cash_in", "cash_out"))))
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     return {
         "title": "Financial Reports",
         "sub": "financial",
@@ -167,7 +182,11 @@ def rpt_financial_page(db: Session) -> dict[str, Any]:
             ("file-text", live.fmt_money(total_issued), "Invoiced (issued)"),
             ("credit-card", live.fmt_money(received), "Payments Received"),
             ("scale", live.fmt_money(total_issued - received), "Outstanding"),
+            ("package", live.fmt_money(costs), "Costs (vendor invoices)"),
+            ("send", live.fmt_money(paid_out), "Paid to Vendors"),
+            ("dollar-sign", live.fmt_money(total_issued - costs), "Profit (invoiced less costs)"),
         ],
+        "RF_MONTHS": months,
         "RF_BY_STATUS": by_status,
         **_base(db),
     }

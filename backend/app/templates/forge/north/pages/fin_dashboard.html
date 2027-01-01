@@ -9,17 +9,16 @@
   <div class="page-ic">{{ icon('chart-no-axes-column-increasing') }}</div>
   <div class="page-tt"><h1>Financial Dashboard</h1><p>Revenue, costs, invoicing and fulfillment at a glance</p></div>
   <div class="page-actions">
-    <div class="fsel">{{ icon('calendar-days','sm') }} All time {{ icon('chevron-down','sm') }}</div>
-    
-    <a class="btn btn-primary" href="/forge/financials/invoices">{{ icon('plus') }} Invoices</a>
+    <a class="btn" href="/forge/purchasing/invoices">{{ icon('package') }} Vendor Invoices</a>
+    <a class="btn btn-primary" href="/forge/financials/invoices">{{ icon('file-text') }} Invoices</a>
   </div>
 </div>
 {% if FIN_KPI %}<section class="fkpi">{% for ic, t, v, c, d in FIN_KPI %}<div class="fk">{{ icon(ic) }}<div><span>{{ t }}</span><b class="{{ c }}">{{ v }}</b><em class="{{ 'g' if '▲' in d and c else '' }}">{{ d }}</em></div></div>{% endfor %}</section>{% endif %}
 <div class="fd-r1">
   <section class="panel">
-    {% call ui.panel_head('chart-no-axes-column-increasing', 'Revenue vs. Costs') %}<span class="flgd"><i style="background:#FF7A00"></i>Revenue <i style="background:#9CA3AF"></i>Costs <i class="ln"></i>Profit</span>{% endcall %}
-    {% if FIN_REV|length > 1 and FIN_REV|max > 0 %}
-    {{ ui.bars(FIN_MONTHS|zip(FIN_REV, FIN_COST)|list, FIN_BAR_MAX, c2='#8A9099', h=180, line=FIN_PROFIT, ticks=['$0','$1']) }}
+    {% call ui.panel_head('chart-no-axes-column-increasing', 'Revenue vs. Costs') %}<span class="flgd"><i style="background:#FF7A00"></i>Revenue <i style="background:#9CA3AF"></i>Costs {% if FIN_PROFIT %}<i class="ln"></i>Profit{% endif %}</span>{% endcall %}
+    {% if FIN_REV|length > 1 and (FIN_REV|max > 0 or FIN_COST|max > 0) %}
+    {{ ui.bars(FIN_MONTHS|zip(FIN_REV, FIN_COST)|list, FIN_BAR_MAX, c2='#8A9099', h=180, line=FIN_PROFIT, ticks=FIN_TICKS) }}
     {% else %}<p class="muted" style="padding:12px">No revenue history to chart yet.</p>{% endif %}
   </section>
   <section class="panel">
@@ -56,12 +55,12 @@
     {% call ui.panel_head('list', 'Recent Transactions') %}<a class="link sm" style="margin-left:auto" href="/forge/financials/payments">View All</a>{% endcall %}
     {% if FIN_TX %}
     <table class="tbl tbl-f"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Customer / Vendor</th><th>Amount</th><th>Status</th></tr></thead>
-      {% for d, ic, t, r, c, a, s in FIN_TX %}<tr><td>{{ d }}</td><td><span class="ttp">{{ icon(ic,'sm') }}{{ t }}</span></td><td class="or-t">{{ r }}</td><td>{{ c }}</td><td class="{{ 'r' if '(' in a else 'g' }}">{{ a }}</td><td>{{ ui.qs(s) }}</td></tr>{% endfor %}</table>
+      {% for d, ic, t, r, c, a, s, href, out in FIN_TX %}<tr><td>{{ d }}</td><td><span class="ttp">{{ icon(ic,'sm') }}{{ t }}</span></td><td><a class="olink" href="{{ href }}">{{ r }}</a></td><td>{{ c }}</td><td class="{{ 'r' if out else 'g' }}">{{ a }}</td><td>{{ ui.qs(s) }}</td></tr>{% endfor %}</table>
     {% else %}<p class="muted">No recent transactions.</p>{% endif %}
   </section>
   <section class="panel">
     {% call ui.panel_head('calendar-days', '30-Day Summary') %}{% endcall %}
-    {% if FIN_30 %}<ul class="f30">{% for ic, l, v, d, c in FIN_30 %}<li>{{ icon(ic) }}<span>{{ l }}</span><b>{{ v }}</b><em class="{{ c }}">{{ d }}</em></li>{% endfor %}</ul>
+    {% if FIN_30 %}<ul class="f30">{% for ic, l, v, d, c in FIN_30 %}<li>{{ icon(ic) }}<span style="display:block">{{ l }}</span><b class="{{ c }}">{{ v }}</b></li>{% endfor %}</ul>
     {% else %}<p class="muted">No 30-day summary yet.</p>{% endif %}
   </section>
 </div>

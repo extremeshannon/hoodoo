@@ -1,4 +1,4 @@
-"""Invoices and payments for the accountant: CSV files for a date range (Alaska dates), one zip or one at a time.
+"""Invoices, vendor invoices and payments for the accountant: CSV files for a date range (Alaska dates), one zip or one at a time.
 
 Invoices are picked by issue date, payments by the date received. Voided ones are listed and marked, and left out of
 the totals. Drafts are not included.
@@ -14,13 +14,13 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.mfg import terms
+from app.mfg import purchasing_export, terms
 from app.mfg.business_models import MfgCustomer
 from app.mfg.order_status import invoice_state, paid_by_invoice
 from app.mfg.sales import METHOD_LABELS
 from app.mfg.sales_models import MfgInvoice, MfgInvoiceLine, MfgPayment, MfgPaymentAllocation, MfgSalesOrder
 
-PARTS = ("summary", "invoices", "invoice-lines", "payments", "open-balances")
+PARTS = ("summary", "invoices", "invoice-lines", "payments", "open-balances", *purchasing_export.PARTS)
 
 
 def _cell(value):
@@ -99,6 +99,8 @@ def build(db: Session, start: date, end: date) -> dict[str, str]:
         ["Total received", sum(by_method.values(), zero)],
         [f"Still owed on all invoices (as of {terms.shop_date().isoformat()})", sum((r[6] for r in open_rows), zero)],
     ]
+    buying, buying_summary = purchasing_export.build(db, start, end, _csv)
+    summary += [["", ""], *buying_summary]
     return {
         "summary": _csv(["Item", "Amount"], summary),
         "invoices": _csv(["Invoice", "Invoice Date", "Due Date", "Customer", "Order", "Type", "Terms", "Subtotal", "Shipping", "Sales Tax", "Tax Rule",
@@ -107,6 +109,7 @@ def build(db: Session, start: date, end: date) -> dict[str, str]:
         "payments": _csv(["Date Received", "Customer", "Method", "Amount", "Invoices", "Applied", "Check # / Reference", "Bank", "Card Type", "Card Last 4",
                           "Note", "Status", "Void Reason"], pay_rows),
         "open-balances": _csv(["Invoice", "Invoice Date", "Due Date", "Customer", "Total", "Paid", "Balance", "Status"], open_rows),
+        **buying,
     }
 
 

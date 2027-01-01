@@ -47,7 +47,9 @@ def _base(db: Session) -> dict[str, Any]:
 
 
 def fin_dashboard_page(db: Session) -> dict[str, Any]:
-    return {"title": "Financial Dashboard", "sub": "dashboard", **_base(db)}
+    from app.mfg import money
+
+    return {"title": "Financial Dashboard", "sub": "dashboard", **_base(db), **money.dashboard(db, live.fmt_money)}
 
 
 def fin_quotes_page(db: Session) -> dict[str, Any]:

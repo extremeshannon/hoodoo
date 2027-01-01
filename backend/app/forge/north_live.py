@@ -365,6 +365,12 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
             ("movements", "Stock Movements", "/forge/inventory/movements"),
             ("adjustments", "Adjustments", "/forge/inventory/adjustments"),
         ],
+        "purchasing": [
+            ("orders", "Purchase Orders", "/forge/purchasing"),
+            ("vendors", "Vendors", "/forge/purchasing/vendors"),
+            ("invoices", "Vendor Invoices", "/forge/purchasing/invoices"),
+            ("spend", "Spending", "/forge/purchasing/spend"),
+        ],
         "customers": [
             ("directory", "Customer Directory", "/forge/customers"),
             ("inquiries", "Web Inquiries", "/forge/customers/web-inquiries"),
@@ -405,6 +411,7 @@ def subnav(db: Session) -> dict[str, list[tuple[str, str, str]]]:
             ("quotes", "Quotes", "/forge/financials/quotes"),
             ("invoices", "Invoicing", "/forge/financials/invoices"),
             ("payments", "Payments", "/forge/financials/payments"),
+            ("vendor-invoices", "Vendor Invoices", "/forge/purchasing/invoices"),
         ],
         "reports": [
             ("analytics", "Analytics Dashboard", "/forge/reports"),
