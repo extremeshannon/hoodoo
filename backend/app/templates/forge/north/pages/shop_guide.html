@@ -9,7 +9,7 @@
 .sg details.ln{border:1px solid #2a3036;border-radius:8px;margin-bottom:8px;background:#0F1114}
 .sg details.ln>summary{padding:12px 14px;cursor:pointer;font-size:18px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sg details.ln>summary small{color:#9aa0a6;font-weight:400;font-size:14px}
-.sg .rows{padding:0 14px 10px}
+.sg a.ln{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid #2a3036;border-radius:8px;margin-bottom:8px;background:#0F1114;color:#fff;font-size:18px}.sg a.ln small{color:#9aa0a6;font-size:14px}.sg a.ln:hover{border-color:#FF8A1F}.sg .rows{padding:0 14px 10px}
 .sg .r{border-top:1px solid #22272d;padding:8px 0 8px calc(var(--d)*22px)}
 .sg .r>summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer;min-height:32px;list-style:none}.sg .r>summary::-webkit-details-marker{display:none}
 .sg .r>summary::before{content:"›";color:#FF8A1F;font-size:20px;line-height:1;width:10px;transition:transform .12s}.sg .r[open]>summary::before{transform:rotate(90deg)}
@@ -39,7 +39,8 @@
   <p class="sub">Customers pick one step at a time, then reach a page with the base price, colors, options and a 3D view. Set the price, the options and “show in store” on the product's own page. This page only sets the path to it.</p>
   {% for r in ROWS if r.depth == 0 %}
   {% set mine = ROWS|selectattr('line', 'equalto', r.line)|list %}{% set ends = mine|selectattr('leaf')|list %}
-  <details class="ln" {{ 'open' if OPEN.split('/')[0] == r.line }}><summary>{{ r.raw.title }} <small>{{ ends|selectattr('sale')|list|length }} of {{ ends|length }} for sale{{ ', hidden' if r.raw.hidden }}</small></summary>
+  {% if OPEN.split('/')[0] != r.line %}<a class="ln" href="/forge/shop-guide?open={{ r.line }}#n-{{ r.line }}"><b>{{ r.raw.title }}</b> <small>{{ ends|selectattr('sale')|list|length }} of {{ ends|length }} for sale{{ ', hidden' if r.raw.hidden }}</small></a>{% else %}
+  <details class="ln" open><summary>{{ r.raw.title }} <small>{{ ends|selectattr('sale')|list|length }} of {{ ends|length }} for sale{{ ', hidden' if r.raw.hidden }}</small></summary>
     <div class="rows">
     {% for n in mine %}
       <details class="r" style="--d:{{ n.depth }}" id="n-{{ n.path|replace('/', '--') }}" {{ 'open' if OPEN == n.path }}>
@@ -76,7 +77,7 @@
         </div>
       </details>
     {% endfor %}
-    </div></details>
+    </div></details>{% endif %}
   {% endfor %}
   <datalist id="sg-codes">{% for c, name in CODES %}<option value="{{ c }}">{{ name }}</option>{% endfor %}</datalist>
 </section>

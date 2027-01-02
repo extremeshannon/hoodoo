@@ -9,10 +9,10 @@ let viewer = null, turn = 0, first = true;
 
 /* ---------- which step are we on ---------- */
 function locate() {
-  const trail = []; let level = G.lines;
+  const trail = []; let level = G.lines, img = "";
   for (const slug of (new URLSearchParams(location.search).get("p") || "").split("/").filter(Boolean)) {
     const n = level.find((x) => x.slug === slug); if (!n) break;
-    trail.push(n); level = n.children || [];
+    img = n.img = n.img || img; trail.push(n); level = n.children || [];
   }
   return trail;
 }
@@ -74,13 +74,13 @@ function ask(trail, node) {
   host.innerHTML = crumbs(trail) + '<div class="g-build"><div class="g-stage"><div class="g-view"></div><div class="g-views" role="group" aria-label="Turn the 3D view"></div><p class="g-cap"></p></div><div class="g-panel">' +
     (G.staff ? '<div class="g-todo"><b>Staff note</b><ul><li>' + (testing ? "Marked Pattern in testing" : "Marked No pattern yet") + ', so customers get this page and can’t order.</li></ul><a href="https://forge.hoodooak.com/forge/shop-guide?open=' + esc(node.path) + '">Change it in the Shop Guide</a></div>' : "") +
     '<h1 tabindex="-1">' + esc(title) + '</h1><p class="g-ask">' + esc(L.ask.text) + '</p><div class="g-buy"><a class="btn btn-solid" href="' + esc(href) + '">' + icon("mail") + (testing ? " Ask when it’s ready" : " Tell us about yours") + '</a><a class="btn btn-ghost" href="tel:+19072025634">Call 907.202.5634</a></div>' +
-    (L.notes.length ? '<ul class="g-notes">' + L.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + "</div></div>";
+    ((L.notes || []).length ? '<ul class="g-notes">' + L.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + "</div></div>";
   const box = host.querySelector(".g-view"), cap = host.querySelector(".g-cap"), views = host.querySelector(".g-views");
   const pic = () => { box.innerHTML = node.img ? '<img src="' + esc(node.img) + '" alt="">' : ""; cap.textContent = "Example picture. We make yours to fit."; };
   if (!L.scene) return pic();
   import("./guide-3d.js").then((m) => m.mount(box, L.scene, { label: "3D example of " + title + ". Drag, or use the left and right arrow keys, to turn it." })).then((v) => {
     if (mine !== turn) return v.dispose();
-    viewer = v; L.colors.forEach((c) => { const x = (G.palettes[c.palette] || { colors: [] }).colors.find((q) => q[0] === c.default); if (x) v.color(c.zone, x[2]); });
+    viewer = v; (L.colors || []).forEach((c) => { const x = (G.palettes[c.palette] || { colors: [] }).colors.find((q) => q[0] === c.default); if (x) v.color(c.zone, x[2]); });
     views.innerHTML = v.views.map((n, i) => '<button type="button" data-view="' + n + '" aria-pressed="' + !i + '">' + n + "</button>").join("");
     views.addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; v.view(b.getAttribute("data-view")); views.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
     cap.textContent = "Example only. We make yours to fit.";

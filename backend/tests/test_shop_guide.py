@@ -97,6 +97,13 @@ def test_public_sees_nothing_until_something_is_for_sale(client):
     assert page.status_code == 200 and 'id="guide"' in page.text and "js/shop-guide.js" in page.text and "Featured products" not in page.text
 
 
+def test_shop_page_gets_only_the_first_step(client):
+    _product()
+    data = _script_json(client.get("/js/shop-guide-data.js?top=1").text, "HAK_GUIDE")
+    assert [(n["slug"], n["children"], n["from"]) for n in data["lines"]] == [("wing-covers", [], 400)]
+    assert 'js/shop-guide-data.js?top=1' in client.get("/shop.html").text and "?top=1" not in client.get("/shop-guide.html").text
+
+
 def test_path_ends_at_the_model_with_its_own_base_price(client):
     _product()
     data = _guide(client)
@@ -176,7 +183,7 @@ def test_maintenance_covers_the_guide(client):
 def test_editing_needs_permission_and_other_sites_are_refused(client):
     assert client.get(URL, headers=_FORGE_HOST, follow_redirects=False).status_code != 200
     _sign_in(client, _staff_user())
-    page = client.get(URL, headers=_FORGE_HOST)
+    page = client.get(f"{URL}?open=wing-covers", headers=_FORGE_HOST)
     assert page.status_code == 200 and "Cessna 150L" in page.text and 'action="/forge/shop-guide/step"' not in page.text
     data = {"path": "wing-covers", "title": "X"}
     assert client.post(f"{URL}/step", data=data, headers=H, follow_redirects=False).status_code in (302, 303, 401, 403, 404)

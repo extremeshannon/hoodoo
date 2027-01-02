@@ -26,7 +26,7 @@ from app.storefront_models import StoreListing, StoreSetting
 
 KEY = "shop_guide"
 PAGE = "/shop-guide.html"
-INHERIT = ("scene", "colors", "options", "notes", "accessories", "quote_if", "measure", "img")
+INHERIT = ("scene", "colors", "options", "notes", "accessories", "quote_if", "measure")
 INTERNAL_OPTIONS = {"SET"}  # build-direction sets on concept products, not a customer choice
 NO_STORE = {"Cache-Control": "no-store"}
 
@@ -183,7 +183,7 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
             if n.get("noun"):
                 ctx["noun"] = n["title"]
             here = f"{path}/{n['slug']}".strip("/")
-            node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "img": n.get("img") or ctx.get("img") or ""}
+            node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "img": n.get("img") or ""}
             if staff and n.get("hidden"):
                 node["hidden"] = True
             if is_leaf(n):
@@ -207,6 +207,8 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
                     "accessories": [a for a in map(accessory, ctx.get("accessories") or []) if a],
                     "draft_options": (ctx.get("options") or []) if staff else [],
                 }
+                if stage and not ctx.get("scene"):  # there can be hundreds of these, so send only what the page shows
+                    node["leaf"] = {"noun": ctx.get("noun") or ""} | ({"items": items} if staff else {"items": []})
                 if stage:
                     node["leaf"]["ask"] = {"stage": stage, "text": stage_text(guide, stage, ctx.get("noun") or "")}
                 node["sale"] = any(i["sale"] for i in items)
@@ -219,7 +221,7 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
                 node["sale"] = any(c["sale"] for c in node["children"])
                 prices = [c["from"] for c in node["children"] if c.get("from") is not None]
                 node["from"] = min(prices) if prices else None
-            out.append(node)
+            out.append({k: v for k, v in node.items() if v not in ("", None) or k == "from"})
         return out
 
     palettes = {k: {"colors": p["colors"], **({"sample": bool(p.get("sample")), "label": p["label"]} if staff else {})} for k, p in guide["palettes"].items()}
@@ -272,8 +274,13 @@ Token = Annotated[str | None, Depends(oauth2_scheme)]
 
 
 @router.get("/js/shop-guide-data.js", include_in_schema=False)
-def guide_script(request: Request, token: Token, db: Session = Depends(get_db)) -> Response:
+def guide_script(request: Request, token: Token, db: Session = Depends(get_db), top: int = 0) -> Response:
     data = build(db, _is_staff(request, db, token))
+    if top:  # shop.html needs only the first step
+        for n in data["lines"]:
+            n.pop("leaf", None)
+            n["children"] = []
+        data["palettes"] = {}
     product_photos(db, data)
     return Response(as_script("HAK_GUIDE", data), media_type="application/javascript", headers=NO_STORE)
 
@@ -306,6 +313,6 @@ def guide_page() -> HTMLResponse:
         raise RuntimeError("shop.html layout changed: expected one <main id=\"main\">")
     page = re.sub(r"<title>.*?</title>", "<title>Build yours | Hoodoo AK</title>", page, count=1, flags=re.S)
     page = page.replace("</head>", f'  <link rel="stylesheet" href="css/shop-guide.css">\n  {IMPORTMAP}\n</head>', 1)
-    page = page.replace('<script src="js/shop-guide-data.js"></script>\n', "").replace('<script src="js/shop-tiles.js"></script>\n', "")
+    page = page.replace('<script src="js/shop-guide-data.js?top=1"></script>\n', "").replace('<script src="js/shop-tiles.js"></script>\n', "")
     page = page.replace("</body>", '<script src="js/shop-guide-data.js"></script>\n<script type="module" src="js/shop-guide.js"></script>\n</body>', 1)
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
