@@ -12,6 +12,7 @@
   </div>
   <div class="ws-actions">
     <a class="btn" href="/forge/products">{{ icon('arrow-left') }} Back to Products</a>
+    <a class="btn" href="/product-preview.html?id={{ p.sku|urlencode }}" target="_blank" rel="noopener" title="See this product the way a customer would in the store. Nothing is published.">{{ icon('eye') }} Preview Customer Store Product</a>
     <a class="btn btn-outline" href="/forge/products/{{ p.sku }}/configurator">{{ icon('cube-3d') }} 3D Preview</a>
     <a class="btn btn-primary" href="/forge/products/{{ p.sku }}/edit">{{ icon('pencil') }} Edit Product</a>
   </div>

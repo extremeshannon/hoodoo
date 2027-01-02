@@ -69,27 +69,30 @@ def public_images(db: Session, product_id) -> list[str]:
     return out
 
 
+def catalog_entry(listing, product, images: list[str]) -> dict[str, Any]:
+    """One product as the store pages read it. Also used by the staff preview (app/storefront_preview.py)."""
+    scope, cname, chref, fallback = SECTIONS.get(listing.section, SECTIONS["other"])
+    imgs = images or ["img/store/" + fallback]
+    summary = (listing.summary or product.description or "").strip()
+    short = summary.split(". ")[0].rstrip(".") + "." if summary else ""
+    slot = listing.page_slot or None
+    return {
+        "id": product.code, "name": product.name, "sku": product.code, "summary": summary,
+        "cat": scope, "catName": cname, "catHref": chref,
+        "type": product.category.name if product.category else cname, "short": short,
+        "keywords": " ".join(filter(None, [product.category.name if product.category else "", cname, product.code])).lower(),
+        "base": _money(listing.price), "mto": product.fulfillment_type in ("made_to_order", "configured", "quote_required"),
+        "measurements": bool(listing.requires_measurements),
+        "groups": product_groups(product, listing),
+        "addons": [{"id": a["code"], "label": a["label"], "price": _money(a.get("price"))} for a in (listing.addons or [])],
+        "img": imgs[0], "imgs": imgs, "slot": slot,
+        "href": SLOT_HREF.get(slot or "", "product.html?id=" + product.code),
+        "customize": "design-studio.html" if slot == "studio-jersey" else None,
+    }
+
+
 def storefront_catalog(db: Session) -> dict[str, Any]:
-    products: list[dict[str, Any]] = []
-    for listing, product in listing_rows(db):
-        scope, cname, chref, fallback = SECTIONS.get(listing.section, SECTIONS["other"])
-        imgs = public_images(db, product.id) or ["img/store/" + fallback]
-        summary = (listing.summary or product.description or "").strip()
-        short = summary.split(". ")[0].rstrip(".") + "." if summary else ""
-        slot = listing.page_slot or None
-        products.append({
-            "id": product.code, "name": product.name, "sku": product.code, "summary": summary,
-            "cat": scope, "catName": cname, "catHref": chref,
-            "type": product.category.name if product.category else cname, "short": short,
-            "keywords": " ".join(filter(None, [product.category.name if product.category else "", cname, product.code])).lower(),
-            "base": _money(listing.price), "mto": product.fulfillment_type in ("made_to_order", "configured", "quote_required"),
-            "measurements": bool(listing.requires_measurements),
-            "groups": product_groups(product, listing),
-            "addons": [{"id": a["code"], "label": a["label"], "price": _money(a.get("price"))} for a in (listing.addons or [])],
-            "img": imgs[0], "imgs": imgs, "slot": slot,
-            "href": SLOT_HREF.get(slot or "", "product.html?id=" + product.code),
-            "customize": "design-studio.html" if slot == "studio-jersey" else None,
-        })
+    products = [catalog_entry(listing, product, public_images(db, product.id)) for listing, product in listing_rows(db)]
     shipping = {k: v for k, v in load_shipping_config().items() if k in ("pickup", "checkout", "zones")}
     from app.mailer import mail_enabled
 

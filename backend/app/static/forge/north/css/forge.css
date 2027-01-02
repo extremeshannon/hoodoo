@@ -2404,3 +2404,8 @@ details.ndrawer[open]>summary{margin-bottom:10px}
 .bk-toggle a:hover{color:#fff;background:#24282D}
 .bk-toggle a.on{background:var(--bk-accent);color:var(--bk-on)}
 .sidebar-collapsed .bk-toggle{flex-direction:column}.sidebar-collapsed .bk-toggle a{font-size:11px;letter-spacing:0}
+/* Product header: the buttons drop under the name when there isn't room, instead of squeezing it or running off a phone. */
+.pg-workspace .ws-head{flex-wrap:wrap}.pg-workspace .ws-head>div:nth-child(2){flex:1 1 230px;min-width:0}
+.pg-workspace .ws-head h1,.pg-workspace .ws-actions{flex-wrap:wrap}
+@media (max-width:900px){.pg-workspace .ws-meta,.phero,.phero h1,.phero-meta,.phero-actions{flex-wrap:wrap}
+  .pg-workspace .ws-actions,.phero .phero-actions{margin-left:0;margin-top:6px}.phero-txt{flex:1 1 200px;min-width:0}.pg-files .phero-actions{flex:0 1 auto}.pg-files .phero-meta{white-space:normal}}

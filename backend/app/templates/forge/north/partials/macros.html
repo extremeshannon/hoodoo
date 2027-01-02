@@ -52,6 +52,7 @@
   </div>
   <div class="phero-actions">
     <a class="btn" href="/forge/products/{{ p.sku }}">{{ icon('arrow-left') }} Back to Product</a>
+    <a class="btn" href="/product-preview.html?id={{ p.sku|urlencode }}" target="_blank" rel="noopener" title="See this product the way a customer would in the store. Nothing is published.">{{ icon('eye') }} Preview Customer Store Product</a>
     <a class="btn" href="/forge/products/{{ p.sku }}/history">{{ icon('history') }} History</a>
     <a class="btn btn-primary" href="/forge/products/{{ p.sku }}/edit">{{ icon('pencil') }} Edit Product</a>
   </div>

@@ -94,6 +94,8 @@ SECTIONS = [
                   "Change one product under Product list on its page. In Work does not change its orders, files or store listing."),
             ("list", ["Edit Product changes the name, category, status, description and notes.",
                       "Add Variant opens the variants and sizing page.",
+                      "Preview Customer Store Product opens the product as a customer would see it in the online store, even if it isn't listed. "
+                      "The yellow bar at the top is only for staff and says what is missing. Links and buttons are turned off, and nothing is published.",
                       "3D Preview and Preview Configuration (3D) show a variant on the configurator.",
                       "Edit Routing sets the production steps used by work orders.",
                       "Save store listing controls how it appears in the online store.",

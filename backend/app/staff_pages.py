@@ -24,6 +24,7 @@ CUSTOMER_AUTH_PREFIXES = (
 STAFF_PREFIXES = (
     "/configurator",
     "/suit",
+    "/product-preview",  # a product as customers would see it (app/storefront_preview.py)
     "/admin.html",
     "/data/",
     "/js/suit-configurator",

@@ -391,6 +391,9 @@ app.include_router(admin_config.router)
 app.include_router(site_guide_router, prefix="/api")
 app.include_router(storefront_router.router)
 app.include_router(storefront_accounts_router)
+from app.storefront_preview import router as storefront_preview_router  # noqa: E402
+
+app.include_router(storefront_preview_router)
 from app.routers.push_api import router as push_api_router  # noqa: E402
 
 app.include_router(push_api_router)
