@@ -1,4 +1,4 @@
-"""Load the Aircraft Covers project (RND-AIRCRAFT-COVERS): product, draft build directions, Dev Center item.
+"""Load the aircraft covers: one product per cover type and aircraft series, accessories, and a project overview.
 
   python -m app.mfg.seeds.aircraft_cover_directions             load it
   python -m app.mfg.seeds.aircraft_cover_directions --dry-run   do the product and directions, then roll back
@@ -6,7 +6,11 @@
 
 Content comes only from AIRCRAFT_COVER_HANDOFF.md (2027-01-01), the plan, measuring sheets and cut lists in its zip,
 the CLO3D import check of 2027-01-02, and Shannon's answers and the U206F fitting cloth pattern of 2027-01-02. Nothing
-has been sewn or fitted. The code is temporary on purpose: no permanent HF- number is allocated.
+has been sewn or fitted. The codes are temporary on purpose: no permanent HF- number is allocated.
+
+Layout Shannon approved 2027-01-02: variants are aircraft models only. STOL kit, wing extensions and vortex generators
+are options. Accessories are their own products. RND-AIRCRAFT-COVERS is the internal overview and holds the two shared
+direction sets. To add a series, add one row to SERIES (and its wing sets to WING_SETS once a pattern exists).
 
 Safe to re-run. What is missing gets created. Text this script wrote earlier (see WRITTEN_BEFORE) is brought up to date;
 text somebody changed by hand is left alone and reported. Changed directions are saved as a new draft revision, so the
@@ -46,7 +50,7 @@ from app.mfg.models import (
     MfgProductVariant,
     MfgVariantOptionValue,
 )
-from app.mfg.products import create_product, update_product
+from app.mfg.products import add_option, add_option_value, create_product, create_variant, set_organization_stage, update_product
 
 CODE = "RND-AIRCRAFT-COVERS"
 DEV_SLUG = "aircraft-covers-project"
@@ -61,10 +65,9 @@ ZIP = FOLDER + r"\Handoff\Aircraft_covers_handoff.zip"
 CLO_FILE = r"C:\AI\Hoodoo-CLO3D\output\aircraft-covers\RND-AIRCRAFT-COVERS_C150L_IMPORT-CHECK.zprj"
 
 DESCRIPTION = (
-    "Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own "
-    "Cessna 150L, P206B and U206F. Shannon will sell these covers. On hold: wing patterns are drafted for all three, and "
-    "nothing has been sewn or fitted. There are no cowl or windscreen patterns yet. Before any sale: test them on real "
-    "aircraft, have an aircraft mechanic look them over, and ask an insurer."
+    "Internal overview of the aircraft covers project: wing, insulated cowl and windscreen covers for parked aircraft in "
+    "Alaska. The covers themselves are separate products, one per cover type and aircraft series. This page holds the "
+    "shared notes, the list of products, and the shared directions: Measure the aircraft, and Fit check and testing."
 )
 
 C150L_TABLE = {
@@ -152,9 +155,6 @@ SPECIFICATIONS = {
         "Tip cap": "Drawn square. Shape it on the wing",
         "Allowances": "Seams 3/4 in. Front, back and root hems 1 1/2 in",
     },
-    "Cessna 150L practice cover pieces (inches; seams are inner / outer stitched edge)": C150L_TABLE,
-    "P206B fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": P206B_TABLE,
-    "U206F fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": U206F_TABLE,
     "Laser": {
         "Bed": "1600 mm wide x 1000 mm long (63 x 39 3/8 in), automatic material feed. 60 in fabric fits across",
         "Fits on the bed": "Tip caps, spoiler tubes, streamers and smooth strips",
@@ -180,6 +180,115 @@ SPECIFICATIONS = {
     },
 }
 
+FORGE = "https://forge.hoodooak.com/forge/products/"
+OPTIONS = [
+    ("STOL", "STOL kit", [("NONE", "None"), ("ROBERTSON", "Robertson"), ("SPORTSMAN", "Sportsman")]),
+    ("EXT", "Wing extensions", [("NONE", "None"), ("WIPAIRE", "Wipaire, 18 in per side")]),
+    ("VG", "Vortex generators", [("NO", "No"), ("YES", "Yes, adds the smooth strip")]),
+]
+# One row per aircraft series: code, name, name in a sentence, models (code, label, wing status), Shannon's examples, wing notes, piece tables.
+# The three cover products for the series are made from this row.
+SERIES = [
+    {
+        "code": "C150", "name": "Cessna 150/152", "a": "a parked Cessna 150 or 152",
+        "models": [
+            ("150L", "Cessna 150L", "Wing pattern drafted, as a practice cover. Not sewn."),
+            ("152", "Cessna 152", "No wing pattern drafted. The 150L draft borrows its front-to-back sizes from the 152."),
+        ],
+        "examples": ["Shannon's 150L: stock. No STOL kit, no extensions, no vortex generators."],
+        "drafted": "150L with no STOL kit, no extensions and no vortex generators",
+        "straps": "16 for a pair of 150L covers",
+        "tables": {"Cessna 150L practice cover pieces (inches; seams are inner / outer stitched edge)": C150L_TABLE},
+    },
+    {
+        "code": "C206", "name": "Cessna 206/207", "a": "a parked Cessna 206 or 207",
+        "models": [
+            ("P206B", "Cessna P206B", "Fitting cloth drafted. Not for cover fabric; the wing must be measured."),
+            ("U206F", "Cessna U206F", "Fitting cloth drafted. Not for cover fabric; the wing must be measured."),
+            ("207", "Cessna 207", "In the pattern maker. No file made."),
+        ],
+        "examples": [
+            "Shannon's P206B: Robertson STOL kit, Wipaire extensions, vortex generators.",
+            "Shannon's U206F: Sportsman STOL kit, Wipaire extensions. Vortex generators: not known.",
+        ],
+        "drafted": "P206B with Robertson, Wipaire extensions and vortex generators; U206F with Sportsman, Wipaire extensions and no vortex generators",
+        "straps": "22 for a pair of P206B or U206F covers",
+        "tables": {
+            "P206B fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": P206B_TABLE,
+            "U206F fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": U206F_TABLE,
+        },
+    },
+]
+NEXT_SERIES = "Cessna 170, 172, 180/185 and 182; Piper PA-12, PA-14 and PA-18"
+# The choices stay empty until real fabric colors are picked. The store skips an option with no choices.
+COLOR = ("COLOR", "Color", [])
+# cover code, product name ending, store group, customer description ({a} = the aircraft)
+COVERS = [
+    ("WING", "Wing Covers", "Wing Covers",
+     "Wing covers for {a}, with mesh vents between solid fabric panels. Tie-down straps and red warning streamers come with "
+     "every set. For parked aircraft only: take every piece off and count them before flight, and check the wing by hand for "
+     "frost, snow and ice. Still being designed and tested."),
+    ("COWL", "Cowl Cover", "Cowl Covers",
+     "Insulated engine cowl cover for {a}. For parked aircraft only: put it on once the exhaust is cool, and take it off and "
+     "count every piece before flight. Still being designed; there is no pattern yet."),
+    ("WINDSCREEN", "Windscreen Cover", "Windscreen Covers",
+     "Windscreen cover for {a}. For parked aircraft only: take it off and count every piece before flight. Still being "
+     "designed; there is no pattern yet."),
+]
+ACCESSORIES = [
+    ("RND-COVER-STRAPS", "Cover Tie-Down Straps",
+     "Spare bungee straps with plastic hooks for aircraft wing covers. Straps come with every wing cover; these are spares or extras.",
+     ["Straps come with every wing cover. This product is for spares and extras.",
+      "Plastic hooks only, never bare metal.",
+      "How many a pair of wing covers uses: 16 on the 150L, 22 on the P206B or U206F.",
+      "Each runs under the wing from a front hem loop to a back hem loop. Keep them gentle on ailerons and flaps.",
+      "Length, stretch and supplier are not chosen yet."],
+     {"Hooks": "Plastic, never bare metal", "Per pair of wing covers": "16 on the 150L, 22 on the P206B or U206F"}),
+    ("RND-COVER-BAG", "Cover Storage Bag",
+     "Storage bag for aircraft covers. Still being designed.",
+     ["NO DESIGN YET. No size, fabric or pattern has been chosen.",
+      "Count every cover piece back into the bag before flight."],
+     {"Design": "No design yet"}),
+    ("RND-COVER-STREAMERS", "Warning Streamers",
+     "Spare red warning streamers for aircraft covers, cut 3 x 24 in from hi-vis red nylon. Streamers come with every wing cover; these are spares or extras.",
+     ["SAFETY ITEM, NOT OPTIONAL. Streamers come with every wing cover. This product is for spares and extras.",
+      "Cut 3 x 24 in, hi-vis red nylon. A pair of wing covers uses 4, one at each wing root and tip.",
+      "They make a cover hard to miss on preflight. Replace a faded or missing one before using the cover."],
+     {"Size": "3 x 24 in (76 x 610 mm)", "Fabric": "Hi-vis red nylon", "Per pair of wing covers": "4"}),
+    ("RND-COWL-PLUGS", "Cowl Plugs",
+     "Plugs for the cowl openings of a parked aircraft, with a red streamer and a numbered tag. Remove and count them before flight. Still being designed.",
+     ["NO DESIGN YET. They wait for cowl scans and measurements.",
+      "Every plug needs a red streamer and a numbered tag.",
+      "Remove and count them before flight. The plan cites an RV-8 accident from cowl plugs left in: "
+      "https://generalaviationnews.com/2019/09/18/failure-to-remove-engine-cowl-plugs-results-in-crash"],
+     {"Design": "No design yet", "Every plug": "Red streamer and numbered tag"}),
+]
+
+
+def cover_code(cover: str, series: dict) -> str:
+    return f"RND-{cover}-COVER-{series['code']}"
+
+
+def product_lines() -> str:
+    lines = []
+    for series in SERIES:
+        lines.append(f"{series['name']} (" + ", ".join(m[1].replace("Cessna ", "") for m in series["models"]) + ")")
+        lines += [f"- {ending}: {FORGE}{cover_code(cover, series)}" for cover, ending, *_ in COVERS]
+    lines.append("Accessories")
+    lines += [f"- {name}: {FORGE}{code}" for code, name, *_ in ACCESSORIES]
+    return "\n".join(lines)
+
+
+PRODUCT_LINES = product_lines()
+OPTION_EFFECT = {
+    "STOL kit": "Changes the size of EVERY panel. Each STOL kit needs its own pattern set from the pattern maker",
+    "Wing extensions": "Adds an extension panel on each side",
+    "Vortex generators": "Adds the smooth strip inside the nose",
+}
+SPECIFICATIONS["Products"] = {
+    f"{s['name']}": ", ".join(cover_code(c[0], s) for c in COVERS) for s in SERIES
+} | {"Accessories": ", ".join(a[0] for a in ACCESSORIES), "Next, once measured": NEXT_SERIES}
+
 OPEN_WORK = [
     "Cowl and windscreen scans and measurements.",
     "P206B and U206F wing measurements.",
@@ -192,7 +301,25 @@ QUESTIONS = [
 ]
 QUESTION_LINES = "\n".join(f"- {q}" for q in QUESTIONS)
 
-NOTES = f"""AIRCRAFT STATUS
+NOTES = f"""THE PRODUCTS
+{PRODUCT_LINES}
+Next, once measured: {NEXT_SERIES}. No products made for these yet.
+
+HOW THEY ARE SET UP
+- One product per cover type and aircraft series. Variants are aircraft models only.
+- On wing covers, the STOL kit, wing extensions and vortex generators are options.
+- A STOL kit changes the size of every panel, so each STOL kit needs its own pattern set. Extensions add a panel. Vortex generators add the smooth strip.
+- Accessories are their own products.
+
+HOW CUSTOMERS WILL SHOP (Shannon, 2027-01-02)
+- Cover type, then series, then model, then base price, then colors and options, with a 3D view.
+- Customers should see as few products as possible: Wing Covers, Cowl Covers and Windscreen Covers. Accessories are offered with a cover, not beside it.
+- Each model has its own base price. Options add to it. No prices are set.
+- Color is an option. The colors are still to be chosen.
+- The store can't do all of this yet, and the covers are not in the store.
+- 3D view: a 150L demo is in the handoff, folder "5 Configurator 150L". Its airplane model is GPL v2, so a public page must credit the authors and offer the model files.
+
+AIRCRAFT STATUS
 - Cessna 150L: stock. Practice cover ready to sew in cheap cloth. Wingspan used 392 1/2 in; front to back 64 in at the root, 44 1/2 in at the tip.
 - Cessna P206B: Robertson STOL kit, Micro VGs, Wipaire wing extensions. Fitting cloth ready; the wing must be measured first. Wingspan used 439 in plus 18 in each side; front to back 64 / 43 in plus 3 in for the STOL cuff.
 - Cessna U206F: Wipaire wing extensions, Sportsman STOL kit. Fitting cloth ready; the wing must be measured first. Wingspan used 439 in plus 18 in each side; front to back 64 / 43 in plus 2 in for the STOL cuff. It has a factory drooped front edge, so check the nose. Whether it has vortex generators is not known.
@@ -203,7 +330,7 @@ DONE
 - Wing cover patterns drafted for the 150L, P206B and U206F, and an adjustable pattern maker for 11 models.
 - Software checks of 652 pieces: outlines, seam allowance, matching seams, panel width and DXF size.
 - U206F fitting cloth pattern, January 2, 2027: software checks on its outline and seams passed. Not measured and not opened in CLO3D.
-- CLO3D import check, January 2, 2027, CLO3D 2026.2.234 on HOODOO-BASE: the 150L wing cover came in at the right size. All 9 pieces and every joining seam match. The plain wing shape came in right too. Settings are in Build Directions, Cessna 150L practice wing cover.
+- CLO3D import check, January 2, 2027, CLO3D 2026.2.234 on HOODOO-BASE: the 150L wing cover came in at the right size. All 9 pieces and every joining seam match. The plain wing shape came in right too. Settings are in the Cessna 150/152 Wing Covers directions.
 
 NEXT
 1. Scan and measure the cowls and windscreens on the 150L and P206B, then the P206B and U206F wings. Order is in Build Directions, Measure the aircraft.
@@ -263,6 +390,55 @@ SAFETY
 - Keep bungees gentle on ailerons and flaps.
 - One maker recommends taking wing covers off above 35 mph. Tie the aircraft down first.
 - Never laser vinyl or PVC."""
+
+SAFETY = WARNINGS.split("\n\n", 1)[1]
+
+
+def shared_links(overview_id) -> str:
+    page = f"{FORGE}{overview_id}?tab=directions&v={CODE}"
+    return (f"SHARED DIRECTIONS, on the project overview\n- Measure the aircraft: {page}-1-MEASURE\n"
+            f"- Fit check and testing: {page}-4-TEST")
+
+
+def cover_notes(cover: str, series: dict, overview_id) -> str:
+    models = "\n".join(f"- {label}: " + (status if cover == "WING" else "No pattern until it is scanned and measured.")
+                       for _, label, status in series["models"])
+    parts = [f"MODELS\n{models}"]
+    if cover == "WING":
+        parts.append("OPTIONS\n- Color: to be chosen.\n" + "\n".join(f"- {name}: " + " / ".join(v[1] for v in values) for _, name, values in OPTIONS))
+        parts.append("WHAT EACH OPTION DOES TO THE PATTERN\n" + "\n".join(f"- {k}: {v}." for k, v in OPTION_EFFECT.items())
+                     + f"\n- Drafted so far: {series['drafted']}. No other combination has a pattern.")
+        parts.append("EXAMPLES\n" + "\n".join(f"- {e}" for e in series["examples"]))
+        parts.append(f"COMES WITH EVERY SET\n- Red warning streamers, 4 for the pair. They are a safety item, not optional.\n"
+                     f"- Tie-down straps, plastic hooks: {series['straps']}.")
+    else:
+        parts.append("OPTIONS\n- Color: to be chosen. No other options yet.")
+        parts.append("WAITING FOR\n- Scans and measurements. " + (
+            "Plan: WeatherMAX shell, Thinsulate-type insulation, soft nylon lining, heat-resistant fabric around the exhaust and preheat openings. Not tested."
+            if cover == "COWL" else
+            "Plan: breathable shell such as Sunbrella with a satin or microfiber lining. Vinyl and laminated nylon can craze the plastic. Not tested."))
+    parts += [SAFETY, shared_links(overview_id),
+              "STATUS\n- Nothing has been sewn or fitted. No price, not in the store.\n"
+              "- Before any sale: test on real aircraft, have an aircraft mechanic look it over, and ask an insurer.\n"
+              f"- Project overview, files and fabric notes: {FORGE}{CODE}"]
+    return "\n\n".join(parts)
+
+
+def cover_specs(cover: str, series: dict) -> dict:
+    specs = {"Cover type": dict((c[0], c[2]) for c in COVERS)[cover], "Series": series["name"],
+             "Model names for customers": {code: label for code, label, _ in series["models"]},
+             "Base price": "Price not set. Each model gets its own",
+             "Colors": "To be chosen",
+             "Accessories offered with it": ", ".join(a[1] for a in ACCESSORIES),
+             "Models": {label: status if cover == "WING" else "No pattern yet" for _, label, status in series["models"]}}
+    if cover == "WING":
+        specs["Options"] = {name: " / ".join(v[1] for v in values) for _, name, values in OPTIONS}
+        specs["What each option does to the pattern"] = OPTION_EFFECT
+        specs["Drafted so far"] = series["drafted"]
+        specs["Comes with every set"] = f"4 red warning streamers; tie-down straps, {series['straps']}"
+        specs.update(series["tables"])
+    return specs
+
 
 # Steps: (section, group heading, depth, text, pending)
 # The page numbers the steps itself (depth 0 = 1, 2, 3; depth 1 = a, b), so the text carries no numbers.
@@ -506,51 +682,61 @@ TEST_STEPS = [
 SETS = [
     ("1-MEASURE", "Measure the aircraft", "Measure the aircraft: what to measure and scan, in order",
      "Cowls and windscreens come first, because they have no patterns yet.", [], MEASURE_STEPS),
+    ("4-TEST", "Fit check and testing", "Fit check and testing: what to check before relying on a cover",
+     "None of these checks has been done.", [], TEST_STEPS),
+]
+# Wing sets, which started out on the overview: old key there -> series code, model code. Same texts, same history.
+WING_SETS = [
     ("2-C150L", "Cessna 150L practice wing cover", "Cessna 150L practice wing cover: stock wing, cheap cloth",
      "PRACTICE COVER. Sew it in cheap cloth. The wing has not been measured yet.", C150L_CUT, C150L_STEPS),
     ("3-P206B", "P206B fitting cloth", "P206B fitting cloth: not for cover fabric",
      "DO NOT CUT COVER FABRIC FROM THIS. Fitting cloth only: several sizes are guesses, listed under Cut.", P206B_CUT, P206B_STEPS),
-    ("4-TEST", "Fit check and testing", "Fit check and testing: what to check before relying on a cover",
-     "None of these checks has been done.", [], TEST_STEPS),
     ("5-U206F", "U206F fitting cloth", "U206F fitting cloth: not for cover fabric",
      "DO NOT CUT COVER FABRIC FROM THIS. Fitting cloth only: several sizes are guesses or borrowed, listed under Cut.", U206F_CUT, U206F_STEPS),
 ]
+WING_HOME = {"2-C150L": ("C150", "150L"), "3-P206B": ("C206", "P206B"), "5-U206F": ("C206", "U206F")}
+WAITING_STEPS = [("Not started", None, 0, "No pattern and no build steps yet. Scan and measure the aircraft first: see Measure the aircraft.", True)]
 
 DEV_SUMMARY = f"""Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own Cessna 150L, P206B and U206F. Shannon will sell these covers. On hold: wing patterns drafted for all three, nothing sewn or fitted.
-Temporary code {CODE}, filed under Research & Development. No permanent HF- number, no price, not in the store.
-It is a sewing product, so it is not in the Get Out Aviation or SkyForge aircraft records.
+Laid out as one product per cover type and aircraft series, with models as variants, and accessories as their own products. {CODE} is the overview that links them all.
+Temporary RND- codes, in the Aircraft category and In Work. No permanent HF- numbers, no prices, not in the store.
+They are sewing products, so they are not in the Get Out Aviation or SkyForge aircraft records.
 Safety: covers are for parked aircraft only. Bright fabric, red streamers, a numbered tag on every piece, and count them off before flight. A cover doesn't prove the wing is clean.
 Before any sale: test on real aircraft, have an aircraft mechanic look them over, and ask an insurer."""
 DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fitting cloths), a pattern maker for 11 models, and measuring sheets.
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
 Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Its bed is 1600 x 1000 mm and the auto feed works. The rotary press takes complete rolls. The covers will be sold.
-In Forge: product page with five draft Build Directions sets. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
+In Forge: 6 cover products (wing, cowl, windscreen for the Cessna 150/152 and 206/207), 4 accessories, and the overview. The wing covers have STOL kit, extension and vortex generator options. Draft directions: three wing sets, and two shared sets on the overview. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
 DEV_NEXT = f"""Still needed:
 {OPEN_LINES}
 Questions for Shannon:
 {QUESTION_LINES}
-Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans.
+Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans; then add the next series once measured ({NEXT_SERIES}).
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
 UPDATE_REPLY = (
-    "Shannon says the laser controller is Ruida and the auto feed works great. LightBurn's Feeder Setup supports Ruida, so "
-    "that question is closed. Updated the notes, specifications and the Measure the aircraft directions. Still open: the "
-    "long-piece scrap test before cutting cover fabric, whether the U206F has vortex generators, and the measurements."
+    "Laid out the way Shannon approved: one product per cover type and aircraft series, aircraft models as variants, STOL kit, "
+    "wing extensions and vortex generators as options on the wing covers, and accessories as their own products. All are "
+    "temporary codes in the Aircraft category, on hold, In Work, no price, not in the store. The 150L, P206B and U206F wing sets moved to the wing cover "
+    "products with their history. Measure the aircraft and Fit check and testing stay on the overview for all of them.\n\n"
+    "Set up for how Shannon wants customers to shop: cover type, series, model, base price, then colors and options, with a 3D view. "
+    "Prices and colors are not chosen yet.\n\n"
+    + PRODUCT_LINES + f"\n\nOverview: {FORGE}{CODE}"
 )
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
-    "description": {"262f1ba4e7c9e00b"},
-    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116"},
-    "summary": {"9d80f4c6d89041e5"},
-    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1"},
-    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6"},
-    "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1"},
-    "2-C150L": {"3ae74954d8a1c340"},
-    "3-P206B": {"a6f67a3af5a5bd59"},
-    "4-TEST": {"cb17c8c6272d1cdd"},
-    "5-U206F label": {"86fa27c8f500ce2e"},
-    "5-U206F tab": {"ac48221636df3b9c"},
+    "5-U206F": {"50cd3ee29a264268"},
+    "name": {"17603cb3a8802454"},
+    "description": {"262f1ba4e7c9e00b", "6a5b7b8f4a62d87f"},
+    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf"},
+    "summary": {"9d80f4c6d89041e5", "02330a294c8287be"},
+    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b"},
+    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f"},
+    "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1", "e4afda439fd3b479"},
+    "2-C150L": {"3ae74954d8a1c340", "04812f3e10d36ec3"},
+    "3-P206B": {"a6f67a3af5a5bd59", "a81b2a86aff16fe9"},
+    "4-TEST": {"cb17c8c6272d1cdd", "dca3aa5bf305ee0f"},
 }
 
 
@@ -568,8 +754,8 @@ def stale(key: str, found, wanted) -> bool:
     return False
 
 
-def directions(label: str, intro: str, cut: list, steps: list) -> list:
-    return [f"{label} (draft, not sewn or tested)", f"{intro}\n\n{WARNINGS}\n\nFrom: {SOURCE}", [list(c) for c in cut], [list(s) for s in steps]]
+def directions(label: str, intro: str, cut: list, steps: list, links: str = "") -> list:
+    return [f"{label} (draft, not sewn or tested)", f"{intro}\n\n{WARNINGS}\n\n" + (f"{links}\n\n" if links else "") + f"From: {SOURCE}", [list(c) for c in cut], [list(s) for s in steps]]
 
 
 def saved_directions(db, ins, rev) -> list:
@@ -591,71 +777,147 @@ def add_revision(db, ins, number: int, cut: list, steps: list) -> None:
                                   group_label=group, depth=depth, pending=pending))
 
 
-def load_product(db) -> MfgProduct:
-    product = db.scalar(select(MfgProduct).where(MfgProduct.code == CODE))
+def load_row(db, code: str, name: str, description: str, specifications: dict, notes: str) -> MfgProduct:
+    """Create the product through the app, or bring text this script wrote up to date."""
+    wanted = {"name": name, "description": description, "specifications": specifications, "notes": notes}
+    product = db.scalar(select(MfgProduct).where(MfgProduct.code == code))
     if product is None:
-        category = db.scalar(select(MfgProductCategory).where(MfgProductCategory.code == "RND"))
+        category = db.scalar(select(MfgProductCategory).where(MfgProductCategory.code == "AIRCRAFT"))
         product = create_product(db, {
-            "category_id": category.id, "code": CODE, "name": "Aircraft Covers",
-            "description": DESCRIPTION, "specifications": SPECIFICATIONS, "notes": NOTES,
+            "category_id": category.id, "code": code, **wanted,
             "product_type": "manufactured", "fulfillment_type": "quote_required", "manufacturing_status": "on_hold",
-        }, None, commit=False)
-        db.flush()
-        print("product", CODE, product.id)
-    else:
-        print("exists", CODE, product.id)
-        wanted = {"description": DESCRIPTION, "specifications": SPECIFICATIONS, "notes": NOTES}
-        changes = {k: v for k, v in wanted.items() if stale(k, getattr(product, k), v)}
-        if changes:
-            update_product(db, product.id, changes, None)
-            print("updated", ", ".join(changes))
-
-    option = db.scalar(select(MfgProductOption).where(MfgProductOption.product_id == product.id, MfgProductOption.code == "SET"))
-    if option is None:
-        option = MfgProductOption(product_id=product.id, code="SET", name="Set", sort_order=1)
-        db.add(option)
-        db.flush()
-    for i, (key, label, description, intro, cut, steps) in enumerate(SETS, start=1):
-        value = db.scalar(select(MfgProductOptionValue).where(MfgProductOptionValue.option_id == option.id, MfgProductOptionValue.code == key))
-        if value is None:
-            value = MfgProductOptionValue(option_id=option.id, code=key, label=label, sort_order=i)
-            db.add(value)
-            db.flush()
-        elif stale(f"{key} label", value.label, label):
-            value.label = label
-            print("updated label", key)
-        sku = f"{CODE}-{key}"
-        variant = db.scalar(select(MfgProductVariant).where(MfgProductVariant.sku == sku))
-        if variant is None:
-            variant = MfgProductVariant(product_id=product.id, sku=sku, description=description, active=False, combination_key=f"SET={key}")
-            db.add(variant)
-            db.flush()
-            db.add(MfgVariantOptionValue(variant_id=variant.id, option_id=option.id, option_value_id=value.id))
-            db.add(MfgProductAudit(product_id=product.id, action="variant_created", detail={"sku": sku, "source": SOURCE}))
-        elif stale(f"{key} tab", variant.description, description):
-            variant.description = description
-            print("updated tab", key)
-        code = f"{sku}-BD"
-        wanted = directions(label, intro, cut, steps)
-        ins = db.scalar(select(MfgInstruction).where(MfgInstruction.code == code))
-        if ins is None:
-            ins = MfgInstruction(code=code, name=wanted[0], kind="assembly", product_id=product.id, variant_id=variant.id, notes=wanted[1])
-            db.add(ins)
-            db.flush()
-            number, action = 1, "build_directions_loaded"
-        else:
-            rev = db.scalar(select(MfgInstructionRevision).where(MfgInstructionRevision.instruction_id == ins.id)
-                            .order_by(MfgInstructionRevision.revision.desc()))
-            if not stale(key, saved_directions(db, ins, rev), wanted):
-                print("no change", code)
-                continue
-            ins.name, ins.notes = wanted[0], wanted[1]
-            number, action = rev.revision + 1, "build_directions_updated"
-        add_revision(db, ins, number, cut, steps)
-        db.add(MfgProductAudit(product_id=product.id, action=action, detail={"instruction": code, "revision": number, "source": SOURCE}))
-        print(action, code, "revision", number, len(cut), "cut lines,", len(steps), "steps")
-    db.commit()
+        }, None)
+        set_organization_stage(db, product.id, "in_work", SOURCE, None)
+        print("product", code, product.id)
+        return product
+    print("exists", code, product.id)
+    prefix = "" if code == CODE else f"{code} "
+    changes = {k: v for k, v in wanted.items() if stale(f"{prefix}{k}", getattr(product, k), v)}
+    if changes:
+        update_product(db, product.id, changes, None)
+        print("  updated", ", ".join(changes))
     return product
+
+
+def load_options(db, product, options: list) -> dict:
+    """Options as Forge stores them: separate from variants, so they do not multiply them. Returns {(option, value): id}."""
+    ids = {}
+    for n, (code, name, values) in enumerate(options, start=1):
+        option = db.scalar(select(MfgProductOption).where(MfgProductOption.product_id == product.id, MfgProductOption.code == code))
+        if option is None:
+            option = add_option(db, product.id, code, name, None)
+            option.sort_order = n
+            print("  option", code)
+        for m, (value_code, label) in enumerate(values, start=1):
+            value = db.scalar(select(MfgProductOptionValue).where(MfgProductOptionValue.option_id == option.id, MfgProductOptionValue.code == value_code))
+            if value is None:
+                value = add_option_value(db, product.id, option.id, value_code, label, None)
+                value.sort_order = m
+            ids[code, value_code] = value.id
+    db.commit()
+    return ids
+
+
+def load_variant(db, product, sku: str, description: str, value_id) -> MfgProductVariant:
+    variant = db.scalar(select(MfgProductVariant).where(MfgProductVariant.sku == sku))
+    if variant is None:
+        variant = create_variant(db, product.id, sku, description, [value_id], None)
+        variant.active = False
+        db.commit()
+        print("  variant", sku)
+    return variant
+
+
+def load_directions(db, product, variant, code: str, key: str, wanted: list, cut: list, steps: list, old_code: str | None = None) -> None:
+    ins = db.scalar(select(MfgInstruction).where(MfgInstruction.code == code))
+    if ins is None and old_code:
+        ins = db.scalar(select(MfgInstruction).where(MfgInstruction.code == old_code))
+        if ins is not None:  # same record, so every revision moves with it
+            db.add(MfgProductAudit(product_id=ins.product_id, action="build_directions_moved", detail={"instruction": old_code, "to": code}))
+            db.add(MfgProductAudit(product_id=product.id, action="build_directions_moved", detail={"instruction": code, "from": old_code}))
+            ins.code, ins.product_id, ins.variant_id = code, product.id, variant.id
+            db.flush()
+            print("  moved", old_code, "to", code)
+    if ins is None:
+        ins = MfgInstruction(code=code, name=wanted[0], kind="assembly", product_id=product.id,
+                             variant_id=variant.id if variant is not None else None, notes=wanted[1])
+        db.add(ins)
+        db.flush()
+        number, action = 1, "build_directions_loaded"
+    else:
+        rev = db.scalar(select(MfgInstructionRevision).where(MfgInstructionRevision.instruction_id == ins.id)
+                        .order_by(MfgInstructionRevision.revision.desc()))
+        saved = saved_directions(db, ins, rev)
+        if not stale(key, saved, wanted):
+            print("  no change", code, "revision", rev.revision)
+            return
+        ins.name, ins.notes = wanted[0], wanted[1]
+        if saved[2:] == wanted[2:]:
+            db.flush()
+            print("  notes updated", code, "revision", rev.revision, "kept")
+            return
+        number, action = rev.revision + 1, "build_directions_updated"
+    add_revision(db, ins, number, cut, steps)
+    db.add(MfgProductAudit(product_id=product.id, action=action, detail={"instruction": code, "revision": number, "source": SOURCE}))
+    print(" ", action, code, "revision", number, len(cut), "cut lines,", len(steps), "steps")
+
+
+def drop_moved_variants(db, overview) -> None:
+    """The overview's placeholder variants for the moved wing sets. Only removed when nothing at all points at them."""
+    for key in WING_HOME:
+        variant = db.scalar(select(MfgProductVariant).where(MfgProductVariant.sku == f"{CODE}-{key}", MfgProductVariant.product_id == overview.id))
+        if variant is None:
+            continue
+        uses = 0
+        for table, column in db.execute(text(
+                "SELECT c.conrelid::regclass::text, a.attname FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid "
+                "AND a.attnum = c.conkey[1] WHERE c.contype = 'f' AND c.confrelid = 'mfg_product_variants'::regclass")).all():
+            if table != "mfg_variant_option_values":
+                uses += db.execute(text(f"SELECT count(*) FROM {table} WHERE {column} = :v"), {"v": variant.id}).scalar()
+        if uses:
+            print("  kept", variant.sku, "because something uses it")
+            continue
+        values = [v.option_value_id for v in db.scalars(select(MfgVariantOptionValue).where(MfgVariantOptionValue.variant_id == variant.id)).all()]
+        db.execute(delete(MfgVariantOptionValue).where(MfgVariantOptionValue.variant_id == variant.id))
+        db.execute(delete(MfgProductVariant).where(MfgProductVariant.id == variant.id))
+        db.execute(delete(MfgProductOptionValue).where(MfgProductOptionValue.id.in_(values)))
+        db.add(MfgProductAudit(product_id=overview.id, action="variant_removed", detail={"sku": f"{CODE}-{key}", "moved_to": "-".join(WING_HOME[key])}))
+        print("  removed empty variant", f"{CODE}-{key}")
+
+
+def load_products(db) -> MfgProduct:
+    overview = load_row(db, CODE, "Aircraft Covers (project overview)", DESCRIPTION, SPECIFICATIONS, NOTES)
+    ids = load_options(db, overview, [("SET", "Set", [(s[0], s[1]) for s in SETS])])
+    for key, label, tab, intro, cut, steps in SETS:
+        variant = load_variant(db, overview, f"{CODE}-{key}", tab, ids["SET", key])
+        load_directions(db, overview, variant, f"{CODE}-{key}-BD", key, directions(label, intro, cut, steps), cut, steps)
+    links = shared_links(overview.id)
+    for series in SERIES:
+        for cover, ending, _, description in COVERS:
+            code = cover_code(cover, series)
+            product = load_row(db, code, f"{series['name']} {ending}", description.format(a=series["a"]),
+                               cover_specs(cover, series), cover_notes(cover, series, overview.id))
+            options = [("MODEL", "Model", [(m[0], m[1]) for m in series["models"]])] + [COLOR] + (OPTIONS if cover == "WING" else [])
+            ids = load_options(db, product, options)
+            variants = {m[0]: load_variant(db, product, f"{code}-{m[0]}", m[1], ids["MODEL", m[0]]) for m in series["models"]}
+            if cover != "WING":
+                load_directions(db, product, None, f"{code}-BD", f"{code}-BD",
+                                directions(f"{series['name']} {ending}: waiting for measurements", "NO PATTERN YET. Nothing to cut or sew.", [], WAITING_STEPS, links),
+                                [], WAITING_STEPS)
+                continue
+            for key, label, _, intro, cut, steps in WING_SETS:
+                home, model = WING_HOME[key]
+                if home != series["code"]:
+                    continue
+                load_directions(db, product, variants[model], f"{code}-{model}-BD", key, directions(label, intro, cut, steps, links), cut, steps,
+                                old_code=f"{CODE}-{key}-BD")
+    drop_moved_variants(db, overview)
+    for code, name, description, facts, specs in ACCESSORIES:
+        notes = "\n".join(f"- {x}" for x in facts)
+        load_row(db, code, name, description, {"Cover type": "Accessory", "How it is sold": "Offered with a cover, not listed beside the covers", "Price": "Price not set", **specs},
+                 f"NOTES\n{notes}\n\n{SAFETY}\n\nSTATUS\n- Nothing has been made or tested. No price, not in the store.\n- Project overview: {FORGE}{CODE}")
+    db.commit()
+    return overview
 
 
 def alaska_time(db) -> str:
@@ -680,33 +942,33 @@ def load_dev_item(db, product_id) -> None:
                          links="\n".join([page, f"{page}?tab=directions", MAKER]),
                          status="Waiting on Shannon", user_name="Claude")
     dev.comment(db, dev.item(db, "forge", item_id),
-                f"Added {alaska_time(db)} Alaska time: product {CODE} (Concept, on hold, no price, not in the store) and five draft "
-                "Build Directions sets: measure the aircraft, Cessna 150L practice wing cover, P206B fitting cloth, fit "
-                "check and testing, U206F fitting cloth. Cowl and windscreen covers have no build steps until "
-                "they are scanned and measured.", None, "Claude", kind="claude")
+f"Added {alaska_time(db)} Alaska time. {UPDATE_REPLY}", None, "Claude", kind="claude")
     print("added FRG-%s" % item_id)
 
 
 def undo(db) -> None:
-    product = db.scalar(select(MfgProduct).where(MfgProduct.code == CODE))
-    if product is None:
-        print("no product", CODE)
-    else:
-        pid = product.id
+    codes = [CODE] + [cover_code(c[0], s) for s in SERIES for c in COVERS] + [a[0] for a in ACCESSORIES]
+    made = [f"{CODE}-{s[0]}-BD" for s in SETS + WING_SETS]
+    made += [f"{cover_code(c[0], s)}-BD" for s in SERIES for c in COVERS]
+    made += [f"{cover_code('WING', s)}-{m[0]}-BD" for s in SERIES for m in s["models"]]
+    for code in codes:
+        pid = db.scalar(select(MfgProduct.id).where(MfgProduct.code == code))
+        if pid is None:
+            print("no product", code)
+            continue
         variants = select(MfgProductVariant.id).where(MfgProductVariant.product_id == pid)
-        codes = [f"{CODE}-{s[0]}-BD" for s in SETS]
         # Anything attached later is held by a RESTRICT foreign key, so the whole undo fails and rolls back.
-        db.execute(delete(MfgInstruction).where(MfgInstruction.code.in_(codes), MfgInstruction.product_id == pid))
+        db.execute(delete(MfgInstruction).where(MfgInstruction.code.in_(made), MfgInstruction.product_id == pid))
         db.execute(delete(MfgVariantOptionValue).where(MfgVariantOptionValue.variant_id.in_(variants)))
         db.execute(delete(MfgProductRequirement).where(MfgProductRequirement.product_id == pid))
         db.execute(delete(MfgProductVariant).where(MfgProductVariant.product_id == pid))
         db.execute(delete(MfgProductRevision).where(MfgProductRevision.product_id == pid))
         db.execute(delete(MfgProduct).where(MfgProduct.id == pid))
-        db.commit()
-        print("removed", CODE, pid)
+        print("removed", code, pid)
+    db.commit()
     item_id = db.execute(text("SELECT id FROM dev_items WHERE slug = :s"), {"s": DEV_SLUG}).scalar()
     if item_id:
-        dev.set_status(db, dev.item(db, "forge", item_id), "Removed", None, "Claude", f"Product {CODE} was taken back out.")
+        dev.set_status(db, dev.item(db, "forge", item_id), "Removed", None, "Claude", "The aircraft cover products were taken back out.")
         print("marked Removed FRG-%s" % item_id)
 
 
@@ -724,7 +986,7 @@ def run(args: list[str]) -> None:
             if "--undo" in args:
                 undo(db)
             else:
-                product = load_product(db)
+                product = load_products(db)
                 if dry and not db.execute(text("SELECT 1 FROM dev_items WHERE slug = :s"), {"s": DEV_SLUG}).scalar():
                     print("dry run: Dev Center item skipped, so no FRG number is used up")
                 else:
