@@ -179,7 +179,7 @@ def test_cover_product_pages_offer_the_guide_colors(client):
     _product()
     with SessionLocal() as db:
         p = next(p for p in storefront_catalog(db)["products"] if p["id"] == WING)
-        assert [(c["zone"], c["default"]) for c in p["colors"]] == [("main", "royal-blue"), ("tips", "orange")]
+        assert [(c["zone"], c["default"]) for c in p["colors"]] == [("main", "black"), ("tips", "black")]
         assert p["colors"][0]["colors"] and p["guide"] == "shop-guide.html?p=wing-covers/cessna-150-152"
         assert any("colors are examples" in m for m in missing_for_customer(db, product_by_code(db, WING)))
 

@@ -20,9 +20,9 @@ TASLAN = [["raven", "Raven", "#000000"], ["charcoal", "Charcoal", "#424242"], ["
           ["purple", "Purple", "#534196"], ["red", "Red", "#ba1637"], ["crimson", "Crimson", "#852839"], ["tangerine", "Tangerine", "#d24628"],
           ["canary", "Canary", "#ecd733"], ["apple-green", "Apple Green", "#00913c"], ["od-khaki", "OD-Khaki", "#525344"], ["khaki", "Khaki", "#92795b"],
           ["chocolate", "Chocolate", "#3d322c"], ["blooming-pink", "Blooming Pink", "#ff7bc6"]]
-COVER = [["charcoal", "Charcoal", "#3a4046"], ["black", "Black", "#17191c"], ["silver-gray", "Silver gray", "#a9b0b5"], ["white", "White", "#f2f3f1"],
-         ["navy", "Navy", "#1b2d52"], ["royal-blue", "Royal blue", "#1f55b5"], ["forest-green", "Forest green", "#1f4a35"], ["red", "Red", "#b3201f"],
-         ["burgundy", "Burgundy", "#5f1a2a"], ["orange", "Orange", "#e0561b"], ["yellow", "Yellow", "#f0b91c"], ["tan", "Tan", "#b89a70"]]
+COVER = [["black", "Black", "#17191c"], ["navy", "Navy", "#1b2d52"], ["royal-blue", "Royal blue", "#1f55b5"], ["red", "Red", "#b3201f"],
+         ["forest-green", "Forest green", "#1f4a35"], ["gray", "Gray", "#8b9197"], ["yellow", "Yellow", "#f0b91c"], ["orange", "Orange", "#e0561b"]]
+COWL = [c for c in COVER if c[0] != "orange"]  # the cowl and windscreen fabric doesn't come in orange
 TACTICAL = [["ranger-green", "Ranger green", "#4b5140"], ["black", "Black", "#1b1d20"], ["coyote", "Coyote brown", "#81613c"], ["tan", "Tan", "#b39b74"],
             ["wolf-gray", "Wolf gray", "#6d7278"], ["navy", "Navy", "#1c2740"]]
 
@@ -113,18 +113,19 @@ DEFAULT = {
     "stage_text": STAGE_TEXT,
     "palettes": {
         "taslan": {"label": "Taslan stock colors", "sample": False, "colors": TASLAN},
-        "cover": {"label": "Aircraft cover fabric", "sample": True, "colors": COVER},
+        "cover": {"label": "Wing, tail and other cover fabric", "sample": True, "colors": COVER},
+        "cowl": {"label": "Cowl and windscreen fabric", "sample": True, "colors": COWL},
         "tactical": {"label": "Cordura and webbing", "sample": True, "colors": TACTICAL},
     },
     "lines": [
         _cover("wing-covers", "Wing Covers", "Vented covers for a parked airplane", "wing", "WING",
-               [_c("main", "Cover fabric", "cover", "royal-blue"), _c("tips", "Wing tips", "cover", "orange")],
+               [_c("main", "Cover fabric", "cover", "black"), _c("tips", "Wing tips", "cover", "black")],
                ["Tie-down straps and red warning streamers come with every set.", _PARKED],
                {"quote_if": {"STOL": ["ROBERTSON", "SPORTSMAN"], "TIP": ["DROOPED"]}}),
-        _cover("cowl-covers", "Cowl Covers", "Insulated engine covers", "cowl", "COWL", [_c("main", "Cover fabric", "cover", "red")],
+        _cover("cowl-covers", "Cowl Covers", "Insulated engine covers", "cowl", "COWL", [_c("main", "Cover fabric", "cowl", "black")],
                ["Put it on once the exhaust is cool.", _PARKED]),
-        _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cover", "silver-gray")], [_PARKED]),
-        _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "royal-blue")], [_PARKED]),
+        _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cowl", "black")], [_PARKED]),
+        _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "black")], [_PARKED]),
         {
             "slug": "seat-covers", "title": "Seat Covers", "blurb": "Tactical truck seat covers", "img": "img/guide/seat.jpg", "noun": True, "prompt": "Which truck do you have?",
             "colors": [_c("center", "Seat center", "tactical", "ranger-green"), _c("sides", "Sides", "tactical", "black"), _c("webbing", "Webbing", "tactical", "coyote")],

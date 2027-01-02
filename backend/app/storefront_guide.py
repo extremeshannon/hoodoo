@@ -242,7 +242,7 @@ def _guide_items(nodes):
 
 
 # Covers the steps don't list yet, in the same fabric as the rest.
-MORE_COVERS = ("RND-FLOAT-COVERS", "RND-SPINNER-COVER", "RND-PROP-COVERS", "RND-TIRE-COVERS")
+MORE_COVERS = ("RND-FLOAT-COVERS", "RND-SPINNER-COVER", "RND-PROP-COVERS", "RND-TIRE-COVERS", "RND-SPOILER-STRIPS")
 
 
 def _sewn_colors(guide: dict[str, Any]) -> dict[str, tuple[list[dict[str, Any]], str]]:
@@ -252,7 +252,7 @@ def _sewn_colors(guide: dict[str, Any]) -> dict[str, tuple[list[dict[str, Any]],
     def walk(nodes, colors, parent):
         for n in nodes:
             here = n.get("colors") or colors
-            if is_leaf(n) and here and all(c["palette"] in ("cover", "tactical") for c in here):
+            if is_leaf(n) and here and all(c["palette"] in ("cover", "cowl", "tactical") for c in here):
                 for i in leaf_items(n):
                     page = parent or n["slug"]
                     if i["product"] in found:  # sold under several steps: link to the step they share
@@ -262,7 +262,7 @@ def _sewn_colors(guide: dict[str, Any]) -> dict[str, tuple[list[dict[str, Any]],
 
     walk(guide["lines"], [], "")
     for code in MORE_COVERS:
-        found.setdefault(code, ([{"zone": "main", "label": "Cover fabric", "palette": "cover", "default": "royal-blue"}], ""))
+        found.setdefault(code, ([{"zone": "main", "label": "Cover fabric", "palette": "cover", "default": "black"}], ""))
     return found
 
 
