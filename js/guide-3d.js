@@ -134,7 +134,7 @@ function plane(k, s) {
     const strap = k.fixed("#16181b"); [-1.2, -0.25].forEach((x) => k.add(loft(range(x * L, x * L + 0.04, 1).map((q) => range(Math.PI, Math.PI * 2, 40).map((t) => at(q, t, 0.02)))), strap, cover));
   }
   const near = s.cover !== "wing", mid = near ? V((s.cover === "cowl" ? -1.9 : -1.0) * L, 1.15 * S, 0) : V(-0.1, 1.5 * S, 0), r = near ? 5.6 * S : 13.4 * S;
-  k.frame = { target: mid, views: { Front: near ? [-0.72, 0.34, 0.62] : [-0.86, 0.42, 0.4], Side: [0, 0.16, 1], Top: [-0.02, 1, 0.08], Back: [0.72, 0.42, 0.6] }, radius: r, ground: 0 };
+  k.frame = { target: mid, views: { Front: near ? [-0.72, 0.34, 0.62] : [-0.86, 0.42, 0.4], Side: [0, 0.16, 1], Top: [-0.02, 1, 0.08], Back: [0.72, 0.42, 0.6] }, radius: r, ground: 0, wide: near ? 1.15 : 1.45 };
 }
 
 /* ---------- truck seats ---------- */
@@ -250,7 +250,7 @@ export async function mount(host, scene, opts = {}) {
   let target = F.target.clone(), zoom = 1, cur = Object.keys(F.views)[0], dead = false, queued = false;
   const draw = () => { if (queued || dead) return; queued = true; requestAnimationFrame(() => { queued = false; if (!dead) R.render(S, cam); }); };
   ctl.enablePan = false; ctl.addEventListener("change", draw);
-  function view(n) { if (F.views[n]) cur = n; const d = V(...F.views[cur]).normalize(), fit = cam.aspect < 1.15 ? 1.15 / cam.aspect : 1; ctl.target.copy(target); key.target.position.copy(target); cam.position.copy(target).addScaledVector(d, r * zoom * fit * (cur === "Detail" ? 0.6 : 1)); ctl.minDistance = r * 0.3; ctl.maxDistance = r * 2.6 * fit; ctl.update(); draw(); }
+  function view(n) { if (F.views[n]) cur = n; const d = V(...F.views[cur]).normalize(), wide = F.wide || 1.15, fit = cam.aspect < wide ? wide / cam.aspect : 1; ctl.target.copy(target); key.target.position.copy(target); cam.position.copy(target).addScaledVector(d, r * zoom * fit * (cur === "Detail" ? 0.6 : 1)); ctl.minDistance = r * 0.3; ctl.maxDistance = r * 2.6 * fit; ctl.update(); draw(); }
   k.reframe = (z, t) => { if (z !== zoom || !t.equals(target)) { zoom = z; target = t; view(cur); } };
   function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); draw(); }
   R.domElement.setAttribute("role", "img"); R.domElement.setAttribute("aria-label", opts.label || "3D preview. Drag to turn it."); R.domElement.tabIndex = 0;
