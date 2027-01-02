@@ -284,7 +284,7 @@ def test_models_without_a_finished_pattern_invite_contact_and_never_sell(client)
         stack += n.get("children") or []
         if "leaf" in n:
             ends.append(n)
-    assert len(ends) == 4 * 131 and {n["stage"] for n in ends} == {"testing", "measure"}
+    assert len(ends) == 4 * 157 and {n["stage"] for n in ends} == {"testing", "measure"}
     assert sorted(n["path"] for n in ends if n["stage"] == "testing") == [
         "wing-covers/cessna-150-152/150l", "wing-covers/cessna-206-207/p206b", "wing-covers/cessna-206-207/u206f"]
     assert len({n["path"] for n in ends}) == len(ends)
