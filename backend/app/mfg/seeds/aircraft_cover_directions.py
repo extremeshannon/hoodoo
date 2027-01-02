@@ -189,6 +189,7 @@ OPTIONS = [
     ("STOL", "STOL kit", [("NONE", "None"), ("ROBERTSON", "Robertson"), ("SPORTSMAN", "Sportsman")]),
     ("EXT", "Wing extensions", [("NONE", "None"), ("WIPAIRE", "Wipaire, 18 in per side")]),
     ("VG", "Vortex generators", [("NO", "No"), ("YES", "Yes, adds the smooth strip")]),
+    ("TIP", "Wingtips", [("STANDARD", "Standard"), ("DROOPED", "Drooped (conical camber)")]),
 ]
 # One row per aircraft series: code, name, name in a sentence, models (code, label, wing status), Shannon's examples, wing notes, piece tables.
 # The three cover products for the series are made from this row.
@@ -196,11 +197,45 @@ SERIES = [
     {
         "code": "C150", "name": "Cessna 150/152", "a": "a parked Cessna 150 or 152",
         "models": [
-            ("150L", "Cessna 150L", "Wing pattern drafted, as a practice cover. Not sewn."),
-            ("152", "Cessna 152", "No wing pattern drafted. The 150L draft borrows its front-to-back sizes from the 152."),
+            ("150-150K", "Cessna 150 to 150K (1959 to 1970)", "No wing pattern drafted. The 150L pattern is expected to fit with the right tip. Not confirmed on an aircraft."),
+            ("150L", "Cessna 150L (1971 to 1974)", "Wing pattern drafted, as a practice cover. Not sewn."),
+            ("150M", "Cessna 150M (1975 to 1977)", "No wing pattern drafted. The 150L pattern is expected to fit with the right tip. Not confirmed on an aircraft."),
+            ("152", "Cessna 152 (1978 to 1985)", "No wing pattern drafted. The 150L draft borrows its front-to-back sizes from the 152."),
         ],
         "examples": ["Shannon's 150L: stock. No STOL kit, no extensions, no vortex generators."],
-        "drafted": "150L with no STOL kit, no extensions and no vortex generators",
+        "drafted": "150L with no STOL kit, no extensions, no vortex generators and standard tips",
+        "changes": {
+            "WING": [
+                "No source found shows a change to the main wing panel, so one pattern is expected to fit every year with the right tip. NOT confirmed on an aircraft.",
+                "Standard tips: 32 ft 8 1/2 in span. The 150L draft uses these.",
+                "Drooped tips: 33 ft 2 in span, or 33 ft 4 in with strobes. Standard on the 1970 Commuter, optional otherwise, and in the 1979 Cessna 152 manual drawing.",
+                "The 1959 to 1961 150 and 150A have older metal tips. Fiberglass tips came in 1962 and added about 2 in of span. Measure a metal-tip wing before offering one.",
+            ],
+            "COWL": [
+                "Three groups expected. Measure one cowl from each.",
+                "1959 to 1970, 150 to 150K: landing light in the wing. Spinner changed in 1962, 1966 and during 1970.",
+                "1971 to 1977, 150L and 150M: nose cap reshaped, propeller moved 3 in forward and landing light moved to the nose cowl in 1971. Optional dual lights from 1974.",
+                "1978 to 1985, 152: different engine (O-235) and a narrower cowl. One-piece nose in 1978, split nose from 1979. Landing light back in the wing from 1984.",
+            ],
+            "WINDSCREEN": [
+                "No source found shows a change to the windscreen itself. Not confirmed on an aircraft.",
+                "Skylights: standard on the 1970 Aerobat, optional on others.",
+                "The wraparound rear window (Omni-Vision) came in 1964.",
+            ],
+            "TAIL": [
+                "1959 to 1963 may need its own tail cover: balance horns were added to the elevator and rudder in 1964.",
+                "Fin swept back in 1966, and made 6 in taller in 1975.",
+                "Fin and stabilizer attachment changed in 1981.",
+                "Measure a 1963 or earlier tail and a later one.",
+            ],
+        },
+        "sources": [
+            "Cessna Pilots Association model history: http://www.aeroelectric.com/Reference_Docs/Cessna/cessna-misc/C150_ModelHistory_from_CPA.pdf",
+            "https://cessna150152club.org/cessna-150-models/",
+            "https://en.wikipedia.org/wiki/Cessna_150",
+            "https://en.wikipedia.org/wiki/Cessna_152",
+            "Cessna 152 manual, 1979",
+        ],
         "straps": "16 for a pair of 150L covers",
         "tables": {"Cessna 150L practice cover pieces (inches; seams are inner / outer stitched edge)": C150L_TABLE},
     },
@@ -215,7 +250,14 @@ SERIES = [
             "Shannon's P206B: Robertson STOL kit, Wipaire extensions, vortex generators.",
             "Shannon's U206F: Sportsman STOL kit, Wipaire extensions. Vortex generators: not known.",
         ],
-        "drafted": "P206B with Robertson, Wipaire extensions and vortex generators; U206F with Sportsman, Wipaire extensions and no vortex generators",
+        "drafted": "P206B with Robertson, Wipaire extensions and vortex generators; U206F with Sportsman, Wipaire extensions and no vortex generators; both with standard tips",
+        "changes": {
+            "WING": [
+                "Stock span is 439 in with standard tips and 430 in with drooped tips. Both fitting cloths use 439 in plus the extensions.",
+                "Which tips Shannon's two 206s have is not recorded. Check when measuring.",
+            ],
+        },
+        "sources": ["Aircraft cover handoff, 2027-01-01"],
         "straps": "22 for a pair of P206B or U206F covers",
         "tables": {
             "P206B fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": P206B_TABLE,
@@ -329,6 +371,7 @@ OPTION_EFFECT = {
     "STOL kit": "Changes the size of EVERY panel. Each STOL kit needs its own pattern set from the pattern maker",
     "Wing extensions": "Adds an extension panel on each side",
     "Vortex generators": "Adds the smooth strip inside the nose",
+    "Wingtips": "Changes the span and the tip cap. The drooped tip needs its own tip piece, which isn't drawn yet",
 }
 SPECIFICATIONS["Products"] = {
     f"{s['name']}": ", ".join(cover_code(c[0], s) for c in COVERS) for s in SERIES
@@ -338,6 +381,8 @@ OPEN_WORK = [
     "Cowl and windscreen scans and measurements.",
     "P206B and U206F wing measurements.",
     "150L wing sizes: front to back at root and tip, where the taper starts, front edge set-back.",
+    "Cessna 150/152 cowls: one from each group, 1959 to 1970, 1971 to 1977, and 1978 to 1985.",
+    "Cessna 150/152 tails: one from 1963 or earlier and one later. Also a 1959 to 1961 metal wingtip and a drooped wingtip.",
 ]
 OPEN_LINES = "\n".join(f"- {q}" for q in OPEN_WORK)
 QUESTIONS = [
@@ -355,7 +400,7 @@ Next, once measured: {NEXT_SERIES}. No products made for these yet.
 
 HOW THEY ARE SET UP
 - One product per cover type and aircraft series. Variants are aircraft models only.
-- On wing covers, the STOL kit, wing extensions and vortex generators are options.
+- On wing covers, the STOL kit, wing extensions, vortex generators and wingtips are options.
 - On cowl covers, the exhaust sleeve, ski openings and preheat opening are options. On windscreen covers, the skylight cover is.
 - Spoiler strips and float, spinner, propeller and tire covers are one product each, grouped as extras. Their sizes are to be confirmed by Shannon.
 - A STOL kit changes the size of every panel, so each STOL kit needs its own pattern set. Extensions add a panel. Vortex generators add the smooth strip.
@@ -481,6 +526,9 @@ def cover_notes(cover: str, series: dict, overview_id) -> str:
             if cover == "COWL" else
             "No size, fabric or pattern has been chosen." if cover == "TAIL" else
             "Plan: breathable shell such as Sunbrella with a satin or microfiber lining. Vinyl and laminated nylon can craze the plastic. Not tested."))
+    if series["changes"].get(cover):
+        parts.append("MODEL CHANGES, from published sources, not checked on an aircraft\n" + "\n".join(f"- {x}" for x in series["changes"][cover])
+                     + "\nSources:\n" + "\n".join(f"- {x}" for x in series["sources"]))
     if cover in ("WING", "TAIL"):
         parts.append(TABS)
     parts += [SAFETY, shared_links(overview_id) + "\n" + care_link(overview_id),
@@ -497,6 +545,8 @@ def cover_specs(cover: str, series: dict) -> dict:
              "Colors": "To be chosen",
              "Accessories offered with it": ", ".join(a[1] for a in ACCESSORIES),
              "Models": {label: status if cover == "WING" else "No pattern yet" for _, label, status in series["models"]}}
+    if series["changes"].get(cover):
+        specs["Model changes, not checked on an aircraft"] = " ".join(series["changes"][cover])
     if COVER_OPTIONS[cover]:
         specs["Options"] = {name: " / ".join(v[1] for v in values) for _, name, values in COVER_OPTIONS[cover]}
     if cover == "WING":
@@ -903,40 +953,47 @@ Questions for Shannon:
 Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans; then add the next series once measured ({NEXT_SERIES}).
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
 UPDATE_REPLY = (
-    "Used the samples Shannon sent for topics, product range and reference prices. The guides are in Hoodoo's own wording.\n\n"
-    "Added: a draft care and install guide on every cover product, with one shared set on the overview for Before every flight and care. "
-    "Nobody has tried it on an aircraft, so check it before a customer gets it. New placeholders with no design yet: tail covers for both series, "
-    "wing spoiler strips, and float, spinner, propeller and tire covers. Shannon named the float, tail and windscreen covers and spoiler strips. New options, no prices: exhaust sleeve, ski openings and preheat opening on "
-    "cowl covers, and a skylight cover on windscreen covers. Reference prices are in the internal notes only.\n\n"
-    "Questions for Shannon:\n" + QUESTION_LINES + "\n\n" + PRODUCT_LINES + f"\n\nOverview: {FORGE}{CODE}"
+    "Looked at every Cessna 150 and 152 model for wing and cowl changes, from published sources. Nothing is checked on an aircraft yet.\n\n"
+    "Wing: no source found shows a change to the main panel, so one pattern is expected to fit every year with the right tip. Drooped tips are "
+    "longer and need their own tip piece, not drawn yet. The 1959 to 1961 metal tips are different too.\n"
+    "Cowl: it changes, in three groups. 1959 to 1970, 1971 to 1977, and 1978 to 1985 (the 152). Measure one of each.\n"
+    "Tail: 1959 to 1963 may need its own cover, because balance horns were added in 1964.\n"
+    "Windscreen: no source found shows a change to the windscreen itself. Some have skylights.\n\n"
+    "In Forge: the Cessna 150/152 wing, cowl, windscreen and tail covers now list 150 to 150K, 150L, 150M and 152, with years. "
+    "Both wing cover products have a Wingtips option, standard or drooped. No prices, and nothing was added to the store.\n\n"
+    "Sources:\n" + "\n".join(f"- {x}" for x in SERIES[0]["sources"])
 )
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
+    "RND-TAIL-COVER-C206 specifications": {"8de7f943d886b19b"},
+    "RND-TAIL-COVER-C206 notes": {"d8908f0cc22c4117"},
+    "RND-TAIL-COVER-C150 specifications": {"d6dad7d57357aa2b"},
+    "RND-TAIL-COVER-C150 notes": {"05a87fdd5f063789"},
     "RND-WINDSCREEN-COVER-C206-BD": {"8d98bdd37ae3efe4"},
-    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307"},
-    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6"},
+    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307", "dffbde7e175f6053"},
+    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6", "0a81569e557f333c"},
     "RND-COWL-COVER-C206-BD": {"da0b7ee252c052aa"},
-    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5"},
-    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8"},
-    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1"},
-    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072"},
+    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5", "64dd8babb407e8fa"},
+    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8", "dfa3c02a3bfb4e13"},
+    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1", "3b46084f9711d147"},
+    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072", "7692abb97e4f2bb6"},
     "RND-WINDSCREEN-COVER-C150-BD": {"d39381f2e2ab7222"},
-    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182"},
-    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5"},
+    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182", "07fa67a6e469c83e"},
+    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5", "8aa62b38172acd89"},
     "RND-COWL-COVER-C150-BD": {"d7689d79e1d82ca4"},
-    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16"},
-    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8"},
-    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c"},
-    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da"},
+    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16", "de9cf13c057fec30"},
+    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8", "bf21868e525ff187"},
+    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c", "32e288fc4cdcb3af"},
+    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da", "b281bd0a5db7e560"},
     "5-U206F": {"50cd3ee29a264268"},
     "name": {"17603cb3a8802454"},
     "description": {"262f1ba4e7c9e00b", "6a5b7b8f4a62d87f"},
-    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f", "6669b955103f564a"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e"},
-    "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0"},
-    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f"},
-    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f", "710a8245431cc52e"},
+    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f", "6669b955103f564a", "06777c1464cf9c99"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e", "39ee237130221bfb"},
+    "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0", "043d696adc713e6a"},
+    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f", "8a9aac1b5d0d9043"},
+    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f", "710a8245431cc52e", "03fb38c9d0c37577"},
     "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1", "e4afda439fd3b479"},
     "2-C150L": {"3ae74954d8a1c340", "04812f3e10d36ec3"},
     "3-P206B": {"a6f67a3af5a5bd59", "a81b2a86aff16fe9"},
@@ -981,6 +1038,8 @@ def add_revision(db, ins, number: int, cut: list, steps: list) -> None:
                                   group_label=group, depth=depth, pending=pending))
 
 
+# Choice names this script used earlier. They are brought up to date; a name changed by hand stays.
+LABELS_BEFORE = {"Cessna 150L", "Cessna 152"}
 REFERENCE_MARK = "\n\nINTERNAL REFERENCE, NEVER FOR CUSTOMERS\n"
 REFERENCE = json.loads(os.environ.get("COVER_REFERENCE_NOTES") or "{}")
 
@@ -1028,7 +1087,11 @@ def load_options(db, product, options: list) -> dict:
             value = db.scalar(select(MfgProductOptionValue).where(MfgProductOptionValue.option_id == option.id, MfgProductOptionValue.code == value_code))
             if value is None:
                 value = add_option_value(db, product.id, option.id, value_code, label, None)
-                value.sort_order = m
+                print("  choice", code, value_code)
+            elif value.label != label and value.label in LABELS_BEFORE:
+                print("  renamed", value.label, "to", label)
+                value.label = label
+            value.sort_order = m
             ids[code, value_code] = value.id
     db.commit()
     return ids
@@ -1041,6 +1104,8 @@ def load_variant(db, product, sku: str, description: str, value_id) -> MfgProduc
         variant.active = False
         db.commit()
         print("  variant", sku)
+    elif variant.description != description and variant.description in LABELS_BEFORE:
+        variant.description = description
     return variant
 
 
