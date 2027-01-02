@@ -192,7 +192,7 @@ def products_page(db: Session, *, show_in_work: bool = False) -> dict[str, Any]:
             cat_counts[p["cat"]] += 1
     categories = len(cat_counts)
     stats = [
-        ("box", "Total Products", str(total), None, "orange"),
+        ("box", "Active Production", str(total - in_work), None, "green"),
         ("layers", "Variants", str(variants), None, "orange"),
         ("tag", "Categories", str(categories), None, "orange"),
         ("factory", "In Work", str(in_work), None, "orange"),
