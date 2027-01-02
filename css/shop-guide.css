@@ -111,3 +111,4 @@ a.g-tile { text-decoration: none; }
 .g-find { display: grid; gap: 6px; max-width: 420px; margin: 0 0 20px; color: var(--muted); }
 .g-find input { height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg2); color: #fff; font: 400 17px var(--body); }
 .g-tiles > li[hidden], .g-none[hidden] { display: none; }
+.g-years { margin: 0 0 10px; color: #fff; font-size: 18px; font-weight: 600; }

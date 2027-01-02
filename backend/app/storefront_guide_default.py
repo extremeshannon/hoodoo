@@ -69,7 +69,8 @@ def _aircraft(kind, code):
                 {"slug": s, "title": name, "blurb": years, "stage": "testing" if (kind, choice) in _TESTING else "measure", "scene": {"kind": "plane", "cover": kind, "size": size},
                  **({"product": f"RND-{code}-COVER-{key.upper()}", "preset": {"MODEL": choice}} if choice else {})} for s, name, years, choice, size in ours]})
         elif models:
-            out.append({"slug": _slug(series), "title": series, "prompt": "Which model?", "children": [{"slug": _slug(m), "title": m, "stage": "measure"} for m in models]})
+            out.append({"slug": _slug(series), "title": series, "prompt": "Which model?", "children": [
+                {"slug": _slug(f"{m} {years}"), "title": m, **({"blurb": years} if years else {}), "stage": "measure"} for m, years in models]})
         else:
             out.append({"slug": _slug(series), "title": series, "stage": "measure"})
     return out

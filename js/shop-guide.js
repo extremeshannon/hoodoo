@@ -80,11 +80,11 @@ host.addEventListener("click", (e) => { const b = e.target.closest("[data-go]");
 function fullName(n) { const noun = n.leaf.noun; return n.title + (noun && !n.title.toLowerCase().includes(noun.toLowerCase()) ? " " + noun : ""); }
 function ask(trail, node) {
   const L = node.leaf, title = fullName(node), testing = L.ask.stage === "testing", mine = turn;
-  const href = "contact.html?topic=" + (testing ? "product" : "project") + "&about=" + encodeURIComponent(title) + (testing ? "&ready=1" : "");
+  const href = "contact.html?topic=" + (testing ? "product" : "project") + "&about=" + encodeURIComponent(title + (node.blurb ? " (" + node.blurb + ")" : "")) + (testing ? "&ready=1" : "");
   document.title = title + " | Hoodoo AK";
   host.innerHTML = crumbs(trail) + '<div class="g-build"><div class="g-stage"><div class="g-view"></div><div class="g-views" role="group" aria-label="Turn the 3D view"></div><p class="g-cap"></p></div><div class="g-panel">' +
     (G.staff ? '<div class="g-todo"><b>Staff note</b><ul><li>' + (testing ? "Marked Pattern in testing" : "Marked No pattern yet") + ', so customers get this page and can’t order.</li></ul><a href="https://forge.hoodooak.com/forge/shop-guide?open=' + esc(node.path) + '">Change it in the Shop Guide</a></div>' : "") +
-    '<h1 tabindex="-1">' + esc(title) + '</h1><p class="g-ask">' + esc(L.ask.text) + '</p><div class="g-buy"><a class="btn btn-solid" href="' + esc(href) + '">' + icon("mail") + (testing ? " Ask when it’s ready" : " Tell us about yours") + '</a><a class="btn btn-ghost" href="tel:+19072025634">Call 907.202.5634</a></div>' +
+    '<h1 tabindex="-1">' + esc(title) + '</h1>' + (node.blurb ? '<p class="g-years">' + esc(node.blurb) + "</p>" : "") + '<p class="g-ask">' + esc(L.ask.text) + '</p><div class="g-buy"><a class="btn btn-solid" href="' + esc(href) + '">' + icon("mail") + (testing ? " Ask when it’s ready" : " Tell us about yours") + '</a><a class="btn btn-ghost" href="tel:+19072025634">Call 907.202.5634</a></div>' +
     ((L.notes || []).length ? '<ul class="g-notes">' + L.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + "</div></div>";
   const box = host.querySelector(".g-view"), cap = host.querySelector(".g-cap"), views = host.querySelector(".g-views");
   const pic = () => { box.innerHTML = node.img ? '<img src="' + esc(node.img) + '" alt="">' : ""; cap.textContent = "Example picture. We make yours to fit."; };
