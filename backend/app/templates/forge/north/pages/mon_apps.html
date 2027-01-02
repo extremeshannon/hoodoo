@@ -4,7 +4,7 @@
 {% block content %}
 <nav class="tabs" style="margin:0 0 10px">{% for l, h in D.MON_TABS %}<a class="tab {{ 'active' if l == D.MON_TAB }}" href="{{ h }}">{{ l }}</a>{% endfor %}</nav>
 {% if D.MON_EMPTY %}<div class="panel" style="padding:10px 14px;margin-bottom:10px;color:#F5C400">{{ icon('triangle-alert') }} Forge Monitor has not reported yet. Start the Forge Monitor agent on a workstation to see live status.</div>{% endif %}
-<div class="page-head"><div class="page-ic">{{ icon('layout-grid') }}</div><div class="page-tt"><h1>Application Status</h1><p>Manufacturing applications as reported by Forge Monitor.</p></div></div>
+<div class="page-head"><div class="page-ic">{{ icon('layout-grid') }}</div><div class="page-tt"><h1>Application Status</h1><p>Manufacturing applications on HOODOO-NORTH, as reported by Forge Monitor.</p></div></div>
 <section class="panel"><table class="tbl"><thead><tr><th>Application</th><th>Detail</th><th>Status</th><th>State</th></tr></thead>
-  {% for k, n, d, st, state, a, b, c, e in D.APPS2 %}<tr><td><b>{{ n }}</b></td><td>{{ d }}</td><td>{{ st }}</td><td>{{ state }}</td></tr>{% else %}<tr><td colspan="4" style="text-align:center;padding:20px;color:#9aa0a6">No application status reported.</td></tr>{% endfor %}</table></section>
+  {% for k, n, d, st, state, tone, b, c, e in D.APPS2 %}<tr><td><b>{{ n }}</b></td><td>{{ d }}</td><td>{{ ui.state(st, tone) }}</td><td>{{ state }}</td></tr>{% else %}<tr><td colspan="4" style="text-align:center;padding:20px;color:#9aa0a6">No application status reported.</td></tr>{% endfor %}</table></section>
 {% endblock %}

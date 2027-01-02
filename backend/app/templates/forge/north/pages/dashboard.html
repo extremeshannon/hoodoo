@@ -94,11 +94,11 @@
   </section>
 
   <section class="panel apps">
-    <div class="ph"><span class="ph-t">{{ icon('layers','ph-i') }}<h2>Application Status</h2></span><a class="link sm" href="/forge/monitor">All Systems {{ icon('arrow-right','sm') }}</a></div>
+    <div class="ph"><span class="ph-t">{{ icon('layers','ph-i') }}<h2>Application Status <small>on {{ D.APPS_HOST }}</small></h2></span><a class="link sm" href="/forge/monitor">All Systems {{ icon('arrow-right','sm') }}</a></div>
     <table class="tbl tbl-apps">
       {% if not D.APPS %}<tr><td colspan="4"><p>No application status reported.</p></td></tr>{% endif %}
-      {% for b, cls, name, st, host in D.APPS %}
-      <tr><td>{{ ui.app_badge(cls) }}</td><td><b>{{ name }}</b></td><td><span class="onl"><i class="dot ok"></i>{{ st }}</span></td><td>{{ host }}</td></tr>
+      {% for b, cls, name, st, host, tone in D.APPS %}
+      <tr><td>{{ ui.app_badge(cls) }}</td><td><b>{{ name }}</b></td><td>{{ ui.state(st, tone) }}</td><td>{{ host }}</td></tr>
       {% endfor %}
     </table>
   </section>
@@ -108,15 +108,15 @@
     <table class="tbl tbl-st">
       <thead><tr><th>Station / Equipment</th><th>Status</th><th>Job / Activity</th></tr></thead>
       {% if not D.STATIONS %}<tr><td colspan="3"><p>No workstations registered.</p></td></tr>{% endif %}
-      {% for ic, name, st, job in D.STATIONS %}
-      <tr><td><span class="st-n">{{ icon(ic) }}{{ name }}</span></td><td><span class="pill p-green sq">{{ st }}</span></td><td>{{ job }}</td></tr>
+      {% for ic, name, st, job, tone in D.STATIONS %}
+      <tr><td><span class="st-n" title="{{ name }}">{{ icon(ic) }}<span>{{ name }}</span></span></td><td><span class="pill {{ {'ok':'p-green','warn':'p-yellow','bad':'p-red'}.get(tone, 'p-muted') }} sq">{{ st }}</span></td><td title="{{ job }}">{{ job }}</td></tr>
       {% endfor %}
     </table>
   </section>
 
   <section class="panel monitor">
-    <div class="ph"><span class="ph-t">{{ icon('activity','ph-i') }}<h2>Monitor <small>(Live)</small></h2></span><a class="link sm" href="/forge/monitor">View Details {{ icon('arrow-right','sm') }}</a></div>
-    <div class="gauges">
+    <div class="ph"><span class="ph-t">{{ icon('activity','ph-i') }}<h2>Monitor <small>({{ 'Stale' if D.GAUGE_STALE else 'Live' if D.SYSTEM_GAUGES else 'No data' }})</small></h2></span><a class="link sm" href="/forge/monitor">View Details {{ icon('arrow-right','sm') }}</a></div>
+    <div class="gauges{{ ' stale' if D.GAUGE_STALE }}">
       {% if D.SYSTEM_GAUGES %}
       {% for key, label, val in D.SYSTEM_GAUGES %}
       <div class="gauge" data-gauge="{{ key }}" style="--v:{{ val }}">
@@ -124,8 +124,9 @@
         <b>{{ val }}%</b><span>{{ label }}</span>
       </div>
       {% endfor %}
+      <p class="gauge-note">{{ D.GAUGE_HOST }} &middot; {{ 'Stale, last reading' if D.GAUGE_STALE else 'Updated' }} {{ D.GAUGE_TIME }}</p>
       {% else %}
-      <p class="muted" style="padding:12px">No live host metrics from Forge Monitor{% if D.monitor_note %} ({{ D.monitor_note }}){% endif %}.</p>
+      <p class="muted" style="padding:12px">No hardware readings from {{ D.GAUGE_HOST }} yet.</p>
       {% endif %}
     </div>
   </section>

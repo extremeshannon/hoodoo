@@ -5,6 +5,10 @@
   <span class="pill {{ tone }} {{ cls }}">{{ status }}</span>
 {%- endmacro %}
 
+{% macro state(text, tone) -%}
+  <span class="onl t-{{ tone }}"><i class="dot {{ tone }}"></i>{{ text }}</span>
+{%- endmacro %}
+
 {% macro app_badge(kind, size='') -%}
   {%- if kind == 'clo' -%}<span class="appb b-clo {{ size }}"><svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="30 4"/></svg></span>
   {%- elif kind == 'ai' -%}<span class="appb b-ai {{ size }}">Ai</span>

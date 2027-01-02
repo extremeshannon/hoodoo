@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
+from app.forge import north_status
 from app.models import User
 
 
@@ -36,15 +37,14 @@ def _apps2(items: list) -> list[tuple[str, str, str, str, str, str, str, int, in
         if not isinstance(item, dict):
             continue
         state = live.fmt_plain(item.get("state")) or "Unknown"
-        running = "run" in state.lower()
         rows.append(
             (
                 "forge",
                 live.fmt_plain(item.get("name")) or live.MISSING,
                 live.fmt_plain(item.get("module") or item.get("detail")) or live.MISSING,
-                "Running" if running else "Stopped",
+                item.get("summary") or north_status.app_summary(state),
                 state,
-                live.MISSING,
+                item.get("tone") or north_status.tone(state),
                 live.MISSING,
                 0,
                 0,
@@ -53,8 +53,8 @@ def _apps2(items: list) -> list[tuple[str, str, str, str, str, str, str, int, in
     return rows
 
 
-def _workstations(mon: dict[str, Any]) -> list[tuple[str, str, str, int, int, str]]:
-    rows: list[tuple[str, str, str, int, int, str]] = []
+def _workstations(mon: dict[str, Any]) -> list[tuple[str, str, str, str, int, str]]:
+    rows: list[tuple[str, str, str, str, int, str]] = []
     for item in mon.get("workstations") or []:
         if not isinstance(item, dict):
             continue
@@ -66,7 +66,7 @@ def _workstations(mon: dict[str, Any]) -> list[tuple[str, str, str, int, int, st
                 live.fmt_plain(item.get("name")) or live.MISSING,
                 live.fmt_plain(item.get("role")) or live.MISSING,
                 status,
-                0,
+                item.get("tone") or north_status.tone(conn),
                 0,
                 ws_id,
             )
@@ -218,6 +218,7 @@ def mon_command_page(db: Session, user: User) -> dict[str, Any]:
 
 def mon_workstation_page(db: Session, user: User, ws_id: str) -> dict[str, Any] | None:
     base = _base(db, user)
+    ws_id = north_status.row_agent_id(ws_id)
     row = next((w for w in base["WORKSTATIONS"] if w[5] == ws_id), None)
     if row is None:
         return None

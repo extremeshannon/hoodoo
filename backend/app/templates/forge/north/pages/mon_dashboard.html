@@ -16,10 +16,10 @@
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
   <section class="panel">{{ ui.panel_head('monitor', 'Workstations') }}
     <table class="tbl"><thead><tr><th>Workstation</th><th>Role</th><th>Status</th></tr></thead>
-      {% for n, role, st, cpu, ram, wid in wsl %}<tr><td><a class="olink" href="/forge/monitor/workstations/{{ wid }}">{{ n }}</a></td><td>{{ role }}</td><td>{{ st }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No workstations registered.</td></tr>{% endfor %}</table></section>
+      {% for n, role, st, tone, ram, wid in wsl %}<tr><td><a class="olink" href="/forge/monitor/workstations/{{ wid }}">{{ n }}</a></td><td>{{ role }}</td><td>{{ ui.state(st, tone) }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No workstations registered.</td></tr>{% endfor %}</table></section>
   <section class="panel">{{ ui.panel_head('layout-grid', 'Applications') }}
     <table class="tbl"><thead><tr><th>Application</th><th>Detail</th><th>State</th></tr></thead>
-      {% for k, n, d, st, state, a, b, c, e in D.APPS2 %}<tr><td>{{ n }}</td><td>{{ d }}</td><td>{{ state }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No application status reported.</td></tr>{% endfor %}</table></section>
+      {% for k, n, d, st, state, tone, b, c, e in D.APPS2 %}<tr><td>{{ n }}</td><td>{{ d }}</td><td>{{ ui.state(state, tone) }}</td></tr>{% else %}<tr><td colspan="3" style="color:#9aa0a6">No application status reported.</td></tr>{% endfor %}</table></section>
   <section class="panel">{{ ui.panel_head('bell', 'Alerts') }}
     <ul class="eal">{% for sev, at, sysn, t in D.HL_ALERTS %}<li>{{ icon('triangle-alert','yel') }}<span>{{ t }} <small>({{ sysn }})</small></span><em>{{ at }}</em></li>{% else %}<li style="color:#9aa0a6">No open alerts.</li>{% endfor %}</ul></section>
   <section class="panel">{% call ui.panel_head('list', 'Recent Activity') %}<a class="link sm" style="margin-left:auto" href="/forge/monitor/logs">View All {{ icon('arrow-right','sm') }}</a>{% endcall %}

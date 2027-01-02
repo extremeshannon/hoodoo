@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.forge import north_status
 from app.forge import service as forge_service
 from app.mfg.business_models import MfgCustomer, MfgInventoryItem
 from app.mfg.models import MfgProviderConnection
@@ -669,14 +670,16 @@ def financial_counts(db: Session) -> dict[str, int]:
 
 def monitor_context(db: Session, user) -> dict[str, Any]:
     dash = forge_service.dashboard(db, user)
-    workstations = dash.get("workstations") or []
+    workstations = north_status.computers(dash.get("workstations"))
     apps = dash.get("applications") or {}
-    app_items = apps.get("items") if isinstance(apps, dict) else []
+    app_items = north_status.applications(
+        apps.get("items") if isinstance(apps, dict) else [], (dash.get("connection") or {}).get("state")
+    )
     events = dash.get("events") or []
     return {
         "monitor": dash,
         "workstations": workstations,
-        "applications": app_items if isinstance(app_items, list) else [],
+        "applications": app_items,
         "events": events[:12],
         "reported": bool(dash.get("reported")),
     }

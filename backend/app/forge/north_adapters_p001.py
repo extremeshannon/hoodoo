@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.forge import north_live as live
-from app.forge import service
+from app.forge import north_status, service
 from app.mfg.models import MfgProduct, MfgProductVariant, MfgProductFile
 from app.mfg.work_order_models import MfgWorkOrder
 from app.models import User
@@ -129,7 +129,7 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
                 }
             )
 
-    apps: list[tuple[str, str, str, str, str]] = []
+    apps: list[tuple[str, str, str, str, str, str]] = []
     for item in monitor.get("applications") or []:
         if isinstance(item, dict):
             apps.append(
@@ -139,18 +139,20 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
                     live.fmt_plain(item.get("name")) or live.MISSING,
                     live.fmt_plain(item.get("state")) or live.MISSING,
                     live.fmt_plain(item.get("module") or item.get("detail")) or live.MISSING,
+                    item["tone"],
                 )
             )
 
-    stations: list[tuple[str, str, str, str]] = []
+    stations: list[tuple[str, str, str, str, str]] = []
     for ws in monitor.get("workstations") or []:
         if isinstance(ws, dict):
             conn = live.fmt_plain(ws.get("connection_state")) or "unknown"
             st = "Online" if conn == "current" else conn.replace("_", " ").title()
             task_obj = ws.get("task") if isinstance(ws.get("task"), dict) else {}
             job = live.fmt_plain(task_obj.get("text")) or live.MISSING
-            stations.append(("monitor", live.fmt_plain(ws.get("name")) or live.MISSING, st, job))
+            stations.append(("monitor", live.fmt_plain(ws.get("name")) or live.MISSING, st, job, ws["tone"]))
 
+    host = north_status.host_gauges(db)
     const = live.lookup_constants()
     const["QUEUE_FILTERS"] = [("all", "All", len(queue))]
     const["APPS"] = apps
@@ -162,7 +164,11 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
         "QUEUE_EMPTY": not queue,
         "ATTENTION": attention,
         "ATTENTION_EMPTY": not attention,
-        "SYSTEM_GAUGES": [],
+        "SYSTEM_GAUGES": host["gauges"],
+        "GAUGE_HOST": host["computer"],
+        "GAUGE_STALE": host["stale"],
+        "GAUGE_TIME": live.fmt_dt(host["as_of"]) if host["as_of"] else None,
+        "APPS_HOST": north_status.APP_COMPUTER,
         "FOCUS_EMPTY": True,
         "monitor_note": live.fmt_plain(monitor["monitor"].get("connection", {}).get("state")),
         **const,
