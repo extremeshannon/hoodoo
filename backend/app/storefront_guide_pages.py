@@ -33,6 +33,9 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:60]
 
 
+PAGE_LINK = re.compile(r"^[a-z0-9-]+\.html(\?[\w=&-]+)?$")
+
+
 def _back(request: Request, msg: str, kind: str = "ok", at: str = "") -> RedirectResponse:
     request.session[FLASH_KEY] = [kind, msg[:300]]
     return RedirectResponse("/forge/shop-guide" + (f"?open={at}#n-{at.replace('/', '--')}" if at else ""), status_code=303)
@@ -119,7 +122,9 @@ def index(request: Request, db: DB, user: Reader):
 
     def walk(raw, live, depth, line):
         for i, (n, v) in enumerate(zip(raw, live)):
-            top = line or n["slug"]
+            # Each landing page, and each thing under it, opens on its own. Showing every aircraft at once is far too long.
+            head = depth == 0 or not line
+            top = line or v["path"]
             leaf = v.get("leaf")
             missing = []
             for item in (leaf or {}).get("items", []):
@@ -132,19 +137,24 @@ def index(request: Request, db: DB, user: Reader):
                     for m in item["missing"]:
                         counts[m] = counts.get(m, 0) + 1
                 missing = [f"{m} ({c} of {len(leaf['items'])} styles)" if c < len(leaf["items"]) else m for m, c in counts.items()]
-            rows.append({"raw": n, "path": v["path"], "depth": depth, "line": top, "leaf": bool(leaf), "sale": v["sale"], "from": v.get("from"), "missing": missing,
+            rows.append({"raw": n, "head": head, "path": v["path"], "depth": depth, "line": top, "leaf": bool(leaf), "sale": v["sale"], "from": v.get("from"), "missing": missing,
                          "stage": v.get("stage") or "", "first": i == 0, "last": i == len(raw) - 1, "preset": preset_text(n.get("preset") or {}), "styles": styles_text(n["styles"]) if n.get("styles") else "",
                          "dims": " / ".join(d["label"] for d in (n.get("styles") or {}).get("dims", [])), "codes": [x["product"] for x in sg.leaf_items(n) if x["product"]] if leaf else []})
-            walk(n.get("children") or [], v.get("children") or [], depth + 1, top)
+            walk(n.get("children") or [], v.get("children") or [], depth + 1, "" if n.get("landing") else top)
 
     walk(guide["lines"], shown["lines"], 0, "")
+    for r in rows:
+        under = [x for x in rows if x["leaf"] and (x["path"] + "/").startswith(r["path"] + "/")] if r["head"] else []
+        r["n"], r["n_sale"], r["asks"] = len(under), sum(x["sale"] for x in under), any(x["stage"] for x in under)
+    open_path = sg.full_path(guide, request.query_params.get("open") or "")
+    open_line = next((r["line"] for r in rows if r["path"] == open_path), "")
     used = sg.codes(guide)
     outside = db.execute(select(MfgProduct.code, MfgProduct.name).join(StoreListing, StoreListing.product_id == MfgProduct.id)
                          .where(StoreListing.in_store.is_(True), MfgProduct.code.not_in(used)).order_by(MfgProduct.name)).all()
     saved = db.get(StoreSetting, sg.KEY)
     leaves = [r for r in rows if r["leaf"]]
     return render_page(request, "shop_guide", active="products", user=user, ctx={
-        "title": "Shop Guide", "ROWS": rows, "PALETTES": guide["palettes"], "OUTSIDE": outside, "OPEN": request.query_params.get("open") or "",
+        "title": "Shop Guide", "ROWS": rows, "PALETTES": guide["palettes"], "OUTSIDE": outside, "OPEN": open_path, "OPEN_LINE": open_line,
         "STAGES": sg.STAGES, "STAGE_TEXT": sg.STAGE_TEXT | (guide.get("stage_text") or {}), "N_ASK": sum(bool(r["stage"]) for r in leaves), "N_PATHS": len(leaves), "N_SALE": sum(r["sale"] for r in leaves), "CAN_UNDO": bool(saved and (saved.value or {}).get("previous")),
         "CODES": db.execute(select(MfgProduct.code, MfgProduct.name).where(MfgProduct.status != "archived").order_by(MfgProduct.code)).all(),
         "CAN_EDIT": user_can(permission_codes(db, user.id), "mfg.admin")})
@@ -166,6 +176,13 @@ async def save_step(request: Request, db: DB, user: Editor):
         node["blurb"] = str(f.get("blurb") or "").strip()[:120]
         if "prompt" in f:
             node["prompt"] = str(f.get("prompt") or "").strip()[:80]
+        if node.get("landing") and "intro" in f:
+            node["intro"] = str(f.get("intro") or "").strip()[:400]
+        if node.get("link"):
+            link = str(f.get("link") or "").strip()
+            if not PAGE_LINK.match(link):
+                raise ValueError("Write the store page's address, for example paw-covers.html.")
+            node["link"] = link
         if f.get("hidden"):
             node["hidden"] = True
         else:
@@ -201,7 +218,7 @@ async def add_step(request: Request, db: DB, user: Editor):
     path = str(f.get("path") or "")
     guide = sg.load(db)
     _, parent = sg.find(guide, path)
-    if parent is None or sg.is_leaf(parent):
+    if parent is None or sg.is_leaf(parent) or parent.get("link"):
         return _back(request, "Pick the step the new choice goes under.", "err")
     try:
         title, code, stage = str(f.get("title") or "").strip()[:80], str(f.get("product") or "").strip(), str(f.get("stage") or "")
@@ -266,7 +283,7 @@ async def add_many_steps(request: Request, db: DB, user: Editor):
         total = 0
         for path in paths:
             _, node = sg.find(guide, path)
-            if node is None or sg.is_leaf(node):
+            if node is None or sg.is_leaf(node) or node.get("link"):
                 raise ValueError("That product type isn't there any more.")
             total += add_many(node.setdefault("children", []), str(f.get("names") or ""))
         if not total:

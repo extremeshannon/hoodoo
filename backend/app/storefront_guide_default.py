@@ -8,6 +8,8 @@ Settings on a node (scene, colors, options, notes, accessories, quote_if) apply 
  - stage: "testing" (pattern being fitted) or "measure" (no pattern yet). Customers get a contact button instead of a price, and the
    node needs no Forge product. Without a stage the normal rule applies: for sale once the product has a price and is in the store.
  - options: shown to staff only, until the Forge product has its own options
+ - landing: a first step with its own landing page; intro is the text on it
+ - link: a choice that opens another store page instead of a Forge product
  - quote_if: option values that need a quote before they can be ordered, {option code: [value codes]}
 """
 
@@ -73,6 +75,11 @@ def _cover(slug, title, blurb, kind, code, colors, notes, extra=None):
             "colors": colors, "notes": notes, **(extra or {}), "children": _aircraft(kind, code)}
 
 
+def _landing(slug, title, blurb, img, prompt, intro, children):
+    """A first step. It opens a landing page, and it always shows, even while nothing under it is for sale."""
+    return {"slug": slug, "title": title, "blurb": blurb, "img": img, "landing": True, "prompt": prompt, "intro": intro, "children": children}
+
+
 def _plates(slug, title, blurb, cut, sizes):
     return {"slug": slug, "title": title, "blurb": blurb, "prompt": "Which plate size?", "img": f"img/guide/carrier-{cut}.jpg", "children": [
         {"slug": s.lower().replace(" ", "-"), "title": s, "blurb": f"{w} × {h} in" if "SAPI" in s else "", "product": "RND-PLATE-CARRIER", "preset": {"PLATE": code},
@@ -108,6 +115,46 @@ STAGE_TEXT = {
     "measure": "We don’t have a {item} pattern for this aircraft yet, but we can use yours to make one. Tell us your model, year and any modifications, and we’ll set up a time to measure it.",
 }
 
+_COVERS = [
+    _cover("wing-covers", "Wing Covers", "Vented covers for a parked airplane", "wing", "WING",
+           [_c("main", "Cover fabric", "cover", "black"), _c("tips", "Wing tips", "cover", "black")],
+           ["Tie-down straps and red warning streamers come with every set.", _PARKED],
+           {"quote_if": {"STOL": ["ROBERTSON", "SPORTSMAN"], "TIP": ["DROOPED"]}}),
+    _cover("cowl-covers", "Cowl Covers", "Insulated engine covers", "cowl", "COWL", [_c("main", "Cover fabric", "cowl", "black")],
+           ["Put it on once the exhaust is cool.", _PARKED]),
+    _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cowl", "black")], [_PARKED]),
+    _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "black")], [_PARKED]),
+]
+
+_TACTICAL = [
+    {
+        "slug": "plate-carriers", "title": "Plate Carriers", "blurb": "Made to measure, worn over the uniform", "img": "img/guide/carrier.jpg", "noun": True, "prompt": "What shape are your plates?",
+        "colors": [_c("shell", "Carrier", "tactical", "ranger-green"), _c("webbing", "Webbing", "tactical", "ranger-green")],
+        "notes": ["Carrier only. It is not armor, and no armor is included. You bring your own plates and soft panels to the fitting.",
+                  "Plates with the same size name differ by brand, so we measure yours before we cut."],
+        "options": [{"code": "TRAUMA", "label": "Trauma plate pocket", "choices": [["NONE", "None"], ["5X7", "5 × 7 in"], ["5X8", "5 × 8 in"], ["7X9", "7 × 9 in"]]}],
+        "children": [
+            _plates("sapi", "SAPI cut", "Top corners clipped", "sapi", [("SAPI Small", "SAPI-S", 8.75, 11.75), ("SAPI Medium", "SAPI-M", 9.5, 12.5), ("SAPI Large", "SAPI-L", 10.25, 13.25), ("SAPI X-Large", "SAPI-XL", 11, 14)]),
+            _plates("shooters-cut", "Shooter’s cut", "Corners cut deeper", "shooter", [("8 × 10 shooter’s", "SHOOTER-8X10", 8, 10), ("10 × 12 shooter’s", "SHOOTER-10X12", 10, 12)]),
+            _plates("rectangle", "Rectangle", "Square corners", "rect", [("8 × 10 rectangle", "RECT-8X10", 8, 10), ("10 × 12 rectangle", "RECT-10X12", 10, 12)])],
+    },
+    {
+        "slug": "seat-covers", "title": "Seat Covers", "blurb": "Tactical truck seat covers", "img": "img/guide/seat.jpg", "noun": True, "prompt": "Which truck do you have?",
+        "colors": [_c("center", "Seat center", "tactical", "ranger-green"), _c("sides", "Sides", "tactical", "black"), _c("webbing", "Webbing", "tactical", "coyote")],
+        "notes": ["We don’t make a full front cover for a seat that has a side airbag. We check your seat tag and VIN with you before we cut anything."],
+        "options": [
+            {"code": "SEATS", "label": "Seats", "choices": [["FRONT", "Front seats"], ["REAR", "Rear bench"], ["BOTH", "Front and rear"]]},
+            {"code": "MOLLE", "label": "MOLLE panel on the seat back", "choices": [["NO", "No"], ["YES", "Yes"]]},
+            {"code": "POUCHES", "label": "Pouches", "choices": [["NO", "No"], ["YES", "Flap pouch and bottle pouch"]]}],
+        "children": [
+            {"slug": "chevy-silverado", "title": "Chevy Silverado", "prompt": "Which year and cab?", "img": "img/guide/seat-bench.jpg", "children": [
+                {"slug": "2006-2500hd-extended-cab", "title": "2006 Silverado 2500HD", "blurb": "Extended cab", "product": "RND-SEAT-COVERS", "preset": {"VEHICLE": "SILVERADO-2006"}, "scene": {"kind": "seat", "layout": "bench"}}]},
+            {"slug": "ford-f-150", "title": "Ford F-150", "prompt": "Which year and cab?", "img": "img/guide/seat-buckets.jpg", "children": [
+                {"slug": "2011-crew-cab", "title": "2011 F-150", "blurb": "Crew cab", "product": "RND-SEAT-COVERS", "preset": {"VEHICLE": "F150-2011"}, "scene": {"kind": "seat", "layout": "buckets"}}]}],
+    },
+]
+
+
 DEFAULT = {
     "version": 1,
     "stage_text": STAGE_TEXT,
@@ -118,41 +165,12 @@ DEFAULT = {
         "tactical": {"label": "Cordura and webbing", "sample": True, "colors": TACTICAL},
     },
     "lines": [
-        _cover("wing-covers", "Wing Covers", "Vented covers for a parked airplane", "wing", "WING",
-               [_c("main", "Cover fabric", "cover", "black"), _c("tips", "Wing tips", "cover", "black")],
-               ["Tie-down straps and red warning streamers come with every set.", _PARKED],
-               {"quote_if": {"STOL": ["ROBERTSON", "SPORTSMAN"], "TIP": ["DROOPED"]}}),
-        _cover("cowl-covers", "Cowl Covers", "Insulated engine covers", "cowl", "COWL", [_c("main", "Cover fabric", "cowl", "black")],
-               ["Put it on once the exhaust is cool.", _PARKED]),
-        _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cowl", "black")], [_PARKED]),
-        _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "black")], [_PARKED]),
+        _landing("aircraft", "Aircraft", "Covers for parked airplanes", "img/guide/wing.jpg", "What do you want to cover?",
+                 "Covers for a parked airplane, sewn in our Wasilla shop. Pick a cover, then your aircraft. If we don’t have a pattern for yours yet, we can use your airplane to make one.", _COVERS),
+        _landing("tactical", "Tactical", "Plate carriers and truck seat covers", "img/guide/carrier.jpg", "What do you need?",
+                 "Gear made to fit you and your truck, in the colors you pick.", _TACTICAL),
         {
-            "slug": "seat-covers", "title": "Seat Covers", "blurb": "Tactical truck seat covers", "img": "img/guide/seat.jpg", "noun": True, "prompt": "Which truck do you have?",
-            "colors": [_c("center", "Seat center", "tactical", "ranger-green"), _c("sides", "Sides", "tactical", "black"), _c("webbing", "Webbing", "tactical", "coyote")],
-            "notes": ["We don’t make a full front cover for a seat that has a side airbag. We check your seat tag and VIN with you before we cut anything."],
-            "options": [
-                {"code": "SEATS", "label": "Seats", "choices": [["FRONT", "Front seats"], ["REAR", "Rear bench"], ["BOTH", "Front and rear"]]},
-                {"code": "MOLLE", "label": "MOLLE panel on the seat back", "choices": [["NO", "No"], ["YES", "Yes"]]},
-                {"code": "POUCHES", "label": "Pouches", "choices": [["NO", "No"], ["YES", "Flap pouch and bottle pouch"]]}],
-            "children": [
-                {"slug": "chevy-silverado", "title": "Chevy Silverado", "prompt": "Which year and cab?", "img": "img/guide/seat-bench.jpg", "children": [
-                    {"slug": "2006-2500hd-extended-cab", "title": "2006 Silverado 2500HD", "blurb": "Extended cab", "product": "RND-SEAT-COVERS", "preset": {"VEHICLE": "SILVERADO-2006"}, "scene": {"kind": "seat", "layout": "bench"}}]},
-                {"slug": "ford-f-150", "title": "Ford F-150", "prompt": "Which year and cab?", "img": "img/guide/seat-buckets.jpg", "children": [
-                    {"slug": "2011-crew-cab", "title": "2011 F-150", "blurb": "Crew cab", "product": "RND-SEAT-COVERS", "preset": {"VEHICLE": "F150-2011"}, "scene": {"kind": "seat", "layout": "buckets"}}]}],
-        },
-        {
-            "slug": "plate-carriers", "title": "Plate Carriers", "blurb": "Made to measure, worn over the uniform", "img": "img/guide/carrier.jpg", "noun": True, "prompt": "What shape are your plates?",
-            "colors": [_c("shell", "Carrier", "tactical", "ranger-green"), _c("webbing", "Webbing", "tactical", "ranger-green")],
-            "notes": ["Carrier only. It is not armor, and no armor is included. You bring your own plates and soft panels to the fitting.",
-                      "Plates with the same size name differ by brand, so we measure yours before we cut."],
-            "options": [{"code": "TRAUMA", "label": "Trauma plate pocket", "choices": [["NONE", "None"], ["5X7", "5 × 7 in"], ["5X8", "5 × 8 in"], ["7X9", "7 × 9 in"]]}],
-            "children": [
-                _plates("sapi", "SAPI cut", "Top corners clipped", "sapi", [("SAPI Small", "SAPI-S", 8.75, 11.75), ("SAPI Medium", "SAPI-M", 9.5, 12.5), ("SAPI Large", "SAPI-L", 10.25, 13.25), ("SAPI X-Large", "SAPI-XL", 11, 14)]),
-                _plates("shooters-cut", "Shooter’s cut", "Corners cut deeper", "shooter", [("8 × 10 shooter’s", "SHOOTER-8X10", 8, 10), ("10 × 12 shooter’s", "SHOOTER-10X12", 10, 12)]),
-                _plates("rectangle", "Rectangle", "Square corners", "rect", [("8 × 10 rectangle", "RECT-8X10", 8, 10), ("10 × 12 rectangle", "RECT-10X12", 10, 12)])],
-        },
-        {
-            "slug": "jumpsuits", "title": "Jumpsuits", "blurb": "Skydiving suits, jackets and pants", "img": "img/guide/suit.jpg", "prompt": "What are you looking for?", "measure": True,
+            "slug": "jumpsuits", "landing": True, "intro": "Skydiving suits, jackets and pants made to your measurements, in your colors.", "title": "Jumpsuits", "blurb": "Skydiving suits, jackets and pants", "img": "img/guide/suit.jpg", "prompt": "What are you looking for?", "measure": True,
             "children": [
                 {"slug": "suits", "title": "Full suits", "prompt": "Which style?", "img": "img/guide/suit.jpg", "scene": _garment("suit"), "colors": _SUIT_COLORS, "children": [
                     {"slug": "belly-rw", "title": "Belly / RW suit", "styles": _fit("JS-RW")}, {"slug": "freefly", "title": "Freefly suit", "styles": _fit("JS-FF")}, {"slug": "jumpsuit", "title": "Jumpsuit", "styles": _fit("JS-JMP")}]},
@@ -162,13 +180,14 @@ DEFAULT = {
                     {"slug": "pants", "title": "Pants", "product": "JS-PNT", "scene": {"kind": "garment", "models": {"Men's": "pants-mens"}}, "colors": _PANT_COLORS}, {"slug": "shorts", "title": "Shorts", "product": "HF-SKY-SHT-001"}]}],
         },
         {
-            "slug": "apparel", "title": "Apparel", "blurb": "Shirts, hoodies and jerseys in your colors", "img": "img/guide/shirt.jpg", "prompt": "What are you looking for?",
+            "slug": "apparel", "landing": True, "intro": "Shirts, hoodies and jerseys in your colors, sewn in our Wasilla shop.", "title": "Apparel", "blurb": "Shirts, hoodies and jerseys in your colors", "img": "img/guide/shirt.jpg", "prompt": "What are you looking for?",
             "children": [
                 {"slug": "t-shirts", "title": "T-Shirts", "noun": True, "prompt": "Who is it for?", "img": "img/guide/shirt.jpg", "scene": _SHIRT_SCENE, "colors": _SHIRT_COLORS, "children": [
                     {"slug": "mens", "title": "Men’s", "styles": _shirts([("Set-in", "Short", "HF-APP-TSH-005"), ("Set-in", "3/4", "INTAKE-APP-0002"), ("Set-in", "Long", "HF-APP-TSH-001"), ("Raglan", "Short", "HF-APP-TSH-008"), ("Raglan", "3/4", "HF-APP-TSH-007"), ("Raglan", "Long", "HF-APP-TSH-006")])},
                     {"slug": "womens", "title": "Women’s", "styles": _shirts([("Set-in", "Short", "INTAKE-APP-0007"), ("Set-in", "3/4", "INTAKE-APP-0008"), ("Set-in", "Long", "INTAKE-APP-0009"), ("Raglan", "Short", "HF-APP-TSH-011"), ("Raglan", "3/4", "HF-APP-TSH-010"), ("Raglan", "Long", "HF-APP-TSH-009"),
                                                                       ("Raglan, shirt-tail hem", "Short", "INTAKE-APP-0041"), ("Raglan, shirt-tail hem", "3/4", "INTAKE-APP-0012"), ("Raglan, shirt-tail hem", "Long", "INTAKE-APP-0040")])},
                     {"slug": "youth", "title": "Kids and youth", "styles": _shirts([("Set-in", "Short", "INTAKE-APP-0004"), ("Set-in", "3/4", "INTAKE-APP-0005"), ("Set-in", "Long", "INTAKE-APP-0006"), ("Raglan", "Short", "INTAKE-APP-0019"), ("Raglan", "3/4", "INTAKE-APP-0018"), ("Raglan", "Long", "HF-APP-TSH-012")])}]},
+                {"slug": "custom-jerseys", "title": "Custom Jerseys", "blurb": "Sublimated and mesh", "img": "img/store/p-jersey-pro.jpg", "link": "custom-jerseys.html"},
                 {"slug": "jerseys", "title": "Jerseys", "noun": True, "prompt": "Who is it for?", "img": "img/guide/jersey.jpg", "scene": _SHIRT_SCENE, "colors": _SHIRT_COLORS, "children": [
                     {"slug": "mens", "title": "Men’s", "styles": _shirts([("Set-in", "Short", "INTAKE-APP-0056"), ("Set-in", "3/4", "INTAKE-APP-0055"), ("Set-in", "Long", "INTAKE-APP-0054"), ("Raglan", "Short", "INTAKE-APP-0047"), ("Raglan", "3/4", "INTAKE-APP-0046"), ("Raglan", "Long", "INTAKE-APP-0045")])},
                     {"slug": "womens", "title": "Women’s", "styles": _shirts([("Set-in", "Short", "INTAKE-APP-0062"), ("Set-in", "3/4", "INTAKE-APP-0061"), ("Set-in", "Long", "INTAKE-APP-0060"), ("Raglan", "Short", "INTAKE-APP-0050"), ("Raglan", "3/4", "INTAKE-APP-0049"), ("Raglan", "Long", "INTAKE-APP-0048")])},
@@ -185,5 +204,9 @@ DEFAULT = {
                     {"slug": "yoga-pants", "title": "Yoga pants", "product": "HF-APP-PNT-001"}, {"slug": "sports-bra", "title": "Sports bra", "product": "HF-APP-BRA-001"}]},
                 {"slug": "beanie", "title": "Beanie", "img": "img/store/p-beanie.jpg", "product": "LAY-BNIE"}],
         },
+        _landing("snow-machines", "Snow Machines", "Ultimate Paw Covers and the Ultimate Dog Bag", "img/store/p-upc.jpg", "What are you looking for?",
+                 "Gear for riding in the Alaska cold, sewn in our Wasilla shop.", [
+                     {"slug": "ultimate-paw-covers", "title": "Ultimate Paw Covers", "blurb": "Insulated handlebar gauntlets", "img": "img/store/p-upc.jpg", "link": "paw-covers.html"},
+                     {"slug": "ultimate-dog-bag", "title": "Ultimate Dog Bag", "product": "HF-PWR-BAG-001"}]),
     ],
 }

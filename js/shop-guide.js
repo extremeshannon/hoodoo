@@ -5,12 +5,17 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const money = (n) => (n < 0 ? "−$" : "$") + Math.abs(n).toFixed(Math.round(n * 100) % 100 ? 2 : 0);
 const icon = (n) => '<svg class="i" aria-hidden="true"><use href="#' + n + '"/></svg>';
 const NONE = new Set(["STANDARD", "NONE", "NO", "N", "STOCK"]);
+/* The pictures in img/store are drawings of an idea, not photos of the product, and say so. */
+const concept = (src) => (src.startsWith("img/store/") ? '<span class="concept-tag">Concept image</span>' : "");
 let viewer = null, turn = 0, first = true;
 
 /* ---------- which step are we on ---------- */
 function locate() {
   const trail = []; let level = G.lines, img = "";
-  for (const slug of (new URLSearchParams(location.search).get("p") || "").split("/").filter(Boolean)) {
+  const parts = (new URLSearchParams(location.search).get("p") || "").split("/").filter(Boolean);
+  // addresses from before the landing pages (wing-covers/...) still work
+  if (parts.length && !level.some((x) => x.slug === parts[0])) { const up = level.find((x) => x.landing && x.children.some((k) => k.slug === parts[0])); if (up) parts.unshift(up.slug); }
+  for (const slug of parts) {
     const n = level.find((x) => x.slug === slug); if (!n) break;
     img = n.img || img; trail.push({ ...n, img, own: n.img }); level = n.children || [];  // a copy, so a visit never changes the tiles
   }
@@ -23,7 +28,7 @@ addEventListener("popstate", render);
 
 function crumbs(trail) {
   // a step with one choice was skipped, so it is named but not a link
-  const shown = trail, skipped = (n) => n.children && n.children.length < 2;
+  const shown = trail, skipped = (n) => !n.landing && n.children && n.children.length < 2;
   return '<nav class="g-crumbs" aria-label="Your choices"><button type="button" data-go="">Shop</button>' + shown.map((n, i) => icon("chevr") + (i === shown.length - 1 ? '<b aria-current="page">' + esc(n.title) + "</b>" : skipped(n) ? "<span>" + esc(n.title) + "</span>" : '<button type="button" data-go="' + esc(n.path) + '">' + esc(n.title) + "</button>")).join("") + "</nav>";
 }
 /* A step whose every choice is still waiting on a pattern says so on its tile. */
@@ -33,9 +38,13 @@ function words(n) { return [n.title, ...(n.children || []).map(words)].join(" ")
 function asks(n) { return n.stage || (n.children || []).some(asks); }
 function tile(n, quiet) {
   const only = n.stage || (n.leaf ? "" : stageOf(n));
-  const note = only || asks(n) || !G.staff ? "" : n.hidden ? "Hidden from customers" : n.sale ? "" : "Staff only: not for sale yet";
-  return '<li' + (n.children ? ' data-find="' + esc(words(n)) + '"' : "") + '><button type="button" class="g-tile' + (n.img ? "" : " plain") + '" data-go="' + esc(settle(n).path) + '"><span class="ph">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy">' : "") + '</span><span class="tx"><b>' + esc(n.title) + "</b>" + icon("chevr") +
-    (n.blurb ? "<small>" + esc(n.blurb) + "</small>" : "") + (n.from != null ? '<span class="pr">From ' + money(n.from) + "</span>" : "") + (only && !n.sale && !quiet ? '<span class="g-stage-tag">' + (only === "testing" ? "Pattern in testing" : "We can measure yours") + "</span>" : "") + (note ? '<span class="g-staff">' + note + "</span>" : "") + "</span></button></li>";
+  const note = n.landing || n.link || only || asks(n) || !G.staff ? "" : n.hidden ? "Hidden from customers" : n.sale ? "" : "Staff only: not for sale yet";
+  return '<li' + (n.children ? ' data-find="' + esc(words(n)) + '"' : "") + '>' + (n.link ? '<a href="' + esc(n.link) + '"' : '<button type="button" data-go="' + esc((n.landing ? n : settle(n)).path) + '"') + ' class="g-tile' + (n.img ? "" : " plain") + '"><span class="ph">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy">' + concept(n.img) : "") + '</span><span class="tx"><b>' + esc(n.title) + "</b>" + icon("chevr") +
+    (n.blurb ? "<small>" + esc(n.blurb) + "</small>" : "") + (n.from != null && !n.landing ? '<span class="pr">From ' + money(n.from) + "</span>" : "") + (only && !n.sale && !quiet ? '<span class="g-stage-tag">' + (only === "testing" ? "Pattern in testing" : "We can measure yours") + "</span>" : "") + (note ? '<span class="g-staff">' + note + "</span>" : "") + "</span>" + (n.link ? "</a>" : "</button>") + "</li>";
+}
+/* The top of a landing page: Aircraft, Tactical and so on. */
+function landing(n, prompt, any) {
+  return '<header class="g-land"><div><h1 tabindex="-1">' + esc(n.title) + "</h1><p>" + esc(n.intro || n.blurb) + '</p><a class="btn btn-ghost" href="request-quote.html">Request a quote</a></div>' + (n.img ? '<figure><img src="' + esc(n.img) + '" alt="">' + concept(n.img) + "</figure>" : "") + "</header>" + (any ? '<h2 class="g-q">' + esc(prompt) + "</h2>" : "");
 }
 function render() {
   turn++; if (viewer) { viewer.dispose(); viewer = null; }
@@ -45,12 +54,13 @@ function render() {
     const list = here ? here.children || [] : G.lines;
     const title = here ? here.prompt || "Choose one" : "What are you shopping for?";
     // Models share their series' picture. A long list is for reading, so those tiles are words only. So are makes we have no picture of.
-    const pic = (n) => (list.length > 12 ? "" : n.img || (here && here.own) || "");
+    const pic = (n) => (list.length > 12 ? "" : n.img || (here && !here.landing && here.own) || "");
     // A long list where nearly every tile would say "We can measure yours" is easier to read without it.
     const quiet = list.length > 12;
-    host.innerHTML = (here ? crumbs(trail) : "") + '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ")) : "Pick one and we’ll walk you through it.") + "</p></header>" +
+    const land = here && here.landing;
+    host.innerHTML = (here ? crumbs(trail) : "") + (land ? landing(here, title, list.length) : '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ")) : "Pick one and we’ll walk you through it.") + "</p></header>") +
       (list.length > 12 ? '<label class="g-find">Find yours<input type="search" placeholder="Type a make or model" autocomplete="off"></label>' : "") +
-      (list.length ? '<ul class="g-tiles">' + list.map((n) => tile({ ...n, img: pic(n) }, quiet)).join("") + "</ul>" : '<p class="g-load">Nothing here to order online yet. Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
+      (list.length ? '<ul class="g-tiles' + (here ? "" : " g-first") + '">' + list.map((n) => tile({ ...n, img: pic(n) }, quiet)).join("") + "</ul>" : '<p class="g-load">' + (land ? "We make these to order, so nothing is listed online yet." : "Nothing here to order online yet.") + ' Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
     document.title = (here ? here.title : "Shop") + " | Hoodoo AK";
   }
   if (!first) { scrollTo(0, 0); host.querySelector("h1")?.focus({ preventScroll: true }); }

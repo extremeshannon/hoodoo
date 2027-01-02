@@ -25,6 +25,9 @@ WING = "RND-WING-COVER-C150"
 MINE = (WING, "RND-COVER-BAG")
 
 
+TOP = ["aircraft", "tactical", "jumpsuits", "apparel", "snow-machines"]
+
+
 def _no_stages():
     guide = copy.deepcopy(DEFAULT)
     stack = list(guide["lines"])
@@ -79,8 +82,15 @@ def _guide(client, **kw):
     return _script_json(client.get("/js/shop-guide-data.js", **kw).text, "HAK_GUIDE")
 
 
+def _types(data):
+    """Product types with something in them, under every landing page. Links and the dog bag, which was in the store already, don't count."""
+    return [k for n in data["lines"] for k in n["children"] if "link" not in k and n["slug"] != "snow-machines"]
+
+
 def _at(data, path):
     level, node = data["lines"], None
+    if path.split("/")[0] not in {n["slug"] for n in level}:
+        level = [k for n in level for k in n.get("children") or []]
     for slug in path.split("/"):
         node = next((n for n in level if n["slug"] == slug), None)
         if node is None:
@@ -90,9 +100,9 @@ def _at(data, path):
 
 
 def test_public_sees_nothing_until_something_is_for_sale(client):
-    assert _guide(client)["lines"] == []
+    assert _types(_guide(client)) == []
     _product(price=None)
-    assert _guide(client)["lines"] == []
+    assert _types(_guide(client)) == []
     page = client.get("/shop-guide.html")
     assert page.status_code == 200 and 'id="guide"' in page.text and "js/shop-guide.js" in page.text and "Featured products" not in page.text
 
@@ -100,14 +110,14 @@ def test_public_sees_nothing_until_something_is_for_sale(client):
 def test_shop_page_gets_only_the_first_step(client):
     _product()
     data = _script_json(client.get("/js/shop-guide-data.js?top=1").text, "HAK_GUIDE")
-    assert [(n["slug"], n["children"], n["from"]) for n in data["lines"]] == [("wing-covers", [], 400)]
+    assert [n["slug"] for n in data["lines"]] == TOP and data["lines"][0]["from"] == 400 and not any(n["children"] for n in data["lines"])
     assert 'js/shop-guide-data.js?top=1' in client.get("/shop.html").text and "?top=1" not in client.get("/shop-guide.html").text
 
 
 def test_path_ends_at_the_model_with_its_own_base_price(client):
     _product()
     data = _guide(client)
-    assert [n["slug"] for n in data["lines"]] == ["wing-covers"] and data["lines"][0]["from"] == 400
+    assert [n["slug"] for n in _types(data)] == ["wing-covers"] and data["lines"][0]["from"] == 400
     assert _at(data, "wing-covers/cessna-206-207") is None
     a, b = (_at(data, f"wing-covers/cessna-150-152/{m}")["leaf"]["items"][0] for m in ("150l", "152"))
     assert (a["base"], b["base"]) == (400, 425) and a["sel"] == {"MODEL": "150L"}
@@ -180,15 +190,36 @@ def test_cover_product_pages_offer_the_guide_colors(client):
     with SessionLocal() as db:
         p = next(p for p in storefront_catalog(db)["products"] if p["id"] == WING)
         assert [(c["zone"], c["default"]) for c in p["colors"]] == [("main", "black"), ("tips", "black")]
-        assert p["colors"][0]["colors"] and p["guide"] == "shop-guide.html?p=wing-covers/cessna-150-152"
+        assert p["colors"][0]["colors"] and p["guide"] == "shop-guide.html?p=aircraft/wing-covers/cessna-150-152"
         assert any("colors are examples" in m for m in missing_for_customer(db, product_by_code(db, WING)))
+
+
+def test_landing_pages_always_show_and_are_edited_in_forge(client):
+    data = _guide(client)
+    assert [n["slug"] for n in data["lines"]] == TOP and all(n["landing"] and n["intro"] for n in data["lines"])
+    assert next(n for n in data["lines"] if n["slug"] == "snow-machines")["children"][0]["link"] == "paw-covers.html"
+    _sign_in(client, _staff_user("mfg_admin"))
+    page = client.get(f"{URL}?open=aircraft", headers=_FORGE_HOST).text
+    assert "Text on its landing page" in page and "open=aircraft/wing-covers" in page and "Cessna 150L" not in page
+    _post(client, f"{URL}/step", {"path": "aircraft", "title": "Aircraft", "prompt": "What needs a cover?", "intro": "Hello pilots."}, "Saved Aircraft")
+    paw = "snow-machines/ultimate-paw-covers"
+    bad = client.post(f"{URL}/step", data={"path": paw, "title": "Paw Covers", "link": "https://evil.example"}, headers=H, follow_redirects=False)
+    assert "store page" in client.get(bad.headers["location"], headers=_FORGE_HOST).text
+    _post(client, f"{URL}/step", {"path": paw, "title": "Paw Covers", "link": "paw-covers.html"}, "Saved Paw Covers")
+    client.cookies.clear()
+    data = _guide(client)
+    assert data["lines"][0]["intro"] == "Hello pilots." and _at(data, paw)["title"] == "Paw Covers"
+    _sign_in(client, _staff_user("mfg_admin"))
+    _post(client, f"{URL}/step", {"path": "tactical", "title": "Tactical", "hidden": "1"}, "Saved Tactical")
+    client.cookies.clear()
+    assert [n["slug"] for n in _guide(client)["lines"]] == [t for t in TOP if t != "tactical"]
 
 
 def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     _product(options={"SET": ["A", "B"]}, in_store=False)
-    assert _guide(client)["lines"] == []
+    assert _types(_guide(client)) == []
     _, h = _customer(client)
-    assert _guide(client, headers=h)["lines"] == []
+    assert _types(_guide(client, headers=h)) == []
     client.cookies.clear()
     _sign_in(client, _staff_user())
     data = _guide(client, headers=_FORGE_HOST)
@@ -196,12 +227,14 @@ def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     assert data["staff"] and not item["sale"] and item["groups"] == []
     text = " ".join(item["missing"])
     assert "Not turned on in the store" in text and "MODEL" in text and "SET" in text
-    assert {n["slug"] for n in data["lines"]} == {"wing-covers", "cowl-covers", "windscreen-covers", "tail-covers", "seat-covers", "plate-carriers", "jumpsuits", "apparel"}
+    assert [n["slug"] for n in data["lines"]] == TOP
+    assert [n["slug"] for n in data["lines"][0]["children"]] == ["wing-covers", "cowl-covers", "windscreen-covers", "tail-covers"]
+    assert [n["slug"] for n in data["lines"][1]["children"]] == ["plate-carriers", "seat-covers"]
 
 
 def test_missing_option_is_never_sold_as_the_wrong_model(client):
     _product(options={"VG": ["NO", "YES"]})
-    assert _guide(client)["lines"] == []
+    assert _types(_guide(client)) == []
 
 
 def test_accessory_offered_only_when_it_is_for_sale(client):
@@ -231,7 +264,7 @@ def test_maintenance_covers_the_guide(client):
     finally:
         with SessionLocal() as db:
             storefront_mode.save(db, False, "", None)
-    assert client.get("/api/store/guide").json()["lines"][0]["slug"] == "wing-covers"
+    assert _types(client.get("/api/store/guide").json())[0]["slug"] == "wing-covers"
 
 
 def test_editing_needs_permission_and_other_sites_are_refused(client):
@@ -271,7 +304,7 @@ def test_edit_add_move_hide_remove_undo(client):
     _post(client, f"{URL}/step", {"path": f"{series}/152", "title": "Cessna 152", "product": WING, "preset": "MODEL=152", "hidden": "1"}, "Hidden")
     assert _at(public(), f"{series}/152") is None
     _post(client, f"{URL}/remove", {"path": "wing-covers"}, "Took Wing Covers out")
-    assert public()["lines"] == []
+    assert _types(public()) == []
     _post(client, f"{URL}/undo", {}, "Put the guide back")
     assert _at(public(), f"{series}/cessna-152-ii")
 
@@ -329,10 +362,10 @@ def test_models_without_a_finished_pattern_invite_contact_and_never_sell(client)
     assert b["stage"] == "measure" and "don’t have a wing cover pattern" in b["leaf"]["ask"]["text"]
     for n in (a, b):
         assert n["leaf"]["items"] == [] and n["from"] is None and not n["sale"]
-    assert "400" not in str(data["lines"])
+    assert "400" not in str(data["lines"][0])
     with SessionLocal() as db, pytest.raises(StorePricingError, match="needs a quote"):
         price_store_line(db, WING, {"option_selections": {"MODEL": "152", "VG": "NO"}})
-    ends, stack = [], list(data["lines"])
+    ends, stack = [], list(data["lines"][:1])
     while stack:
         n = stack.pop()
         stack += n.get("children") or []
@@ -340,7 +373,7 @@ def test_models_without_a_finished_pattern_invite_contact_and_never_sell(client)
             ends.append(n)
     assert len(ends) == 4 * 157 and {n["stage"] for n in ends} == {"testing", "measure"}
     assert sorted(n["path"] for n in ends if n["stage"] == "testing") == [
-        "wing-covers/cessna-150-152/150l", "wing-covers/cessna-206-207/p206b", "wing-covers/cessna-206-207/u206f"]
+        "aircraft/wing-covers/cessna-150-152/150l", "aircraft/wing-covers/cessna-206-207/p206b", "aircraft/wing-covers/cessna-206-207/u206f"]
     assert len({n["path"] for n in ends}) == len(ends)
 
 

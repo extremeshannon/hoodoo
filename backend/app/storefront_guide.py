@@ -65,10 +65,20 @@ def undo(db: Session, user_id) -> bool:
     return True
 
 
+def full_path(guide: dict[str, Any], path: str) -> str:
+    """Addresses from before the landing pages (wing-covers/...) still work: look for the first step under each landing page."""
+    first = (path or "").split("/")[0]
+    if first and not any(n["slug"] == first for n in guide["lines"]):
+        for n in guide["lines"]:
+            if n.get("landing") and any(k["slug"] == first for k in n.get("children") or []):
+                return f"{n['slug']}/{path}"
+    return path or ""
+
+
 def find(guide: dict[str, Any], path: str) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
     """(the list holding the node, the node). An empty path is the top level."""
     level, node = guide["lines"], None
-    parts = [p for p in (path or "").split("/") if p]
+    parts = [p for p in full_path(guide, path).split("/") if p]
     for i, slug in enumerate(parts):
         node = next((n for n in level if n["slug"] == slug), None)
         if node is None:
@@ -167,7 +177,7 @@ def resolve(item: dict[str, Any], products: dict[str, Any]) -> dict[str, Any]:
 
 
 def build(db: Session, staff: bool) -> dict[str, Any]:
-    """The tree the store page reads. Customers get only paths that end at something for sale."""
+    """The tree the store page reads. Customers get only paths that end at something for sale, and every landing page."""
     guide = load(db)
     products = _products(db, codes(guide))
 
@@ -192,6 +202,11 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
             node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "img": n.get("img") or ""}
             if staff and n.get("hidden"):
                 node["hidden"] = True
+            if n.get("link"):
+                out.append({k: v for k, v in node.items() if v} | {"link": n["link"], "sale": True})
+                continue
+            if n.get("landing"):
+                node |= {"landing": True, "intro": n.get("intro") or ""}
             if is_leaf(n):
                 items = [resolve(i, products) for i in leaf_items(n)]
                 stage = n.get("stage") if n.get("stage") in STAGES else None
@@ -222,7 +237,7 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
                 node["from"] = min(prices) if prices else None
             else:
                 node["children"] = walk(n.get("children") or [], ctx, here)
-                if not node["children"] and not staff:
+                if not node["children"] and not staff and not n.get("landing"):
                     continue
                 node["sale"] = any(c["sale"] for c in node["children"])
                 prices = [c["from"] for c in node["children"] if c.get("from") is not None]
@@ -338,6 +353,8 @@ def product_photos(db: Session, guide: dict[str, Any]) -> None:
                 if i["sale"]:
                     pid = db.scalar(select(MfgProduct.id).where(MfgProduct.code == i["product"]))
                     i["photos"] = public_images(db, pid) if pid else []
+                    if i["photos"] and not n.get("img") and not n["leaf"].get("scene"):
+                        n["img"] = i["photos"][0]
             walk(n.get("children") or [])
 
     walk(guide["lines"])

@@ -89,7 +89,7 @@ SECTIONS = [
      "paths": ["/forge/products", "/forge/shop-guide"],
      "articles": [
         {"slug": "guide", "title": "Shop Guide", "body": [
-            ("p", "The store asks one question at a time, such as Wing Covers, Cessna 150 / 152, Cessna 150L, then shows one page with the base price, colors, options and a 3D view. Products > Shop Guide sets those steps."),
+            ("p", "The store starts with Aircraft, Tactical, Jumpsuits, Apparel and Snow Machines. Each has its own landing page. Then it asks one question at a time, such as Wing Covers, Cessna 150 / 152, Cessna 150L, then shows one page with the base price, colors, options and a 3D view. Products > Shop Guide sets those steps."),
             ("list", ["Customers see only paths that end at a product with a price that is turned on in the store, or a model marked as needing a pattern. Staff who are signed in see every path, with what it still needs.",
                       "The price, options and store switch stay on the product page. A model that costs more is a price change on its option choice.",
                       "“Answers this path already gives” fills in an option for the customer, such as MODEL=150L. The option and choice must exist on the product.",

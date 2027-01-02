@@ -10,6 +10,7 @@
 .sg details.ln>summary{padding:12px 14px;cursor:pointer;font-size:18px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sg details.ln>summary small{color:#9aa0a6;font-weight:400;font-size:14px}
 .sg a.ln{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid #2a3036;border-radius:8px;margin-bottom:8px;background:#0F1114;color:#fff;font-size:18px}.sg a.ln small{color:#9aa0a6;font-size:14px}.sg a.ln:hover{border-color:#FF8A1F}.sg .rows{padding:0 14px 10px}
+.sg .kid{margin-left:26px}.sg a.ln.kid,.sg details.kid>summary{font-size:16px!important}
 .sg .r{border-top:1px solid #22272d;padding:8px 0 8px calc(var(--d)*22px)}
 .sg .r>summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer;min-height:32px;list-style:none}.sg .r>summary::-webkit-details-marker{display:none}
 .sg .r>summary::before{content:"›";color:#FF8A1F;font-size:20px;line-height:1;width:10px;transition:transform .12s}.sg .r[open]>summary::before{transform:rotate(90deg)}
@@ -37,20 +38,21 @@
 <section class="panel">
   <h2>The steps</h2>
   <p class="sub">Customers pick one step at a time, then reach a page with the base price, colors, options and a 3D view. Set the price, the options and “show in store” on the product's own page. This page only sets the path to it.</p>
-  {% for r in ROWS if r.depth == 0 %}
-  {% set mine = ROWS|selectattr('line', 'equalto', r.line)|list %}{% set ends = mine|selectattr('leaf')|list %}
-  {% if OPEN.split('/')[0] != r.line %}<a class="ln" href="/forge/shop-guide?open={{ r.line }}#n-{{ r.line }}"><b>{{ r.raw.title }}</b> <small>{{ ends|selectattr('sale')|list|length }} of {{ ends|length }} for sale{{ ', hidden' if r.raw.hidden }}</small></a>{% else %}
-  <details class="ln" open><summary>{{ r.raw.title }} <small>{{ ends|selectattr('sale')|list|length }} of {{ ends|length }} for sale{{ ', hidden' if r.raw.hidden }}</small></summary>
+  {% for r in ROWS if r.head %}
+  {% set mine = ROWS|selectattr('line', 'equalto', r.line)|list %}{% set count = (r.n_sale ~ ' of ' ~ r.n ~ ' for sale') if r.n else ('opens ' ~ r.raw.link if r.raw.link else 'nothing under it yet') %}
+  {% if OPEN_LINE != r.line %}<a class="ln{{ ' kid' if r.depth }}" href="/forge/shop-guide?open={{ r.line }}#n-{{ r.line|replace('/', '--') }}"><b>{{ r.raw.title }}</b> <small>{{ count }}{{ ', hidden' if r.raw.hidden }}</small></a>{% else %}
+  <details class="ln{{ ' kid' if r.depth }}" open><summary>{{ r.raw.title }} <small>{{ count }}{{ ', hidden' if r.raw.hidden }}</small></summary>
     <div class="rows">
     {% for n in mine %}
       <details class="r" style="--d:{{ n.depth }}" id="n-{{ n.path|replace('/', '--') }}" {{ 'open' if OPEN == n.path }}>
-        <summary><b>{{ n.raw.title }}</b>{% if n.leaf %}{% if n.sale %}<span class="pill p-green">For sale{% if n.from is not none %} from ${{ '%.2f'|format(n.from) }}{% endif %}</span>{% elif n.stage %}<span class="pill p-muted">{{ STAGES[n.stage] }}</span>{% else %}<span class="pill p-yellow">Not for sale</span>{% endif %}<code>{{ n.codes|unique|join(', ') if n.codes|unique|list|length < 4 else (n.codes|length ~ ' products') }}</code>{% else %}<small style="color:#9aa0a6">{{ n.raw.children|length }} choice{{ '' if n.raw.children|length == 1 else 's' }}</small>{% endif %}{% if n.raw.hidden %}<span class="pill p-muted">Hidden</span>{% endif %}</summary>
+        <summary><b>{{ n.raw.title }}</b>{% if n.leaf %}{% if n.sale %}<span class="pill p-green">For sale{% if n.from is not none %} from ${{ '%.2f'|format(n.from) }}{% endif %}</span>{% elif n.stage %}<span class="pill p-muted">{{ STAGES[n.stage] }}</span>{% else %}<span class="pill p-yellow">Not for sale</span>{% endif %}<code>{{ n.codes|unique|join(', ') if n.codes|unique|list|length < 4 else (n.codes|length ~ ' products') }}</code>{% elif n.raw.link %}<code>{{ n.raw.link }}</code>{% else %}<small style="color:#9aa0a6">{{ n.raw.children|length }} choice{{ '' if n.raw.children|length == 1 else 's' }}</small>{% endif %}{% if n.raw.hidden %}<span class="pill p-muted">Hidden</span>{% endif %}</summary>
         {% if n.missing and not n.stage %}<ul class="need">{% for m in n.missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
         {% if CAN_EDIT %}
         <form class="e" method="post" action="/forge/shop-guide/step"><input type="hidden" name="path" value="{{ n.path }}">
           <label>Name<input type="text" name="title" value="{{ n.raw.title }}" maxlength="80" required></label>
           <label>Short line under it<input type="text" name="blurb" value="{{ n.raw.blurb or '' }}" maxlength="120"></label>
-          {% if not n.leaf %}<label>Question asked next<input type="text" name="prompt" value="{{ n.raw.prompt or '' }}" maxlength="80"></label>
+          {% if n.raw.link %}<label>Store page it opens<input type="text" name="link" value="{{ n.raw.link }}" required></label>
+          {% elif not n.leaf %}{% if n.raw.landing %}<label class="w">Text on its landing page<textarea name="intro" rows="2" maxlength="400">{{ n.raw.intro or '' }}</textarea></label>{% endif %}<label>Question asked next<input type="text" name="prompt" value="{{ n.raw.prompt or '' }}" maxlength="80"></label>
           {% elif n.styles %}<label class="w">Styles on the page, one per line: {{ n.dims }} | product code | answers<textarea name="styles" rows="{{ [n.raw.styles['items']|length + 1, 12]|min }}" spellcheck="false">{{ n.styles }}</textarea></label>
           {% else %}<label>Forge product<input type="text" name="product" value="{{ n.raw.product or '' }}" list="sg-codes"></label>
           <label>Answers this path already gives<input type="text" name="preset" value="{{ n.preset }}" placeholder="MODEL=150L"></label>{% endif %}
@@ -58,7 +60,7 @@
           <label class="ck"><input type="checkbox" name="hidden" value="1" {{ 'checked' if n.raw.hidden }}> Hide from customers</label>
           <div class="w"><button class="btn btn-primary btn-sm" type="submit">Save</button></div>
         </form>
-        {% if not n.leaf %}
+        {% if not n.leaf and not n.raw.link %}
         <form class="e" method="post" action="/forge/shop-guide/add"><input type="hidden" name="path" value="{{ n.path }}">
           <label>Add a choice under {{ n.raw.title }}<input type="text" name="title" maxlength="80" required placeholder="Name"></label>
           <label>Forge product (leave blank to add another step)<input type="text" name="product" list="sg-codes"></label>
@@ -72,7 +74,7 @@
           {% if n.leaf and n.codes|unique|list|length == 1 %}<a class="btn btn-sm" href="/forge/products/{{ n.codes[0]|urlencode }}">{{ icon('box') }} Open product</a>{% endif %}
           {% if CAN_EDIT %}
           {% for dir, off, lab in [('up', n.first, 'Move up'), ('down', n.last, 'Move down')] if not off %}<form method="post" action="/forge/shop-guide/move"><input type="hidden" name="path" value="{{ n.path }}"><input type="hidden" name="dir" value="{{ dir }}"><button class="btn btn-sm" type="submit">{{ lab }}</button></form>{% endfor %}
-          <form method="post" action="/forge/shop-guide/remove" onsubmit="return confirm('Take this step{{ '' if n.leaf else ' and everything under it' }} out of the guide? The products stay in Forge.')"><input type="hidden" name="path" value="{{ n.path }}"><button class="btn btn-sm" type="submit">{{ icon('trash-2') }} Remove</button></form>
+          <form method="post" action="/forge/shop-guide/remove" onsubmit="return confirm('Take this step{{ '' if n.leaf or n.raw.link else ' and everything under it' }} out of the guide? The products stay in Forge.')"><input type="hidden" name="path" value="{{ n.path }}"><button class="btn btn-sm" type="submit">{{ icon('trash-2') }} Remove</button></form>
           {% endif %}
         </div>
       </details>
@@ -89,7 +91,7 @@
     <p class="sub" style="margin:0">{item} becomes the product, such as “wing cover”.</p><div><button class="btn btn-sm" type="submit">Save wording</button></div></form>
   <form class="pal" method="post" action="/forge/shop-guide/add-many" style="max-width:760px;margin-top:18px">
     <label>Add many at once, one per line<textarea name="names" rows="6" required placeholder="Cessna 172 > 172N&#10;Piper PA-18 Super Cub"></textarea></label>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 18px">{% for r in ROWS if r.depth == 0 and not r.leaf %}<label class="ck"><input type="checkbox" name="path" value="{{ r.path }}"> {{ r.raw.title }}</label>{% endfor %}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px">{% for r in ROWS if r.depth == 1 and r.asks and not r.leaf %}<label class="ck"><input type="checkbox" name="path" value="{{ r.path }}"> {{ r.raw.title }}</label>{% endfor %}</div>
     <div><button class="btn btn-sm" type="submit">{{ icon('plus') }} Add them</button></div></form>
 </section>{% endif %}
 
