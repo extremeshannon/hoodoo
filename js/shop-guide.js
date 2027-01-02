@@ -35,7 +35,7 @@ function crumbs(trail) {
 /* A step whose every choice is still waiting on a pattern says so on its tile. */
 function stageOf(n) { const all = (n.children || []).map((c) => c.stage || stageOf(c)); return all.length && all.every((x) => x && x === all[0]) ? all[0] : ""; }
 /* Everything under a step, so "PA-18" finds Piper. */
-function words(n) { return [n.title, ...(n.children || []).map(words)].join(" ").toLowerCase(); }
+function words(n) { return [n.title, n.hint || "", ...(n.children || []).map(words)].join(" ").toLowerCase(); }
 function asks(n) { return n.stage || (n.children || []).some(asks); }
 function tile(n, quiet) {
   const only = n.stage || (n.leaf ? "" : stageOf(n));
@@ -59,7 +59,7 @@ function render() {
     // A long list where nearly every tile would say "We can measure yours" is easier to read without it.
     const quiet = list.length > 12;
     const land = here && here.landing;
-    host.innerHTML = (here ? crumbs(trail) : "") + (land ? landing(here, title, list.length) : '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ")) : "Pick one and we’ll walk you through it.") + "</p></header>") +
+    host.innerHTML = (here ? crumbs(trail) : "") + (land ? landing(here, title, list.length) : '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ") + (here.hint ? ". " + here.hint : "")) : "Pick one and we’ll walk you through it.") + "</p></header>") +
       (list.length > 12 ? '<label class="g-find">Find yours<input type="search" placeholder="Type a make or model" autocomplete="off"></label>' : "") +
       (list.length ? '<ul class="g-tiles' + (here ? "" : " g-first") + '">' + list.map((n) => tile({ ...n, img: pic(n) }, quiet)).join("") + "</ul>" : '<p class="g-load">' + (land ? "We make these to order, so nothing is listed online yet." : "Nothing here to order online yet.") + ' Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
     document.title = (here ? here.title : "Shop") + " | Hoodoo AK";

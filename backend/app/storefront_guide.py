@@ -199,7 +199,7 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
             if n.get("noun"):
                 ctx["noun"] = n["title"]
             here = f"{path}/{n['slug']}".strip("/")
-            node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "img": n.get("img") or ""}
+            node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "hint": n.get("hint") or "", "img": n.get("img") or ""}
             if staff and n.get("hidden"):
                 node["hidden"] = True
             if n.get("link"):

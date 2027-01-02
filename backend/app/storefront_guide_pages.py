@@ -176,6 +176,8 @@ async def save_step(request: Request, db: DB, user: Editor):
         node["blurb"] = str(f.get("blurb") or "").strip()[:120]
         if "prompt" in f:
             node["prompt"] = str(f.get("prompt") or "").strip()[:80]
+        if "hint" in f:
+            node["hint"] = str(f.get("hint") or "").strip()[:160]
         if node.get("landing") and "intro" in f:
             node["intro"] = str(f.get("intro") or "").strip()[:400]
         if node.get("link"):

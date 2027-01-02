@@ -40,13 +40,17 @@ _ENGINE = "Never start the engine with it on."
 _MODELS = {
     "c150": ("cessna-150-152", "Cessna 150 / 152", [("150-to-150k", "Cessna 150 to 150K", "1959 to 1970", "150-150K", "c150"), ("150l", "Cessna 150L", "1971 to 1974", "150L", "c150"),
                                                     ("150m", "Cessna 150M", "1975 to 1977", "150M", "c150"), ("152", "Cessna 152", "1978 to 1985", "152", "c150")]),
-    "c206": ("cessna-206-207", "Cessna 205 / 206 / 207", [("205", "Cessna 205", "", None, "c206"), ("206", "Cessna 206", "", None, "c206"), ("p206", "Cessna P206", "Other than P206B", None, "c206"),
-                                                          ("p206b", "Cessna P206B", "", "P206B", "c206"), ("u206", "Cessna U206", "Other than U206F", None, "c206"), ("u206f", "Cessna U206F", "", "U206F", "c206"),
-                                                          ("206h", "Cessna 206H", "", None, "c206"), ("207", "Cessna 207", "", "207", "c207")]),
+    # grouped by when the airframe changed
+    "c206": ("cessna-206-207", "Cessna 205 / 206 / 207", [
+        ("205", "Cessna 205, 205A", "1963 to 1964", "205", "c206"), ("206-64-65", "Cessna 206, U206, P206", "1964 to 1965", "206-64-65", "c206"),
+        ("p206b", "Cessna U206A/B, P206A/B", "1966 to 1967", "P206B", "c206"), ("206-68-69", "Cessna U206C/D, P206C/D", "1968 to 1969", "206-68-69", "c206"),
+        ("206-70-71", "Cessna U206E, P206E", "1970 to 1971", "206-70-71", "c206"), ("u206f", "Cessna U206F, U206G", "1972 to 1986", "U206F", "c206"),
+        ("206h", "Cessna 206H, T206H", "1998 and newer", "206H", "c206"), ("207", "Cessna 207, 207A", "1969 to 1984", "207", "c207")]),
 }
 
 
 # Nothing has been sewn and fitted yet, so no model is ready to sell. Change it per model in Forge > Shop Guide.
+_HINTS = {"c206": "Turbo models (TU206, TP206, T207) go by the same years."}
 _TESTING = {("wing", "150L"), ("wing", "P206B"), ("wing", "U206F")}
 
 
@@ -61,7 +65,7 @@ def _aircraft(kind, code):
         if series.startswith("@"):
             key = series[1:]
             slug, title, ours = _MODELS[key]
-            out.append({"slug": slug, "title": title, "prompt": "Which model?", "img": f"img/guide/{kind}-{key}.jpg", "children": [
+            out.append({"slug": slug, "title": title, "prompt": "Which model?", "img": f"img/guide/{kind}-{key}.jpg", **({"hint": _HINTS[key]} if key in _HINTS else {}), "children": [
                 {"slug": s, "title": name, "blurb": years, "stage": "testing" if (kind, choice) in _TESTING else "measure", "scene": {"kind": "plane", "cover": kind, "size": size},
                  **({"product": f"RND-{code}-COVER-{key.upper()}", "preset": {"MODEL": choice}} if choice else {})} for s, name, years, choice, size in ours]})
         elif models:

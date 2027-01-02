@@ -52,7 +52,7 @@
           <label>Name<input type="text" name="title" value="{{ n.raw.title }}" maxlength="80" required></label>
           <label>Short line under it<input type="text" name="blurb" value="{{ n.raw.blurb or '' }}" maxlength="120"></label>
           {% if n.raw.link %}<label>Store page it opens<input type="text" name="link" value="{{ n.raw.link }}" required></label>
-          {% elif not n.leaf %}{% if n.raw.landing %}<label class="w">Text on its landing page<textarea name="intro" rows="2" maxlength="400">{{ n.raw.intro or '' }}</textarea></label>{% endif %}<label>Question asked next<input type="text" name="prompt" value="{{ n.raw.prompt or '' }}" maxlength="80"></label>
+          {% elif not n.leaf %}{% if n.raw.landing %}<label class="w">Text on its landing page<textarea name="intro" rows="2" maxlength="400">{{ n.raw.intro or '' }}</textarea></label>{% endif %}<label>Question asked next<input type="text" name="prompt" value="{{ n.raw.prompt or '' }}" maxlength="80"></label>{% if not n.raw.landing %}<label>Hint on that page<input type="text" name="hint" value="{{ n.raw.hint or '' }}" maxlength="160"></label>{% endif %}
           {% elif n.styles %}<label class="w">Styles on the page, one per line: {{ n.dims }} | product code | answers<textarea name="styles" rows="{{ [n.raw.styles['items']|length + 1, 12]|min }}" spellcheck="false">{{ n.styles }}</textarea></label>
           {% else %}<label>Forge product<input type="text" name="product" value="{{ n.raw.product or '' }}" list="sg-codes"></label>
           <label>Answers this path already gives<input type="text" name="preset" value="{{ n.preset }}" placeholder="MODEL=150L"></label>{% endif %}
