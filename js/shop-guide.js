@@ -112,16 +112,17 @@ function build(trail, node) {
   const plus = (n) => (n ? (n > 0 ? "+" : "") + money(n) : "");
 
   function price() {
-    const it = item(), rows = []; let unit = it.base, missing = [], quote = false;
+    const it = item(), rows = []; let unit = it.base, missing = [], quote = false, ask = false;
     groups(it).forEach((g) => {
       const c = g.choices.find((x) => x.id === S.sel[g.id]);
       if (!c) { missing.push(g.label.toLowerCase()); return; }
       if (c.priceAdjust) { rows.push([g.label + ": " + c.label, c.priceAdjust]); if (unit != null) unit += c.priceAdjust; }
       if ((L.quote_if[g.id] || []).includes(c.id)) quote = true;
+      if (c.quote) ask = true;
     });
     it.addons.forEach((a) => { if (S.addons.has(a.id)) { rows.push([a.label, a.price]); if (unit != null) unit += a.price; } });
     const acc = L.accessories.filter((a) => a.sale && S.acc.has(a.product));
-    return { it, rows, unit, missing, quote, acc };
+    return { it, rows, unit, missing, quote: quote || ask, pattern: quote, acc };
   }
   function summary(it) { return free(it).map((c) => c.label + ": " + (pal(c).find((x) => x[0] === S.colors[c.zone]) || ["", "?"])[1]).join(", "); }
 
@@ -170,7 +171,7 @@ function build(trail, node) {
     groups(it).forEach((g) => {
       const z = zoneOf(g);
       h += z ? swatches("opt:" + g.id, g.label, g.choices.map((c) => [c.id, c.label + (c.priceAdjust ? " " + plus(c.priceAdjust) : ""), swatch(z, c.id, c.label)]), S.sel[g.id])
-        : radios("opt:" + g.id, g.label, g.choices.map((c) => ({ id: c.id, label: c.label, extra: plus(c.priceAdjust) })), S.sel[g.id], g.draft ? "(planned, staff only)" : "");
+        : radios("opt:" + g.id, g.label, g.choices.map((c) => ({ id: c.id, label: c.label, extra: c.quote ? "Ask for price" : plus(c.priceAdjust) })), S.sel[g.id], g.draft ? "(planned, staff only)" : "");
     });
     const extras = it.addons.map((a) => '<label class="g-add"><input type="checkbox" name="addon" value="' + esc(a.id) + '"' + (S.addons.has(a.id) ? " checked" : "") + "> " + esc(a.label) + "<em>+" + money(a.price) + "</em></label>")
       .concat(L.accessories.map((a) => '<label class="g-add"><input type="checkbox" name="acc" value="' + esc(a.product) + '"' + (S.acc.has(a.product) ? " checked" : "") + (a.sale ? "" : " disabled") + "> " + esc(a.name) + "<em>" + (a.price == null ? "Price not set" : "+" + money(a.price) + (a.sale ? "" : " (not in store)")) + "</em></label>"));
@@ -187,7 +188,7 @@ function build(trail, node) {
       (S.qty > 1 ? "<dt>Quantity</dt><dd>× " + S.qty + "</dd>" : "") + p.acc.map((a) => "<dt>" + esc(a.name) + "</dt><dd>+" + money(a.price) + "</dd>").join("") + '<dt class="all">Total</dt><dd class="all">' + money(p.unit * S.qty + acc) + "</dd></dl>";
     const btn = host.querySelector("[data-cart]"), note = host.querySelector("[data-quote-note]");
     btn.hidden = p.quote; btn.toggleAttribute("disabled", !it.sale); btn.style.opacity = it.sale ? "" : ".45";
-    note.hidden = !p.quote; host.querySelector(".g-err").textContent = "";
+    note.hidden = !p.quote; note.textContent = p.pattern ? "That choice changes the whole pattern, so we quote it first." : "Ask us for the price of that choice. It isn’t in the total above."; host.querySelector(".g-err").textContent = "";
     const todo = host.querySelector(".g-todo");
     if (todo) {
       const list = it.missing.concat([...new Set(L.colors.map((c) => c.palette))].filter((k) => (G.palettes[k] || {}).sample).map((k) => "These colors are examples. Set the real ones under " + G.palettes[k].label + " in the Shop Guide."));
@@ -200,7 +201,7 @@ function build(trail, node) {
   host.innerHTML = crumbs(trail) + '<div class="g-build"><div class="g-stage"><div class="g-view"></div><div class="g-views" role="group" aria-label="Turn the 3D view"></div><p class="g-cap"></p><div class="g-photos" hidden></div></div>' +
     '<div class="g-panel">' + (G.staff ? '<div class="g-todo" hidden></div>' : "") + '<h1 tabindex="-1">' + esc(title) + '</h1><p class="g-base"></p><p class="g-sum"></p><form novalidate><div class="g-form"></div>' +
     (L.measure ? '<p class="g-sum">Made to your measurements. <a class="lnk" href="measure-suit.html">Add or check your measurements</a>.</p>' : "") +
-    '<div class="g-tot" aria-live="polite"></div><div class="g-buy"><label class="g-qty">Qty <input type="number" name="qty" min="1" max="99" value="1" inputmode="numeric"></label><button class="btn btn-solid" type="submit" data-cart>' + icon("cart") + ' Add to cart</button><a class="btn btn-ghost" href="request-quote.html">Request a quote</a><p class="g-sum" data-quote-note hidden>That choice changes the whole pattern, so we quote it first.</p><p class="g-err" role="alert"></p></div></form>' +
+    '<div class="g-tot" aria-live="polite"></div><div class="g-buy"><label class="g-qty">Qty <input type="number" name="qty" min="1" max="99" value="1" inputmode="numeric"></label><button class="btn btn-solid" type="submit" data-cart>' + icon("cart") + ' Add to cart</button><a class="btn btn-ghost" href="request-quote.html">Request a quote</a><p class="g-sum" data-quote-note hidden></p><p class="g-err" role="alert"></p></div></form>' +
     (L.notes.length ? '<ul class="g-notes">' + L.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + "</div></div>";
 
   const f = host.querySelector("form");

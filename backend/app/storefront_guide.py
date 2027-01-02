@@ -27,6 +27,7 @@ from app.storefront_models import StoreListing, StoreSetting
 KEY = "shop_guide"
 PAGE = "/shop-guide.html"
 INHERIT = ("scene", "colors", "options", "notes", "accessories", "quote_if", "measure")
+PRICED_EXTRAS = {"VG": {"YES"}}  # extras that cost more: quote only until Forge has a price for them, so they never look free
 INTERNAL_OPTIONS = {"SET"}  # build-direction sets on concept products, not a customer choice
 NO_STORE = {"Cache-Control": "no-store"}
 
@@ -136,6 +137,10 @@ def resolve(item: dict[str, Any], products: dict[str, Any]) -> dict[str, Any]:
     out["summary"] = ((listing.summary if listing else None) or "").strip()
     blank = StoreListing(option_prices={}, addons=[])
     groups = [g for g in product_groups(product, listing or blank) if g["id"] not in INTERNAL_OPTIONS]
+    for g in groups:
+        for c in g["choices"]:
+            if c["id"] in PRICED_EXTRAS.get(g["id"], ()) and not c["priceAdjust"]:
+                c["quote"] = True
     base = float(listing.price) if listing and listing.price is not None else None
     for option, value in item["preset"].items():
         g = next((g for g in groups if g["id"].lower() == option.lower()), None)
@@ -228,8 +233,23 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
     return {"lines": walk(guide["lines"], {}, ""), "palettes": palettes, "staff": staff}
 
 
+def _guide_items(nodes):
+    for n in nodes:
+        if is_leaf(n):
+            yield from leaf_items(n)
+        yield from _guide_items(n.get("children") or [])
+
+
 def quote_only(db: Session, code: str, sel: dict[str, str]) -> bool:
-    """True when the guide says this model or these options have no finished pattern, so it can't be ordered online."""
+    """True when the guide says this model or these options have no finished pattern, so it can't be ordered online.
+    Also true for an extra that has no price in Forge yet."""
+    from app.mfg.models import MfgProduct
+
+    extras = [(o, sel[o]) for o, vals in PRICED_EXTRAS.items() if sel.get(o) in vals]
+    if extras and any(i["product"] == code for i in _guide_items(load(db)["lines"])):
+        prices = db.scalar(select(StoreListing.option_prices).join(MfgProduct, MfgProduct.id == StoreListing.product_id).where(MfgProduct.code == code)) or {}
+        if any(not float((prices.get(o) or {}).get(v) or 0) for o, v in extras):
+            return True
 
     def unfinished(n):
         return n.get("stage") in STAGES and any(i["product"] == code and all(str(sel.get(o)).lower() == v.lower() for o, v in i["preset"].items()) for i in leaf_items(n))

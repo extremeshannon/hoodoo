@@ -130,6 +130,26 @@ def test_options_without_a_pattern_are_refused_at_checkout(client):
             price_store_line(db, WING, {"option_selections": {"MODEL": "150L", "STOL": "SPORTSMAN"}})
 
 
+def test_an_extra_without_a_price_is_quote_only_until_forge_has_one(client):
+    from app.storefront import StorePricingError
+
+    def yes():
+        item = _at(_guide(client), "wing-covers/cessna-150-152/152")["leaf"]["items"][0]
+        return next(c for g in item["groups"] if g["id"] == "VG" for c in g["choices"] if c["id"] == "YES")
+
+    _product(prices={"VG": {"YES": "0.00"}})
+    assert yes()["quote"] is True
+    with SessionLocal() as db:
+        assert price_store_line(db, WING, {"option_selections": {"MODEL": "152", "VG": "NO"}})[2] == 400
+        with pytest.raises(StorePricingError, match="needs a quote"):
+            price_store_line(db, WING, {"option_selections": {"MODEL": "152", "VG": "YES"}})
+        listing = db.scalar(select(StoreListing).join(MfgProduct, MfgProduct.id == StoreListing.product_id).where(MfgProduct.code == WING))
+        listing.option_prices = {"VG": {"YES": "60.00"}}
+        db.commit()
+        assert price_store_line(db, WING, {"option_selections": {"MODEL": "152", "VG": "YES"}})[2] == 460
+    assert "quote" not in yes()
+
+
 def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     _product(options={"SET": ["A", "B"]}, in_store=False)
     assert _guide(client)["lines"] == []
