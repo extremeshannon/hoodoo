@@ -114,7 +114,12 @@ function plane(k, s) {
   const flat = (rows) => loft(rows.map(([c, y, z, len, t]) => [[1, 0], [0.5, t], [0, 0], [0.5, -t], [1, 0]].map(([u, q]) => V(c + u * len, y + (z === null ? 0 : q), z === null ? q : z))), true, true);
   [1, -1].forEach((sg) => k.add(flat([[2.95 * L, 1.3 * S, 0.04 * sg, 1.05, 0.05], [3.25 * L, 1.3 * S, 1.5 * S * sg, 0.72, 0.03]]), white, air));
   k.add(flat([[2.75 * L, 1.3 * S, null, 1.25, 0.05], [3.45 * L, 2.35 * S, null, 0.75, 0.03]]), white, air);
-  k.add(flat([[3.46 * L, 1.45 * S, null, 0.5, 0.052], [3.7 * L, 2.3 * S, null, 0.44, 0.034]]), trim, air);
+  if (s.cover !== "tail") k.add(flat([[3.46 * L, 1.45 * S, null, 0.5, 0.052], [3.7 * L, 2.3 * S, null, 0.44, 0.034]]), trim, air);
+  if (s.cover === "tail") { // slightly larger copies of the tail surfaces
+    const main = k.zone("main", { bumpMap: k.cloth, bumpScale: 0.6 });
+    [1, -1].forEach((sg) => k.add(flat([[2.92 * L, 1.3 * S, 0.16 * sg, 1.12, 0.08], [3.21 * L, 1.3 * S, 1.56 * S * sg, 0.8, 0.055]]), main, cover));
+    k.add(flat([[2.78 * L, 1.42 * S, null, 1.27, 0.08], [3.4 * L, 2.4 * S, null, 0.85, 0.055]]), main, cover);
+  }
   // struts, gear, prop
   const rod = (a, b, r, m) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 10); const q = k.add(g, m, air); q.position.copy(a).addScaledVector(d, 0.5); q.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); };
   const wheel = (x, y, z, r) => { const m = k.add(new THREE.TorusGeometry(r * 0.68, r * 0.34, 12, 24), dark, air); m.position.set(x, y, z); k.add(new THREE.CylinderGeometry(r * 0.4, r * 0.4, 0.1, 16).rotateX(Math.PI / 2), metal, air).position.set(x, y, z); };
@@ -133,8 +138,8 @@ function plane(k, s) {
     k.add(loft(skin(-1.46 * L, 0.12 * L, 0.02, Math.PI - 0.02, 0.03, 22, 60)), main, cover);
     const strap = k.fixed("#16181b"); [-1.2, -0.25].forEach((x) => k.add(loft(range(x * L, x * L + 0.04, 1).map((q) => range(Math.PI, Math.PI * 2, 40).map((t) => at(q, t, 0.02)))), strap, cover));
   }
-  const near = s.cover !== "wing", mid = near ? V((s.cover === "cowl" ? -1.9 : -1.0) * L, 1.15 * S, 0) : V(-0.1, 1.5 * S, 0), r = near ? 5.6 * S : 13.4 * S;
-  k.frame = { target: mid, views: { Front: near ? [-0.72, 0.34, 0.62] : [-0.86, 0.42, 0.4], Side: [0, 0.16, 1], Top: [-0.02, 1, 0.08], Back: [0.72, 0.42, 0.6] }, radius: r, ground: 0, wide: near ? 1.15 : 1.45 };
+  const tail = s.cover === "tail", near = s.cover !== "wing", mid = tail ? V(2.9 * L, 1.45 * S, 0) : near ? V((s.cover === "cowl" ? -1.9 : -1.0) * L, 1.15 * S, 0) : V(-0.1, 1.5 * S, 0), r = near ? 5.6 * S : 13.4 * S;
+  k.frame = { target: mid, views: { Front: tail ? [0.6, 0.34, 0.72] : near ? [-0.72, 0.34, 0.62] : [-0.86, 0.42, 0.4], Side: [0, 0.16, 1], Top: [-0.02, 1, 0.08], Back: [0.72, 0.42, 0.6] }, radius: r, ground: 0, wide: near ? 1.15 : 1.45 };
 }
 
 /* ---------- truck seats ---------- */

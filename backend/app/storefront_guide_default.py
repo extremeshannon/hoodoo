@@ -5,9 +5,15 @@ Settings on a node (scene, colors, options, notes, accessories, quote_if) apply 
  - preset: the Forge option values this path already answers, {option code: value code}
  - styles: a last choice made on the product page that switches Forge product: {dims: [{id, label}], items: [{pick, product, preset}]}
  - noun: the last name on the product page ends with this node's title ("Men's" becomes "Men's T-Shirts")
+ - stage: "testing" (pattern being fitted) or "measure" (no pattern yet). Customers get a contact button instead of a price, and the
+   node needs no Forge product. Without a stage the normal rule applies: for sale once the product has a price and is in the store.
  - options: shown to staff only, until the Forge product has its own options
  - quote_if: option values that need a quote before they can be ordered, {option code: [value codes]}
 """
+
+import re
+
+from app.storefront_aircraft import rows
 
 TASLAN = [["raven", "Raven", "#000000"], ["charcoal", "Charcoal", "#424242"], ["silver", "Silver", "#9fa4a5"], ["white", "White", "#ffffff"],
           ["navy", "Navy", "#2b3347"], ["cobalt", "Cobalt", "#2a4285"], ["royal", "Royal", "#364490"], ["turquoise", "Turquoise", "#00aea7"],
@@ -27,22 +33,44 @@ def _c(zone, label, palette, default):
 
 _ACC = ["RND-COVER-STRAPS", "RND-COVER-BAG", "RND-COVER-STREAMERS", "RND-COWL-PLUGS"]
 _PARKED = "For parked aircraft only. Take every piece off and count them before flight."
+# (code in the address, name, years, MODEL choice in Forge or None, 3D size)
 _MODELS = {
-    "c150": ("cessna-150-152", "Cessna 150 / 152", [("150L", "Cessna 150L", "c150"), ("152", "Cessna 152", "c150")]),
-    "c206": ("cessna-206-207", "Cessna 206 / 207", [("P206B", "Cessna P206B", "c206"), ("U206F", "Cessna U206F", "c206"), ("207", "Cessna 207", "c207")]),
+    "c150": ("cessna-150-152", "Cessna 150 / 152", [("150-to-150k", "Cessna 150 to 150K", "1959 to 1970", "150-150K", "c150"), ("150l", "Cessna 150L", "1971 to 1974", "150L", "c150"),
+                                                    ("150m", "Cessna 150M", "1975 to 1977", "150M", "c150"), ("152", "Cessna 152", "1978 to 1985", "152", "c150")]),
+    "c206": ("cessna-206-207", "Cessna 205 / 206 / 207", [("205", "Cessna 205", "", None, "c206"), ("206", "Cessna 206", "", None, "c206"), ("p206", "Cessna P206", "Other than P206B", None, "c206"),
+                                                          ("p206b", "Cessna P206B", "", "P206B", "c206"), ("u206", "Cessna U206", "Other than U206F", None, "c206"), ("u206f", "Cessna U206F", "", "U206F", "c206"),
+                                                          ("206h", "Cessna 206H", "", None, "c206"), ("207", "Cessna 207", "", "207", "c207")]),
 }
 
 
+# Nothing has been sewn and fitted yet, so no model is ready to sell. Change it per model in Forge > Shop Guide.
+_TESTING = {("wing", "150L"), ("wing", "P206B"), ("wing", "U206F")}
+
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower().replace("’", "")).strip("-")
+
+
+def _aircraft(kind, code):
+    """Every series for one cover type: ours with their Forge products, the rest as models we would measure."""
+    out = []
+    for series, models in rows():
+        if series.startswith("@"):
+            key = series[1:]
+            slug, title, ours = _MODELS[key]
+            out.append({"slug": slug, "title": title, "prompt": "Which model?", "img": f"img/guide/{kind}-{key}.jpg", "children": [
+                {"slug": s, "title": name, "blurb": years, "stage": "testing" if (kind, choice) in _TESTING else "measure", "scene": {"kind": "plane", "cover": kind, "size": size},
+                 **({"product": f"RND-{code}-COVER-{key.upper()}", "preset": {"MODEL": choice}} if choice else {})} for s, name, years, choice, size in ours]})
+        elif models:
+            out.append({"slug": _slug(series), "title": series, "prompt": "Which model?", "children": [{"slug": _slug(m), "title": m, "stage": "measure"} for m in models]})
+        else:
+            out.append({"slug": _slug(series), "title": series, "stage": "measure"})
+    return out
+
+
 def _cover(slug, title, blurb, kind, code, colors, notes, extra=None):
-    return {
-        "slug": slug, "title": title, "blurb": blurb, "img": f"img/guide/{kind}.jpg", "noun": True, "prompt": "Which aircraft do you have?", "accessories": _ACC,
-        "colors": colors, "notes": notes, **(extra or {}),
-        "children": [{
-            "slug": s, "title": t, "prompt": "Which model?", "img": f"img/guide/{kind}-{key}.jpg",
-            "children": [{"slug": m.lower(), "title": name, "product": f"RND-{code}-COVER-{key.upper()}", "preset": {"MODEL": m},
-                          "scene": {"kind": "plane", "cover": kind, "size": size}} for m, name, size in models],
-        } for key, (s, t, models) in _MODELS.items()],
-    }
+    return {"slug": slug, "title": title, "blurb": blurb, "img": f"img/guide/{kind}.jpg", "noun": True, "prompt": "Which aircraft do you have?", "accessories": _ACC,
+            "colors": colors, "notes": notes, **(extra or {}), "children": _aircraft(kind, code)}
 
 
 def _plates(slug, title, blurb, cut, sizes):
@@ -75,8 +103,14 @@ def _garment(stem):
     return {"kind": "garment", "pick": "fit", "models": {"Men's": stem + "-mens", "Women's": stem + "-womens"}}
 
 
+STAGE_TEXT = {
+    "testing": "We’re still fitting this cover. Ask us when it will be ready.",
+    "measure": "We don’t have a {item} pattern for this aircraft yet, but we can use yours to make one. Tell us your model, year and any modifications, and we’ll set up a time to measure it.",
+}
+
 DEFAULT = {
     "version": 1,
+    "stage_text": STAGE_TEXT,
     "palettes": {
         "taslan": {"label": "Taslan stock colors", "sample": False, "colors": TASLAN},
         "cover": {"label": "Aircraft cover fabric", "sample": True, "colors": COVER},
@@ -86,10 +120,11 @@ DEFAULT = {
         _cover("wing-covers", "Wing Covers", "Vented covers for a parked airplane", "wing", "WING",
                [_c("main", "Cover fabric", "cover", "royal-blue"), _c("tips", "Wing tips", "cover", "orange")],
                ["Tie-down straps and red warning streamers come with every set.", _PARKED],
-               {"quote_if": {"STOL": ["ROBERTSON", "SPORTSMAN"]}}),
+               {"quote_if": {"STOL": ["ROBERTSON", "SPORTSMAN"], "TIP": ["DROOPED"]}}),
         _cover("cowl-covers", "Cowl Covers", "Insulated engine covers", "cowl", "COWL", [_c("main", "Cover fabric", "cover", "red")],
                ["Put it on once the exhaust is cool.", _PARKED]),
         _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cover", "silver-gray")], [_PARKED]),
+        _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "royal-blue")], [_PARKED]),
         {
             "slug": "seat-covers", "title": "Seat Covers", "blurb": "Tactical truck seat covers", "img": "img/guide/seat.jpg", "noun": True, "prompt": "Which truck do you have?",
             "colors": [_c("center", "Seat center", "tactical", "ranger-green"), _c("sides", "Sides", "tactical", "black"), _c("webbing", "Webbing", "tactical", "coyote")],

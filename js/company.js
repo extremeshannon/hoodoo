@@ -56,6 +56,9 @@
   }
   if (f) {
     var pre = new URLSearchParams(location.search).get("topic"); if (pre && f.elements.topic) f.elements.topic.value = pre;
+    // from a shop page that can't be ordered yet
+    var about = (new URLSearchParams(location.search).get("about") || "").slice(0, 120), ready = new URLSearchParams(location.search).get("ready");
+    if (about && !f.elements.msg.value) f.elements.msg.value = ready ? "Please let me know when this is ready: " + about + "." : "I'd like you to use mine to make a pattern for: " + about + ".\nModel and year: \nModifications: \nWhere it is: ";
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var v = function (n) { return (f.elements[n].value || "").trim(); }, errs = {};

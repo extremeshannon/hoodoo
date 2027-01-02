@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import oauth2_scheme, user_from_bearer_or_session
 from app.storefront import _repo_root, as_script, product_groups, public_images
-from app.storefront_guide_default import DEFAULT
+from app.storefront_guide_default import DEFAULT, STAGE_TEXT
 from app.storefront_models import StoreListing, StoreSetting
 
 KEY = "shop_guide"
@@ -29,6 +29,8 @@ PAGE = "/shop-guide.html"
 INHERIT = ("scene", "colors", "options", "notes", "accessories", "quote_if", "measure", "img")
 INTERNAL_OPTIONS = {"SET"}  # build-direction sets on concept products, not a customer choice
 NO_STORE = {"Cache-Control": "no-store"}
+
+STAGES = {"testing": "Pattern in testing", "measure": "No pattern yet"}
 
 router = APIRouter(tags=["storefront-guide"])
 
@@ -82,7 +84,14 @@ def leaf_items(node: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def is_leaf(node: dict[str, Any]) -> bool:
-    return not node.get("children") and bool(node.get("product") or node.get("styles"))
+    return not node.get("children") and bool(node.get("product") or node.get("styles") or node.get("stage"))
+
+
+def stage_text(guide: dict[str, Any], stage: str, noun: str) -> str:
+    """The message on a page that can't sell yet. {item} is the product in lower case, one of them ("wing cover")."""
+    item = (noun or "pattern").lower()
+    item = item[:-1] if item.endswith("s") and not item.endswith("ss") else item
+    return ((guide.get("stage_text") or {}).get(stage) or STAGE_TEXT[stage]).replace("{item}", item)
 
 
 def codes(guide: dict[str, Any]) -> set[str]:
@@ -179,7 +188,14 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
                 node["hidden"] = True
             if is_leaf(n):
                 items = [resolve(i, products) for i in leaf_items(n)]
-                if not staff:
+                stage = n.get("stage") if n.get("stage") in STAGES else None
+                if stage:
+                    node["stage"] = stage
+                    for i in items:
+                        i["sale"] = False
+                if stage and not staff:
+                    items = []
+                elif not staff:
                     items = [i for i in items if i["sale"]]
                     if not items:
                         continue
@@ -191,8 +207,10 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
                     "accessories": [a for a in map(accessory, ctx.get("accessories") or []) if a],
                     "draft_options": (ctx.get("options") or []) if staff else [],
                 }
+                if stage:
+                    node["leaf"]["ask"] = {"stage": stage, "text": stage_text(guide, stage, ctx.get("noun") or "")}
                 node["sale"] = any(i["sale"] for i in items)
-                prices = [i["base"] for i in items if i["base"] is not None and (i["sale"] or staff)]
+                prices = [i["base"] for i in items if i["base"] is not None and (i["sale"] or staff) and not stage]
                 node["from"] = min(prices) if prices else None
             else:
                 node["children"] = walk(n.get("children") or [], ctx, here)
@@ -209,11 +227,16 @@ def build(db: Session, staff: bool) -> dict[str, Any]:
 
 
 def quote_only(db: Session, code: str, sel: dict[str, str]) -> bool:
-    """True when the guide says these options have no pattern yet, so the order can't be priced online."""
+    """True when the guide says this model or these options have no finished pattern, so it can't be ordered online."""
+
+    def unfinished(n):
+        return n.get("stage") in STAGES and any(i["product"] == code and all(str(sel.get(o)).lower() == v.lower() for o, v in i["preset"].items()) for i in leaf_items(n))
 
     def walk(nodes, rules):
         for n in nodes:
             here = n.get("quote_if", rules)
+            if unfinished(n):
+                return True
             if is_leaf(n) and here and any(i["product"] == code for i in leaf_items(n)) and any(sel.get(o) in vals for o, vals in here.items()):
                 return True
             if walk(n.get("children") or [], here):

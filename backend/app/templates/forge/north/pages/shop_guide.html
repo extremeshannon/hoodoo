@@ -17,7 +17,7 @@
 .sg .need{margin:2px 0 4px 20px;padding:0 0 0 16px;color:#F5C542;font-size:14px}
 .sg form.e{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0 6px 20px;max-width:980px}
 .sg form.e label,.sg .pal label{display:grid;gap:4px;font-size:14px;color:#c3c8cd}.sg form.e .w{grid-column:1/-1}
-.sg input[type=text],.sg textarea{background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#fff;font:inherit;font-size:16px;padding:7px 9px;width:100%;box-sizing:border-box}
+.sg input[type=text],.sg select,.sg textarea{background:#0F1114;border:1px solid #3B4148;border-radius:6px;color:#fff;font:inherit;font-size:16px;padding:7px 9px;width:100%;box-sizing:border-box}
 .sg .ck{display:flex!important;gap:8px;align-items:center}.sg .ck input{width:18px;height:18px}
 .sg .mini{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px 20px}.sg .mini form{margin:0}
 .sg .pals{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}.sg .pal{display:grid;gap:10px;align-content:start}
@@ -26,7 +26,7 @@
 <div class="sg">
 <div class="page-head">
   <div class="page-ic">{{ icon('list-checks') }}</div>
-  <div class="page-tt"><h1>Shop Guide</h1><p>{{ N_SALE }} of {{ N_PATHS }} products in the guide are for sale. Customers see only those.</p></div>
+  <div class="page-tt"><h1>Shop Guide</h1><p>{{ N_SALE }} of {{ N_PATHS }} products in the guide are for sale. Another {{ N_ASK }} invite customers to contact you.</p></div>
   <div class="sg-acts">
     <a class="btn" href="/forge/products">{{ icon('arrow-left') }} Products</a>
     {% if CAN_EDIT and CAN_UNDO %}<form method="post" action="/forge/shop-guide/undo"><button class="btn" type="submit">{{ icon('history') }} Undo last change</button></form>{% endif %}
@@ -43,16 +43,17 @@
     <div class="rows">
     {% for n in mine %}
       <details class="r" style="--d:{{ n.depth }}" id="n-{{ n.path|replace('/', '--') }}" {{ 'open' if OPEN == n.path }}>
-        <summary><b>{{ n.raw.title }}</b>{% if n.leaf %}{% if n.sale %}<span class="pill p-green">For sale{% if n.from is not none %} from ${{ '%.2f'|format(n.from) }}{% endif %}</span>{% else %}<span class="pill p-yellow">Not for sale</span>{% endif %}<code>{{ n.codes|unique|join(', ') if n.codes|unique|list|length < 4 else (n.codes|length ~ ' products') }}</code>{% else %}<small style="color:#9aa0a6">{{ n.raw.children|length }} choice{{ '' if n.raw.children|length == 1 else 's' }}</small>{% endif %}{% if n.raw.hidden %}<span class="pill p-muted">Hidden</span>{% endif %}</summary>
-        {% if n.missing %}<ul class="need">{% for m in n.missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+        <summary><b>{{ n.raw.title }}</b>{% if n.leaf %}{% if n.sale %}<span class="pill p-green">For sale{% if n.from is not none %} from ${{ '%.2f'|format(n.from) }}{% endif %}</span>{% elif n.stage %}<span class="pill p-muted">{{ STAGES[n.stage] }}</span>{% else %}<span class="pill p-yellow">Not for sale</span>{% endif %}<code>{{ n.codes|unique|join(', ') if n.codes|unique|list|length < 4 else (n.codes|length ~ ' products') }}</code>{% else %}<small style="color:#9aa0a6">{{ n.raw.children|length }} choice{{ '' if n.raw.children|length == 1 else 's' }}</small>{% endif %}{% if n.raw.hidden %}<span class="pill p-muted">Hidden</span>{% endif %}</summary>
+        {% if n.missing and not n.stage %}<ul class="need">{% for m in n.missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
         {% if CAN_EDIT %}
         <form class="e" method="post" action="/forge/shop-guide/step"><input type="hidden" name="path" value="{{ n.path }}">
           <label>Name<input type="text" name="title" value="{{ n.raw.title }}" maxlength="80" required></label>
           <label>Short line under it<input type="text" name="blurb" value="{{ n.raw.blurb or '' }}" maxlength="120"></label>
           {% if not n.leaf %}<label>Question asked next<input type="text" name="prompt" value="{{ n.raw.prompt or '' }}" maxlength="80"></label>
           {% elif n.styles %}<label class="w">Styles on the page, one per line: {{ n.dims }} | product code | answers<textarea name="styles" rows="{{ [n.raw.styles['items']|length + 1, 12]|min }}" spellcheck="false">{{ n.styles }}</textarea></label>
-          {% else %}<label>Forge product<input type="text" name="product" value="{{ n.raw.product }}" list="sg-codes" required></label>
+          {% else %}<label>Forge product<input type="text" name="product" value="{{ n.raw.product or '' }}" list="sg-codes"></label>
           <label>Answers this path already gives<input type="text" name="preset" value="{{ n.preset }}" placeholder="MODEL=150L"></label>{% endif %}
+          {% if n.leaf %}<label>Pattern<select name="stage"><option value="">Ready (sells once it has a price)</option>{% for k, v in STAGES.items() %}<option value="{{ k }}" {{ 'selected' if n.stage == k }}>{{ v }}</option>{% endfor %}</select></label>{% endif %}
           <label class="ck"><input type="checkbox" name="hidden" value="1" {{ 'checked' if n.raw.hidden }}> Hide from customers</label>
           <div class="w"><button class="btn btn-primary btn-sm" type="submit">Save</button></div>
         </form>
@@ -61,6 +62,7 @@
           <label>Add a choice under {{ n.raw.title }}<input type="text" name="title" maxlength="80" required placeholder="Name"></label>
           <label>Forge product (leave blank to add another step)<input type="text" name="product" list="sg-codes"></label>
           <label>Answers it already gives<input type="text" name="preset" placeholder="MODEL=172N"></label>
+          <label>Pattern<select name="stage"><option value="">Ready, or another step</option>{% for k, v in STAGES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
           <div class="w"><button class="btn btn-sm" type="submit">{{ icon('plus') }} Add</button></div>
         </form>{% endif %}
         {% endif %}
@@ -78,6 +80,17 @@
   {% endfor %}
   <datalist id="sg-codes">{% for c, name in CODES %}<option value="{{ c }}">{{ name }}</option>{% endfor %}</datalist>
 </section>
+
+{% if CAN_EDIT %}<section class="panel">
+  <h2>Models without a pattern</h2><p class="sub">Customers can pick these and get a message with a contact button. There is no price and no cart. Set it per model with “Pattern” above.</p>
+  <form class="pal" method="post" action="/forge/shop-guide/wording" style="max-width:760px">
+    {% for k, v in STAGES.items() %}<label>{{ v }}<textarea name="{{ k }}" rows="3" maxlength="500">{{ STAGE_TEXT[k] }}</textarea></label>{% endfor %}
+    <p class="sub" style="margin:0">{item} becomes the product, such as “wing cover”.</p><div><button class="btn btn-sm" type="submit">Save wording</button></div></form>
+  <form class="pal" method="post" action="/forge/shop-guide/add-many" style="max-width:760px;margin-top:18px">
+    <label>Add many at once, one per line<textarea name="names" rows="6" required placeholder="Cessna 172 > 172N&#10;Piper PA-18 Super Cub"></textarea></label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px">{% for r in ROWS if r.depth == 0 and not r.leaf %}<label class="ck"><input type="checkbox" name="path" value="{{ r.path }}"> {{ r.raw.title }}</label>{% endfor %}</div>
+    <div><button class="btn btn-sm" type="submit">{{ icon('plus') }} Add them</button></div></form>
+</section>{% endif %}
 
 <section class="panel">
   <h2>Color lists</h2><p class="sub">One color per line: the name, then its screen color. Colors here cost nothing extra. To charge for a color, make it an option on the product and give the option the same name as the part, such as “Wing tips”.</p>

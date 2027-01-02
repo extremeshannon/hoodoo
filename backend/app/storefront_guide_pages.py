@@ -133,8 +133,8 @@ def index(request: Request, db: DB, user: Reader):
                         counts[m] = counts.get(m, 0) + 1
                 missing = [f"{m} ({c} of {len(leaf['items'])} styles)" if c < len(leaf["items"]) else m for m, c in counts.items()]
             rows.append({"raw": n, "path": v["path"], "depth": depth, "line": top, "leaf": bool(leaf), "sale": v["sale"], "from": v.get("from"), "missing": missing,
-                         "first": i == 0, "last": i == len(raw) - 1, "preset": preset_text(n.get("preset") or {}), "styles": styles_text(n["styles"]) if n.get("styles") else "",
-                         "dims": " / ".join(d["label"] for d in (n.get("styles") or {}).get("dims", [])), "codes": [x["product"] for x in sg.leaf_items(n)] if leaf else []})
+                         "stage": v.get("stage") or "", "first": i == 0, "last": i == len(raw) - 1, "preset": preset_text(n.get("preset") or {}), "styles": styles_text(n["styles"]) if n.get("styles") else "",
+                         "dims": " / ".join(d["label"] for d in (n.get("styles") or {}).get("dims", [])), "codes": [x["product"] for x in sg.leaf_items(n) if x["product"]] if leaf else []})
             walk(n.get("children") or [], v.get("children") or [], depth + 1, top)
 
     walk(guide["lines"], shown["lines"], 0, "")
@@ -145,7 +145,7 @@ def index(request: Request, db: DB, user: Reader):
     leaves = [r for r in rows if r["leaf"]]
     return render_page(request, "shop_guide", active="products", user=user, ctx={
         "title": "Shop Guide", "ROWS": rows, "PALETTES": guide["palettes"], "OUTSIDE": outside, "OPEN": request.query_params.get("open") or "",
-        "N_PATHS": len(leaves), "N_SALE": sum(r["sale"] for r in leaves), "CAN_UNDO": bool(saved and (saved.value or {}).get("previous")),
+        "STAGES": sg.STAGES, "STAGE_TEXT": sg.STAGE_TEXT | (guide.get("stage_text") or {}), "N_ASK": sum(bool(r["stage"]) for r in leaves), "N_PATHS": len(leaves), "N_SALE": sum(r["sale"] for r in leaves), "CAN_UNDO": bool(saved and (saved.value or {}).get("previous")),
         "CODES": db.execute(select(MfgProduct.code, MfgProduct.name).where(MfgProduct.status != "archived").order_by(MfgProduct.code)).all(),
         "CAN_EDIT": user_can(permission_codes(db, user.id), "mfg.admin")})
 
@@ -170,13 +170,23 @@ async def save_step(request: Request, db: DB, user: Editor):
             node["hidden"] = True
         else:
             node.pop("hidden", None)
+        leaf = sg.is_leaf(node)
+        if leaf:
+            stage = str(f.get("stage") or "")
+            if stage in sg.STAGES:
+                node["stage"] = stage
+            else:
+                node.pop("stage", None)
         if node.get("styles"):
             items = parse_styles(str(f.get("styles") or ""), node["styles"]["dims"])
             _known(db, [i["product"] for i in items])
             node["styles"]["items"] = items
-        elif sg.is_leaf(node):
+        elif leaf:
             code = str(f.get("product") or "").strip()
-            _known(db, [code])
+            if code or not node.get("stage"):
+                if not code:
+                    raise ValueError("Pick the Forge product, or mark it No pattern yet.")
+                _known(db, [code])
             node["product"], node["preset"] = code, parse_preset(str(f.get("preset") or ""))
     except ValueError as e:
         return _back(request, str(e), "err", path)
@@ -194,7 +204,7 @@ async def add_step(request: Request, db: DB, user: Editor):
     if parent is None or sg.is_leaf(parent):
         return _back(request, "Pick the step the new choice goes under.", "err")
     try:
-        title, code = str(f.get("title") or "").strip()[:80], str(f.get("product") or "").strip()
+        title, code, stage = str(f.get("title") or "").strip()[:80], str(f.get("product") or "").strip(), str(f.get("stage") or "")
         slug = _slug(title)
         if not slug:
             raise ValueError("Give the new choice a name.")
@@ -208,13 +218,72 @@ async def add_step(request: Request, db: DB, user: Editor):
             node |= {"product": code, "preset": parse_preset(str(f.get("preset") or ""))}
             if "scene" in like:
                 node["scene"] = copy.deepcopy(like["scene"])
+        elif stage in sg.STAGES:
+            pass
         else:
             node |= {"prompt": "Which one?", "children": []}
+        if stage in sg.STAGES:
+            node["stage"] = stage
         kids.append(node)
     except ValueError as e:
         return _back(request, str(e), "err", path)
     sg.save(db, guide, user.id)
-    return _back(request, f"Added {title}." + ("" if code else " Customers won't see it until something under it is for sale."), at=f"{path}/{slug}")
+    return _back(request, f"Added {title}." + ("" if code or stage in sg.STAGES else " Customers won't see it until something under it is for sale."), at=f"{path}/{slug}")
+
+
+def add_many(level: list[dict[str, Any]], text: str) -> int:
+    """One per line, "Group > Model" or just "Model". Each new one is marked No pattern yet. Ones already there are left alone."""
+    rows = [[p.strip()[:80] for p in line.split(">") if p.strip()] for line in text.splitlines() if line.strip()]
+    if len(rows) > 400:
+        raise ValueError("Add up to 400 at a time.")
+    n = 0
+    for parts in rows:
+        if not parts or len(parts) > 3 or not all(_slug(p) for p in parts):
+            raise ValueError(f"Write each line as Group > Model. Couldn't read “{' > '.join(parts)}”.")
+        here = level
+        for i, title in enumerate(parts):
+            node = next((k for k in here if k["slug"] == _slug(title) or k["title"].lower() == title.lower()), None)
+            last = i == len(parts) - 1
+            if node is None:
+                node = {"slug": _slug(title), "title": title} | ({"stage": "measure"} if last else {"prompt": "Which model?", "children": []})
+                here.append(node)
+                n += last
+            elif not last and sg.is_leaf(node):
+                raise ValueError(f"{title} is already a product, so nothing can go under it.")
+            if not last:
+                here = node.setdefault("children", [])
+    return n
+
+
+@router.post("/add-many")
+async def add_many_steps(request: Request, db: DB, user: Editor):
+    f = await request.form()
+    guide = sg.load(db)
+    paths = [str(p) for p in f.getlist("path")]
+    try:
+        if not paths:
+            raise ValueError("Tick at least one product type to add them to.")
+        total = 0
+        for path in paths:
+            _, node = sg.find(guide, path)
+            if node is None or sg.is_leaf(node):
+                raise ValueError("That product type isn't there any more.")
+            total += add_many(node.setdefault("children", []), str(f.get("names") or ""))
+        if not total:
+            raise ValueError("Those are all in the guide already. Nothing was added.")
+    except ValueError as e:
+        return _back(request, str(e), "err")
+    sg.save(db, guide, user.id)
+    return _back(request, f"Added {total} models marked No pattern yet.")
+
+
+@router.post("/wording")
+async def save_wording(request: Request, db: DB, user: Editor):
+    f = await request.form()
+    guide = sg.load(db)
+    guide["stage_text"] = {k: str(f.get(k) or "").strip()[:500] or sg.STAGE_TEXT[k] for k in sg.STAGES}
+    sg.save(db, guide, user.id)
+    return _back(request, "Saved the wording.")
 
 
 @router.post("/move")

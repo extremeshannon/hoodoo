@@ -4,7 +4,7 @@ const host = document.getElementById("guide");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n) => (n < 0 ? "−$" : "$") + Math.abs(n).toFixed(Math.round(n * 100) % 100 ? 2 : 0);
 const icon = (n) => '<svg class="i" aria-hidden="true"><use href="#' + n + '"/></svg>';
-const NONE = new Set(["NONE", "NO", "N", "STOCK"]);
+const NONE = new Set(["STANDARD", "NONE", "NO", "N", "STOCK"]);
 let viewer = null, turn = 0, first = true;
 
 /* ---------- which step are we on ---------- */
@@ -26,28 +26,66 @@ function crumbs(trail) {
   const shown = trail, skipped = (n) => n.children && n.children.length < 2;
   return '<nav class="g-crumbs" aria-label="Your choices"><button type="button" data-go="">Shop</button>' + shown.map((n, i) => icon("chevr") + (i === shown.length - 1 ? '<b aria-current="page">' + esc(n.title) + "</b>" : skipped(n) ? "<span>" + esc(n.title) + "</span>" : '<button type="button" data-go="' + esc(n.path) + '">' + esc(n.title) + "</button>")).join("") + "</nav>";
 }
-function tile(n) {
-  const note = !G.staff ? "" : n.hidden ? "Hidden from customers" : n.sale ? "" : "Staff only: not for sale yet";
-  return '<li><button type="button" class="g-tile' + (n.img ? "" : " plain") + '" data-go="' + esc(settle(n).path) + '"><span class="ph">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy">' : "") + '</span><span class="tx"><b>' + esc(n.title) + "</b>" + icon("chevr") +
-    (n.blurb ? "<small>" + esc(n.blurb) + "</small>" : "") + (n.from != null ? '<span class="pr">From ' + money(n.from) + "</span>" : "") + (note ? '<span class="g-staff">' + note + "</span>" : "") + "</span></button></li>";
+/* A step whose every choice is still waiting on a pattern says so on its tile. */
+function stageOf(n) { const all = (n.children || []).map((c) => c.stage || stageOf(c)); return all.length && all.every((x) => x && x === all[0]) ? all[0] : ""; }
+/* Everything under a step, so "PA-18" finds Piper. */
+function words(n) { return [n.title, ...(n.children || []).map(words)].join(" ").toLowerCase(); }
+function asks(n) { return n.stage || (n.children || []).some(asks); }
+function tile(n, quiet) {
+  const only = n.stage || (n.leaf ? "" : stageOf(n));
+  const note = only || asks(n) || !G.staff ? "" : n.hidden ? "Hidden from customers" : n.sale ? "" : "Staff only: not for sale yet";
+  return '<li' + (n.children ? ' data-find="' + esc(words(n)) + '"' : "") + '><button type="button" class="g-tile' + (n.img ? "" : " plain") + '" data-go="' + esc(settle(n).path) + '"><span class="ph">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy">' : "") + '</span><span class="tx"><b>' + esc(n.title) + "</b>" + icon("chevr") +
+    (n.blurb ? "<small>" + esc(n.blurb) + "</small>" : "") + (n.from != null ? '<span class="pr">From ' + money(n.from) + "</span>" : "") + (only && !n.sale && !quiet ? '<span class="g-stage-tag">' + (only === "testing" ? "Pattern in testing" : "We can measure yours") + "</span>" : "") + (note ? '<span class="g-staff">' + note + "</span>" : "") + "</span></button></li>";
 }
 function render() {
   turn++; if (viewer) { viewer.dispose(); viewer = null; }
   const trail = locate(), here = trail[trail.length - 1];
-  if (here && here.leaf) build(trail, here);
+  if (here && here.leaf) (here.leaf.ask ? ask : build)(trail, here);
   else {
     const list = here ? here.children || [] : G.lines;
     const title = here ? here.prompt || "Choose one" : "What are you shopping for?";
-    // Every model in one series looks alike in a small picture, so those tiles are words only.
-    const same = list.length > 1 && here && list.every((n) => n.img === list[0].img);
+    // Models in one series look alike in a small picture, and a long list is for reading, so those tiles are words only.
+    const same = list.length > 12 || list.length > 1 && here && list.every((n) => n.img === list[0].img);
+    // A long list where nearly every tile would say "We can measure yours" is easier to read without it.
+    const quiet = list.length > 12;
     host.innerHTML = (here ? crumbs(trail) : "") + '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ")) : "Pick one and we’ll walk you through it.") + "</p></header>" +
-      (list.length ? '<ul class="g-tiles">' + list.map((n) => tile(same ? { ...n, img: "" } : n)).join("") + "</ul>" : '<p class="g-load">Nothing here to order online yet. Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
+      (list.length > 12 ? '<label class="g-find">Find yours<input type="search" placeholder="Type a make or model" autocomplete="off"></label>' : "") +
+      (list.length ? '<ul class="g-tiles">' + list.map((n) => tile(same ? { ...n, img: "" } : n, quiet)).join("") + "</ul>" : '<p class="g-load">Nothing here to order online yet. Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
     document.title = (here ? here.title : "Shop") + " | Hoodoo AK";
   }
   if (!first) { scrollTo(0, 0); host.querySelector("h1")?.focus({ preventScroll: true }); }
   first = false;
 }
+host.addEventListener("input", (e) => {
+  if (!e.target.closest(".g-find")) return;
+  const typed = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+  host.querySelectorAll(".g-tiles > li").forEach((li) => { li.hidden = !typed.every((w) => (li.textContent.toLowerCase() + " " + (li.dataset.find || "")).includes(w)); n += !li.hidden; });
+  let none = host.querySelector(".g-none"); if (!none) { none = document.createElement("p"); none.className = "g-load g-none"; none.innerHTML = 'Not on the list? <a class="lnk" href="contact.html?topic=project">Tell us what you have</a>.'; none.setAttribute("role", "status"); host.append(none); }
+  none.hidden = n > 0;
+});
 host.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) go(b.getAttribute("data-go")); });
+
+/* ---------- no price yet: get in touch ---------- */
+function fullName(n) { const noun = n.leaf.noun; return n.title + (noun && !n.title.toLowerCase().includes(noun.toLowerCase()) ? " " + noun : ""); }
+function ask(trail, node) {
+  const L = node.leaf, title = fullName(node), testing = L.ask.stage === "testing", mine = turn;
+  const href = "contact.html?topic=" + (testing ? "product" : "project") + "&about=" + encodeURIComponent(title) + (testing ? "&ready=1" : "");
+  document.title = title + " | Hoodoo AK";
+  host.innerHTML = crumbs(trail) + '<div class="g-build"><div class="g-stage"><div class="g-view"></div><div class="g-views" role="group" aria-label="Turn the 3D view"></div><p class="g-cap"></p></div><div class="g-panel">' +
+    (G.staff ? '<div class="g-todo"><b>Staff note</b><ul><li>' + (testing ? "Marked Pattern in testing" : "Marked No pattern yet") + ', so customers get this page and can’t order.</li></ul><a href="https://forge.hoodooak.com/forge/shop-guide?open=' + esc(node.path) + '">Change it in the Shop Guide</a></div>' : "") +
+    '<h1 tabindex="-1">' + esc(title) + '</h1><p class="g-ask">' + esc(L.ask.text) + '</p><div class="g-buy"><a class="btn btn-solid" href="' + esc(href) + '">' + icon("mail") + (testing ? " Ask when it’s ready" : " Tell us about yours") + '</a><a class="btn btn-ghost" href="tel:+19072025634">Call 907.202.5634</a></div>' +
+    (L.notes.length ? '<ul class="g-notes">' + L.notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul>" : "") + "</div></div>";
+  const box = host.querySelector(".g-view"), cap = host.querySelector(".g-cap"), views = host.querySelector(".g-views");
+  const pic = () => { box.innerHTML = node.img ? '<img src="' + esc(node.img) + '" alt="">' : ""; cap.textContent = "Example picture. We make yours to fit."; };
+  if (!L.scene) return pic();
+  import("./guide-3d.js").then((m) => m.mount(box, L.scene, { label: "3D example of " + title + ". Drag, or use the left and right arrow keys, to turn it." })).then((v) => {
+    if (mine !== turn) return v.dispose();
+    viewer = v; L.colors.forEach((c) => { const x = (G.palettes[c.palette] || { colors: [] }).colors.find((q) => q[0] === c.default); if (x) v.color(c.zone, x[2]); });
+    views.innerHTML = v.views.map((n, i) => '<button type="button" data-view="' + n + '" aria-pressed="' + !i + '">' + n + "</button>").join("");
+    views.addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; v.view(b.getAttribute("data-view")); views.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
+    cap.textContent = "Example only. We make yours to fit.";
+  }).catch((e) => { console.warn("3D view:", e); if (mine === turn) pic(); });
+}
 
 /* ---------- build page ---------- */
 function build(trail, node) {
@@ -61,8 +99,7 @@ function build(trail, node) {
   const zoneOf = (g) => (g.id.toUpperCase() === "COLOR" ? L.colors[0] : null) || L.colors.find((c) => c.zone === g.id.toLowerCase() || c.label.toLowerCase() === g.label.toLowerCase());
   const free = (it) => L.colors.filter((c) => !groups(it).some((g) => zoneOf(g) === c));
   const swatch = (c, id, label) => { const l = pal(c), k = String(id).toLowerCase(), n = String(label).toLowerCase(); return (l.find((x) => x[0] === k || x[1].toLowerCase() === n) || [])[2]; };
-  const noun = L.noun && !node.title.toLowerCase().includes(L.noun.toLowerCase()) ? " " + L.noun : "";
-  const title = node.title + noun;
+  const title = fullName(node);
   document.title = title + " | Hoodoo AK";
 
   function radios(name, label, choices, cur, hint) {

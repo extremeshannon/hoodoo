@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from decimal import Decimal
 from uuid import uuid4
 
@@ -11,6 +12,7 @@ from sqlalchemy import delete, select
 from app.database import SessionLocal
 from app.mfg.models import MfgProduct, MfgProductCategory, MfgProductOption, MfgProductOptionValue
 from app.storefront import price_store_line
+from app.storefront_guide_default import DEFAULT
 from app.storefront_models import StoreListing, StoreSetting
 from tests.test_forge_north_actions import H, _post
 from tests.test_forge_north_live import _FORGE_HOST, _sign_in, _staff_user
@@ -23,6 +25,16 @@ WING = "RND-WING-COVER-C150"
 MINE = (WING, "RND-COVER-BAG")
 
 
+def _no_stages():
+    guide = copy.deepcopy(DEFAULT)
+    stack = list(guide["lines"])
+    while stack:
+        n = stack.pop()
+        n.pop("stage", None)
+        stack += n.get("children") or []
+    return guide
+
+
 @pytest.fixture(autouse=True)
 def clean():
     """Start without these products or a saved guide. Copies that came with the database are set aside, then put back."""
@@ -30,6 +42,7 @@ def clean():
         for p in db.scalars(select(MfgProduct).where(MfgProduct.code.in_(MINE))):
             p.code = f"ASIDE-{p.code}"
         db.execute(delete(StoreSetting).where(StoreSetting.key == "shop_guide"))
+        db.add(StoreSetting(key="shop_guide", value={"guide": _no_stages()}))  # patterns finished, so the selling rules show
         db.commit()
     yield
     with SessionLocal() as db:
@@ -103,7 +116,7 @@ def test_options_without_a_pattern_are_refused_at_checkout(client):
     from app.storefront import StorePricingError
 
     _product(options={"MODEL": ["150L"], "STOL": ["NONE", "SPORTSMAN"]}, prices={})
-    assert _at(_guide(client), "wing-covers/cessna-150-152/150l")["leaf"]["quote_if"] == {"STOL": ["ROBERTSON", "SPORTSMAN"]}
+    assert _at(_guide(client), "wing-covers/cessna-150-152/150l")["leaf"]["quote_if"] == {"STOL": ["ROBERTSON", "SPORTSMAN"], "TIP": ["DROOPED"]}
     with SessionLocal() as db:
         assert price_store_line(db, WING, {"option_selections": {"MODEL": "150L", "STOL": "NONE"}})[2] == 400
         with pytest.raises(StorePricingError, match="needs a quote"):
@@ -122,7 +135,7 @@ def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     assert data["staff"] and not item["sale"] and item["groups"] == []
     text = " ".join(item["missing"])
     assert "Not turned on in the store" in text and "MODEL" in text and "SET" in text
-    assert {n["slug"] for n in data["lines"]} == {"wing-covers", "cowl-covers", "windscreen-covers", "seat-covers", "plate-carriers", "jumpsuits", "apparel"}
+    assert {n["slug"] for n in data["lines"]} == {"wing-covers", "cowl-covers", "windscreen-covers", "tail-covers", "seat-covers", "plate-carriers", "jumpsuits", "apparel"}
 
 
 def test_missing_option_is_never_sold_as_the_wrong_model(client):
@@ -191,7 +204,8 @@ def test_edit_add_move_hide_remove_undo(client):
     _post(client, f"{URL}/add", {"path": series, "title": "Cessna 152 II", "product": WING, "preset": "model=152"}, "Added Cessna 152 II")
     new = _at(public(), f"{series}/cessna-152-ii")
     assert new["leaf"]["items"][0]["base"] == 425 and new["leaf"]["scene"]["kind"] == "plane"
-    _post(client, f"{URL}/move", {"path": f"{series}/152", "dir": "up"}, "Moved")
+    for _ in range(2):  # past the 150M, which this product has no choice for
+        _post(client, f"{URL}/move", {"path": f"{series}/152", "dir": "up"}, "Moved")
     assert [n["slug"] for n in _at(public(), series)["children"]][:2] == ["152", "150l"]
     _post(client, f"{URL}/step", {"path": f"{series}/152", "title": "Cessna 152", "product": WING, "preset": "MODEL=152", "hidden": "1"}, "Hidden")
     assert _at(public(), f"{series}/152") is None
@@ -217,11 +231,10 @@ def test_bad_edits_change_nothing(client):
         assert r.status_code == 303
         assert words in client.get(r.headers["location"], headers=_FORGE_HOST).text, words
     with SessionLocal() as db:
-        assert db.get(StoreSetting, "shop_guide") is None
+        assert db.get(StoreSetting, "shop_guide").value == {"guide": _no_stages()}
 
 
 def test_styles_and_colors_round_trip(client):
-    from app.storefront_guide_default import DEFAULT
     from app.storefront_guide_pages import parse_colors, parse_styles, styles_text
 
     n = 0
@@ -236,3 +249,62 @@ def test_styles_and_colors_round_trip(client):
     assert n > 10
     for p in DEFAULT["palettes"].values():
         assert parse_colors("\n".join(f"{c[1]} {c[2]}" for c in p["colors"]), p["colors"]) == p["colors"]
+
+
+def _default_guide():
+    with SessionLocal() as db:
+        db.execute(delete(StoreSetting).where(StoreSetting.key == "shop_guide"))
+        db.commit()
+
+
+def test_models_without_a_finished_pattern_invite_contact_and_never_sell(client):
+    from app.storefront import StorePricingError
+
+    _default_guide()
+    _product()  # priced and in the store, but the pattern isn't finished
+    data = _guide(client)
+    a, b = (_at(data, f"wing-covers/cessna-150-152/{m}") for m in ("150l", "152"))
+    assert a["stage"] == "testing" and "still fitting" in a["leaf"]["ask"]["text"]
+    assert b["stage"] == "measure" and "don’t have a wing cover pattern" in b["leaf"]["ask"]["text"]
+    for n in (a, b):
+        assert n["leaf"]["items"] == [] and n["from"] is None and not n["sale"]
+    assert "400" not in str(data["lines"])
+    with SessionLocal() as db, pytest.raises(StorePricingError, match="needs a quote"):
+        price_store_line(db, WING, {"option_selections": {"MODEL": "152", "VG": "NO"}})
+    ends, stack = [], list(data["lines"])
+    while stack:
+        n = stack.pop()
+        stack += n.get("children") or []
+        if "leaf" in n:
+            ends.append(n)
+    assert len(ends) == 4 * 131 and {n["stage"] for n in ends} == {"testing", "measure"}
+    assert sorted(n["path"] for n in ends if n["stage"] == "testing") == [
+        "wing-covers/cessna-150-152/150l", "wing-covers/cessna-206-207/p206b", "wing-covers/cessna-206-207/u206f"]
+    assert len({n["path"] for n in ends}) == len(ends)
+
+
+def test_stage_wording_and_many_models_from_forge(client):
+    _default_guide()
+    _product()
+    _sign_in(client, _staff_user("mfg_admin"))
+
+    def public():
+        with SessionLocal() as db:
+            from app.storefront_guide import build
+
+            return build(db, False)
+
+    _post(client, f"{URL}/step", {"path": "wing-covers/cessna-150-152/152", "title": "Cessna 152", "product": WING, "preset": "MODEL=152", "stage": ""}, "For sale")
+    assert _at(public(), "wing-covers/cessna-150-152/152")["from"] == 425
+    names = "Test Cub\nTest 72 > 72N\nTest 72 > 72S\nCessna 150 / 152 > Cessna 150L"
+    _post(client, f"{URL}/add-many", {"path": ["wing-covers", "cowl-covers"], "names": names}, "Added 6 models")
+    data = public()
+    cub = _at(data, "cowl-covers/test-cub")
+    assert cub["stage"] == "measure" and cub["leaf"]["ask"]["text"].startswith("We don’t have a cowl cover pattern")
+    assert [n["title"] for n in _at(data, "wing-covers/test-72")["children"]] == ["72N", "72S"]
+    assert _at(data, "wing-covers/cessna-150-152/150l")["stage"] == "testing"  # left alone
+    _post(client, f"{URL}/step", {"path": "cowl-covers/test-cub", "title": "Test Cub", "product": "", "preset": "", "stage": "testing"}, "Saved Test Cub")
+    _post(client, f"{URL}/wording", {"measure": "Bring us your airplane for a {item}.", "testing": ""}, "Saved the wording")
+    assert _at(public(), "wing-covers/test-72/72n")["leaf"]["ask"]["text"] == "Bring us your airplane for a wing cover."
+    r = client.post(f"{URL}/step", data={"path": "cowl-covers/test-cub", "title": "Test Cub", "product": "", "stage": ""}, headers=H, follow_redirects=False)
+    assert "mark it No pattern yet" in client.get(r.headers["location"], headers=_FORGE_HOST).text
