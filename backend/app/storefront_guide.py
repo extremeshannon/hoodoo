@@ -256,7 +256,7 @@ def _guide_items(nodes):
         yield from _guide_items(n.get("children") or [])
 
 
-# Covers the steps don't list yet, in the same fabric as the rest.
+# These keep their colors on the regular product page even if they are taken out of the steps.
 MORE_COVERS = ("RND-FLOAT-COVERS", "RND-SPINNER-COVER", "RND-PROP-COVERS", "RND-TIRE-COVERS", "RND-SPOILER-STRIPS")
 
 
@@ -264,16 +264,16 @@ def _sewn_colors(guide: dict[str, Any]) -> dict[str, tuple[list[dict[str, Any]],
     """{product: (color zones, page in the steps)} for covers and carriers. Clothing picks its colors in the steps or the Design Studio."""
     found: dict[str, tuple[list[dict[str, Any]], str]] = {}
 
-    def walk(nodes, colors, parent):
+    def walk(nodes, colors, parent, scene=None):
         for n in nodes:
-            here = n.get("colors") or colors
+            here, view = n.get("colors") or colors, n.get("scene") or scene
             if is_leaf(n) and here and all(c["palette"] in ("cover", "cowl", "tactical") for c in here):
                 for i in leaf_items(n):
-                    page = parent or n["slug"]
+                    page = (parent or n["slug"]) if view else ""  # only where there is a 3D view
                     if i["product"] in found:  # sold under several steps: link to the step they share
                         page = "/".join(os.path.commonprefix([page.split("/"), found[i["product"]][1].split("/")]))
                     found[i["product"]] = (found.get(i["product"], (here,))[0], page)
-            walk(n.get("children") or [], here, f"{parent}/{n['slug']}" if parent else n["slug"])
+            walk(n.get("children") or [], here, f"{parent}/{n['slug']}" if parent else n["slug"], view)
 
     walk(guide["lines"], [], "")
     for code in MORE_COVERS:

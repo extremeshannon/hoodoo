@@ -228,7 +228,8 @@ def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     text = " ".join(item["missing"])
     assert "Not turned on in the store" in text and "MODEL" in text and "SET" in text
     assert [n["slug"] for n in data["lines"]] == TOP
-    assert [n["slug"] for n in data["lines"][0]["children"]] == ["wing-covers", "cowl-covers", "windscreen-covers", "tail-covers"]
+    assert [n["slug"] for n in data["lines"][0]["children"]] == ["wing-covers", "cowl-covers", "windscreen-covers", "tail-covers", "other-covers"]
+    assert [n["slug"] for n in _at(data, "other-covers")["children"]] == ["float-covers", "spinner-covers", "prop-covers", "tire-covers", "spoiler-strips"]
     assert [n["slug"] for n in data["lines"][1]["children"]] == ["plate-carriers", "seat-covers"]
 
 

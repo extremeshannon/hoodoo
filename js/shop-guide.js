@@ -17,6 +17,7 @@ function locate() {
   if (parts.length && !level.some((x) => x.slug === parts[0])) { const up = level.find((x) => x.landing && x.children.some((k) => k.slug === parts[0])); if (up) parts.unshift(up.slug); }
   for (const slug of parts) {
     const n = level.find((x) => x.slug === slug); if (!n) break;
+    if (trail.length === 1 && trail[0].landing) img = "";  // a landing page's picture isn't of everything under it
     img = n.img || img; trail.push({ ...n, img, own: n.img }); level = n.children || [];  // a copy, so a visit never changes the tiles
   }
   return trail;

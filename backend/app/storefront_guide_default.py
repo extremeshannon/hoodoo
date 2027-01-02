@@ -35,6 +35,7 @@ def _c(zone, label, palette, default):
 
 _ACC = ["RND-COVER-STRAPS", "RND-COVER-BAG", "RND-COVER-STREAMERS", "RND-COWL-PLUGS"]
 _PARKED = "For parked aircraft only. Take every piece off and count them before flight."
+_ENGINE = "Never start the engine with it on."
 # (code in the address, name, years, MODEL choice in Forge or None, 3D size)
 _MODELS = {
     "c150": ("cessna-150-152", "Cessna 150 / 152", [("150-to-150k", "Cessna 150 to 150K", "1959 to 1970", "150-150K", "c150"), ("150l", "Cessna 150L", "1971 to 1974", "150L", "c150"),
@@ -124,6 +125,15 @@ _COVERS = [
            ["Put it on once the exhaust is cool.", _PARKED]),
     _cover("windscreen-covers", "Windscreen Covers", "Keep the glass clear", "windscreen", "WINDSCREEN", [_c("main", "Cover fabric", "cowl", "black")], [_PARKED]),
     _cover("tail-covers", "Tail Covers", "Covers for the tail surfaces", "tail", "TAIL", [_c("main", "Cover fabric", "cover", "black")], [_PARKED]),
+    {
+        "slug": "other-covers", "title": "Other Covers", "blurb": "Floats, spinner, prop, tires and spoiler strips", "prompt": "Which one do you need?",
+        "colors": [_c("main", "Cover fabric", "cover", "black")], "notes": [_PARKED], "children": [
+            {"slug": "float-covers", "title": "Float Covers", "blurb": "Two float sizes", "product": "RND-FLOAT-COVERS"},
+            {"slug": "spinner-covers", "title": "Spinner Covers", "blurb": "2-blade or 3-blade", "product": "RND-SPINNER-COVER", "notes": [_PARKED, _ENGINE]},
+            {"slug": "prop-covers", "title": "Propeller Covers", "blurb": "Sold per blade", "product": "RND-PROP-COVERS", "notes": ["Sold per blade, so order one for each.", _PARKED, _ENGINE]},
+            {"slug": "tire-covers", "title": "Tire Covers", "blurb": "Three tire sizes", "product": "RND-TIRE-COVERS"},
+            {"slug": "spoiler-strips", "title": "Wing Spoiler Strips", "blurb": "Used in place of full wing covers", "product": "RND-SPOILER-STRIPS",
+             "notes": ["These do not keep frost, snow or ice off. Clear the whole wing by hand before flight.", _PARKED]}]},
 ]
 
 _TACTICAL = [
