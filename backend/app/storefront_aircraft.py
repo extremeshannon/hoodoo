@@ -4,13 +4,13 @@ storefront_guide_default. Everything else is a model we would measure. List: air
 
 from __future__ import annotations
 
-# series: models. For a Cessna, what is in brackets after a model (years, serial numbers) shows under its name. A line without models is a single aircraft.
+# series: models. For a Cessna or Piper, what is in brackets after a model (years, serial numbers, how to tell it apart) shows under its name. A line without models is a single aircraft.
 SERIES = """
-Piper PA-18 Super Cub
+Piper PA-18 Super Cub: PA-18-90 and 95, L-18C (90 hp, 1949 to 1961); PA-18-105 (1950 to 1953); PA-18-125, L-21A (1950 to 1952); PA-18-135, L-21B (1952 to 1954); PA-18-150 (1954 to 1994)
 Cessna 180 / 185 Skywagon: 180 (1953 to 1954); 180, 180A (1955 to 1958); 180B (1959); 180C to 180F (1960 to 1963); 180G, 180H (1964 to 1972); 180J (1973 to 1976); 180K (1977 to 1981); 185, 185A to 185E, A185E (1961 to 1972); A185F (1973 to 1985)
 Cessna 172 Skyhawk: 172 (1956 to 1959); 172A (1960); 172B, 172C (1961 to 1962); 172D to 172G (1963 to 1966); 172H (1967); 172I, 172K (1968 to 1970); 172L (1971 to 1972); 172M, 172N (1973 to 1980); 172P, 172Q (1981 to 1986); 172R, 172S (1996 and newer); R172K Hawk XP (1977 to 1981); 172RG Cutlass (1980 to 1985)
 @c206
-Piper Cruiser: J-4; J-5; PA-12 Super Cruiser; PA-14 Family Cruiser
+Piper Cruiser: J-4 Cub Coupe (open cylinders); J-4 Cub Coupe (closed cowl); J-5, J-5A, J-5B (1940 to 1942); J-5C, AE-1 (closed cowl, to 1946); PA-12 Super Cruiser (early round top windscreen); PA-12 Super Cruiser (late square top windscreen); PA-14 Family Cruiser (1947 to 1949)
 Cessna 170: 170 (1948); 170A (1949 to 1951); 170B (1952); 170B (1953 to 1956)
 Cessna 182 Skylane: 182, 182A (1956 to 1958); 182B (1959); 182C, 182D (1960 to 1961); 182E to 182G (1962 to 1964); 182H to 182M (1965 to 1969); 182N (1970 to 1971); 182P (1972 to 1976); 182Q, 182R, T182 (1977 to 1986); R182, TR182 (1978 to 1986); 182S (1997 to 2000); 182T, T182T (2001 and newer)
 Piper short wing: PA-15 / 17 Vagabond; PA-16 Clipper; PA-20 Pacer; PA-22 Tri-Pacer and Colt
@@ -63,7 +63,7 @@ Pilatus: PC-6 Porter; PC-12
 Piper Cherokee: PA-28 Cherokee; PA-28 Warrior; PA-28 Archer; PA-28 Dakota; PA-28 Arrow
 Piper Cherokee Six: PA-32 Cherokee Six; PA-32 Lance; PA-32 Saratoga
 Piper Comanche: PA-24; PA-30 Twin Comanche
-Piper Cub: J-3; PA-11 Cub Special
+Piper Cub: J-2 (1936 to 1938); J-3 (1938 to 1947); L-4 and NE military J-3 (greenhouse windows); PA-11 Cub Special, L-18B (1947 to 1949)
 Piper twins: PA-23 Apache and Aztec; PA-31 Navajo and Chieftain; PA-34 Seneca
 Pitts Special
 Quest Kodiak 100
@@ -82,7 +82,7 @@ def _make(series: str) -> str:
 
 def _model(series: str, text: str) -> tuple[str, str]:
     name, years = text.strip(), ""
-    if series.startswith("Cessna") and name.endswith(")"):
+    if series.startswith(("Cessna", "Piper")) and name.endswith(")"):
         name, years = name[:-1].split(" (", 1)
     return _make(series) + name, years[:1].upper() + years[1:]
 
