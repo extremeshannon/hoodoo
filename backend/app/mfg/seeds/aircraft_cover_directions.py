@@ -242,11 +242,16 @@ SERIES = [
         "tables": {"Cessna 150L practice cover pieces (inches; seams are inner / outer stitched edge)": C150L_TABLE},
     },
     {
-        "code": "C206", "name": "Cessna 206/207", "a": "a parked Cessna 206 or 207",
+        "code": "C206", "name": "Cessna 205/206/207", "a": "a parked Cessna 205, 206 or 207",
         "models": [
-            ("P206B", "Cessna P206B", "Fitting cloth drafted. Not for cover fabric; the wing must be measured."),
-            ("U206F", "Cessna U206F", "Fitting cloth drafted. Not for cover fabric; the wing must be measured."),
-            ("207", "Cessna 207", "In the pattern maker. No file made."),
+            ("205", "205, 205A (1963 to 1964)", "No wing pattern drafted. Plain front edge."),
+            ("206-64-65", "206, U206, P206 (1964 to 1965)", "No wing pattern drafted. Plain front edge."),
+            ("P206B", "U206A/B, P206A/B (1966 to 1967)", "Fitting cloth drafted for Shannon's P206B. Not for cover fabric; the wing must be measured."),
+            ("206-68-69", "U206C/D, P206C/D (1968 to 1969)", "No wing pattern drafted. Plain front edge."),
+            ("206-70-71", "U206E, P206E (1970 to 1971)", "No wing pattern drafted. Plain front edge."),
+            ("U206F", "U206F, U206G (1972 to 1986)", "Fitting cloth drafted for Shannon's U206F. Not for cover fabric; the wing must be measured."),
+            ("206H", "206H, T206H (1998 and newer)", "No wing pattern drafted. Front edge expected to match the U206G."),
+            ("207", "207, 207A (1969 to 1984)", "In the pattern maker. No file made. Plain front edge."),
         ],
         "examples": [
             "Shannon's P206B: Robertson STOL kit, Wipaire extensions, vortex generators.",
@@ -256,10 +261,45 @@ SERIES = [
         "tips": TIPS_ANSWER,
         "changes": {
             "WING": [
-                "Stock span is 439 in with standard tips and 430 in with drooped tips. Both fitting cloths use 439 in plus the extensions.",
+                "Turbo versions (TU206, TP206, T206, T207) belong in the same year groups.",
+                "Two wing shapes. Plain front edge: 205, every 206 through 1971, and the 207. Factory cuffed front edge, called Camber-Lift: U206F and U206G from 1972, and the 206H is expected to match them.",
+                "Replacement wingtip kits split the same way: 205, 206 through 1971 and 207 take one style, 206 from 1972 takes another.",
+                "Span with standard tips: 36 ft 7 in (439 in). Add 2 in for strobe lights. Both fitting cloths use 439 in plus the extensions.",
+                "Span with drooped (conical camber) tips: 35 ft 10 in (430 in). On this series the drooped tip is SHORTER than standard, the opposite of the Cessna 150/152.",
+                "Sources disagree on when the U206F started: most say 1972, one table says 1974. Check the front edge of the wing, not just the year.",
+            ],
+            "COWL": [
+                "Four shapes expected. Measure one of each.",
+                "205, and 206 models through 1969: chin sticks out. One source says the 206 chin was already smoother than the 205's, so compare them.",
+                "1970 to 1986: redesigned cowl with a smooth chin. Landing and taxi lights moved into the nose in 1972, so 1970 to 1971 may need a different cover from 1972 on.",
+                "206H: different engine (Lycoming), so expect its own shape.",
+                "207: nose is 18 in longer, with a baggage bay.",
+                "Turbo cowls may differ. Another maker sells separate turbo and non-turbo covers for the 205. Measure both.",
+            ],
+            "WINDSCREEN": [
+                "Three windscreens, going by one maker's part numbers.",
+                "First: the 205, the 206 through serial U206-0437 (1965), and the 1965 P206. The parts list prints that last one as P20, serial 0001 to 0160, which matches the 1965 P206.",
+                "Second: U206-0438 and up, and P206-0161 and up (1966 on).",
+                "Third: the 207.",
+                "The 206H isn't listed. Measure it.",
+            ],
+            "TAIL": [
+                "1964 to 1967: narrower horizontal tail. From 1968: larger, 13 ft across. The 13 ft size is in the 1969 to 1976 service manual.",
+                "The 206 tail is reported to be larger than the 205's.",
+                "The 1969 floatplane version has a larger fin and rudder.",
+                "One owner reports another change in 1977 or 1978. Not confirmed.",
             ],
         },
-        "sources": ["Aircraft cover handoff, 2027-01-01"],
+        "sources": [
+            "Cessna 206 service manual, 1969 to 1976: https://uniklmiatamm.weebly.com/uploads/3/9/6/2/39623959/cessna_part_1.pdf",
+            "Windscreen part numbers: https://www.aircraftspruce.com/pdf/2027Individual/Cat270200.pdf",
+            "Wingtip kits: https://www.aircraftspruce.com/catalog/pdf/WINGTIPS219-1-2.pdf",
+            "https://en.wikipedia.org/wiki/Cessna_206",
+            "https://seabee.info/noah/cessna_206.htm",
+            "Not re-checked when this was loaded, the site blocked it: https://www.aviation.govt.nz/assets/aircraft/type-acceptance-reports/Cessna_206_Series.pdf",
+            "Not re-checked, same reason: https://www.flyhpa.com/cessna-206-history-model-205-to-turbo-stationair/",
+            "Not re-checked, same reason: https://backcountrypilot.org/forum/what-are-the-best-years-of-206-s-and-why-9734",
+        ],
         "straps": "22 for a pair of P206B or U206F covers",
         "tables": {
             "P206B fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": P206B_TABLE,
@@ -386,6 +426,8 @@ OPEN_WORK = [
     "150L wing sizes: front to back at root and tip, where the taper starts, front edge set-back.",
     "Cessna 150/152 cowls: one from each group, 1959 to 1970, 1971 to 1977, and 1978 to 1985.",
     "Cessna 150/152 tails: one from 1963 or earlier and one later. Also a 1959 to 1961 metal wingtip and a drooped wingtip.",
+    "Cessna 205/206/207 cowls: a 205 or 206 through 1969, a 1970 to 1971, a 1972 to 1986, a 206H and a 207. Turbo and non-turbo where both exist.",
+    "Cessna 205/206/207 tails: a 205, a 206 from 1964 to 1967, and one from 1968 or later. Also a 1965 P206 and a 206H windscreen.",
 ]
 OPEN_LINES = "\n".join(f"- {q}" for q in OPEN_WORK)
 QUESTIONS = [
@@ -951,56 +993,75 @@ Before any sale: test on real aircraft, have an aircraft mechanic look them over
 DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fitting cloths), a pattern maker for 11 models, and measuring sheets.
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
 Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Its bed is 1600 x 1000 mm and the auto feed works. The rotary press takes complete rolls. The covers will be sold.
-In Forge: 8 cover products (wing, cowl, windscreen and tail for the Cessna 150/152 and 206/207), 5 extras (spoiler strips, float, spinner, propeller, tire), 4 accessories, and the overview. Wing, cowl and windscreen covers have options. Draft directions: three wing sets, two shared sets on the overview, and a customer care and install guide for every cover, not tried on an aircraft. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing.
+In Forge: 8 cover products (wing, cowl, windscreen and tail for the Cessna 150/152 and 205/206/207), 5 extras (spoiler strips, float, spinner, propeller, tire), 4 accessories, and the overview. Wing, cowl and windscreen covers have options. Draft directions: three wing sets, two shared sets on the overview, and a customer care and install guide for every cover, not tried on an aircraft. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing.
 Shannon's 150L, P206B and U206F have standard wingtips, which is what the three patterns are drawn for.
-Colors come from Forge > Shop Guide. Fabric is planned, not bought or tested."""
+Colors come from Forge > Shop Guide. Fabric is planned, not bought or tested.
+Cessna 205/206/207 covers are grouped into 8 models by airframe change, from published sources. Nothing is checked on an aircraft."""
 DEV_NEXT = f"""Still needed:
 {OPEN_LINES}
 Questions for Shannon:
 {QUESTION_LINES}
 Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans; then add the next series once measured ({NEXT_SERIES}).
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
-UPDATE_REPLY = COLOR_NOTE
+UPDATE_REPLY = (
+    "Cessna 205/206/207 covers are now grouped by when the airframe changed, the same way as the 150/152. From published sources. Nothing is checked on an aircraft yet.\n\n"
+    "Groups:\n" + "\n".join(f"- {m[1]}" for m in SERIES[1]["models"]) + "\n\n"
+    "Wing: two shapes. Plain front edge on the 205, the 206 through 1971 and the 207. Cuffed front edge on the 206 from 1972. Drooped tips are shorter than standard on this series.\n"
+    "Cowl: four shapes expected, and the landing lights moved into the nose in 1972. Turbo cowls may differ.\n"
+    "Tail: larger from 1968.\n"
+    "Windscreen: one for the 205 and 206 through 1965, one from 1966 on, one for the 207. Measure the 206H.\n\n"
+    "Sources:\n" + "\n".join(f"- {x}" for x in SERIES[1]["sources"])
+)
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
-    "RND-FLOAT-COVERS specifications": {"af69f0b89eb51ccf", "156be603816e7501"},
-    "RND-FLOAT-COVERS notes": {"031581b8a5588574", "a3a9b1346002b49a"},
-    "RND-TIRE-COVERS specifications": {"9125bab9d23a7bed", "b9d1434108edd3fa"},
-    "RND-TIRE-COVERS notes": {"60454b52f2f99f75", "7c7944370286edaf"},
-    "RND-PROP-COVERS specifications": {"f348a0990d8be586", "fc34c93625d07f5f"},
-    "RND-PROP-COVERS notes": {"212a66db278f294c", "dc156486af066f1b"},
-    "RND-SPINNER-COVER specifications": {"6a5645e5ffc8a770", "8597ee299537946c"},
-    "RND-SPINNER-COVER notes": {"346d43c85675cb23", "4e504c2d5a140a78"},
-    "RND-SPOILER-STRIPS specifications": {"57af81d9ce7492c5", "af7d6e719da2fe19"},
-    "RND-SPOILER-STRIPS notes": {"e1d8edf24bb32e2c", "77b7e21ee416e153"},
-    "RND-TAIL-COVER-C206 specifications": {"8de7f943d886b19b", "ef170ff47ea8e2b7"},
-    "RND-TAIL-COVER-C206 notes": {"d8908f0cc22c4117", "18f4e74f9770f1d7"},
-    "RND-TAIL-COVER-C150 specifications": {"d6dad7d57357aa2b", "b70f1f089dc56bcc", "f761b1d53e23f57a"},
-    "RND-TAIL-COVER-C150 notes": {"05a87fdd5f063789", "e76e99718ba4b7f6", "316756cda651a6e8"},
-    "RND-WINDSCREEN-COVER-C206-BD": {"8d98bdd37ae3efe4"},
-    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307", "dffbde7e175f6053", "4090ead95f70f7ef"},
-    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6", "0a81569e557f333c", "054516be4d9a4d9c"},
-    "RND-COWL-COVER-C206-BD": {"da0b7ee252c052aa"},
-    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5", "64dd8babb407e8fa", "afc8c1318899a8d7"},
-    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8", "dfa3c02a3bfb4e13", "6cabc6169a599a7b"},
-    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1", "3b46084f9711d147", "e3bd94d6cdcc26de", "2efd255703a7dd38", "a2655152d7d3fabb"},
-    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072", "7692abb97e4f2bb6", "8dedda6788cb2181", "372b4b816c3cdebf", "015c02efd7fb883d"},
+    "RND-TAIL-COVER-C206-BD": {"bf210ff50d0ce431"},
+    "RND-TAIL-COVER-C206 description": {"9d0bd5671da64c2f"},
+    "RND-TAIL-COVER-C206 name": {"158265d03efb7aec"},
+    "RND-WINDSCREEN-COVER-C206 description": {"8f67bf5d5ce744bc"},
+    "RND-WINDSCREEN-COVER-C206 name": {"2bcffd3121f57345"},
+    "RND-COWL-COVER-C206 description": {"100b423d05bee440"},
+    "RND-COWL-COVER-C206 name": {"acc74bc0d781eca3"},
+    "RND-WING-COVER-C206-CARE-BD": {"f6dc778d42613d4a"},
+    "RND-WING-COVER-C206 description": {"dfd3a2083b66b75f"},
+    "RND-WING-COVER-C206 name": {"96b3df26cae9adcd"},
+    "RND-FLOAT-COVERS specifications": {"af69f0b89eb51ccf", "156be603816e7501", "cba8f68426092138"},
+    "RND-FLOAT-COVERS notes": {"031581b8a5588574", "a3a9b1346002b49a", "4f92ed3609e8773b"},
+    "RND-TIRE-COVERS specifications": {"9125bab9d23a7bed", "b9d1434108edd3fa", "9b74786af70f9a56"},
+    "RND-TIRE-COVERS notes": {"60454b52f2f99f75", "7c7944370286edaf", "0e71e0b503fbdb37"},
+    "RND-PROP-COVERS specifications": {"f348a0990d8be586", "fc34c93625d07f5f", "617ea8108b7712c5"},
+    "RND-PROP-COVERS notes": {"212a66db278f294c", "dc156486af066f1b", "b25009543b495e7e"},
+    "RND-SPINNER-COVER specifications": {"6a5645e5ffc8a770", "8597ee299537946c", "3405372b2ba5dd0a"},
+    "RND-SPINNER-COVER notes": {"346d43c85675cb23", "4e504c2d5a140a78", "1e6158024931f0bf"},
+    "RND-SPOILER-STRIPS specifications": {"57af81d9ce7492c5", "af7d6e719da2fe19", "63eeb2809489f995"},
+    "RND-SPOILER-STRIPS notes": {"e1d8edf24bb32e2c", "77b7e21ee416e153", "ed0689d860189552"},
+    "RND-TAIL-COVER-C206 specifications": {"8de7f943d886b19b", "ef170ff47ea8e2b7", "a031663233974600"},
+    "RND-TAIL-COVER-C206 notes": {"d8908f0cc22c4117", "18f4e74f9770f1d7", "f394e6959378ac5d"},
+    "RND-TAIL-COVER-C150 specifications": {"d6dad7d57357aa2b", "b70f1f089dc56bcc", "f761b1d53e23f57a", "e3dd22afea1064d5"},
+    "RND-TAIL-COVER-C150 notes": {"05a87fdd5f063789", "e76e99718ba4b7f6", "316756cda651a6e8", "bb59a2d80d9ce342"},
+    "RND-WINDSCREEN-COVER-C206-BD": {"8d98bdd37ae3efe4", "cd6f35ce670951f6"},
+    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307", "dffbde7e175f6053", "4090ead95f70f7ef", "2ff6f7ea9a00d334"},
+    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6", "0a81569e557f333c", "054516be4d9a4d9c", "59197c99730f3a03"},
+    "RND-COWL-COVER-C206-BD": {"da0b7ee252c052aa", "04ac47dd73da986a"},
+    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5", "64dd8babb407e8fa", "afc8c1318899a8d7", "9d8470c9b44ca47e"},
+    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8", "dfa3c02a3bfb4e13", "6cabc6169a599a7b", "a395f23ce77f66e8"},
+    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1", "3b46084f9711d147", "e3bd94d6cdcc26de", "2efd255703a7dd38", "a2655152d7d3fabb", "cdb00dba20611a56"},
+    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072", "7692abb97e4f2bb6", "8dedda6788cb2181", "372b4b816c3cdebf", "015c02efd7fb883d", "1f0b01a4e5e79157"},
     "RND-WINDSCREEN-COVER-C150-BD": {"d39381f2e2ab7222"},
-    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182", "07fa67a6e469c83e", "f69c654ba4742525", "b4c45ccd10c7b153"},
-    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5", "8aa62b38172acd89", "9da92cfe926ef238", "dd5fce4916283586"},
+    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182", "07fa67a6e469c83e", "f69c654ba4742525", "b4c45ccd10c7b153", "69a55e5c3c1f3f0a"},
+    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5", "8aa62b38172acd89", "9da92cfe926ef238", "dd5fce4916283586", "5bafb34b03791ffb"},
     "RND-COWL-COVER-C150-BD": {"d7689d79e1d82ca4"},
-    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16", "de9cf13c057fec30", "bfd6034c0d1406f7", "f58d4f7bb5b60153"},
-    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8", "bf21868e525ff187", "9d97d75023f81987", "b415d752287f4337"},
-    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c", "32e288fc4cdcb3af", "ea3d0c5e6b1a9372", "a09e39c73b9e5272"},
-    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da", "b281bd0a5db7e560", "76738f6a10fff79a", "8885c2f0346ceaca", "db2b8261975c133d"},
+    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16", "de9cf13c057fec30", "bfd6034c0d1406f7", "f58d4f7bb5b60153", "f41d43e9b5e8b155"},
+    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8", "bf21868e525ff187", "9d97d75023f81987", "b415d752287f4337", "b3ed0d847d060005"},
+    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c", "32e288fc4cdcb3af", "ea3d0c5e6b1a9372", "a09e39c73b9e5272", "74e87c660d9c9d8a"},
+    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da", "b281bd0a5db7e560", "76738f6a10fff79a", "8885c2f0346ceaca", "db2b8261975c133d", "cd5fdafe1ee14639"},
     "5-U206F": {"50cd3ee29a264268"},
     "name": {"17603cb3a8802454"},
     "description": {"262f1ba4e7c9e00b", "6a5b7b8f4a62d87f"},
     "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f", "6669b955103f564a", "06777c1464cf9c99"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e", "39ee237130221bfb", "8826f3b79e375ff2", "6264e41d9d6cd2fe"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e", "39ee237130221bfb", "8826f3b79e375ff2", "6264e41d9d6cd2fe", "860ed08cc06d90b9"},
     "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0", "043d696adc713e6a", "eb5c3fa272b62ce7"},
-    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f", "8a9aac1b5d0d9043", "1751262196230b4d"},
+    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f", "8a9aac1b5d0d9043", "1751262196230b4d", "ffb7a02d5c2206e0"},
     "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f", "710a8245431cc52e", "03fb38c9d0c37577", "f553a01a0497cc99"},
     "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1", "e4afda439fd3b479"},
     "2-C150L": {"3ae74954d8a1c340", "04812f3e10d36ec3"},
@@ -1047,7 +1108,7 @@ def add_revision(db, ins, number: int, cut: list, steps: list) -> None:
 
 
 # Choice names this script used earlier. They are brought up to date; a name changed by hand stays.
-LABELS_BEFORE = {"Cessna 150L", "Cessna 152"}
+LABELS_BEFORE = {"Cessna 150L", "Cessna 152", "Cessna P206B", "Cessna U206F", "Cessna 207"}
 REFERENCE_MARK = "\n\nINTERNAL REFERENCE, NEVER FOR CUSTOMERS\n"
 REFERENCE = json.loads(os.environ.get("COVER_REFERENCE_NOTES") or "{}")
 
