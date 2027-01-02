@@ -92,7 +92,8 @@ SECTIONS = [
             ("p", "Every product the shop makes, with its files, variants, sizing and routing (the steps to make it). Open Product shows its workspace."),
             ("p", "Products marked In Work are left out of the normal list. Show In Work brings them back, and a search says when it also matches hidden ones. "
                   "Change one product under Product list on its page. In Work does not change its orders, files or store listing."),
-            ("list", ["Edit Product and Add Variant change what is made.",
+            ("list", ["Edit Product changes the name, category, status, description and notes.",
+                      "Add Variant opens the variants and sizing page.",
                       "3D Preview and Preview Configuration (3D) show a variant on the configurator.",
                       "Edit Routing sets the production steps used by work orders.",
                       "Save store listing controls how it appears in the online store.",

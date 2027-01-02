@@ -21,6 +21,7 @@ from app.forge import north_adapters_p008 as p008
 from app.forge import north_adapters_p009 as p009
 from app.forge import north_adapters_p010 as p010
 from app.forge import north_adapters_p011 as p011
+from app.forge.north_actions import actor
 from app.forge.north_legacy import legacy_template
 from app.forge.north_ui import render_page, render_portal
 from app.forge.router import reader
@@ -126,6 +127,19 @@ def _looks_uuid(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+@router.get("/forge/products/{product_id}/edit")
+def forge_product_edit(
+    request: Request,
+    product_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.products")),
+):
+    ctx = p001.product_edit_page(db, product_id)
+    if ctx is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return render_page(request, "product_edit", active="products", ctx=ctx, user=user)
 
 
 @router.get("/forge/products/{product_id}/variants")

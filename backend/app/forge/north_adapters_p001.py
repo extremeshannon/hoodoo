@@ -268,6 +268,38 @@ def product_detail(db: Session, sku: str) -> dict[str, Any] | None:
     return ctx
 
 
+def product_edit_page(db: Session, sku: str) -> dict[str, Any] | None:
+    """Current stored values and the allowed choices for the Edit Product form."""
+    from app.forge.north_forms import _label
+    from app.mfg.models import MfgProductCategory
+    from app.mfg.products import FULFILLMENT_TYPES, MANUFACTURING_STATUSES, PRODUCT_TYPES
+
+    product = live.product_by_code(db, sku)
+    if product is None:
+        return None
+    categories = db.scalars(select(MfgProductCategory).order_by(MfgProductCategory.name)).all()
+    return {
+        "title": f"{product.name} — Edit",
+        "E": {
+            "code": product.code,
+            "name": product.name,
+            "category_id": str(product.category_id),
+            "status": product.status,
+            "manufacturing_status": product.manufacturing_status,
+            "product_type": product.product_type,
+            "fulfillment_type": product.fulfillment_type,
+            "description": product.description or "",
+            "notes": product.notes or "",
+            "categories": [(str(c.id), c.name) for c in categories if c.status == "active" or c.id == product.category_id],
+            "statuses": [("active", "Active"), ("inactive", "Inactive")],
+            "mfg_statuses": [(k, _label(k)) for k in sorted(MANUFACTURING_STATUSES)],
+            "types": [(k, _label(k)) for k in sorted(PRODUCT_TYPES)],
+            "fulfillment": [(k, _label(k)) for k in sorted(FULFILLMENT_TYPES)],
+        },
+        **live.lookup_constants(),
+    }
+
+
 def variants_page(db: Session, sku: str) -> dict[str, Any] | None:
     product = live.product_by_code(db, sku)
     if product is None:

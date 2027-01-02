@@ -982,6 +982,53 @@ def customers_for_forms(db: Session) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- store listing (hoodooak.com)
 
 
+@router.post("/products/{code}/edit")
+def edit_product(
+    code: str,
+    request: Request,
+    name: Annotated[str, Form()],
+    category_id: Annotated[str, Form()],
+    status: Annotated[str, Form()],
+    manufacturing_status: Annotated[str, Form()],
+    product_type: Annotated[str, Form()],
+    fulfillment_type: Annotated[str, Form()],
+    description: Annotated[str, Form()] = "",
+    notes: Annotated[str, Form()] = "",
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.products")),
+):
+    from app.forge.north_live import product_by_code
+    from app.mfg.products import ProductError, update_product
+
+    product = product_by_code(db, code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    url = f"/forge/products/{product.code}"
+
+    def go() -> str:
+        if len(name.strip()) > 200:
+            raise ProductError("Keep the product name under 200 characters")
+        form = {
+            "name": name.strip(),
+            "category_id": _uuid(category_id),
+            "status": status,
+            "manufacturing_status": manufacturing_status,
+            "product_type": product_type,
+            "fulfillment_type": fulfillment_type,
+            # Browsers post line breaks as CRLF.
+            "description": _opt(description.replace("\r\n", "\n")),
+            "notes": _opt(notes.replace("\r\n", "\n")),
+        }
+        # Only what changed goes to the service, so the product history names the real edits.
+        changed = {k: v for k, v in form.items() if v != (getattr(product, k) or None)}
+        if not changed:
+            return f"Nothing was changed.|{url}"
+        update_product(db, product.id, changed, user.id)
+        return f"{product.code} saved.|{url}"
+
+    return _run(request, f"{url}/edit", go)
+
+
 @router.post("/products/{code}/stage")
 def set_product_stage(
     code: str,

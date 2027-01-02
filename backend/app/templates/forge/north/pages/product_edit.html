@@ -1,0 +1,30 @@
+{% extends "north/base.html" %}
+{% import "north/partials/macros.html" as ui %}
+{% import "north/partials/forms.html" as f with context %}
+{% block body_class %}pg-product-edit{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="/forge/products">Products</a>{{ icon('chevron-right','xs') }}<a href="/forge/products/{{ E.code }}">{{ E.name }}</a>{{ icon('chevron-right','xs') }}<span>Edit</span></div>
+<div class="page-head">
+  <div class="page-ic">{{ icon('pencil') }}</div>
+  <div class="page-tt"><h1>Edit Product</h1><p>{{ E.name }} &nbsp;|&nbsp; SKU: {{ E.code }}</p></div>
+</div>
+<section class="panel" style="padding:14px;max-width:1100px">
+  <form class="nform" id="product-edit" method="post" action="/forge/actions/products/{{ E.code }}/edit">
+    <label class="wide">Name<input name="name" required maxlength="200" value="{{ E.name }}"></label>
+    {{ f.sel('category_id', 'Category', E.categories, selected=E.category_id, blank='') }}
+    {{ f.sel('status', 'Status', E.statuses, selected=E.status, blank='') }}
+    {{ f.sel('manufacturing_status', 'Manufacturing status', E.mfg_statuses, selected=E.manufacturing_status, blank='') }}
+    {{ f.sel('product_type', 'Product type', E.types, selected=E.product_type, blank='') }}
+    {{ f.sel('fulfillment_type', 'Fulfillment', E.fulfillment, selected=E.fulfillment_type, blank='') }}
+    <label class="wide">Description<textarea name="description" style="height:130px">
+{{ E.description }}</textarea></label>
+    <label class="wide">Notes (staff only)<textarea name="notes" style="height:100px">
+{{ E.notes }}</textarea></label>
+    <div class="nform-actions wide">
+      <button class="btn btn-primary" type="submit">{{ icon('check') }} Save Changes</button>
+      <a class="btn" href="/forge/products/{{ E.code }}">Cancel</a>
+    </div>
+  </form>
+  <p class="nhint">The SKU can't be changed here. Price and the store listing are on the product's Overview tab. The store uses this description when the listing has none of its own.</p>
+</section>
+{% endblock %}
