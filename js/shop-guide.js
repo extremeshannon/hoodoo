@@ -12,7 +12,7 @@ function locate() {
   const trail = []; let level = G.lines, img = "";
   for (const slug of (new URLSearchParams(location.search).get("p") || "").split("/").filter(Boolean)) {
     const n = level.find((x) => x.slug === slug); if (!n) break;
-    img = n.img = n.img || img; trail.push(n); level = n.children || [];
+    img = n.img || img; trail.push({ ...n, img, own: n.img }); level = n.children || [];  // a copy, so a visit never changes the tiles
   }
   return trail;
 }
@@ -44,13 +44,13 @@ function render() {
   else {
     const list = here ? here.children || [] : G.lines;
     const title = here ? here.prompt || "Choose one" : "What are you shopping for?";
-    // Models in one series look alike in a small picture, and a long list is for reading, so those tiles are words only.
-    const same = list.length > 12 || list.length > 1 && here && list.every((n) => n.img === list[0].img);
+    // Models share their series' picture. A long list is for reading, so those tiles are words only. So are makes we have no picture of.
+    const pic = (n) => (list.length > 12 ? "" : n.img || (here && here.own) || "");
     // A long list where nearly every tile would say "We can measure yours" is easier to read without it.
     const quiet = list.length > 12;
     host.innerHTML = (here ? crumbs(trail) : "") + '<header class="g-head"><h1 tabindex="-1">' + esc(title) + "</h1><p>" + (here ? esc(trail.map((n) => n.title).join(", ")) : "Pick one and we’ll walk you through it.") + "</p></header>" +
       (list.length > 12 ? '<label class="g-find">Find yours<input type="search" placeholder="Type a make or model" autocomplete="off"></label>' : "") +
-      (list.length ? '<ul class="g-tiles">' + list.map((n) => tile(same ? { ...n, img: "" } : n, quiet)).join("") + "</ul>" : '<p class="g-load">Nothing here to order online yet. Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
+      (list.length ? '<ul class="g-tiles">' + list.map((n) => tile({ ...n, img: pic(n) }, quiet)).join("") + "</ul>" : '<p class="g-load">Nothing here to order online yet. Call 907.202.5634 or <a class="lnk" href="request-quote.html">request a quote</a>.</p>');
     document.title = (here ? here.title : "Shop") + " | Hoodoo AK";
   }
   if (!first) { scrollTo(0, 0); host.querySelector("h1")?.focus({ preventScroll: true }); }
