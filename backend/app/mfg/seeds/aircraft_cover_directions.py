@@ -5,11 +5,12 @@
   python -m app.mfg.seeds.aircraft_cover_directions --undo      take it back out (add --dry-run to try that first)
 
 Content comes only from AIRCRAFT_COVER_HANDOFF.md (2027-01-01), the plan, measuring sheets and cut lists in its zip,
-and the CLO3D import check of 2027-01-02. Nothing has been sewn or fitted. The code is temporary on purpose: no
-permanent HF- number is allocated.
+the CLO3D import check of 2027-01-02, and Shannon's answers and the U206F fitting cloth pattern of 2027-01-02. Nothing
+has been sewn or fitted. The code is temporary on purpose: no permanent HF- number is allocated.
 
-Safe to re-run: a product, variant, instruction or Dev Center item that already exists is left alone. No price,
-store listing or customer link is created, and every variant is inactive. Aircraft records in Get Out Aviation and
+Safe to re-run. What is missing gets created. Text this script wrote earlier (see WRITTEN_BEFORE) is brought up to date;
+text somebody changed by hand is left alone and reported. Changed directions are saved as a new draft revision, so the
+old one is kept. No price, store listing or customer link is created, and every variant is inactive. Aircraft records in Get Out Aviation and
 SkyForge are never touched: this is a sewing product.
 
 --undo deletes only what this script made. It stops with an error, changing nothing, if files, orders, quotes, work
@@ -18,6 +19,8 @@ orders or stock have been attached since. The Dev Center item is marked Removed,
 
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 
 from sqlalchemy import delete, select, text
@@ -43,11 +46,14 @@ from app.mfg.models import (
     MfgProductVariant,
     MfgVariantOptionValue,
 )
-from app.mfg.products import create_product
+from app.mfg.products import create_product, update_product
 
 CODE = "RND-AIRCRAFT-COVERS"
 DEV_SLUG = "aircraft-covers-project"
-SOURCE = "Aircraft cover handoff 2027-01-01 and CLO3D import check 2027-01-02"
+SOURCE = "Aircraft cover handoff 2027-01-01, CLO3D import check 2027-01-02, Shannon's answers 2027-01-02"
+UPDATE_ZIP = "Aircraft_covers_update_2027-01-02.zip"
+FEEDER = "https://docs.lightburnsoftware.com/2.1/Reference/FeederSetup/"
+SPORTSMAN = "https://www.seaplanesnorth.com/sportsman-stol/"
 MAKER = "https://claude.ai/artifact/Snt52Bg2sTSoX7inda8aRv"
 FLIGHTGEAR = "https://sourceforge.net/p/flightgear/fgaddon/HEAD/tree/trunk/Aircraft/"
 FOLDER = r"Dropbox\Hoodoo Forge\Aircraft Covers"
@@ -56,8 +62,9 @@ CLO_FILE = r"C:\AI\Hoodoo-CLO3D\output\aircraft-covers\RND-AIRCRAFT-COVERS_C150L
 
 DESCRIPTION = (
     "Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own "
-    "Cessna 150L, P206B and U206F. On hold: wing patterns are drafted for the 150L and P206B, and nothing has been sewn "
-    "or fitted. There are no cowl or windscreen patterns yet."
+    "Cessna 150L, P206B and U206F. Shannon will sell these covers. On hold: wing patterns are drafted for all three, and "
+    "nothing has been sewn or fitted. There are no cowl or windscreen patterns yet. Before any sale: test them on real "
+    "aircraft, have an aircraft mechanic look them over, and ask an insurer."
 )
 
 C150L_TABLE = {
@@ -88,6 +95,21 @@ P206B_TABLE = {
     "Warning streamer": "Cut 4, hi-vis red nylon: 3 x 24 (76 x 610 mm)",
     "Solid fabric": "About 28 yards, 60 in wide",
 }
+U206F_TABLE = {
+    "Panel 1": "Cut 2, mirrored pair, solid: 37 1/4 x 89 1/8, stitch line 35 x 86 1/8, seams 86 1/8 / 86 1/8",
+    "Vent A": "Cut 2, mirrored pair, mesh: 5 1/2 x 89 1/8, stitch line 4 x 86 1/8, seams 86 1/8 / 86 1/8",
+    "Panel 2": "Cut 2, mirrored pair, solid: 36 1/2 x 89 1/8, stitch line 35 x 86 1/8, seams 86 1/8 / 86 1/8",
+    "Panel 3": "Cut 2, mirrored pair, solid: 40 1/4 x 89 1/8, stitch line 38 3/8 x 86, seams 86 1/8 / 77 5/8",
+    "Vent B": "Cut 2, mirrored pair, mesh: 7 1/8 x 80 5/8, stitch line 5 1/8 x 77 1/2, seams 77 5/8 / 76 3/4",
+    "Panel 4": "Cut 2, mirrored pair, solid: 40 1/8 x 79 3/4, stitch line 38 1/4 x 76 5/8, seams 76 3/4 / 68 1/4",
+    "Vent C": "Cut 2, mirrored pair, mesh: 6 7/8 x 71 1/8, stitch line 5 x 68, seams 68 1/4 / 67 1/4",
+    "Panel 5": "Cut 2, mirrored pair, solid: 40 x 70 1/4, stitch line 38 1/8 x 67 1/8, seams 67 1/4 / 58 3/4",
+    "Extension": "Cut 2, mirrored pair, solid: 19 1/2 x 61 3/4, stitch line 18 x 58 3/4, seams 58 3/4 / 58 3/4",
+    "Tip cap": "Cut 2, mirrored pair, solid: 46 5/8 x 7, stitch line 45 x 5 1/2, 58 3/4 around",
+    "Spoiler tube": "Cut 12, solid: 30 x 10",
+    "Warning streamer": "Cut 4, hi-vis red nylon: 3 x 24",
+    "Solid fabric": "About 28 yards, 60 in wide",
+}
 
 SPECIFICATIONS = {
     "Product kind": "Covers for parked aircraft: wing, insulated cowl, windscreen",
@@ -101,24 +123,27 @@ SPECIFICATIONS = {
     "Cessna P206B": {
         "Modifications": "Robertson STOL kit, Micro VGs, Wipaire wing extensions",
         "Status": "Fitting cloth ready, must be measured",
-        "Wingspan used": "439 in (36 ft 7 in) plus 18 in each side. From Cessna's 1969 to 1976 manual for the 206; the P206B is older than that",
+        "Wingspan used": "439 in (36 ft 7 in) plus 18 in each side for the extensions (18 in per side confirmed by Shannon). From Cessna's 1969 to 1976 manual for the 206; the P206B is older than that",
         "Front to back, root / tip": "64 / 43 in from the 1975 Cessna 182, plus 3 in for the STOL cuff",
         "Taper starts": "100 in from the middle, from the 170B",
     },
     "Cessna U206F": {
-        "Modifications": "Wing extensions. STOL kit not known",
-        "Status": "On hold until Shannon looks up its details. No files made",
-        "Stock sizes": "Wingspan 439 in, or 430 in with conical camber tips. Front to back 64 / 43 in",
+        "Modifications": "Wipaire wing extensions, Sportsman STOL kit. Vortex generators: not known",
+        "Status": "Fitting cloth ready, must be measured",
+        "Wingspan used": "439 in (published, standard tips) plus 18 in each side for the extensions (18 in per side confirmed by Shannon). Stock with conical camber tips is 430 in",
+        "Front to back, root / tip": "64 / 43 in from the 182, plus 2 in for the STOL cuff. A seller says the Sportsman adds about 2 in to the front edge",
+        "Taper starts": "100 in from the middle, borrowed",
+        "Nose": "Factory drooped front edge, which the draft doesn't show",
     },
     "Guesses in the drafts": {
-        "Where the cover starts": "24 in from the middle on the 150L, 26 in on the P206B",
-        "Taper": "How it splits between the front and back edges",
-        "STOL cuff": "3 in on the P206B",
-        "Extensions": "18 in per side. Wipaire says its tip adds 18 in but not whether that is per side",
-        "Wing curve": "NACA 2412 with no cuff, for every model. The P206B's real nose will differ",
+        "Where the cover starts": "24 in from the middle on the 150L, 26 in on the P206B and U206F",
+        "Taper": "How it splits between the front and back edges. Front edge set-back at the tip: 4 7/8 in on the 150L, 5 1/4 in on the 206s",
+        "STOL cuff": "3 in on the P206B. The U206F's 2 in is from a seller, not measured",
+        "Extension shape": "Drawn as a straight section. Measure the real ones",
+        "Wing curve": "NACA 2412 with no cuff, for every model. The real noses on the 206s will differ",
     },
     "Wing cover design": {
-        "Panels": "Run front to back: under the back edge, over the top, round the nose and about 12 in back underneath (14 in on the P206B)",
+        "Panels": "Run front to back: under the back edge, over the top, round the nose and about 12 in back underneath (14 in on the P206B and U206F)",
         "Vents": "Mesh, 4 in wide finished, between solid panels",
         "Spoiler tube": "Along the front, holds a pool noodle to spoil lift",
         "Bungees": "Plastic hooks, under the wing between loops on the front and back hems",
@@ -129,12 +154,20 @@ SPECIFICATIONS = {
     },
     "Cessna 150L practice cover pieces (inches; seams are inner / outer stitched edge)": C150L_TABLE,
     "P206B fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": P206B_TABLE,
+    "U206F fitting cloth pieces: not for cover fabric (inches; seams are inner / outer stitched edge)": U206F_TABLE,
+    "Laser": {
+        "Bed": "1600 mm wide x 1000 mm long (63 x 39 3/8 in), automatic material feed. 60 in fabric fits across",
+        "Fits on the bed": "Tip caps, spoiler tubes, streamers and smooth strips",
+        "Longer than the bed": "Main panels, vents and the 206 extensions, about 62 to 90 in long: 2 to 3 bed lengths each",
+        "Not tested": "Cutting one piece across feeds",
+        "Not known": "Laser type, wattage, controller and software",
+    },
     "Fabric": {
         "First covers": "Standard UV-rated fabric. Nothing has been bought",
         "Suggested": "WeatherMAX 80: solution-dyed polyester, 8 oz, 60 in wide, over 99% UV blocked, 10 year warranty (3 for two reds)",
         "Also sample": "Top Notch 9: 9 oz polyester, 60 in, about $21 a yard, 8 year warranty",
         "Later": "Dye sublimation. Test WeatherMAX 80 in white. Sunbrella is acrylic and can't be sublimated",
-        "Printing limits": "Printer is 44 in wide, so printed panels stay at 42 1/2 in or less. The P206B panels already fit; the 150L set needs the print switch on",
+        "Printing limits": "Printer is 44 in wide, so printed panels stay at 42 1/2 in or less. The P206B and U206F panels already fit; the 150L set needs the print switch on. The 67 in rotary press takes complete rolls, so panel length is not a limit there",
         "Print life": "One printer gives sublimated polyester 6 to 24 months outdoors",
         "Wing vents": "Fine winter mesh",
         "Cowl plan": "WeatherMAX shell, Thinsulate-type insulation, soft nylon lining, heat-resistant fabric around the exhaust and preheat openings",
@@ -147,44 +180,64 @@ SPECIFICATIONS = {
     },
 }
 
+OPEN_WORK = [
+    "Cowl and windscreen scans and measurements.",
+    "P206B and U206F wing measurements.",
+    "150L wing sizes: front to back at root and tip, where the taper starts, front edge set-back.",
+]
+OPEN_LINES = "\n".join(f"- {q}" for q in OPEN_WORK)
 QUESTIONS = [
-    "U206F: which wing extensions and STOL kit does it have, or will it have?",
-    "Wipaire extensions: is the 18 in per side?",
-    "How big is the laser bed?",
-    "Are the covers for sale?",
-    "Does the 67 in rotary press feed pieces about 7 1/2 ft long?",
+    "Does the U206F have vortex generators?",
+    "Can the laser cut one piece across feeds? Cut one long piece in scrap and check that the joins line up. What are its type, wattage, controller and software?",
 ]
 QUESTION_LINES = "\n".join(f"- {q}" for q in QUESTIONS)
 
 NOTES = f"""AIRCRAFT STATUS
 - Cessna 150L: stock. Practice cover ready to sew in cheap cloth. Wingspan used 392 1/2 in; front to back 64 in at the root, 44 1/2 in at the tip.
 - Cessna P206B: Robertson STOL kit, Micro VGs, Wipaire wing extensions. Fitting cloth ready; the wing must be measured first. Wingspan used 439 in plus 18 in each side; front to back 64 / 43 in plus 3 in for the STOL cuff.
-- Cessna U206F: wing extensions, STOL kit not known. On hold until Shannon looks up its details. No files made.
+- Cessna U206F: Wipaire wing extensions, Sportsman STOL kit. Fitting cloth ready; the wing must be measured first. Wingspan used 439 in plus 18 in each side; front to back 64 / 43 in plus 2 in for the STOL cuff. It has a factory drooped front edge, so check the nose. Whether it has vortex generators is not known.
+- Wipaire extensions are 18 in on each side, confirmed by Shannon. Still measure the real ones, because the pattern draws them as a straight section.
 - After these: Cessna 150 through 207, Piper PA-12 and PA-14, and other common Alaska tailwheel aircraft.
 
 DONE
-- Wing cover patterns drafted for the 150L and P206B, and an adjustable pattern maker for 11 models.
+- Wing cover patterns drafted for the 150L, P206B and U206F, and an adjustable pattern maker for 11 models.
 - Software checks of 652 pieces: outlines, seam allowance, matching seams, panel width and DXF size.
+- U206F fitting cloth pattern, January 2, 2027: software checks on its outline and seams passed. Not measured and not opened in CLO3D.
 - CLO3D import check, January 2, 2027, CLO3D 2026.2.234 on HOODOO-BASE: the 150L wing cover came in at the right size. All 9 pieces and every joining seam match. The plain wing shape came in right too. Settings are in Build Directions, Cessna 150L practice wing cover.
 
 NEXT
-1. Scan and measure the cowls and windscreens on the 150L and P206B, then the P206B wing. Order is in Build Directions, Measure the aircraft.
+1. Scan and measure the cowls and windscreens on the 150L and P206B, then the P206B and U206F wings. Order is in Build Directions, Measure the aircraft.
 2. Sew the 150L practice cover in cheap cloth, fit it on the wing and correct the sizes.
-3. Enter the P206B sizes in the pattern maker and sew its fitting cloth.
+3. Enter the P206B and U206F sizes in the pattern maker and sew their fitting cloths.
+
+STILL NEEDED
+{OPEN_LINES}
 
 OPEN QUESTIONS
 {QUESTION_LINES}
+
+SELLING
+- Shannon will sell these covers. No price is set and they are not in the store.
+- Before any sale: test on real aircraft, have an aircraft mechanic look them over, and ask an insurer.
+
+LASER
+- Bed 1600 mm wide x 1000 mm long (63 x 39 3/8 in) with automatic material feed. 60 in fabric fits across it.
+- Tip caps, spoiler tubes, streamers and smooth strips fit on the bed. Main panels, vents and the 206 extensions are about 62 to 90 in long, so 2 to 3 bed lengths each.
+- LightBurn describes feeding between repeats of a job on Ruida and Trocen controllers. It does not say one piece can be cut across feeds: {FEEDER}
+- So cut one long piece in scrap and check the joins before relying on it. Otherwise chalk out from LAYOUT.pdf and cut by hand.
 
 COWL AND WINDSCREEN COVERS
 - No patterns and no build steps yet. They wait for scans and measurements.
 
 FABRIC
 - Decided: the first covers use standard fabric, and it must be UV rated. Dye sublimation comes later.
+- The 67 in rotary press takes complete rolls, so panel length is not a limit there. The 44 in printer still limits printed panels to 42 1/2 in wide.
 - Suggested, not bought: WeatherMAX 80, 60 in wide. Top Notch 9 is also worth a sample.
 - Freezing: owners report wet covers refreezing to the wing, coated nylon worst. No freeze tests were found for these fabrics.
 
 WHERE THE FILES ARE
-- Everything: {FOLDER}
+- Everything except the January 2 update: {FOLDER}
+- January 2 update (U206F pattern, updated patterns and pattern maker): {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers. NOT in Dropbox yet. The 150L and P206B pattern shapes did not change.
 - Full handoff, with the plan and its source links: {ZIP}
 - Pattern maker: in that zip, 2 Pattern maker, Wing_cover_pattern_maker.html. Online copy: {MAKER}
 - Measuring sheets: {FOLDER}\\Measuring_sheets.pdf
@@ -197,7 +250,7 @@ WHERE THE FILES ARE
 - Original files: {FLIGHTGEAR}
 
 NOT TESTED
-- Draping or simulating on the wing shape, the P206B file in CLO3D, LightBurn, sewing, fit, wind, snow, freezing, and rubbing on paint and VGs."""
+- Draping or simulating on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing, and rubbing on paint and VGs."""
 
 WARNINGS = """DRAFT: NOT SEWN OR TESTED.
 
@@ -215,9 +268,9 @@ SAFETY
 READY = "Before you start"
 COWLS = "First: cowls and windscreens, 150L and P206B"
 WING206 = "Second: P206B wing"
-U206 = "Third: U206F"
+U206 = "Third: U206F wing"
 WING150 = "Fourth: 150L wing"
-BED = "Fifth: laser bed"
+BED = "Fifth: laser"
 ENTER = "Enter the sizes in the pattern maker"
 
 MEASURE_STEPS = [
@@ -241,7 +294,7 @@ MEASURE_STEPS = [
     (COWLS, "Scans", 0, "Clear plastic does not scan. Cover it with paper first.", False),
     (COWLS, "Scans", 0, "Measure three long distances with a tape and write them on the sheet. They set the scale of the scan.", False),
     (WING206, None, 0, "Flaps up, controls level. Measure the right wing, then check the left.", False),
-    (WING206, None, 0, "Wingtip and extension: from the joint to the very end. Scan each wingtip in its own file.", False),
+    (WING206, None, 0, "Wingtip and extension: from the joint to the very end. Scan each wingtip in its own file. The Wipaire extensions are 18 in per side; measure the real ones, because the pattern draws them as a straight section.", False),
     (WING206, None, 0, "STOL cuff: how far it adds to the front edge, and how far back it runs.", False),
     (WING206, None, 0, "Vortex generators: first and last, out from the middle, and distance back from the nose.", False),
     (WING206, None, 0, "Stall fences: out from the middle, back from the nose, length and height.", False),
@@ -251,17 +304,24 @@ MEASURE_STEPS = [
     (WING206, None, 0, "Nose to the front of the strut, under the wing. The wrap must stop short of this.", False),
     (WING206, None, 0, "Around the wing at the root and the tip: back edge, over the top, nose, to the front of the strut.", False),
     (WING206, None, 0, "Fuel caps, fuel vent, pitot tube, stall warning, aerials and lights: how far out, how far back, which side.", False),
-    (U206, None, 0, "Take photos. Find out which extensions and STOL kit it has or will have. Waiting on Shannon.", True),
+    (U206, None, 0, "Measure it the same way as the P206B, and take photos.", False),
+    (U206, None, 0, "Wipaire extensions: 18 in per side. Measure the real ones, because the pattern draws them as a straight section.", False),
+    (U206, None, 0, f"Sportsman STOL cuff: how far it adds to the front edge, and how far back it runs. Measure this before cutting cover fabric. A seller says about 2 in: {SPORTSMAN}", False),
+    (U206, None, 0, "Check the shape of the nose. It has a factory drooped front edge, which the draft does not show.", False),
+    (U206, None, 0, "Does it have vortex generators? If so, measure the row. Waiting on Shannon.", True),
     (WING150, None, 0, "Front to back at the root and tip, where the taper starts, and the front edge set-back. Measure them the same way as the P206B.", False),
     (WING150, None, 0, "Fuel caps, fuel vent, pitot tube, stall warning and aerials: where they are.", False),
-    (BED, None, 0, "Laser bed width and depth. The 36 x 24 in in the files is a stand-in. Waiting on Shannon.", True),
+    (BED, None, 0, "Bed size is known: 1600 mm wide x 1000 mm long (63 x 39 3/8 in), with automatic material feed.", False),
+    (BED, None, 0, "Cut one long piece in scrap across feeds and check that the joins line up. Not done yet.", True),
+    (BED, None, 1, f"LightBurn describes feeding between repeats of a job on Ruida and Trocen controllers. It does not say one piece can be cut across feeds: {FEEDER}", False),
+    (BED, None, 0, "Laser type, wattage, controller and software: waiting on Shannon.", True),
     (ENTER, None, 0, f"On a computer, open Wing_cover_pattern_maker.html in a browser (in the handoff zip, 2 Pattern maker), or the online copy: {MAKER}", False),
     (ENTER, None, 0, "Pick the model and type in the tail number or a name.", False),
     (ENTER, None, 0, "Switch on what the aircraft has: STOL kit, wing extensions, vortex generators, fuel cap, stall fence, aerial or light, pitot tube, stall warning, fuel vent.", False),
     (ENTER, None, 0, "Type in the measured sizes. Distances out are from the middle of the cabin roof.", False),
     (ENTER, None, 1, "Wingspan without extensions: double the distance from the middle of the cabin roof to the tip joint.", False),
     (ENTER, None, 1, "Front to back at root and tip, taper start, cover start, front edge set-back, and wrap under the nose.", False),
-    (ENTER, None, 0, "Type in the laser bed size. The print switch keeps panels to 42 1/2 in for the 44 in printer.", False),
+    (ENTER, None, 0, "Type in the laser bed size: 63 wide, 39 3/8 deep. The print switch keeps panels to 42 1/2 in for the 44 in printer.", False),
     (ENTER, None, 0, "Press Download. The zip has new CLO3D, LightBurn, layout and cut list files. Open measurements.json reloads an earlier set.", False),
     (ENTER, None, 0, "Import the new DXF into CLO3D. CLO3D does not update a pattern that was already imported.", False),
     (ENTER, None, 0, "Sew a fitting cloth from the new files before cutting cover fabric.", False),
@@ -290,7 +350,7 @@ P206B_CUT = [
     (SOLID, "2", "40 1/4 x 90 1/4 in", "Panel 3 (PANEL_3)", f"{PAIR} Stitch line 38 3/8 x 87 1/8. Seams 87 1/4 inner, 78 3/4 outer.", False),
     (SOLID, "2", "40 1/8 x 80 3/4 in", "Panel 4 (PANEL_4)", f"{PAIR} Stitch line 38 1/4 x 77 3/4. Seams 77 7/8 inner, 69 3/8 outer.", False),
     (SOLID, "2", "40 x 71 3/8 in", "Panel 5 (PANEL_5)", f"{PAIR} Stitch line 38 1/8 x 68 1/4. Seams 68 3/8 inner, 59 7/8 outer.", False),
-    (SOLID, "2", "19 1/2 x 62 7/8 in", "Extension (EXTENSION)", f"{PAIR} Stitch line 18 x 59 7/8. Seams 59 7/8 inner, 59 7/8 outer. 18 in per side is a guess.", False),
+    (SOLID, "2", "19 1/2 x 62 7/8 in", "Extension (EXTENSION)", f"{PAIR} Stitch line 18 x 59 7/8. Seams 59 7/8 inner, 59 7/8 outer. 18 in per side is confirmed; measure the real one.", False),
     (SOLID, "2", "47 5/8 x 7 1/8 in", "Tip cap (TIP_CAP)", f"{PAIR} Stitch line 46 x 5 5/8. 59 7/8 around. Drawn square; shape it on the wing.", False),
     (SOLID, "12", "30 x 10 in", "Spoiler tube (SPOILER_TUBE)", "Wraps a 2 1/2 in pool noodle and sews down along its 1 in flange.", False),
     (SOLID, "28 yd", "60 in wide", "Total solid fabric, about", "Cheap cloth only. Do not cut cover fabric from this.", False),
@@ -301,6 +361,22 @@ P206B_CUT = [
     (SLICK, "8", "54 3/8 x 16 in", "Smooth strip (VG_STRIP)", "Sewn inside along the nose, so the cover slides over the vortex generators.", False),
     (EXTRA, "22", None, "Bungees with plastic hooks, for the pair", "Each from a front hem loop to a back hem loop. Never bare metal hooks.", False),
 ]
+U206F_CUT = [
+    (SOLID, "2", "37 1/4 x 89 1/8 in", "Panel 1 (PANEL_1)", f"{PAIR} Stitch line 35 x 86 1/8. Seams 86 1/8 inner, 86 1/8 outer.", False),
+    (SOLID, "2", "36 1/2 x 89 1/8 in", "Panel 2 (PANEL_2)", f"{PAIR} Stitch line 35 x 86 1/8. Seams 86 1/8 inner, 86 1/8 outer.", False),
+    (SOLID, "2", "40 1/4 x 89 1/8 in", "Panel 3 (PANEL_3)", f"{PAIR} Stitch line 38 3/8 x 86. Seams 86 1/8 inner, 77 5/8 outer.", False),
+    (SOLID, "2", "40 1/8 x 79 3/4 in", "Panel 4 (PANEL_4)", f"{PAIR} Stitch line 38 1/4 x 76 5/8. Seams 76 3/4 inner, 68 1/4 outer.", False),
+    (SOLID, "2", "40 x 70 1/4 in", "Panel 5 (PANEL_5)", f"{PAIR} Stitch line 38 1/8 x 67 1/8. Seams 67 1/4 inner, 58 3/4 outer.", False),
+    (SOLID, "2", "19 1/2 x 61 3/4 in", "Extension (EXTENSION)", f"{PAIR} Stitch line 18 x 58 3/4. Seams 58 3/4 inner, 58 3/4 outer. 18 in per side is confirmed; measure the real one.", False),
+    (SOLID, "2", "46 5/8 x 7 in", "Tip cap (TIP_CAP)", f"{PAIR} Stitch line 45 x 5 1/2. 58 3/4 around. Drawn square; shape it on the wing.", False),
+    (SOLID, "12", "30 x 10 in", "Spoiler tube (SPOILER_TUBE)", "Wraps a 2 1/2 in pool noodle and sews down along its 1 in flange.", False),
+    (SOLID, "28 yd", "60 in wide", "Total solid fabric, about", "Cheap cloth only. Do not cut cover fabric from this.", False),
+    (MESH, "2", "5 1/2 x 89 1/8 in", "Vent A (VENT_A)", f"{PAIR} Stitch line 4 x 86 1/8. Seams 86 1/8 inner, 86 1/8 outer.", False),
+    (MESH, "2", "7 1/8 x 80 5/8 in", "Vent B (VENT_B)", f"{PAIR} Stitch line 5 1/8 x 77 1/2. Seams 77 5/8 inner, 76 3/4 outer.", False),
+    (MESH, "2", "6 7/8 x 71 1/8 in", "Vent C (VENT_C)", f"{PAIR} Stitch line 5 x 68. Seams 68 1/4 inner, 67 1/4 outer.", False),
+    (RED, "4", "3 x 24 in", "Warning streamer (WARNING_STREAMER)", "One at each wing root and tip.", False),
+    (EXTRA, "22", None, "Bungees with plastic hooks, for the pair", "Each from a front hem loop to a back hem loop. Never bare metal hooks.", False),
+]
 
 CLO = "Import into CLO3D"
 CUT = "Cut"
@@ -308,6 +384,7 @@ SEW = "Sewing order"
 WORKED = "Settings that worked January 2, 2027 (CLO3D 2026.2.234, set through CLO's import API, not the import window)"
 SIZE = "Check the size"
 SEGMENTS = "Know before sewing in CLO3D"
+LASER = "With the laser: bed 1600 x 1000 mm (63 x 39 3/8 in), automatic feed"
 
 
 def cut_steps(guess_lines: list[str]) -> list[tuple]:
@@ -315,8 +392,11 @@ def cut_steps(guess_lines: list[str]) -> list[tuple]:
         *((CUT, None, 0, line, False) for line in guess_lines),
         (CUT, None, 0, "Cut sizes include seams and hems: seams 3/4 in; front, back and root hems 1 1/2 in.", False),
         (CUT, None, 0, "Every wing piece is drawn once, as the right wing seen from above with the outside of the fabric up. The nose is toward the top and the tip is to the right. Mirror each one for the left wing.", False),
-        (CUT, None, 0, "Chalk out the shaped pieces from LAYOUT.pdf and cut by hand. Most pieces are too big for the 36 x 24 in laser bed the files assume.", False),
-        (CUT, None, 0, "If you use the laser: cut SCALE_CHECK_4in_square.svg first and measure it. Red cuts, blue marks. Test a scrap of each fabric. LightBurn has not been tested yet.", False),
+        (CUT, "By hand", 0, "Chalk out the shaped pieces from LAYOUT.pdf and cut them.", False),
+        (CUT, LASER, 0, "Cut SCALE_CHECK_4in_square.svg first and measure it. Red cuts, blue marks. Test a scrap of each fabric. LightBurn has not been tested yet.", False),
+        (CUT, LASER, 0, "60 in fabric fits across the bed. Tip caps, spoiler tubes, streamers and smooth strips fit on it.", False),
+        (CUT, LASER, 0, "Main panels, vents and the 206 extensions are longer than the bed: 2 to 3 bed lengths each. Cut one long piece in scrap first and check that the joins line up. Until that works, cut these by hand.", True),
+        (CUT, LASER, 0, "Files made before January 2, 2027 assume a 36 x 24 in bed. Ignore their TOO_BIG sorting.", False),
     ]
 
 
@@ -359,14 +439,33 @@ P206B_STEPS = [
         "Guess: the cover starts 26 in out from the middle of the aircraft.",
         "Guess: how the taper splits between the front and back edges.",
         "Guess: the STOL cuff adds 3 in front to back. Kits differ.",
-        "Guess: the extension is 18 in per side, drawn as a straight section outboard of the standard tip. Wipaire does not say whether its 18 in is per side.",
+        "Extensions: 18 in per side, confirmed by Shannon. Drawn as a straight section outboard of the standard tip, so measure the real ones.",
         "Borrowed: front-to-back sizes are from the 1975 Cessna 182, the 100 in taper point is from the 170B, and the wingspan is from a 206 manual newer than the P206B.",
         "The wing curve is drawn with no cuff. The real nose will differ.",
+        "The CLO3D file for this one has 13 pieces. It has not been opened in CLO3D yet. Use the settings in Cessna 150L practice wing cover.",
     ]),
-    (CUT, None, 0, "The CLO3D file for this one has 13 pieces. It has not been opened in CLO3D yet. Use the settings in Cessna 150L practice wing cover.", False),
     (SEW, None, 0, "Join the panels and vents from root to tip, matching the nose notches: Panel 1, Vent A, Panel 2, Panel 3, Vent B, Panel 4, Vent C, Panel 5, Extension.", False),
     (SEW, None, 0, "Sew in the smooth strip: inside, from the nose back past the vortex generators.", False),
     (SEW, None, 1, "Keep it over the mesh at the nose, because mesh snags vortex generators.", False),
+    (SEW, None, 0, "Sew on the spoiler tubes along the front.", False),
+    *SEW_ENDING,
+    (SEW, None, 0, "Fit it on the wing, trim it, and put the corrected sizes in the pattern maker.", False),
+]
+U206F_STEPS = [
+    *cut_steps([
+        "Do not cut cover fabric from this. Sew it in cheap cloth, trim it on the wing and correct the sizes.",
+        "Measure the wing first, above all the Sportsman STOL cuff. See Measure the aircraft.",
+        "Guess: the cover starts 26 in out from the middle of the aircraft.",
+        "Guess: the front edge sets back 5 1/4 in at the tip.",
+        f"From a seller, not measured: the Sportsman STOL cuff adds about 2 in to the front edge. {SPORTSMAN}",
+        "Borrowed: front-to-back sizes, 64 in at the root and 43 in at the tip, are from the 182. The 100 in taper start is borrowed too.",
+        "Published: wingspan 439 in with standard tips.",
+        "Extensions: 18 in per side, confirmed by Shannon. Drawn as a straight section outboard of the standard tip, so measure the real ones.",
+        "The U206F has a factory drooped front edge, which the draft does not show. Check the nose.",
+        f"The pattern has 12 pieces. It is in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet. It has not been opened in CLO3D. Use the settings in Cessna 150L practice wing cover.",
+    ]),
+    (SEW, None, 0, "Join the panels and vents from root to tip, matching the nose notches: Panel 1, Vent A, Panel 2, Panel 3, Vent B, Panel 4, Vent C, Panel 5, Extension.", False),
+    (SEW, None, 0, "No smooth strip is drawn. If the U206F has vortex generators it needs one, because mesh snags them. Waiting on Shannon.", True),
     (SEW, None, 0, "Sew on the spoiler tubes along the front.", False),
     *SEW_ENDING,
     (SEW, None, 0, "Fit it on the wing, trim it, and put the corrected sizes in the pattern maker.", False),
@@ -384,6 +483,7 @@ TEST_STEPS = [
     (FIT, None, 0, "Hook the bungees under the wing. Keep them gentle: tight covers have bent aileron edges.", False),
     (FIT, None, 0, "Check that the fuel vents are open and the pitot tube has its own flagged cover.", False),
     (FIT, None, 0, "On the P206B, check that the smooth strip slides over the vortex generators without snagging.", False),
+    (FIT, None, 0, "On the P206B and U206F, check how the front edge fits over the STOL cuff and nose.", False),
     (FIT, None, 0, "Put it on and take it off ten times wearing gloves.", False),
     (FIT, None, 0, "Write down every correction, enter it in the pattern maker and download new files.", False),
     (WEATHER, None, 0, "Put a sample of each fabric outside overnight, folded and damp, before buying a roll.", True),
@@ -393,7 +493,7 @@ TEST_STEPS = [
     (WEATHER, None, 0, "Take the cover off and check the wing by hand for frost, snow and ice.", False),
     (HEAT, None, 0, "Waits for a cowl cover. Put it on only when the exhaust is cool. Keep fabric and insulation off the exhaust and heater outlet.", True),
     (HEAT, None, 0, "Check cover temperatures with a thermometer during a full preheat, and stay with the aircraft the whole time.", True),
-    (SELL, None, 0, "Whether the covers are for sale: waiting on Shannon.", True),
+    (SELL, None, 0, "Shannon will sell these covers. Do all three of these first.", False),
     (SELL, None, 0, "Test them on real aircraft.", True),
     (SELL, None, 0, "Have an aircraft mechanic look over strap positions, vents and control surfaces.", True),
     (SELL, None, 0, "Ask an insurer about covering a product used on aircraft.", True),
@@ -401,7 +501,7 @@ TEST_STEPS = [
 ]
 
 # option value, label, tab description (text before ":" is the tab name), set-specific notes, cut list, steps.
-# The page can only reach one set without a variant, so every set gets one. Steps None = no directions yet.
+# The page can only reach one set without a variant, so every set gets one.
 SETS = [
     ("1-MEASURE", "Measure the aircraft", "Measure the aircraft: what to measure and scan, in order",
      "Cowls and windscreens come first, because they have no patterns yet.", [], MEASURE_STEPS),
@@ -411,23 +511,85 @@ SETS = [
      "DO NOT CUT COVER FABRIC FROM THIS. Fitting cloth only: several sizes are guesses, listed under Cut.", P206B_CUT, P206B_STEPS),
     ("4-TEST", "Fit check and testing", "Fit check and testing: what to check before relying on a cover",
      "None of these checks has been done.", [], TEST_STEPS),
-    ("5-U206F", "Cessna U206F (on hold)", "Cessna U206F: on hold until its extensions and STOL kit are known", "", [], None),
+    ("5-U206F", "U206F fitting cloth", "U206F fitting cloth: not for cover fabric",
+     "DO NOT CUT COVER FABRIC FROM THIS. Fitting cloth only: several sizes are guesses or borrowed, listed under Cut.", U206F_CUT, U206F_STEPS),
 ]
 
-DEV_SUMMARY = f"""Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own Cessna 150L, P206B and U206F. On hold: wing patterns drafted for the 150L and P206B, nothing sewn or fitted.
+DEV_SUMMARY = f"""Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own Cessna 150L, P206B and U206F. Shannon will sell these covers. On hold: wing patterns drafted for all three, nothing sewn or fitted.
 Temporary code {CODE}, filed under Research & Development. No permanent HF- number, no price, not in the store.
 It is a sewing product, so it is not in the Get Out Aviation or SkyForge aircraft records.
-Safety: covers are for parked aircraft only. Bright fabric, red streamers, a numbered tag on every piece, and count them off before flight. A cover doesn't prove the wing is clean."""
-DEV_DONE = """Wing patterns for the 150L (practice cover) and P206B (fitting cloth), a pattern maker for 11 models, and measuring sheets.
+Safety: covers are for parked aircraft only. Bright fabric, red streamers, a numbered tag on every piece, and count them off before flight. A cover doesn't prove the wing is clean.
+Before any sale: test on real aircraft, have an aircraft mechanic look them over, and ask an insurer."""
+DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fitting cloths), a pattern maker for 11 models, and measuring sheets.
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
-In Forge: product page with four draft Build Directions sets. Still untested: draping on the wing shape, the P206B file in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
-DEV_NEXT = f"""1. Shannon scans and measures the cowls and windscreens on the 150L and P206B, then the P206B wing, the U206F and the 150L wing.
-2. Sew the 150L practice cover in cheap cloth, fit it and correct the sizes.
-3. Enter the P206B sizes in the pattern maker and sew its fitting cloth.
-4. Cowl and windscreen patterns, once the scans are in.
+Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser bed is 1600 x 1000 mm with automatic feed. The rotary press takes complete rolls. The covers will be sold.
+In Forge: product page with five draft Build Directions sets. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
+DEV_NEXT = f"""Still needed:
+{OPEN_LINES}
 Questions for Shannon:
 {QUESTION_LINES}
-Files: {FOLDER}"""
+Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans.
+Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
+UPDATE_REPLY = (
+    "Shannon answered all five questions. Confirmed: Wipaire extensions are 18 in per side "
+    "on the P206B and U206F; the U206F has a Sportsman STOL kit; the laser bed is 1600 x 1000 mm with automatic feed; the "
+    "rotary press takes complete rolls; the covers will be sold, after testing, a mechanic's look and an insurer. Added a "
+    "draft U206F fitting cloth set and took its wing cover off hold. Updated the description, notes, specifications and the "
+    "other four Build Directions sets. Still no price and not in the store. New question: does the U206F have vortex generators?"
+)
+
+# Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
+WRITTEN_BEFORE = {
+    "description": {"262f1ba4e7c9e00b"},
+    "specifications": {"c7d8f5e57cd912a6"},
+    "notes": {"0d0b48a86756b2fb"},
+    "summary": {"9d80f4c6d89041e5"},
+    "done_text": {"8ac9575ab72a37fc"},
+    "next_text": {"453ee9f9665de86d"},
+    "1-MEASURE": {"1b8fe9c1c9e5238b"},
+    "2-C150L": {"3ae74954d8a1c340"},
+    "3-P206B": {"a6f67a3af5a5bd59"},
+    "4-TEST": {"cb17c8c6272d1cdd"},
+    "5-U206F label": {"86fa27c8f500ce2e"},
+    "5-U206F tab": {"ac48221636df3b9c"},
+}
+
+
+def fingerprint(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def stale(key: str, found, wanted) -> bool:
+    """True if this script wrote what is there and it is out of date. Text changed by hand is reported, never replaced."""
+    if found == wanted:
+        return False
+    if fingerprint(found) in WRITTEN_BEFORE.get(key, ()):
+        return True
+    print("CHANGED BY HAND, left alone:", key)
+    return False
+
+
+def directions(label: str, intro: str, cut: list, steps: list) -> list:
+    return [f"{label} (draft, not sewn or tested)", f"{intro}\n\n{WARNINGS}\n\nFrom: {SOURCE}", [list(c) for c in cut], [list(s) for s in steps]]
+
+
+def saved_directions(db, ins, rev) -> list:
+    cut = db.scalars(select(MfgInstructionCutItem).where(MfgInstructionCutItem.revision_id == rev.id).order_by(MfgInstructionCutItem.position)).all()
+    steps = db.scalars(select(MfgInstructionStep).where(MfgInstructionStep.revision_id == rev.id).order_by(MfgInstructionStep.position)).all()
+    return [ins.name, ins.notes, [[c.category, c.quantity, c.size, c.description, c.note, c.pending] for c in cut],
+            [[s.section, s.group_label, s.depth, s.body, s.pending] for s in steps]]
+
+
+def add_revision(db, ins, number: int, cut: list, steps: list) -> None:
+    rev = MfgInstructionRevision(instruction_id=ins.id, revision=number, status="draft")
+    db.add(rev)
+    db.flush()
+    for pos, (category_name, qty, size, item, note, pending) in enumerate(cut, start=1):
+        db.add(MfgInstructionCutItem(revision_id=rev.id, position=pos, category=category_name, quantity=qty, size=size,
+                                     description=item, note=note, pending=pending))
+    for pos, (section, group, depth, body, pending) in enumerate(steps, start=1):
+        db.add(MfgInstructionStep(revision_id=rev.id, position=pos, title=section, body=body, section=section,
+                                  group_label=group, depth=depth, pending=pending))
 
 
 def load_product(db) -> MfgProduct:
@@ -443,6 +605,11 @@ def load_product(db) -> MfgProduct:
         print("product", CODE, product.id)
     else:
         print("exists", CODE, product.id)
+        wanted = {"description": DESCRIPTION, "specifications": SPECIFICATIONS, "notes": NOTES}
+        changes = {k: v for k, v in wanted.items() if stale(k, getattr(product, k), v)}
+        if changes:
+            update_product(db, product.id, changes, None)
+            print("updated", ", ".join(changes))
 
     option = db.scalar(select(MfgProductOption).where(MfgProductOption.product_id == product.id, MfgProductOption.code == "SET"))
     if option is None:
@@ -455,6 +622,9 @@ def load_product(db) -> MfgProduct:
             value = MfgProductOptionValue(option_id=option.id, code=key, label=label, sort_order=i)
             db.add(value)
             db.flush()
+        elif stale(f"{key} label", value.label, label):
+            value.label = label
+            print("updated label", key)
         sku = f"{CODE}-{key}"
         variant = db.scalar(select(MfgProductVariant).where(MfgProductVariant.sku == sku))
         if variant is None:
@@ -463,47 +633,57 @@ def load_product(db) -> MfgProduct:
             db.flush()
             db.add(MfgVariantOptionValue(variant_id=variant.id, option_id=option.id, option_value_id=value.id))
             db.add(MfgProductAudit(product_id=product.id, action="variant_created", detail={"sku": sku, "source": SOURCE}))
-        if steps is None:
-            print("variant only", sku)
-            continue
+        elif stale(f"{key} tab", variant.description, description):
+            variant.description = description
+            print("updated tab", key)
         code = f"{sku}-BD"
-        if db.scalar(select(MfgInstruction).where(MfgInstruction.code == code)) is not None:
-            print("exists", code)
-            continue
-        ins = MfgInstruction(code=code, name=f"{label} (draft, not sewn or tested)", kind="assembly", product_id=product.id,
-                             variant_id=variant.id, notes=f"{intro}\n\n{WARNINGS}\n\nFrom: {SOURCE}")
-        db.add(ins)
-        db.flush()
-        rev = MfgInstructionRevision(instruction_id=ins.id, revision=1, status="draft")
-        db.add(rev)
-        db.flush()
-        for pos, (category_name, qty, size, item, note, pending) in enumerate(cut, start=1):
-            db.add(MfgInstructionCutItem(revision_id=rev.id, position=pos, category=category_name, quantity=qty, size=size,
-                                         description=item, note=note, pending=pending))
-        for pos, (section, group, depth, body, pending) in enumerate(steps, start=1):
-            db.add(MfgInstructionStep(revision_id=rev.id, position=pos, title=section, body=body, section=section,
-                                      group_label=group, depth=depth, pending=pending))
-        db.add(MfgProductAudit(product_id=product.id, action="build_directions_loaded", detail={"instruction": code, "source": SOURCE}))
-        print("loaded", code, len(cut), "cut lines,", len(steps), "steps")
+        wanted = directions(label, intro, cut, steps)
+        ins = db.scalar(select(MfgInstruction).where(MfgInstruction.code == code))
+        if ins is None:
+            ins = MfgInstruction(code=code, name=wanted[0], kind="assembly", product_id=product.id, variant_id=variant.id, notes=wanted[1])
+            db.add(ins)
+            db.flush()
+            number, action = 1, "build_directions_loaded"
+        else:
+            rev = db.scalar(select(MfgInstructionRevision).where(MfgInstructionRevision.instruction_id == ins.id)
+                            .order_by(MfgInstructionRevision.revision.desc()))
+            if not stale(key, saved_directions(db, ins, rev), wanted):
+                print("no change", code)
+                continue
+            ins.name, ins.notes = wanted[0], wanted[1]
+            number, action = rev.revision + 1, "build_directions_updated"
+        add_revision(db, ins, number, cut, steps)
+        db.add(MfgProductAudit(product_id=product.id, action=action, detail={"instruction": code, "revision": number, "source": SOURCE}))
+        print(action, code, "revision", number, len(cut), "cut lines,", len(steps), "steps")
     db.commit()
     return product
+
+
+def alaska_time(db) -> str:
+    return db.execute(text("SELECT to_char(now() AT TIME ZONE 'America/Anchorage', 'YYYY-MM-DD HH24:MI')")).scalar()
 
 
 def load_dev_item(db, product_id) -> None:
     found = db.execute(text("SELECT id FROM dev_items WHERE slug = :s"), {"s": DEV_SLUG}).scalar()
     if found:
         print("exists FRG-%s" % found)
+        it = dev.item(db, "forge", found)
+        wanted = {"summary": DEV_SUMMARY.strip(), "done_text": DEV_DONE.strip(), "next_text": DEV_NEXT.strip()}
+        changes = {k: v for k, v in wanted.items() if stale(k, it[k], v)}
+        if changes:
+            dev.edit(db, it, changes, None, "Claude")
+            dev.comment(db, it, f"Updated {alaska_time(db)} Alaska time. {UPDATE_REPLY}", None, "Claude", kind="claude")
+            print("updated FRG-%s" % found, ", ".join(changes))
         return
     page = f"https://forge.hoodooak.com/forge/products/{product_id}"
     item_id = dev.create(db, "forge", slug=DEV_SLUG, title="Aircraft covers project", area="Products",
                          summary=DEV_SUMMARY, done_text=DEV_DONE, next_text=DEV_NEXT,
                          links="\n".join([page, f"{page}?tab=directions", MAKER]),
                          status="Waiting on Shannon", user_name="Claude")
-    today = db.execute(text("SELECT to_char(now() AT TIME ZONE 'America/Anchorage', 'YYYY-MM-DD HH24:MI')")).scalar()
     dev.comment(db, dev.item(db, "forge", item_id),
-                f"Added {today} Alaska time: product {CODE} (Concept, on hold, no price, not in the store) and four draft "
+                f"Added {alaska_time(db)} Alaska time: product {CODE} (Concept, on hold, no price, not in the store) and five draft "
                 "Build Directions sets: measure the aircraft, Cessna 150L practice wing cover, P206B fitting cloth, fit "
-                "check and testing. The U206F is listed as on hold. Cowl and windscreen covers have no build steps until "
+                "check and testing, U206F fitting cloth. Cowl and windscreen covers have no build steps until "
                 "they are scanned and measured.", None, "Claude", kind="claude")
     print("added FRG-%s" % item_id)
 
@@ -546,7 +726,7 @@ def run(args: list[str]) -> None:
                 undo(db)
             else:
                 product = load_product(db)
-                if dry:
+                if dry and not db.execute(text("SELECT 1 FROM dev_items WHERE slug = :s"), {"s": DEV_SLUG}).scalar():
                     print("dry run: Dev Center item skipped, so no FRG number is used up")
                 else:
                     load_dev_item(db, product.id)
