@@ -290,6 +290,7 @@ async def no_cache_configurator(request, call_next):
         or path.startswith("/js/screenprint")
         or path.startswith("/js/embroidery")
         or path.startswith("/js/config-preview.js")
+        or path.startswith(("/js/shop-guide", "/js/shop-tiles", "/js/guide-3d", "/css/shop-guide"))
         or path.startswith("/3d/sizing/")
         or path.startswith("/3d/screenprint/")
         or path.startswith("/3d/clo/manifest.json")
@@ -350,6 +351,11 @@ from app.qrstock.pages import router as qrstock_router  # noqa: E402
 
 from app.embroidery.pages import router as embroidery_thread_router  # noqa: E402
 app.include_router(embroidery_thread_router)  # Forge > Embroidery (thread colors, needle map)
+from app.storefront_guide import router as guide_router  # noqa: E402
+from app.storefront_guide_pages import router as guide_pages_router  # noqa: E402
+
+app.include_router(guide_router)  # /shop-guide.html: the step-by-step shop
+app.include_router(guide_pages_router)  # Forge > Products > Shop Guide
 app.include_router(qrstock_router)  # before the loft/forge pages: /{side}/qr, /q/{CODE}
 from app.store_mail.carts import router as store_mail_cart_router  # noqa: E402
 from app.store_mail.pages import router as store_mail_pages_router  # noqa: E402

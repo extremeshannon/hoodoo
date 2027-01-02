@@ -1,0 +1,30 @@
+<!doctype html><!-- Draws the tile pictures for the guided shop. Run tools/storefront/guide_tiles.py to save them in img/guide. -->
+<meta charset="utf-8"><base href="/"><title>Tiles</title><body><script type="importmap">{"imports":{"three":"/js/vendor/three/three.module.js","three/addons/":"/js/vendor/three/addons/"}}</script>
+<script type="module">
+import { mount } from "/js/guide-3d.js";
+const suit = { front: "#364490", back: "#111", sleeves: "#9fa4a5", "legs-front": "#22262b", "legs-back": "#22262b", collar: "#111", zipper: "#999", waistband: "#111" };
+const seat = { center: "#4b5140", sides: "#1b1d20", webbing: "#81613c" }, green = { shell: "#4b5140", webbing: "#5d634f" }, tan = { shell: "#81613c", webbing: "#8f6f48" }, black = { shell: "#24272c", webbing: "#3a3f45" };
+const plane = (cover, size) => ({ kind: "plane", cover, size }), g = (m) => ({ kind: "garment", models: { a: m } });
+const wing = { main: "#1f55b5", tips: "#e0561b" }, red = { main: "#b3201f" }, gray = { main: "#a9b0b5" };
+const shots = {
+  wing: [plane("wing", "c150"), wing], "wing-c150": [plane("wing", "c150"), wing], "wing-c206": [plane("wing", "c206"), wing],
+  cowl: [plane("cowl", "c150"), red], "cowl-c150": [plane("cowl", "c150"), red], "cowl-c206": [plane("cowl", "c206"), red],
+  windscreen: [plane("windscreen", "c150"), gray], "windscreen-c150": [plane("windscreen", "c150"), gray], "windscreen-c206": [plane("windscreen", "c206"), gray],
+  seat: [{ kind: "seat", layout: "buckets" }, seat, { front: true }], "seat-bench": [{ kind: "seat", layout: "bench" }, seat, { front: true }], "seat-buckets": [{ kind: "seat", layout: "buckets" }, seat, { front: true }],
+  carrier: [{ kind: "carrier", cut: "sapi", w: 9.5, h: 12.5 }, green], "carrier-sapi": [{ kind: "carrier", cut: "sapi", w: 9.5, h: 12.5 }, green], "carrier-shooter": [{ kind: "carrier", cut: "shooter", w: 10, h: 12 }, tan], "carrier-rect": [{ kind: "carrier", cut: "rect", w: 10, h: 12 }, black],
+  suit: [g("suit-mens"), suit], jacket: [g("jacket-mens"), suit], pants: [g("pants-mens"), suit],
+  shirt: [g("shirt-short"), { front: "#2b3347", back: "#2b3347", sleeves: "#9fa4a5", collar: "#111" }], jersey: [g("shirt-long"), { front: "#2a4285", back: "#2a4285", sleeves: "#ecd733", collar: "#111" }],
+};
+const fail = (e) => fetch("/save", { method: "POST", body: JSON.stringify({ error: String((e.reason || e.error || e).stack || e.message) }) });
+addEventListener("unhandledrejection", fail); addEventListener("error", fail);
+const out = {};
+for (const n in shots) {
+  const [s, c, f] = shots[n], d = document.createElement("div"); d.style.cssText = "width:640px;height:480px"; document.body.append(d);
+  const m = await mount(d, s, { still: true }); for (const z in c) m.color(z, c[z]); m.flags(f || {});
+  const i = new Image(), ready = new Promise((ok) => (i.onload = ok)); i.src = m.still(640, 480); await ready;
+  const k = document.createElement("canvas"); k.width = 640; k.height = 480; const x = k.getContext("2d");
+  const bg = x.createRadialGradient(320, 190, 20, 320, 200, 460); bg.addColorStop(0, "#34506d"); bg.addColorStop(1, "#0d1826"); x.fillStyle = bg; x.fillRect(0, 0, 640, 480); x.drawImage(i, 0, 0);
+  out[n] = k.toDataURL("image/jpeg", 0.86); m.dispose(); d.remove(); console.log("drew", n);
+}
+await fetch("/save", { method: "POST", body: JSON.stringify(out) });
+</script>

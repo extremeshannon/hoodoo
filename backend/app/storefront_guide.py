@@ -1,0 +1,288 @@
+"""The guided shop: cover type > series > model > product page with base price, colors, options and a 3D preview.
+
+Customers pick one step at a time and see very few products. The steps are content (``store_settings`` key ``shop_guide``,
+edited in Forge > Products > Shop Guide; the starting copy is ``storefront_guide_default``). Prices, options and what is for
+sale always come from the Forge product and its store listing, never from here.
+
+Customers only see paths that end at something they can buy. Signed-in staff see every path, with what is missing.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import oauth2_scheme, user_from_bearer_or_session
+from app.storefront import _repo_root, as_script, product_groups, public_images
+from app.storefront_guide_default import DEFAULT
+from app.storefront_models import StoreListing, StoreSetting
+
+KEY = "shop_guide"
+PAGE = "/shop-guide.html"
+INHERIT = ("scene", "colors", "options", "notes", "accessories", "quote_if", "measure", "img")
+INTERNAL_OPTIONS = {"SET"}  # build-direction sets on concept products, not a customer choice
+NO_STORE = {"Cache-Control": "no-store"}
+
+router = APIRouter(tags=["storefront-guide"])
+
+
+# ---------------------------------------------------------------- content
+
+def load(db: Session) -> dict[str, Any]:
+    row = db.get(StoreSetting, KEY)
+    data = (row.value or {}).get("guide") if row else None
+    return copy.deepcopy(data or DEFAULT)
+
+
+def save(db: Session, guide: dict[str, Any], user_id) -> None:
+    """Keeps the copy it replaces, so the last change can be undone."""
+    row = db.get(StoreSetting, KEY) or StoreSetting(key=KEY)
+    row.value = {"guide": guide, "previous": load(db)}
+    row.updated_by = user_id
+    db.add(row)
+    db.commit()
+
+
+def undo(db: Session, user_id) -> bool:
+    row = db.get(StoreSetting, KEY)
+    prev = (row.value or {}).get("previous") if row else None
+    if not prev:
+        return False
+    row.value = {"guide": prev, "previous": row.value["guide"]}
+    row.updated_by = user_id
+    db.commit()
+    return True
+
+
+def find(guide: dict[str, Any], path: str) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """(the list holding the node, the node). An empty path is the top level."""
+    level, node = guide["lines"], None
+    parts = [p for p in (path or "").split("/") if p]
+    for i, slug in enumerate(parts):
+        node = next((n for n in level if n["slug"] == slug), None)
+        if node is None:
+            return level, None
+        if i < len(parts) - 1:
+            level = node.get("children") or []
+    return level, node
+
+
+def leaf_items(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every Forge product a path can end at: one, or one per style."""
+    if node.get("styles"):
+        return [{"pick": i.get("pick") or {}, "product": i.get("product"), "preset": i.get("preset") or {}} for i in node["styles"]["items"]]
+    return [{"pick": {}, "product": node.get("product"), "preset": node.get("preset") or {}}]
+
+
+def is_leaf(node: dict[str, Any]) -> bool:
+    return not node.get("children") and bool(node.get("product") or node.get("styles"))
+
+
+def codes(guide: dict[str, Any]) -> set[str]:
+    out: set[str] = set()
+
+    def walk(nodes):
+        for n in nodes:
+            out.update(n.get("accessories") or [])
+            if is_leaf(n):
+                out.update(i["product"] for i in leaf_items(n) if i["product"])
+            walk(n.get("children") or [])
+
+    walk(guide["lines"])
+    return out
+
+
+# ---------------------------------------------------------------- Forge data
+
+def _products(db: Session, wanted: set[str]) -> dict[str, tuple[Any, StoreListing | None]]:
+    from app.mfg.models import MfgProduct
+
+    rows = db.execute(
+        select(MfgProduct, StoreListing).outerjoin(StoreListing, StoreListing.product_id == MfgProduct.id).where(MfgProduct.code.in_(wanted))
+    ).all()
+    return {p.code: (p, listing) for p, listing in rows}
+
+
+def _for_sale(product, listing) -> bool:
+    return bool(listing and listing.in_store and listing.price is not None and product.status != "archived")
+
+
+def resolve(item: dict[str, Any], products: dict[str, Any]) -> dict[str, Any]:
+    """Price, options and status of one Forge product as it is reached by this path."""
+    code = item["product"]
+    row = products.get(code)
+    out: dict[str, Any] = {"pick": item["pick"], "product": code, "sel": {}, "base": None, "groups": [], "addons": [], "sale": False, "missing": []}
+    if row is None:
+        out["missing"].append(f"There is no product {code} in Forge." if code else "No Forge product picked.")
+        return out
+    product, listing = row
+    out["name"] = product.name
+    out["summary"] = ((listing.summary if listing else None) or "").strip()
+    blank = StoreListing(option_prices={}, addons=[])
+    groups = [g for g in product_groups(product, listing or blank) if g["id"] not in INTERNAL_OPTIONS]
+    base = float(listing.price) if listing and listing.price is not None else None
+    for option, value in item["preset"].items():
+        g = next((g for g in groups if g["id"].lower() == option.lower()), None)
+        choice = next((c for c in g["choices"] if c["id"].lower() == value.lower()), None) if g else None
+        if choice is None:
+            out["missing"].append(f"{code} needs an option {option} with the choice {value}, so orders say which one.")
+            continue
+        groups.remove(g)
+        out["sel"][g["id"]] = choice["id"]
+        if base is not None:
+            base += choice["priceAdjust"]
+    out["groups"] = groups
+    out["base"] = base
+    out["addons"] = [{"id": a["code"], "label": a["label"], "price": float(a.get("price") or 0)} for a in ((listing.addons if listing else None) or [])]
+    if base is None:
+        out["missing"].insert(0, "No price yet.")
+    if not (listing and listing.in_store):
+        out["missing"].append("Not turned on in the store.")
+    if any(o.code in INTERNAL_OPTIONS for o in product.options):
+        out["missing"].append(f"{code} still has the internal option SET. Orders can't go through until it is taken off.")
+    out["sale"] = _for_sale(product, listing) and not out["missing"]
+    return out
+
+
+def build(db: Session, staff: bool) -> dict[str, Any]:
+    """The tree the store page reads. Customers get only paths that end at something for sale."""
+    guide = load(db)
+    products = _products(db, codes(guide))
+
+    def accessory(code: str) -> dict[str, Any] | None:
+        row = products.get(code)
+        if row is None:
+            return None
+        product, listing = row
+        # Accessories with choices of their own are bought on their own page.
+        sale = _for_sale(product, listing) and not product_groups(product, listing)
+        return {"product": code, "name": product.name, "price": float(listing.price) if listing and listing.price is not None else None, "sale": sale} if sale or staff else None
+
+    def walk(nodes, inherited, path):
+        out = []
+        for n in nodes:
+            if n.get("hidden") and not staff:
+                continue
+            ctx = inherited | {k: n[k] for k in INHERIT if k in n}
+            if n.get("noun"):
+                ctx["noun"] = n["title"]
+            here = f"{path}/{n['slug']}".strip("/")
+            node = {"slug": n["slug"], "path": here, "title": n["title"], "blurb": n.get("blurb") or "", "prompt": n.get("prompt") or "", "img": n.get("img") or ctx.get("img") or ""}
+            if staff and n.get("hidden"):
+                node["hidden"] = True
+            if is_leaf(n):
+                items = [resolve(i, products) for i in leaf_items(n)]
+                if not staff:
+                    items = [i for i in items if i["sale"]]
+                    if not items:
+                        continue
+                    for i in items:
+                        i.pop("missing")
+                node["leaf"] = {
+                    "items": items, "dims": (n.get("styles") or {}).get("dims") or [], "scene": ctx.get("scene"), "noun": ctx.get("noun") or "", "colors": ctx.get("colors") or [],
+                    "notes": ctx.get("notes") or [], "quote_if": ctx.get("quote_if") or {}, "measure": bool(ctx.get("measure")),
+                    "accessories": [a for a in map(accessory, ctx.get("accessories") or []) if a],
+                    "draft_options": (ctx.get("options") or []) if staff else [],
+                }
+                node["sale"] = any(i["sale"] for i in items)
+                prices = [i["base"] for i in items if i["base"] is not None and (i["sale"] or staff)]
+                node["from"] = min(prices) if prices else None
+            else:
+                node["children"] = walk(n.get("children") or [], ctx, here)
+                if not node["children"] and not staff:
+                    continue
+                node["sale"] = any(c["sale"] for c in node["children"])
+                prices = [c["from"] for c in node["children"] if c.get("from") is not None]
+                node["from"] = min(prices) if prices else None
+            out.append(node)
+        return out
+
+    palettes = {k: {"colors": p["colors"], **({"sample": bool(p.get("sample")), "label": p["label"]} if staff else {})} for k, p in guide["palettes"].items()}
+    return {"lines": walk(guide["lines"], {}, ""), "palettes": palettes, "staff": staff}
+
+
+def quote_only(db: Session, code: str, sel: dict[str, str]) -> bool:
+    """True when the guide says these options have no pattern yet, so the order can't be priced online."""
+
+    def walk(nodes, rules):
+        for n in nodes:
+            here = n.get("quote_if", rules)
+            if is_leaf(n) and here and any(i["product"] == code for i in leaf_items(n)) and any(sel.get(o) in vals for o, vals in here.items()):
+                return True
+            if walk(n.get("children") or [], here):
+                return True
+        return False
+
+    return walk(load(db)["lines"], {})
+
+
+def product_photos(db: Session, guide: dict[str, Any]) -> None:
+    """Real photos for products that are for sale (the public photo links only open for those)."""
+    from app.mfg.models import MfgProduct
+
+    def walk(nodes):
+        for n in nodes:
+            for i in (n.get("leaf") or {}).get("items", []):
+                if i["sale"]:
+                    pid = db.scalar(select(MfgProduct.id).where(MfgProduct.code == i["product"]))
+                    i["photos"] = public_images(db, pid) if pid else []
+            walk(n.get("children") or [])
+
+    walk(guide["lines"])
+
+
+# ---------------------------------------------------------------- store pages
+
+def _is_staff(request: Request, db: Session, token: str | None) -> bool:
+    user = user_from_bearer_or_session(db, token, request.scope.get("session") or {})
+    return bool(user and user.role in ("staff", "admin"))
+
+
+Token = Annotated[str | None, Depends(oauth2_scheme)]
+
+
+@router.get("/js/shop-guide-data.js", include_in_schema=False)
+def guide_script(request: Request, token: Token, db: Session = Depends(get_db)) -> Response:
+    data = build(db, _is_staff(request, db, token))
+    product_photos(db, data)
+    return Response(as_script("HAK_GUIDE", data), media_type="application/javascript", headers=NO_STORE)
+
+
+@router.get("/api/store/guide")
+def guide_json(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """What customers can shop, for the phone app. Empty while the store is closed."""
+    from app.storefront_mode import cached
+
+    if cached().get("maintenance"):
+        return {"lines": [], "palettes": {}, "staff": False}
+    data = build(db, False)
+    product_photos(db, data)
+    return data
+
+
+IMPORTMAP = '<script type="importmap">{"imports":{"three":"/js/vendor/three/three.module.js","three/addons/":"/js/vendor/three/addons/"}}</script>'
+MAIN = """<main id="main" class="guide">
+<div class="wrap"><div id="guide" aria-live="polite"><p class="g-load">Loading…</p></div>
+<noscript><p class="g-load">The shop needs JavaScript. Call 907.202.5634 and we’ll help you order.</p></noscript></div>
+</main>"""
+
+
+@router.get(PAGE, include_in_schema=False)
+def guide_page() -> HTMLResponse:
+    """Same header, footer and icons as shop.html, so the two can't drift apart."""
+    page = (_repo_root() / "shop.html").read_text(encoding="utf-8")
+    page, n = re.subn(r'<main id="main">.*?</main>', lambda _: MAIN, page, flags=re.S)
+    if n != 1:
+        raise RuntimeError("shop.html layout changed: expected one <main id=\"main\">")
+    page = re.sub(r"<title>.*?</title>", "<title>Build yours | Hoodoo AK</title>", page, count=1, flags=re.S)
+    page = page.replace("</head>", f'  <link rel="stylesheet" href="css/shop-guide.css">\n  {IMPORTMAP}\n</head>', 1)
+    page = page.replace('<script src="js/shop-guide-data.js"></script>\n', "").replace('<script src="js/shop-tiles.js"></script>\n', "")
+    page = page.replace("</body>", '<script src="js/shop-guide-data.js"></script>\n<script type="module" src="js/shop-guide.js"></script>\n</body>', 1)
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})

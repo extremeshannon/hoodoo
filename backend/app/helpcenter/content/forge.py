@@ -86,8 +86,16 @@ SECTIONS = [
      ]},
     {"key": "products", "title": "Products", "icon": "box", "href": "/forge/products",
      "summary": "The product library, variants, 3D preview, routing and store listings.",
-     "paths": ["/forge/products"],
+     "paths": ["/forge/products", "/forge/shop-guide"],
      "articles": [
+        {"slug": "guide", "title": "Shop Guide", "body": [
+            ("p", "The store asks one question at a time, such as Wing Covers, Cessna 150 / 152, Cessna 150L, then shows one page with the base price, colors, options and a 3D view. Products > Shop Guide sets those steps."),
+            ("list", ["Customers see only paths that end at a product with a price that is turned on in the store. Staff who are signed in see every path, with what it still needs.",
+                      "The price, options and store switch stay on the product page. A model that costs more is a price change on its option choice.",
+                      "“Answers this path already gives” fills in an option for the customer, such as MODEL=150L. The option and choice must exist on the product.",
+                      "Color lists cost nothing extra. Mark a list as real once it matches the fabric on the shelf.",
+                      "Undo last change puts back the one before. Removing a step never deletes a product."]),
+        ]},
         {"slug": "lib", "title": "Product library", "body": [
             ("p", "Every product the shop makes, with its files, variants, sizing and routing (the steps to make it). Open Product shows its workspace."),
             ("p", "Products marked In Work are left out of the normal list. Show In Work brings them back, and a search says when it also matches hidden ones. "

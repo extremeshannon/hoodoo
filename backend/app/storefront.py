@@ -130,6 +130,10 @@ def price_store_line(db: Session, code: str, configuration: dict[str, Any]):
             raise StorePricingError(f"Choose {g['label'].lower()} for {product.name}")
         unit += Decimal(str(choice["priceAdjust"]))
         parts.append(f"{g['label']}: {choice['label']}")
+    from app.storefront_guide import quote_only
+
+    if quote_only(db, code, sel):
+        raise StorePricingError(f"{product.name} with those options needs a quote first. Call 907.202.5634 or send a quote request")
     addons = {a["code"]: a for a in (listing.addons or [])}
     for aid in cfg.get("addon_ids") or []:
         a = addons.get(aid)

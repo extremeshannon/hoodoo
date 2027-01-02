@@ -24,7 +24,7 @@ DEFAULT_MESSAGE = "We're building our new online store. It opens soon. For order
 OPEN_PAGES = {"portal-login.html", "reset-password.html"}
 OPEN_PATHS = {"/login", "/forgot-password", "/reset-password"}
 BLOCKED_POSTS = ("/api/store/inquiries", "/api/store/uploads", "/api/store/account/register", "/api/orders")
-PAGE_ALIASES = {"/", "/register", "/quote", "/pricing", "/suit", "/dyesub", "/screenprint", "/embroidery", "/shop-configure"}
+PAGE_ALIASES = {"/", "/register", "/quote", "/pricing", "/suit", "/dyesub", "/screenprint", "/embroidery", "/shop-configure", "/shop-guide.html"}
 
 _cache: tuple[float, dict[str, Any]] = (0.0, {})
 _pages: set[str] | None = None

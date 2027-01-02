@@ -1,0 +1,238 @@
+"""The guided shop: what customers and staff see at each step, prices per model, and editing it in Forge."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import delete, select
+
+from app.database import SessionLocal
+from app.mfg.models import MfgProduct, MfgProductCategory, MfgProductOption, MfgProductOptionValue
+from app.storefront import price_store_line
+from app.storefront_models import StoreListing, StoreSetting
+from tests.test_forge_north_actions import H, _post
+from tests.test_forge_north_live import _FORGE_HOST, _sign_in, _staff_user
+from tests.test_storefront import _customer, _script_json
+
+URL = "/forge/shop-guide"
+WING = "RND-WING-COVER-C150"
+
+
+MINE = (WING, "RND-COVER-BAG")
+
+
+@pytest.fixture(autouse=True)
+def clean():
+    """Start without these products or a saved guide. Copies that came with the database are set aside, then put back."""
+    with SessionLocal() as db:
+        for p in db.scalars(select(MfgProduct).where(MfgProduct.code.in_(MINE))):
+            p.code = f"ASIDE-{p.code}"
+        db.execute(delete(StoreSetting).where(StoreSetting.key == "shop_guide"))
+        db.commit()
+    yield
+    with SessionLocal() as db:
+        db.execute(delete(StoreSetting).where(StoreSetting.key == "shop_guide"))
+        for p in db.scalars(select(MfgProduct).where(MfgProduct.code.in_(MINE))).all():
+            db.execute(delete(StoreListing).where(StoreListing.product_id == p.id))
+            db.delete(p)
+        db.flush()
+        for p in db.scalars(select(MfgProduct).where(MfgProduct.code.in_([f"ASIDE-{c}" for c in MINE]))):
+            p.code = p.code.removeprefix("ASIDE-")
+        db.commit()
+
+
+def _product(code=WING, options=None, price="400.00", in_store=True, prices=None):
+    options = {"MODEL": ["150L", "152"], "VG": ["NO", "YES"]} if options is None else options
+    with SessionLocal() as db:
+        cat = MfgProductCategory(code=f"SG{uuid4().hex[:6].upper()}", name="Guide test")
+        db.add(cat)
+        db.flush()
+        p = MfgProduct(category_id=cat.id, code=code, name=f"Name of {code}", product_type="manufactured", fulfillment_type="made_to_order")
+        db.add(p)
+        db.flush()
+        for o, vals in options.items():
+            opt = MfgProductOption(product_id=p.id, code=o, name=o.title())
+            db.add(opt)
+            db.flush()
+            db.add_all([MfgProductOptionValue(option_id=opt.id, code=v, label=v.title(), sort_order=i) for i, v in enumerate(vals)])
+        db.add(StoreListing(product_id=p.id, in_store=in_store, price=Decimal(price) if price else None, section="other",
+                            option_prices=prices if prices is not None else {"MODEL": {"152": "25.00"}, "VG": {"YES": "60.00"}}, addons=[]))
+        db.commit()
+
+
+def _guide(client, **kw):
+    return _script_json(client.get("/js/shop-guide-data.js", **kw).text, "HAK_GUIDE")
+
+
+def _at(data, path):
+    level, node = data["lines"], None
+    for slug in path.split("/"):
+        node = next((n for n in level if n["slug"] == slug), None)
+        if node is None:
+            return None
+        level = node.get("children") or []
+    return node
+
+
+def test_public_sees_nothing_until_something_is_for_sale(client):
+    assert _guide(client)["lines"] == []
+    _product(price=None)
+    assert _guide(client)["lines"] == []
+    page = client.get("/shop-guide.html")
+    assert page.status_code == 200 and 'id="guide"' in page.text and "js/shop-guide.js" in page.text and "Featured products" not in page.text
+
+
+def test_path_ends_at_the_model_with_its_own_base_price(client):
+    _product()
+    data = _guide(client)
+    assert [n["slug"] for n in data["lines"]] == ["wing-covers"] and data["lines"][0]["from"] == 400
+    assert _at(data, "wing-covers/cessna-206-207") is None
+    a, b = (_at(data, f"wing-covers/cessna-150-152/{m}")["leaf"]["items"][0] for m in ("150l", "152"))
+    assert (a["base"], b["base"]) == (400, 425) and a["sel"] == {"MODEL": "150L"}
+    assert [g["id"] for g in a["groups"]] == ["VG"]  # the model isn't asked twice
+    assert _at(data, "wing-covers/cessna-150-152/152")["leaf"]["noun"] == "Wing Covers"
+    assert "missing" not in a and "sample" not in str(data)
+    with SessionLocal() as db:  # the order is priced the same way
+        unit = price_store_line(db, WING, {"option_selections": b["sel"] | {"VG": "YES"}})[2]
+    assert unit == Decimal("485.00")
+
+
+def test_options_without_a_pattern_are_refused_at_checkout(client):
+    from app.storefront import StorePricingError
+
+    _product(options={"MODEL": ["150L"], "STOL": ["NONE", "SPORTSMAN"]}, prices={})
+    assert _at(_guide(client), "wing-covers/cessna-150-152/150l")["leaf"]["quote_if"] == {"STOL": ["ROBERTSON", "SPORTSMAN"]}
+    with SessionLocal() as db:
+        assert price_store_line(db, WING, {"option_selections": {"MODEL": "150L", "STOL": "NONE"}})[2] == 400
+        with pytest.raises(StorePricingError, match="needs a quote"):
+            price_store_line(db, WING, {"option_selections": {"MODEL": "150L", "STOL": "SPORTSMAN"}})
+
+
+def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
+    _product(options={"SET": ["A", "B"]}, in_store=False)
+    assert _guide(client)["lines"] == []
+    _, h = _customer(client)
+    assert _guide(client, headers=h)["lines"] == []
+    client.cookies.clear()
+    _sign_in(client, _staff_user())
+    data = _guide(client, headers=_FORGE_HOST)
+    item = _at(data, "wing-covers/cessna-150-152/150l")["leaf"]["items"][0]
+    assert data["staff"] and not item["sale"] and item["groups"] == []
+    text = " ".join(item["missing"])
+    assert "Not turned on in the store" in text and "MODEL" in text and "SET" in text
+    assert {n["slug"] for n in data["lines"]} == {"wing-covers", "cowl-covers", "windscreen-covers", "seat-covers", "plate-carriers", "jumpsuits", "apparel"}
+
+
+def test_missing_option_is_never_sold_as_the_wrong_model(client):
+    _product(options={"VG": ["NO", "YES"]})
+    assert _guide(client)["lines"] == []
+
+
+def test_accessory_offered_only_when_it_is_for_sale(client):
+    _product()
+    _product("RND-COVER-BAG", options={}, price="30.00", in_store=False)
+    leaf = _at(_guide(client), "wing-covers/cessna-150-152/150l")["leaf"]
+    assert leaf["accessories"] == []
+    with SessionLocal() as db:
+        p = db.scalar(select(MfgProduct).where(MfgProduct.code == "RND-COVER-BAG"))
+        db.get(StoreListing, p.id).in_store = True
+        db.commit()
+    leaf = _at(_guide(client), "wing-covers/cessna-150-152/150l")["leaf"]
+    assert [a["product"] for a in leaf["accessories"]] == ["RND-COVER-BAG"]
+
+
+def test_maintenance_covers_the_guide(client):
+    from app import storefront_mode
+
+    _product()
+    with SessionLocal() as db:
+        storefront_mode.save(db, True, "Back soon.", None)
+    try:
+        assert client.get("/shop-guide.html").status_code == 503
+        assert client.get("/api/store/guide").json()["lines"] == []
+        _sign_in(client, _staff_user())
+        assert client.get("/shop-guide.html", headers=_FORGE_HOST).status_code == 200
+    finally:
+        with SessionLocal() as db:
+            storefront_mode.save(db, False, "", None)
+    assert client.get("/api/store/guide").json()["lines"][0]["slug"] == "wing-covers"
+
+
+def test_editing_needs_permission_and_other_sites_are_refused(client):
+    assert client.get(URL, headers=_FORGE_HOST, follow_redirects=False).status_code != 200
+    _sign_in(client, _staff_user())
+    page = client.get(URL, headers=_FORGE_HOST)
+    assert page.status_code == 200 and "Cessna 150L" in page.text and 'action="/forge/shop-guide/step"' not in page.text
+    data = {"path": "wing-covers", "title": "X"}
+    assert client.post(f"{URL}/step", data=data, headers=H, follow_redirects=False).status_code in (302, 303, 401, 403, 404)
+    client.cookies.clear()
+    _sign_in(client, _staff_user("mfg_admin"))
+    assert client.post(f"{URL}/step", data=data, headers={**H, "origin": "https://evil.example"}, follow_redirects=False).status_code == 403
+    client.cookies.clear()
+    _product()
+    assert _at(_guide(client), "wing-covers")["title"] == "Wing Covers"
+
+
+def test_edit_add_move_hide_remove_undo(client):
+    _product()
+    _sign_in(client, _staff_user("mfg_admin"))
+
+    def public():
+        with SessionLocal() as db:
+            from app.storefront_guide import build
+
+            return build(db, False)
+
+    series = "wing-covers/cessna-150-152"
+    _post(client, f"{URL}/step", {"path": series, "title": "150 and 152", "blurb": "", "prompt": "Which one?"}, "Saved 150 and 152")
+    assert _at(public(), series)["title"] == "150 and 152"
+    _post(client, f"{URL}/add", {"path": series, "title": "Cessna 152 II", "product": WING, "preset": "model=152"}, "Added Cessna 152 II")
+    new = _at(public(), f"{series}/cessna-152-ii")
+    assert new["leaf"]["items"][0]["base"] == 425 and new["leaf"]["scene"]["kind"] == "plane"
+    _post(client, f"{URL}/move", {"path": f"{series}/152", "dir": "up"}, "Moved")
+    assert [n["slug"] for n in _at(public(), series)["children"]][:2] == ["152", "150l"]
+    _post(client, f"{URL}/step", {"path": f"{series}/152", "title": "Cessna 152", "product": WING, "preset": "MODEL=152", "hidden": "1"}, "Hidden")
+    assert _at(public(), f"{series}/152") is None
+    _post(client, f"{URL}/remove", {"path": "wing-covers"}, "Took Wing Covers out")
+    assert public()["lines"] == []
+    _post(client, f"{URL}/undo", {}, "Put the guide back")
+    assert _at(public(), f"{series}/cessna-152-ii")
+
+
+def test_bad_edits_change_nothing(client):
+    _sign_in(client, _staff_user("mfg_admin"))
+    leaf = "wing-covers/cessna-150-152/150l"
+    _product()
+    for path, data, words in [
+        ("step", {"path": leaf, "title": "A", "product": "NO-SUCH", "preset": ""}, "no product NO-SUCH"),
+        ("step", {"path": leaf, "title": "A", "product": WING, "preset": "150L"}, "OPTION=CHOICE"),
+        ("step", {"path": leaf, "title": " ", "product": WING, "preset": ""}, "needs a name"),
+        ("step", {"path": "nope", "title": "A"}, "there any more"),
+        ("add", {"path": leaf, "title": "A"}, "goes under"),
+        ("colors", {"key": "cover", "colors": "Red red"}, "screen color"),
+    ]:
+        r = client.post(f"{URL}/{path}", data=data, headers=H, follow_redirects=False)
+        assert r.status_code == 303
+        assert words in client.get(r.headers["location"], headers=_FORGE_HOST).text, words
+    with SessionLocal() as db:
+        assert db.get(StoreSetting, "shop_guide") is None
+
+
+def test_styles_and_colors_round_trip(client):
+    from app.storefront_guide_default import DEFAULT
+    from app.storefront_guide_pages import parse_colors, parse_styles, styles_text
+
+    n = 0
+    stack = list(DEFAULT["lines"])
+    while stack:
+        node = stack.pop()
+        stack += node.get("children") or []
+        if node.get("styles"):
+            n += 1
+            assert parse_styles(styles_text(node["styles"]), node["styles"]["dims"]) == [
+                {k: v for k, v in i.items() if v} for i in node["styles"]["items"]]
+    assert n > 10
+    for p in DEFAULT["palettes"].values():
+        assert parse_colors("\n".join(f"{c[1]} {c[2]}" for c in p["colors"]), p["colors"]) == p["colors"]
