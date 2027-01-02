@@ -10,7 +10,9 @@ has been sewn or fitted. The codes are temporary on purpose: no permanent HF- nu
 
 Layout Shannon approved 2027-01-02: variants are aircraft models only. STOL kit, wing extensions and vortex generators
 are options. Accessories are their own products. RND-AIRCRAFT-COVERS is the internal overview and holds the two shared
-direction sets. To add a series, add one row to SERIES (and its wing sets to WING_SETS once a pattern exists).
+direction sets. Internal reference notes, such as other makers' prices, are not in this file because the repository is public. Pass them
+as JSON ({product code: text}) in COVER_REFERENCE_NOTES. Without it, what is already in Forge stays.
+To add a series, add one row to SERIES (and its wing sets to WING_SETS once a pattern exists).
 
 Safe to re-run. What is missing gets created. Text this script wrote earlier (see WRITTEN_BEFORE) is brought up to date;
 text somebody changed by hand is left alone and reported. Changed directions are saved as a new draft revision, so the
@@ -25,6 +27,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import json
+import os
 import sys
 
 from sqlalchemy import delete, select, text
@@ -222,6 +226,13 @@ SERIES = [
 NEXT_SERIES = "Cessna 170, 172, 180/185 and 182; Piper PA-12, PA-14 and PA-18"
 # The choices stay empty until real fabric colors are picked. The store skips an option with no choices.
 COLOR = ("COLOR", "Color", [])
+NO_YES = [("NO", "No"), ("YES", "Yes")]
+COVER_OPTIONS = {
+    "WING": OPTIONS,
+    "COWL": [("EXHAUST", "Extended exhaust sleeve", NO_YES), ("SKI", "Ski openings", NO_YES), ("PREHEAT", "Preheat opening", NO_YES)],
+    "WINDSCREEN": [("SKYLIGHT", "Skylight cover", NO_YES)],
+    "TAIL": [],
+}
 # cover code, product name ending, store group, customer description ({a} = the aircraft)
 COVERS = [
     ("WING", "Wing Covers", "Wing Covers",
@@ -234,6 +245,38 @@ COVERS = [
     ("WINDSCREEN", "Windscreen Cover", "Windscreen Covers",
      "Windscreen cover for {a}. For parked aircraft only: take it off and count every piece before flight. Still being "
      "designed; there is no pattern yet."),
+    ("TAIL", "Tail Covers", "Tail Covers",
+     "Tail covers for {a}. For parked aircraft only: take every piece off and count them before flight, and check the tail by "
+     "hand for frost, snow and ice. Still being designed; there is no pattern yet."),
+]
+# Covers that fit by size, not by aircraft series. Code, name, cover type, description, option name, variants, internal notes, guide.
+TO_CONFIRM = "The sizes listed come from another maker's range. To be confirmed by Shannon."
+EXTRAS = [
+    ("RND-SPOILER-STRIPS", "Wing Spoiler Strips", "Spoiler Strips",
+     "Spoiler strips for the wings of a parked aircraft, used in place of full wing covers. They do not keep frost, snow or ice off. "
+     "Take them off, count them, and clear the whole wing by hand before flight. Still being designed.",
+     "", [],
+     ["Shannon asked for these on 2027-01-02.", "Used on a bare wing instead of a full cover.", "They don't keep frost, snow or ice off the wing.",
+      "A red streamer comes with every set. It is a safety item, not optional.",
+      "Measure several wings before saying one size fits them all."], "SPOILER"),
+    ("RND-SPINNER-COVER", "Spinner Cover", "Spinner Covers",
+     "Spinner cover for a parked aircraft with a 2-blade or 3-blade propeller. Take it off and count it before flight, and never "
+     "start the engine with it on. Still being designed.",
+     "Propeller", [("2-BLADE", "2-blade propeller"), ("3-BLADE", "3-blade propeller")],
+     [TO_CONFIRM], "PROP"),
+    ("RND-PROP-COVERS", "Propeller Blade Covers", "Propeller Covers",
+     "Covers for the propeller blades of a parked aircraft, sold per blade. Take them off and count them before flight, and never "
+     "start the engine with them on. Still being designed.",
+     "Type", [("INSULATED", "Insulated"), ("PLAIN", "Not insulated")],
+     ["Sold per blade.", "The two types come from another maker's range. To be confirmed by Shannon."], "PROP"),
+    ("RND-TIRE-COVERS", "Tire Covers", "Tire Covers",
+     "Tire covers for a parked aircraft. Take them off and count them before flight. Still being designed.",
+     "Tire size", [("850-6", "8.50-6"), ("26-31", "26 to 31 in"), ("35", "35 in")],
+     [TO_CONFIRM], "TIRE"),
+    ("RND-FLOAT-COVERS", "Float Covers", "Float Covers",
+     "Covers for the floats of a parked aircraft. Take them off and count them before flight. Still being designed.",
+     "Float size", [("3400", "Floats up to 3,400 lb"), ("5000", "Floats 3,500 to 5,000 lb")],
+     ["Shannon asked for these on 2027-01-02.", TO_CONFIRM], "FLOAT"),
 ]
 ACCESSORIES = [
     ("RND-COVER-STRAPS", "Cover Tie-Down Straps",
@@ -274,6 +317,8 @@ def product_lines() -> str:
     for series in SERIES:
         lines.append(f"{series['name']} (" + ", ".join(m[1].replace("Cessna ", "") for m in series["models"]) + ")")
         lines += [f"- {ending}: {FORGE}{cover_code(cover, series)}" for cover, ending, *_ in COVERS]
+    lines.append("Extras, by size")
+    lines += [f"- {extra[1]}: {FORGE}{extra[0]}" for extra in EXTRAS]
     lines.append("Accessories")
     lines += [f"- {name}: {FORGE}{code}" for code, name, *_ in ACCESSORIES]
     return "\n".join(lines)
@@ -287,7 +332,7 @@ OPTION_EFFECT = {
 }
 SPECIFICATIONS["Products"] = {
     f"{s['name']}": ", ".join(cover_code(c[0], s) for c in COVERS) for s in SERIES
-} | {"Accessories": ", ".join(a[0] for a in ACCESSORIES), "Next, once measured": NEXT_SERIES}
+} | {"Extras": ", ".join(e[0] for e in EXTRAS), "Accessories": ", ".join(a[0] for a in ACCESSORIES), "Next, once measured": NEXT_SERIES}
 
 OPEN_WORK = [
     "Cowl and windscreen scans and measurements.",
@@ -297,6 +342,9 @@ OPEN_WORK = [
 OPEN_LINES = "\n".join(f"- {q}" for q in OPEN_WORK)
 QUESTIONS = [
     "Does the U206F have vortex generators?",
+    "Cowl covers: are the exhaust and preheat openings standard, or extras the customer picks?",
+    "Red tabs on left covers and green on right, to match the navigation lights: yes or no?",
+    "Spinner, propeller and tire covers: does Shannon want to make these, and which first?",
     "Can the laser cut one piece across feeds? Cut one long piece in scrap and check that the joins line up.",
 ]
 QUESTION_LINES = "\n".join(f"- {q}" for q in QUESTIONS)
@@ -308,12 +356,14 @@ Next, once measured: {NEXT_SERIES}. No products made for these yet.
 HOW THEY ARE SET UP
 - One product per cover type and aircraft series. Variants are aircraft models only.
 - On wing covers, the STOL kit, wing extensions and vortex generators are options.
+- On cowl covers, the exhaust sleeve, ski openings and preheat opening are options. On windscreen covers, the skylight cover is.
+- Spoiler strips and float, spinner, propeller and tire covers are one product each, grouped as extras. Their sizes are to be confirmed by Shannon.
 - A STOL kit changes the size of every panel, so each STOL kit needs its own pattern set. Extensions add a panel. Vortex generators add the smooth strip.
 - Accessories are their own products.
 
 HOW CUSTOMERS WILL SHOP (Shannon, 2027-01-02)
 - Cover type, then series, then model, then base price, then colors and options, with a 3D view.
-- Customers should see as few products as possible: Wing Covers, Cowl Covers and Windscreen Covers. Accessories are offered with a cover, not beside it.
+- Customers should see as few products as possible: Wing, Cowl, Windscreen and Tail Covers, with Spoiler Strips and Float, Spinner, Propeller and Tire Covers grouped as extras. Accessories are offered with a cover, not beside it.
 - Each model has its own base price. Options add to it. No prices are set.
 - Color is an option. The colors are still to be chosen.
 - The store can't do all of this yet, and the covers are not in the store.
@@ -400,6 +450,14 @@ def shared_links(overview_id) -> str:
             f"- Fit check and testing: {page}-4-TEST")
 
 
+def care_link(overview_id) -> str:
+    return f"- Before every flight, and care for all covers: {FORGE}{overview_id}?tab=directions&v={CODE}-6-CARE"
+
+
+TABS = ("OPEN QUESTION: LEFT AND RIGHT TABS\n- Idea, not decided: red tabs on left covers and green tabs on right covers, matching the "
+        "navigation lights. The draft install guide assumes it.\n- The warning streamers stay red on both sides.")
+
+
 def cover_notes(cover: str, series: dict, overview_id) -> str:
     models = "\n".join(f"- {label}: " + (status if cover == "WING" else "No pattern until it is scanned and measured.")
                        for _, label, status in series["models"])
@@ -411,13 +469,21 @@ def cover_notes(cover: str, series: dict, overview_id) -> str:
         parts.append("EXAMPLES\n" + "\n".join(f"- {e}" for e in series["examples"]))
         parts.append(f"COMES WITH EVERY SET\n- Red warning streamers, 4 for the pair. They are a safety item, not optional.\n"
                      f"- Tie-down straps, plastic hooks: {series['straps']}.")
+        parts.append("STYLE\n- Our standard is solid panels with mesh vents and spoilers. Other makers also sell solid and all-mesh covers.")
     else:
-        parts.append("OPTIONS\n- Color: to be chosen. No other options yet.")
+        named = "\n".join(f"- {name}: " + " / ".join(v[1] for v in values) for _, name, values in COVER_OPTIONS[cover])
+        parts.append("OPTIONS\n- Color: to be chosen.\n" + named if named else "OPTIONS\n- Color: to be chosen. No other options yet.")
+        if cover == "COWL":
+            parts.append("OPEN QUESTION: STANDARD OR EXTRA\n- The plan already has exhaust and preheat openings in the design. Shannon needs to "
+                         "decide whether those two are standard or extras the customer picks.")
         parts.append("WAITING FOR\n- Scans and measurements. " + (
             "Plan: WeatherMAX shell, Thinsulate-type insulation, soft nylon lining, heat-resistant fabric around the exhaust and preheat openings. Not tested."
             if cover == "COWL" else
+            "No size, fabric or pattern has been chosen." if cover == "TAIL" else
             "Plan: breathable shell such as Sunbrella with a satin or microfiber lining. Vinyl and laminated nylon can craze the plastic. Not tested."))
-    parts += [SAFETY, shared_links(overview_id),
+    if cover in ("WING", "TAIL"):
+        parts.append(TABS)
+    parts += [SAFETY, shared_links(overview_id) + "\n" + care_link(overview_id),
               "STATUS\n- Nothing has been sewn or fitted. No price, not in the store.\n"
               "- Before any sale: test on real aircraft, have an aircraft mechanic look it over, and ask an insurer.\n"
               f"- Project overview, files and fabric notes: {FORGE}{CODE}"]
@@ -425,19 +491,37 @@ def cover_notes(cover: str, series: dict, overview_id) -> str:
 
 
 def cover_specs(cover: str, series: dict) -> dict:
-    specs = {"Cover type": dict((c[0], c[2]) for c in COVERS)[cover], "Series": series["name"],
+    specs = {"Cover type": dict((c[0], c[2]) for c in COVERS)[cover], "Store group": "Main covers", "Series": series["name"],
              "Model names for customers": {code: label for code, label, _ in series["models"]},
              "Base price": "Price not set. Each model gets its own",
              "Colors": "To be chosen",
              "Accessories offered with it": ", ".join(a[1] for a in ACCESSORIES),
              "Models": {label: status if cover == "WING" else "No pattern yet" for _, label, status in series["models"]}}
+    if COVER_OPTIONS[cover]:
+        specs["Options"] = {name: " / ".join(v[1] for v in values) for _, name, values in COVER_OPTIONS[cover]}
     if cover == "WING":
-        specs["Options"] = {name: " / ".join(v[1] for v in values) for _, name, values in OPTIONS}
         specs["What each option does to the pattern"] = OPTION_EFFECT
         specs["Drafted so far"] = series["drafted"]
         specs["Comes with every set"] = f"4 red warning streamers; tie-down straps, {series['straps']}"
         specs.update(series["tables"])
     return specs
+
+
+def extra_notes(extra: tuple, overview_id) -> str:
+    _, _, _, _, option, variants, facts, _ = extra
+    return "\n\n".join([
+        "NO DESIGN YET, NEEDS MEASURING\n" + "\n".join(f"- {x}" for x in facts),
+        *([f"{option.upper()}\n" + "\n".join(f"- {label}: no pattern yet." for _, label in variants)] if variants else []),
+        "OPTIONS\n- Color: to be chosen. No other options yet.", SAFETY, shared_links(overview_id) + "\n" + care_link(overview_id),
+        f"STATUS\n- Nothing has been made or tested. No price, not in the store.\n- Project overview: {FORGE}{CODE}"])
+
+
+def extra_specs(extra: tuple) -> dict:
+    _, _, kind, _, option, variants, _, _ = extra
+    return {"Cover type": kind, "Store group": "Extras", "Series": "Fits by size, not by aircraft series" if variants else "To be decided after measuring several wings",
+            **({"Model names for customers": dict(variants), "Picked by": option} if variants else {}),
+            "Base price": "Price not set. Each one gets its own" if variants else "Price not set",
+            "Colors": "To be chosen", "Design": "No design yet, needs measuring"}
 
 
 # Steps: (section, group heading, depth, text, pending)
@@ -685,6 +769,7 @@ SETS = [
     ("4-TEST", "Fit check and testing", "Fit check and testing: what to check before relying on a cover",
      "None of these checks has been done.", [], TEST_STEPS),
 ]
+CARE_SET = ("6-CARE", "Care and before every flight", "Care and before every flight: customer guide, shared by every cover")
 # Wing sets, which started out on the overview: old key there -> series code, model code. Same texts, same history.
 WING_SETS = [
     ("2-C150L", "Cessna 150L practice wing cover", "Cessna 150L practice wing cover: stock wing, cheap cloth",
@@ -695,10 +780,114 @@ WING_SETS = [
      "DO NOT CUT COVER FABRIC FROM THIS. Fitting cloth only: several sizes are guesses or borrowed, listed under Cut.", U206F_CUT, U206F_STEPS),
 ]
 WING_HOME = {"2-C150L": ("C150", "150L"), "3-P206B": ("C206", "P206B"), "5-U206F": ("C206", "U206F")}
-WAITING_STEPS = [("Not started", None, 0, "No pattern and no build steps yet. Scan and measure the aircraft first: see Measure the aircraft.", True)]
+
+# Customer care and install guides. Hoodoo's own wording.
+FLIGHT, CARE, ON, OFF = "Before every flight", "Care, all covers", "Putting it on", "Taking it off"
+GUIDE = "Customer care and install guide (draft)"
+GUIDE_NOTE = "DRAFT: NOT TRIED ON AN AIRCRAFT. CHECK BEFORE A CUSTOMER GETS IT."
+
+
+def lines(section: str, texts: list[str], group: str | None = None) -> list[tuple]:
+    return [(section, group, 0, t, False) for t in texts]
+
+
+FLIGHT_STEPS = lines(FLIGHT, [
+    "Take off every cover, plug and streamer.",
+    "Count the numbered tags back into the bag. The count must match the number on the bag.",
+    "Check the wings and tail by hand. Remove all frost, snow and ice, even if the aircraft was covered.",
+    "Check that the fuel vents, pitot tube and static ports are clear.",
+    "Never start the engine with a cowl, propeller or spinner cover on.",
+])
+CARE_STEPS = FLIGHT_STEPS + [(CARE, group, 0, body, False) for group, body in [
+    ("Season", "Use them for the cold months. Long summer sun wears out any fabric faster, so store them when you don't need them."),
+    ("Drying", "Hang covers until fully dry before you bag them. A wet cover can freeze to the wing or grow mildew in the bag."),
+    ("Frozen on", "Don't pull or pry a frozen cover. Warm the aircraft or wait for a thaw."),
+    ("Cleaning", "Brush off dirt, wash by hand with lukewarm water and a mild soap, rinse well and hang to dry. Spot clean oil gently. Don't machine wash, machine dry or iron."),
+    ("Cleaning", "Wash only when needed, because scrubbing wears off the water-repellent finish. When water soaks in instead of beading, treat the cover with a fabric water repellent."),
+    ("Heated hangar", "Loosen every bungee before you bring a covered aircraft inside, then take the covers off to dry."),
+    ("New paint or new fabric", "Wait until the finish has fully cured. Ask your paint shop or the finish maker how long that takes."),
+    ("Grit", "Wipe the aircraft and shake out the cover first. Grit under a cover scratches paint and windows."),
+    ("Wind", "Tie the aircraft down before you cover it. Take wing covers off if strong wind is forecast."),
+    ("Each month", "Look for worn bungees, cracked hooks, loose stitching and rubbed paint. Replace worn bungees in pairs."),
+]]
+GUIDES = {
+    "WING": lines(ON, [
+        "Each cover fits one wing. Red tabs mark the left wing and green tabs mark the right, the same as your navigation lights. Left and right are as seen from the pilot's seat.",
+        "Clear snow, ice and grit off the wing.",
+        "Lay the cover on the wing with the spoiler tubes up and toward the front.",
+        "Slip the tip pocket over the wingtip.",
+        "Walk toward the cabin, unrolling the cover as you go. Keep the front edge line on the nose of the wing.",
+        "Hook the bungee nearest the cabin first, then the one nearest the tip, then the rest. Each runs under the wing from the front hem to the back hem.",
+        "Snug the bungees evenly. The cover should lie flat without pulling on the ailerons or flaps.",
+        "Check that the fuel vents and pitot tube are not covered. Fit the pitot tube's own flagged cover.",
+        "Check that the red streamers hang free at the cabin end and the tip.",
+    ]) + lines("With vortex generators", ["Slide the cover on from front to back over the smooth strip. Don't drag it sideways."])
+       + lines(OFF, ["Unhook every bungee, fold the cover from the cabin toward the tip, and lift it clear."]),
+    "COWL": lines(ON, [
+        "Wait until the exhaust is cool enough to touch.",
+        "If your cover has an exhaust sleeve, slip it over the exhaust first.",
+        "Lay the cover over the top of the cowl and fit the nose piece behind the spinner.",
+        "Close the front opening, then pull the cover back snug toward the windscreen.",
+        "Fasten the belly strap.",
+        "If you have ski openings, close the flaps behind the ski cables.",
+    ]) + lines("Preheating", [
+        "Use the preheat opening only.",
+        "Keep fabric away from the heater outlet, hose and exhaust. Loosen the cover if it touches hot ducting.",
+        "Stay with the aircraft the whole time, and keep a fire extinguisher within reach.",
+    ]),
+    "WINDSCREEN": lines(ON, [
+        "Rinse or brush grit off the plastic. Don't rub it dry.",
+        "Lay the soft lining against the windscreen.",
+        "Fasten the belly strap first, then the others.",
+        "Snug them evenly so the cover can't flap. Flapping scratches plastic.",
+    ]),
+    "TAIL": lines(ON, [
+        "Slip the pocket over the tip of the tailplane.",
+        "If your tail has brace wires, open the flap, pass it around the wire and close it.",
+        "Hook the bungees, then join the left and right covers.",
+        "Check that the elevator and rudder are not under load.",
+    ]),
+    "PROP": lines(ON, [
+        "Treat the propeller as live. Check that the key is out, the magnetos are off and the mixture is at idle cutoff.",
+        "Slip one cover over each blade and fasten it at the hub.",
+        "Fit the spinner cover last. It helps keep blown snow out of the spinner, where it can freeze and cause vibration.",
+        "Hang the red streamer where the pilot will see it.",
+    ]),
+    "FLOAT": lines(ON, [
+        "Brush snow and grit off the float decks.",
+        "Match the left and right labels, with the label at the bow.",
+        "Lay the cover along the top of the float and fit the openings around the struts.",
+        "Close the openings, then hook the cords under the hull from one side to the other.",
+        "Snug the cords evenly, and check that the water rudder and its cables are clear.",
+    ]),
+    "SPOILER": lines(ON, [
+        "Tie the aircraft down and clear snow, ice and grit off the wing.",
+        "Lay the strip along the front of the wing with the tubes up.",
+        "Run each strap back over the wing and hook it at the trailing edge.",
+        "Snug the straps evenly, without pulling on the ailerons or flaps.",
+        "Check that the fuel vents and pitot tube are clear and the red streamer hangs free.",
+    ]) + lines("What they don't do", ["Spoiler strips don't keep frost, snow or ice off. Clear the whole wing by hand before flight."]),
+    "TIRE": lines(ON, [
+        "Chock the wheels first.",
+        "Slip the cover over the tire and fasten it behind the wheel, clear of the brake line.",
+    ]),
+}
+
+
+def guide_text(kind: str, name: str, overview_id) -> tuple[list, list]:
+    """What one product's guide should say, and its steps."""
+    steps = FLIGHT_STEPS + GUIDES[kind]
+    parts = [GUIDE_NOTE]
+    if kind == "WING":
+        parts.append("Red and green tabs are an idea, not decided. Change the first step if the answer is no.")
+    else:
+        parts.append("NO PATTERN YET. Nothing to cut or sew. Scan and measure the aircraft first.")
+    parts.append(shared_links(overview_id) + "\n" + care_link(overview_id))
+    return [f"{GUIDE}: {name}", "\n\n".join(parts), [], [list(s) for s in steps]], steps
+
 
 DEV_SUMMARY = f"""Wing covers, insulated cowl covers and windscreen covers for parked aircraft in Alaska, starting with Shannon's own Cessna 150L, P206B and U206F. Shannon will sell these covers. On hold: wing patterns drafted for all three, nothing sewn or fitted.
-Laid out as one product per cover type and aircraft series, with models as variants, and accessories as their own products. {CODE} is the overview that links them all.
+Laid out as one product per cover type and aircraft series, with models as variants. Spoiler strips and float, spinner, propeller and tire covers are extras, one product each. Accessories are their own products. {CODE} is the overview that links them all.
 Temporary RND- codes, in the Aircraft category and In Work. No permanent HF- numbers, no prices, not in the store.
 They are sewing products, so they are not in the Get Out Aviation or SkyForge aircraft records.
 Safety: covers are for parked aircraft only. Bright fabric, red streamers, a numbered tag on every piece, and count them off before flight. A cover doesn't prove the wing is clean.
@@ -706,7 +895,7 @@ Before any sale: test on real aircraft, have an aircraft mechanic look them over
 DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fitting cloths), a pattern maker for 11 models, and measuring sheets.
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
 Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Its bed is 1600 x 1000 mm and the auto feed works. The rotary press takes complete rolls. The covers will be sold.
-In Forge: 6 cover products (wing, cowl, windscreen for the Cessna 150/152 and 206/207), 4 accessories, and the overview. The wing covers have STOL kit, extension and vortex generator options. Draft directions: three wing sets, and two shared sets on the overview. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
+In Forge: 8 cover products (wing, cowl, windscreen and tail for the Cessna 150/152 and 206/207), 5 extras (spoiler strips, float, spinner, propeller, tire), 4 accessories, and the overview. Wing, cowl and windscreen covers have options. Draft directions: three wing sets, two shared sets on the overview, and a customer care and install guide for every cover, not tried on an aircraft. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
 DEV_NEXT = f"""Still needed:
 {OPEN_LINES}
 Questions for Shannon:
@@ -714,25 +903,40 @@ Questions for Shannon:
 Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans; then add the next series once measured ({NEXT_SERIES}).
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
 UPDATE_REPLY = (
-    "Laid out the way Shannon approved: one product per cover type and aircraft series, aircraft models as variants, STOL kit, "
-    "wing extensions and vortex generators as options on the wing covers, and accessories as their own products. All are "
-    "temporary codes in the Aircraft category, on hold, In Work, no price, not in the store. The 150L, P206B and U206F wing sets moved to the wing cover "
-    "products with their history. Measure the aircraft and Fit check and testing stay on the overview for all of them.\n\n"
-    "Set up for how Shannon wants customers to shop: cover type, series, model, base price, then colors and options, with a 3D view. "
-    "Prices and colors are not chosen yet.\n\n"
-    + PRODUCT_LINES + f"\n\nOverview: {FORGE}{CODE}"
+    "Used the samples Shannon sent for topics, product range and reference prices. The guides are in Hoodoo's own wording.\n\n"
+    "Added: a draft care and install guide on every cover product, with one shared set on the overview for Before every flight and care. "
+    "Nobody has tried it on an aircraft, so check it before a customer gets it. New placeholders with no design yet: tail covers for both series, "
+    "wing spoiler strips, and float, spinner, propeller and tire covers. Shannon named the float, tail and windscreen covers and spoiler strips. New options, no prices: exhaust sleeve, ski openings and preheat opening on "
+    "cowl covers, and a skylight cover on windscreen covers. Reference prices are in the internal notes only.\n\n"
+    "Questions for Shannon:\n" + QUESTION_LINES + "\n\n" + PRODUCT_LINES + f"\n\nOverview: {FORGE}{CODE}"
 )
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
+    "RND-WINDSCREEN-COVER-C206-BD": {"8d98bdd37ae3efe4"},
+    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307"},
+    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6"},
+    "RND-COWL-COVER-C206-BD": {"da0b7ee252c052aa"},
+    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5"},
+    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8"},
+    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1"},
+    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072"},
+    "RND-WINDSCREEN-COVER-C150-BD": {"d39381f2e2ab7222"},
+    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182"},
+    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5"},
+    "RND-COWL-COVER-C150-BD": {"d7689d79e1d82ca4"},
+    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16"},
+    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8"},
+    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c"},
+    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da"},
     "5-U206F": {"50cd3ee29a264268"},
     "name": {"17603cb3a8802454"},
     "description": {"262f1ba4e7c9e00b", "6a5b7b8f4a62d87f"},
-    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf"},
-    "summary": {"9d80f4c6d89041e5", "02330a294c8287be"},
-    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b"},
-    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f"},
+    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f", "6669b955103f564a"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e"},
+    "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0"},
+    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f"},
+    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f", "710a8245431cc52e"},
     "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1", "e4afda439fd3b479"},
     "2-C150L": {"3ae74954d8a1c340", "04812f3e10d36ec3"},
     "3-P206B": {"a6f67a3af5a5bd59", "a81b2a86aff16fe9"},
@@ -777,14 +981,19 @@ def add_revision(db, ins, number: int, cut: list, steps: list) -> None:
                                   group_label=group, depth=depth, pending=pending))
 
 
+REFERENCE_MARK = "\n\nINTERNAL REFERENCE, NEVER FOR CUSTOMERS\n"
+REFERENCE = json.loads(os.environ.get("COVER_REFERENCE_NOTES") or "{}")
+
+
 def load_row(db, code: str, name: str, description: str, specifications: dict, notes: str) -> MfgProduct:
     """Create the product through the app, or bring text this script wrote up to date."""
     wanted = {"name": name, "description": description, "specifications": specifications, "notes": notes}
+    reference = REFERENCE.get(code, "")
     product = db.scalar(select(MfgProduct).where(MfgProduct.code == code))
     if product is None:
         category = db.scalar(select(MfgProductCategory).where(MfgProductCategory.code == "AIRCRAFT"))
         product = create_product(db, {
-            "category_id": category.id, "code": code, **wanted,
+            "category_id": category.id, "code": code, **wanted, "notes": notes + (REFERENCE_MARK + reference if reference else ""),
             "product_type": "manufactured", "fulfillment_type": "quote_required", "manufacturing_status": "on_hold",
         }, None)
         set_organization_stage(db, product.id, "in_work", SOURCE, None)
@@ -792,7 +1001,14 @@ def load_row(db, code: str, name: str, description: str, specifications: dict, n
         return product
     print("exists", code, product.id)
     prefix = "" if code == CODE else f"{code} "
-    changes = {k: v for k, v in wanted.items() if stale(f"{prefix}{k}", getattr(product, k), v)}
+    own, _, kept = (product.notes or "").partition(REFERENCE_MARK)
+    found = {k: own if k == "notes" else getattr(product, k) for k in wanted}
+    changes = {k: v for k, v in wanted.items() if stale(f"{prefix}{k}", found[k], v)}
+    if kept and reference and kept != reference:
+        print("  reference notes differ, left alone")
+    if "notes" in changes or (reference and not kept):
+        tail = kept or reference
+        changes["notes"] = changes.get("notes", own) + (REFERENCE_MARK + tail if tail else "")
     if changes:
         update_product(db, product.id, changes, None)
         print("  updated", ", ".join(changes))
@@ -887,23 +1103,27 @@ def drop_moved_variants(db, overview) -> None:
 
 def load_products(db) -> MfgProduct:
     overview = load_row(db, CODE, "Aircraft Covers (project overview)", DESCRIPTION, SPECIFICATIONS, NOTES)
-    ids = load_options(db, overview, [("SET", "Set", [(s[0], s[1]) for s in SETS])])
+    ids = load_options(db, overview, [("SET", "Set", [(s[0], s[1]) for s in SETS + [CARE_SET]])])
     for key, label, tab, intro, cut, steps in SETS:
         variant = load_variant(db, overview, f"{CODE}-{key}", tab, ids["SET", key])
         load_directions(db, overview, variant, f"{CODE}-{key}-BD", key, directions(label, intro, cut, steps), cut, steps)
+    variant = load_variant(db, overview, f"{CODE}-{CARE_SET[0]}", CARE_SET[2], ids["SET", CARE_SET[0]])
+    load_directions(db, overview, variant, f"{CODE}-{CARE_SET[0]}-BD", CARE_SET[0],
+                    [f"{GUIDE}: before every flight, and care for all covers", f"{GUIDE_NOTE}\n\nShared by every cover. Each cover's own guide has its install steps.",
+                     [], [list(s) for s in CARE_STEPS]], [], CARE_STEPS)
     links = shared_links(overview.id)
     for series in SERIES:
         for cover, ending, _, description in COVERS:
             code = cover_code(cover, series)
             product = load_row(db, code, f"{series['name']} {ending}", description.format(a=series["a"]),
                                cover_specs(cover, series), cover_notes(cover, series, overview.id))
-            options = [("MODEL", "Model", [(m[0], m[1]) for m in series["models"]])] + [COLOR] + (OPTIONS if cover == "WING" else [])
+            options = [("MODEL", "Model", [(m[0], m[1]) for m in series["models"]])] + [COLOR] + COVER_OPTIONS[cover]
             ids = load_options(db, product, options)
             variants = {m[0]: load_variant(db, product, f"{code}-{m[0]}", m[1], ids["MODEL", m[0]]) for m in series["models"]}
+            guide_code = f"{code}-CARE-BD" if cover == "WING" else f"{code}-BD"
+            wanted, steps = guide_text(cover, f"{series['name']} {ending}", overview.id)
+            load_directions(db, product, None, guide_code, guide_code, wanted, [], steps)
             if cover != "WING":
-                load_directions(db, product, None, f"{code}-BD", f"{code}-BD",
-                                directions(f"{series['name']} {ending}: waiting for measurements", "NO PATTERN YET. Nothing to cut or sew.", [], WAITING_STEPS, links),
-                                [], WAITING_STEPS)
                 continue
             for key, label, _, intro, cut, steps in WING_SETS:
                 home, model = WING_HOME[key]
@@ -912,6 +1132,14 @@ def load_products(db) -> MfgProduct:
                 load_directions(db, product, variants[model], f"{code}-{model}-BD", key, directions(label, intro, cut, steps, links), cut, steps,
                                 old_code=f"{CODE}-{key}-BD")
     drop_moved_variants(db, overview)
+    for extra in EXTRAS:
+        code, name, _, description, option, variants, _, kind = extra
+        product = load_row(db, code, name, description, extra_specs(extra), extra_notes(extra, overview.id))
+        ids = load_options(db, product, ([("MODEL", option, variants)] if variants else []) + [COLOR])
+        for value, label in variants:
+            load_variant(db, product, f"{code}-{value}", label, ids["MODEL", value])
+        wanted, steps = guide_text(kind, name, overview.id)
+        load_directions(db, product, None, f"{code}-BD", f"{code}-BD", wanted, [], steps)
     for code, name, description, facts, specs in ACCESSORIES:
         notes = "\n".join(f"- {x}" for x in facts)
         load_row(db, code, name, description, {"Cover type": "Accessory", "How it is sold": "Offered with a cover, not listed beside the covers", "Price": "Price not set", **specs},
@@ -947,8 +1175,9 @@ f"Added {alaska_time(db)} Alaska time. {UPDATE_REPLY}", None, "Claude", kind="cl
 
 
 def undo(db) -> None:
-    codes = [CODE] + [cover_code(c[0], s) for s in SERIES for c in COVERS] + [a[0] for a in ACCESSORIES]
-    made = [f"{CODE}-{s[0]}-BD" for s in SETS + WING_SETS]
+    codes = [CODE] + [cover_code(c[0], s) for s in SERIES for c in COVERS] + [e[0] for e in EXTRAS] + [a[0] for a in ACCESSORIES]
+    made = [f"{CODE}-{s[0]}-BD" for s in SETS + [CARE_SET] + WING_SETS] + [f"{e[0]}-BD" for e in EXTRAS]
+    made += [f"{cover_code('WING', s)}-CARE-BD" for s in SERIES]
     made += [f"{cover_code(c[0], s)}-BD" for s in SERIES for c in COVERS]
     made += [f"{cover_code('WING', s)}-{m[0]}-BD" for s in SERIES for m in s["models"]]
     for code in codes:
