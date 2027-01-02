@@ -34,9 +34,9 @@
 <div class="prodlist">
   <div>
     <div class="filters-top" data-pick id="cat-chips">
-      <button class="chip on" data-pick-item data-cat="all">{{ icon('box') }} All Products ({{ D.PRODUCTS|length }})</button>
+      <button class="chip on" data-pick-item data-cat="all">{{ icon('box') }} <span>All Products (<span data-n>{{ D.SHOWN_COUNT }}</span>)</span></button>
       {% for cat, n in D.PRODUCT_CAT_COUNTS.items() %}
-      <button class="chip" data-pick-item data-cat="{{ cat }}">{{ icon(D.CAT_ICON.get(cat, 'box')) }} {{ cat }} ({{ n }})</button>
+      <button class="chip" data-pick-item data-cat="{{ cat }}">{{ icon(D.CAT_ICON.get(cat, 'box')) }} <span>{{ cat }} (<span data-n>{{ n }}</span>)</span></button>
       {% endfor %}
       <div class="viewtog" data-pick><button data-pick-item aria-label="Grid view">{{ icon('layout-grid') }}</button><button class="on" data-pick-item aria-label="List view">{{ icon('list') }}</button></div>
     </div>
@@ -44,8 +44,10 @@
       <label class="input">{{ icon('search') }}<input id="prod-search" placeholder="Search products..."></label>
       <label class="select"><select id="prod-status"><option value="">Status: All</option>{% for v in D.PRODUCTS|map(attribute='status')|unique|sort %}<option>{{ v }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
       <label class="select"><select id="prod-cat"><option value="">Category: All</option>{% for v in D.PRODUCTS|map(attribute='cat')|unique|sort %}<option>{{ v }}</option>{% endfor %}</select>{{ icon('chevron-down') }}</label>
+      {% if D.IN_WORK_COUNT %}<a class="btn" id="in-work-toggle" role="button" aria-pressed="{{ 'true' if D.SHOW_IN_WORK else 'false' }}" href="/forge/products{{ '' if D.SHOW_IN_WORK else '?in_work=1' }}">{{ icon('factory') }} <span>{{ 'Hide' if D.SHOW_IN_WORK else 'Show' }} In Work ({{ D.IN_WORK_COUNT }})</span></a>{% endif %}
       <button class="btn btn-clear" id="clear-filters">{{ icon('x') }} Clear Filters</button>
     </div>
+    <p class="nhint" id="in-work-note" role="status" hidden><span></span> <button type="button" class="btn" id="in-work-show">Show them</button></p>
     <section class="panel" style="padding:4px 8px 10px">
       <table class="tbl tbl-prod tbl-sel">
         <thead><tr><th class="cb"><input type="checkbox" data-select-all="#prod-body" aria-label="Select all"></th><th style="padding-left:70px">Product {{ icon('arrow-up-down','xs') }}</th><th>SKU {{ icon('arrow-up-down','xs') }}</th><th>Category {{ icon('arrow-up-down','xs') }}</th><th>Variants {{ icon('arrow-up-down','xs') }}</th><th>Inventory {{ icon('arrow-up-down','xs') }}</th><th style="text-align:center">Status</th><th></th></tr></thead>
@@ -54,14 +56,14 @@
         <tr class="empty-row"><td colspan="8"><p>No products in the library yet.</p></td></tr>
         {% else %}
         {% for p in D.PRODUCTS %}
-          <tr class="{{ 'sel' if loop.first }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-status="{{ p.status }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
+          <tr class="{{ 'sel' if loop.first }}" {{ 'hidden' if p.in_work and not D.SHOW_IN_WORK }} data-in-work="{{ 1 if p.in_work else 0 }}" data-sku="{{ p.sku }}" data-cat="{{ p.cat }}" data-status="{{ p.status }}" data-name="{{ p.name }} {{ p.sub }} {{ p.sku }}">
             <td class="cb"><input type="checkbox" {{ 'checked' if loop.first }} aria-label="Select {{ p.name }}"></td>
             <td><div class="prod"><img src="{{ media_src(p.img) }}" alt=""><span><b title="{{ p.name }}">{{ p.name }}</b><small title="{{ p.sub }}">{{ p.sub }}</small></span></div></td>
             <td>{{ p.sku }}</td>
             <td><span class="catb" title="{{ p.cat }}">{{ icon(D.CAT_ICON.get(p.cat, 'box')) }}{{ p.cat }}</span></td>
             <td class="num">{{ p.variants }}</td>
             <td class="inv">{{ p.inv }}</td>
-            <td style="text-align:center">{{ ui.pill(p.status) }}</td>
+            <td style="text-align:center">{{ ui.pill(p.status) }}{% if p.in_work %} <span class="pill p-yellow">In Work</span>{% endif %}</td>
             <td><a class="btn btn-open" href="/forge/products/{{ p.sku }}">{{ icon('box') }}Open</a></td>
                       </tr>
         {% endfor %}
@@ -69,7 +71,7 @@
         </tbody>
       </table>
       <div class="tbl-foot">
-        <span>{% if D.PRODUCTS_EMPTY %}No products{% else %}Showing {{ D.PRODUCTS|length }} product{% if D.PRODUCTS|length != 1 %}s{% endif %}{% endif %}</span>
+        <span id="prod-count">{% if D.PRODUCTS_EMPTY %}No products{% else %}Showing {{ D.SHOWN_COUNT }} product{% if D.SHOWN_COUNT != 1 %}s{% endif %}{% endif %}</span>
       </div>
     </section>
   </div>
@@ -78,7 +80,7 @@
   <aside class="panel pdet" id="pdet">
     <div class="pdet-h">
       {{ icon('box') }}
-      <div><h2><span id="pd-name">{{ p.name }}</span> <span id="pd-status">{{ ui.pill(p.status) }}</span></h2><p><span id="pd-sku">{{ p.sku }}</span> &nbsp;|&nbsp; <span id="pd-sub">{{ p.sub }}</span></p></div>
+      <div><h2><span id="pd-name">{{ p.name }}</span> <span id="pd-status">{{ ui.pill(p.status) }}{% if p.in_work %} <span class="pill p-yellow">In Work</span>{% endif %}</span></h2><p><span id="pd-sku">{{ p.sku }}</span> &nbsp;|&nbsp; <span id="pd-sub">{{ p.sub }}</span></p></div>
       
     </div>
     <img class="pdet-hero" id="pd-hero" src="{{ media_src(p.hero) }}" alt="">
@@ -120,18 +122,56 @@
     const det = p.details || { Category: p.cat, Variants: p.variants, "Inventory (Total)": p.inv + " units", "Last Updated": p.updated };
     $("pd-kv").innerHTML = Object.entries(det).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
   });
-  // Category chips + text search filter the table client-side.
-  let cat = "all";
+  // Category chips, search, filters and the In Work toggle. All of them are kept in the URL.
+  const url = new URLSearchParams(location.search);
+  const rows = [...body.querySelectorAll("tr[data-sku]")];
+  const chips = [...document.querySelectorAll("#cat-chips [data-cat]")];
+  const toggle = $("in-work-toggle"), note = $("in-work-note");
+  const plural = (n) => `${n} product${n === 1 ? "" : "s"}`;
+  let cat = chips.some((c) => c.dataset.cat === url.get("cat")) ? url.get("cat") : "all";
+  let showWork = url.get("in_work") === "1";
+  $("prod-search").value = url.get("q") || "";
+  $("prod-status").value = url.get("status") || "";
+  $("prod-cat").value = url.get("category") || "";
+  for (const id of ["prod-status", "prod-cat"]) if ($(id).selectedIndex < 0) $(id).value = "";
+  chips.forEach((c) => c.classList.toggle("on", c.dataset.cat === cat));
   const apply = () => {
-    const q = $("prod-search").value.toLowerCase();
+    const q = $("prod-search").value.trim().toLowerCase();
     const st = $("prod-status").value, sc = $("prod-cat").value;
-    body.querySelectorAll("tr").forEach((r) => r.hidden = (cat !== "all" && r.dataset.cat !== cat) || (sc && r.dataset.cat !== sc) || (st && r.dataset.status !== st) || !r.dataset.name.toLowerCase().includes(q));
+    let shown = 0, held = 0;
+    rows.forEach((r) => {
+      const match = (cat === "all" || r.dataset.cat === cat) && (!sc || r.dataset.cat === sc) && (!st || r.dataset.status === st) && r.dataset.name.toLowerCase().includes(q);
+      const work = r.dataset.inWork === "1" && !showWork;
+      r.hidden = !match || work;
+      if (match) { if (work) held++; else shown++; }
+    });
+    const listed = rows.filter((r) => showWork || r.dataset.inWork !== "1");
+    chips.forEach((c) => { c.querySelector("[data-n]").textContent = listed.filter((r) => c.dataset.cat === "all" || r.dataset.cat === c.dataset.cat).length; });
+    $("prod-count").textContent = `Showing ${plural(shown)}`;
+    // Only say so when the person looked for something; otherwise the toggle already shows the count.
+    const looking = q || st || sc || cat !== "all";
+    note.hidden = !(looking && held);
+    note.querySelector("span").textContent = `${plural(held)} marked In Work also match${held === 1 ? "es" : ""} and ${held === 1 ? "is" : "are"} hidden.`;
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", String(showWork));
+      toggle.querySelector("span").textContent = `${showWork ? "Hide" : "Show"} In Work ({{ D.IN_WORK_COUNT }})`;
+    }
+    const next = new URLSearchParams(location.search);
+    const put = (k, v) => v ? next.set(k, v) : next.delete(k);
+    put("q", $("prod-search").value.trim()); put("status", st); put("category", sc);
+    put("cat", cat === "all" ? "" : cat); put("in_work", showWork ? "1" : "");
+    const qs = next.toString();
+    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
   };
+  const setWork = (on) => { showWork = on; apply(); };
+  toggle?.addEventListener("click", (e) => { e.preventDefault(); setWork(!showWork); });
+  $("in-work-show").addEventListener("click", () => setWork(true));
   $("cat-chips").addEventListener("pick", (e) => { if (e.detail.dataset.cat) { cat = e.detail.dataset.cat; apply(); } });
   $("prod-search").addEventListener("input", apply);
   $("prod-status").addEventListener("change", apply);
   $("prod-cat").addEventListener("change", apply);
   $("clear-filters").addEventListener("click", () => { $("prod-search").value = ""; $("prod-status").value = ""; $("prod-cat").value = ""; cat = "all"; document.querySelector("[data-cat=all]").click(); apply(); });
+  apply();
 })();
 </script>
 {% endblock %}

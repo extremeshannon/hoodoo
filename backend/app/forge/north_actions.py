@@ -982,6 +982,30 @@ def customers_for_forms(db: Session) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- store listing (hoodooak.com)
 
 
+@router.post("/products/{code}/stage")
+def set_product_stage(
+    code: str,
+    request: Request,
+    stage: Annotated[str, Form()],
+    db: Session = Depends(get_db),
+    user: User = Depends(actor("mfg.products")),
+):
+    from app.forge.north_live import product_by_code
+    from app.mfg.products import set_organization_stage
+
+    product = product_by_code(db, code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    def go() -> str:
+        row = set_organization_stage(db, product.id, stage, None, user.id)
+        if row.organization_stage == "in_work":
+            return f"{row.code} is now In Work. It's hidden from the normal product list."
+        return f"{row.code} is now {(row.organization_stage or '').title()}. It shows in the product list."
+
+    return _run(request, f"/forge/products/{product.code}", go)
+
+
 @router.post("/products/{code}/store")
 async def save_store_listing(code: str, request: Request, db: Session = Depends(get_db), user: User = Depends(actor("mfg.products"))):
     from app.forge.north_live import product_by_code

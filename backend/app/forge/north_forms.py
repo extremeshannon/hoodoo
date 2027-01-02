@@ -30,9 +30,10 @@ def options(db: Session, *kinds: str) -> dict[str, Any]:
         from app.mfg.models import MfgProduct, MfgProductCategory
         from app.mfg.products import FULFILLMENT_TYPES, PRODUCT_TYPES
 
-        out["FORM_PRODUCTS"] = [
-            (str(r.id), f"{r.code} — {r.name}")
-            for r in db.scalars(select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.code)).all()
+        rows = db.scalars(select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.code)).all()
+        # In Work products can still be picked, but come last and say so.
+        out["FORM_PRODUCTS"] = [(str(r.id), f"{r.code} — {r.name}") for r in rows if r.organization_stage != "in_work"] + [
+            (str(r.id), f"{r.code} — {r.name} (In Work)") for r in rows if r.organization_stage == "in_work"
         ]
         out["FORM_CATEGORIES"] = [
             (str(r.id), r.name) for r in db.scalars(select(MfgProductCategory).order_by(MfgProductCategory.name)).all()

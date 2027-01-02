@@ -68,6 +68,7 @@ def forge_products_list(
     user: User = Depends(reader),
     view: str | None = None,
     scope: str | None = None,
+    in_work: str | None = None,
 ):
     if view or scope:
         return legacy_template(
@@ -78,7 +79,7 @@ def forge_products_list(
             page_css=["/forge/products.css", "/forge/sizing-chart.css"],
             page_js=_LEGACY_JS + ["/forge/sizing-chart.js", "/forge/products.js"],
         )
-    ctx = p001.products_page(db)
+    ctx = p001.products_page(db, show_in_work=in_work == "1")
     ctx = _with_forms(db, ctx, "products")
     return render_page(request, "products", active="products", ctx=ctx, user=user)
 

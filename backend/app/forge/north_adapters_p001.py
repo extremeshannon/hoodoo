@@ -175,27 +175,35 @@ def dashboard_page(db: Session, user: User) -> dict[str, Any]:
     }
 
 
-def products_page(db: Session) -> dict[str, Any]:
+def products_page(db: Session, *, show_in_work: bool = False) -> dict[str, Any]:
+    """Every product that isn't archived. In Work rows are sent hidden unless show_in_work, so search can count them."""
     rows = db.scalars(
         select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.name)
     ).all()
     products = [live.product_row(db, r) for r in rows]
+    products.sort(key=lambda p: p["in_work"])  # stable: names stay in order, In Work last
     total = len(products)
+    in_work = sum(1 for p in products if p["in_work"])
     variants = int(db.scalar(select(func.count()).select_from(MfgProductVariant)) or 0)
     cat_counts: dict[str, int] = {}
     for p in products:
-        cat_counts[p["cat"]] = cat_counts.get(p["cat"], 0) + 1
+        cat_counts.setdefault(p["cat"], 0)
+        if show_in_work or not p["in_work"]:
+            cat_counts[p["cat"]] += 1
     categories = len(cat_counts)
     stats = [
         ("box", "Total Products", str(total), None, "orange"),
         ("layers", "Variants", str(variants), None, "orange"),
         ("tag", "Categories", str(categories), None, "orange"),
-        ("box", "Active", str(total), None, "green"),
+        ("factory", "In Work", str(in_work), None, "orange"),
     ]
     return {
         "title": "Products",
         "PRODUCTS": products,
         "PRODUCTS_EMPTY": not products,
+        "SHOW_IN_WORK": show_in_work,
+        "IN_WORK_COUNT": in_work,
+        "SHOWN_COUNT": total if show_in_work else total - in_work,
         "PRODUCT_CAT_COUNTS": cat_counts,
         "PRODUCT_STATS": stats,
         **live.lookup_constants(),
@@ -222,6 +230,8 @@ def _product_shell(db: Session, code: str) -> dict[str, Any] | None:
         "sku": row["sku"],
         "name": row["name"],
         "status": row["status"],
+        "stage": row["stage"],
+        "in_work": row["in_work"],
         "rev": live.MISSING,
         "sub": row["sub"],
         "category": row["cat"],

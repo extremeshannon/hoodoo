@@ -706,6 +706,9 @@ def product_row(db: Session, product: MfgProduct) -> dict[str, Any]:
         "variants": vc,
         "inv": MISSING,
         "status": "Active" if product.status == "active" else product.status.title(),
+        # Filing stage, separate from status. In Work products stay out of the normal product list.
+        "stage": product.organization_stage or "",
+        "in_work": product.organization_stage == "in_work",
         "updated": fmt_date(product.updated_at),
         "hero": product_image_url(db, product.id),
         "gallery": product_gallery(db, product.id),

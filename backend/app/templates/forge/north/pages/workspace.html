@@ -7,7 +7,7 @@
 <div class="ws-head">
   <div class="ws-ic">{{ icon('box') }}</div>
   <div>
-    <h1>{{ p.name }} {{ ui.pill(p.status, 'pill-lg') }}<span class="rev">{{ p.rev }}</span></h1>
+    <h1>{{ p.name }} {{ ui.pill(p.status, 'pill-lg') }}{% if p.in_work %} <span class="pill p-yellow pill-lg">In Work</span>{% endif %}<span class="rev">{{ p.rev }}</span></h1>
     <div class="ws-meta"><span>SKU: {{ p.sku }}</span><i>|</i><span>Category: {{ p.category }}</span><i>|</i><span>Last Updated: {{ p.updated }}</span></div>
   </div>
   <div class="ws-actions">
@@ -49,6 +49,15 @@
         <dt>Name</dt><dd>{{ p.name }}</dd><dt>SKU</dt><dd>{{ p.sku }}</dd><dt>Category</dt><dd>{{ p.category }}</dd>
         <dt>Status</dt><dd>{{ ui.pill(p.status) }}</dd><dt>Revision</dt><dd>{{ p.rev }}</dd><dt>Description</dt><dd>{{ p.description }}</dd>
       </dl>
+      <form class="nform" id="product-stage" method="post" action="/forge/actions/products/{{ p.sku }}/stage">
+        <label>Product list<select name="stage" required>
+          {% if p.stage not in ('production', 'in_work') %}<option value="" selected disabled>{{ 'Archive' if p.stage == 'archive' else 'Not set (shown)' }}</option>{% endif %}
+          <option value="production" {{ 'selected' if p.stage == 'production' }}>Production (shown)</option>
+          <option value="in_work" {{ 'selected' if p.in_work }}>In Work (hidden)</option>
+        </select></label>
+        <div class="nform-actions"><button class="btn" type="submit">{{ icon('check') }} Save</button></div>
+      </form>
+      <p class="nhint">In Work only hides the product from the normal product list. Orders, files and the store listing don't change.</p>
     </section>
     <section class="panel">
       {% call ui.panel_head('tag', 'Variants & Sizing (' ~ p.variants|length ~ ')') %}<a class="btn add-var" href="/forge/products/{{ p.sku }}/variants">{{ icon('plus') }} Add Variant</a>{% endcall %}

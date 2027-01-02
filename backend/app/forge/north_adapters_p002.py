@@ -226,7 +226,10 @@ def order_new_page(db: Session) -> dict[str, Any]:
     products = [
         (live.PLACEHOLDER_IMG, p.name)
         for p in db.scalars(
-            select(MfgProduct).where(MfgProduct.status != "archived").order_by(MfgProduct.name).limit(24)
+            select(MfgProduct)
+            .where(MfgProduct.status != "archived", MfgProduct.organization_stage.is_distinct_from("in_work"))
+            .order_by(MfgProduct.name)
+            .limit(24)
         ).all()
     ]
     return {
