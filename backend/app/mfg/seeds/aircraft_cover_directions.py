@@ -268,8 +268,9 @@ SERIES = [
     },
 ]
 NEXT_SERIES = "Cessna 170, 172, 180/185 and 182; Piper PA-12, PA-14 and PA-18"
-# The choices stay empty until real fabric colors are picked. The store skips an option with no choices.
-COLOR = ("COLOR", "Color", [])
+# Colors are one shared list in Forge > Shop Guide, so these products have no COLOR option of their own.
+COLOR_NOTE = ("Colors come from Forge > Shop Guide (2027-01-02). Planned fabric, not bought or tested: wing and tail 210 denier urethane-coated nylon, "
+              "cowl and windscreen WeatherMAX 80. Colors to be confirmed against samples.")
 NO_YES = [("NO", "No"), ("YES", "Yes")]
 COVER_OPTIONS = {
     "WING": OPTIONS,
@@ -412,7 +413,7 @@ HOW CUSTOMERS WILL SHOP (Shannon, 2027-01-02)
 - Cover type, then series, then model, then base price, then colors and options, with a 3D view.
 - Customers should see as few products as possible: Wing, Cowl, Windscreen and Tail Covers, with Spoiler Strips and Float, Spinner, Propeller and Tire Covers grouped as extras. Accessories are offered with a cover, not beside it.
 - Each model has its own base price. Options add to it. Starting prices are in each product's store listing, and accessories have none yet.
-- Color is an option. The colors are still to be chosen.
+- Colors are one shared list in Forge > Shop Guide, not an option on each product.
 - The store can't do all of this yet, and the covers are not in the store.
 - 3D view: a 150L demo is in the handoff, folder "5 Configurator 150L". Its airplane model is GPL v2, so a public page must credit the authors and offer the model files.
 
@@ -508,9 +509,9 @@ TABS = ("OPEN QUESTION: LEFT AND RIGHT TABS\n- Idea, not decided: red tabs on le
 def cover_notes(cover: str, series: dict, overview_id) -> str:
     models = "\n".join(f"- {label}: " + (status if cover == "WING" else "No pattern until it is scanned and measured.")
                        for _, label, status in series["models"])
-    parts = [f"MODELS\n{models}"]
+    parts = [f"MODELS\n{models}", "COLORS AND FABRIC\n- " + COLOR_NOTE]
     if cover == "WING":
-        parts.append("OPTIONS\n- Color: to be chosen.\n" + "\n".join(f"- {name}: " + " / ".join(v[1] for v in values) for _, name, values in OPTIONS))
+        parts.append("OPTIONS\n" + "\n".join(f"- {name}: " + " / ".join(v[1] for v in values) for _, name, values in OPTIONS))
         parts.append("WHAT EACH OPTION DOES TO THE PATTERN\n" + "\n".join(f"- {k}: {v}." for k, v in OPTION_EFFECT.items())
                      + f"\n- Drafted so far: {series['drafted']}. No other combination has a pattern.")
         parts.append("EXAMPLES\n" + "\n".join(f"- {e}" for e in series["examples"]))
@@ -519,7 +520,7 @@ def cover_notes(cover: str, series: dict, overview_id) -> str:
         parts.append("STYLE\n- Our standard is solid panels with mesh vents and spoilers. Other makers also sell solid and all-mesh covers.")
     else:
         named = "\n".join(f"- {name}: " + " / ".join(v[1] for v in values) for _, name, values in COVER_OPTIONS[cover])
-        parts.append("OPTIONS\n- Color: to be chosen.\n" + named if named else "OPTIONS\n- Color: to be chosen. No other options yet.")
+        parts.append("OPTIONS\n" + named if named else "OPTIONS\n- None yet.")
         if cover == "COWL":
             parts.append("OPEN QUESTION: STANDARD OR EXTRA\n- The plan already has exhaust and preheat openings in the design. Shannon needs to "
                          "decide whether those two are standard or extras the customer picks.")
@@ -546,7 +547,7 @@ def cover_specs(cover: str, series: dict) -> dict:
     specs = {"Cover type": dict((c[0], c[2]) for c in COVERS)[cover], "Store group": "Main covers", "Series": series["name"],
              "Model names for customers": {code: label for code, label, _ in series["models"]},
              "Base price": "In the store listing",
-             "Colors": "To be chosen",
+             "Colors": "From Forge > Shop Guide",
              "Accessories offered with it": ", ".join(a[1] for a in ACCESSORIES),
              "Models": {label: status if cover == "WING" else "No pattern yet" for _, label, status in series["models"]}}
     if series["changes"].get(cover):
@@ -562,11 +563,12 @@ def cover_specs(cover: str, series: dict) -> dict:
 
 
 def extra_notes(extra: tuple, overview_id) -> str:
-    _, _, _, _, option, variants, facts, _ = extra
+    _, _, _, _, option, variants, facts, kind = extra
     return "\n\n".join([
         "NO DESIGN YET, NEEDS MEASURING\n" + "\n".join(f"- {x}" for x in facts),
         *([f"{option.upper()}\n" + "\n".join(f"- {label}: no pattern yet." for _, label in variants)] if variants else []),
-        "OPTIONS\n- Color: to be chosen. No other options yet.", SAFETY, shared_links(overview_id) + "\n" + care_link(overview_id),
+        "COLORS AND FABRIC\n- " + (COLOR_NOTE if kind == "SPOILER" else "Colors come from Forge > Shop Guide."),
+        "OPTIONS\n- None yet.", SAFETY, shared_links(overview_id) + "\n" + care_link(overview_id),
         f"STATUS\n- Nothing has been made or tested. Starting price set, not checked against cost yet. Not in the store.\n- Project overview: {FORGE}{CODE}"])
 
 
@@ -575,7 +577,7 @@ def extra_specs(extra: tuple) -> dict:
     return {"Cover type": kind, "Store group": "Extras", "Series": "Fits by size, not by aircraft series" if variants else "To be decided after measuring several wings",
             **({"Model names for customers": dict(variants), "Picked by": option} if variants else {}),
             "Base price": "In the store listing",
-            "Colors": "To be chosen", "Design": "No design yet, needs measuring"}
+            "Colors": "From Forge > Shop Guide", "Design": "No design yet, needs measuring"}
 
 
 # Steps: (section, group heading, depth, text, pending)
@@ -950,53 +952,54 @@ DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fit
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
 Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Its bed is 1600 x 1000 mm and the auto feed works. The rotary press takes complete rolls. The covers will be sold.
 In Forge: 8 cover products (wing, cowl, windscreen and tail for the Cessna 150/152 and 206/207), 5 extras (spoiler strips, float, spinner, propeller, tire), 4 accessories, and the overview. Wing, cowl and windscreen covers have options. Draft directions: three wing sets, two shared sets on the overview, and a customer care and install guide for every cover, not tried on an aircraft. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing.
-Shannon's 150L, P206B and U206F have standard wingtips, which is what the three patterns are drawn for."""
+Shannon's 150L, P206B and U206F have standard wingtips, which is what the three patterns are drawn for.
+Colors come from Forge > Shop Guide. Fabric is planned, not bought or tested."""
 DEV_NEXT = f"""Still needed:
 {OPEN_LINES}
 Questions for Shannon:
 {QUESTION_LINES}
 Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans; then add the next series once measured ({NEXT_SERIES}).
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
-UPDATE_REPLY = "Starting prices set 2027-01-02 at Shannon's request. Not checked against material and labor cost yet."
+UPDATE_REPLY = COLOR_NOTE
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
-    "RND-FLOAT-COVERS specifications": {"af69f0b89eb51ccf"},
-    "RND-FLOAT-COVERS notes": {"031581b8a5588574"},
-    "RND-TIRE-COVERS specifications": {"9125bab9d23a7bed"},
-    "RND-TIRE-COVERS notes": {"60454b52f2f99f75"},
-    "RND-PROP-COVERS specifications": {"f348a0990d8be586"},
-    "RND-PROP-COVERS notes": {"212a66db278f294c"},
-    "RND-SPINNER-COVER specifications": {"6a5645e5ffc8a770"},
-    "RND-SPINNER-COVER notes": {"346d43c85675cb23"},
-    "RND-SPOILER-STRIPS specifications": {"57af81d9ce7492c5"},
-    "RND-SPOILER-STRIPS notes": {"e1d8edf24bb32e2c"},
-    "RND-TAIL-COVER-C206 specifications": {"8de7f943d886b19b"},
-    "RND-TAIL-COVER-C206 notes": {"d8908f0cc22c4117"},
-    "RND-TAIL-COVER-C150 specifications": {"d6dad7d57357aa2b", "b70f1f089dc56bcc"},
-    "RND-TAIL-COVER-C150 notes": {"05a87fdd5f063789", "e76e99718ba4b7f6"},
+    "RND-FLOAT-COVERS specifications": {"af69f0b89eb51ccf", "156be603816e7501"},
+    "RND-FLOAT-COVERS notes": {"031581b8a5588574", "a3a9b1346002b49a"},
+    "RND-TIRE-COVERS specifications": {"9125bab9d23a7bed", "b9d1434108edd3fa"},
+    "RND-TIRE-COVERS notes": {"60454b52f2f99f75", "7c7944370286edaf"},
+    "RND-PROP-COVERS specifications": {"f348a0990d8be586", "fc34c93625d07f5f"},
+    "RND-PROP-COVERS notes": {"212a66db278f294c", "dc156486af066f1b"},
+    "RND-SPINNER-COVER specifications": {"6a5645e5ffc8a770", "8597ee299537946c"},
+    "RND-SPINNER-COVER notes": {"346d43c85675cb23", "4e504c2d5a140a78"},
+    "RND-SPOILER-STRIPS specifications": {"57af81d9ce7492c5", "af7d6e719da2fe19"},
+    "RND-SPOILER-STRIPS notes": {"e1d8edf24bb32e2c", "77b7e21ee416e153"},
+    "RND-TAIL-COVER-C206 specifications": {"8de7f943d886b19b", "ef170ff47ea8e2b7"},
+    "RND-TAIL-COVER-C206 notes": {"d8908f0cc22c4117", "18f4e74f9770f1d7"},
+    "RND-TAIL-COVER-C150 specifications": {"d6dad7d57357aa2b", "b70f1f089dc56bcc", "f761b1d53e23f57a"},
+    "RND-TAIL-COVER-C150 notes": {"05a87fdd5f063789", "e76e99718ba4b7f6", "316756cda651a6e8"},
     "RND-WINDSCREEN-COVER-C206-BD": {"8d98bdd37ae3efe4"},
-    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307", "dffbde7e175f6053"},
-    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6", "0a81569e557f333c"},
+    "RND-WINDSCREEN-COVER-C206 specifications": {"c27152ad372a3307", "dffbde7e175f6053", "4090ead95f70f7ef"},
+    "RND-WINDSCREEN-COVER-C206 notes": {"67fda57b1cf96ad6", "0a81569e557f333c", "054516be4d9a4d9c"},
     "RND-COWL-COVER-C206-BD": {"da0b7ee252c052aa"},
-    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5", "64dd8babb407e8fa"},
-    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8", "dfa3c02a3bfb4e13"},
-    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1", "3b46084f9711d147", "e3bd94d6cdcc26de", "2efd255703a7dd38"},
-    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072", "7692abb97e4f2bb6", "8dedda6788cb2181", "372b4b816c3cdebf"},
+    "RND-COWL-COVER-C206 specifications": {"eb1434a6218101b5", "64dd8babb407e8fa", "afc8c1318899a8d7"},
+    "RND-COWL-COVER-C206 notes": {"d046368f544aa1e8", "dfa3c02a3bfb4e13", "6cabc6169a599a7b"},
+    "RND-WING-COVER-C206 specifications": {"966b768b2c483db1", "3b46084f9711d147", "e3bd94d6cdcc26de", "2efd255703a7dd38", "a2655152d7d3fabb"},
+    "RND-WING-COVER-C206 notes": {"b09ecd1a87456072", "7692abb97e4f2bb6", "8dedda6788cb2181", "372b4b816c3cdebf", "015c02efd7fb883d"},
     "RND-WINDSCREEN-COVER-C150-BD": {"d39381f2e2ab7222"},
-    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182", "07fa67a6e469c83e", "f69c654ba4742525"},
-    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5", "8aa62b38172acd89", "9da92cfe926ef238"},
+    "RND-WINDSCREEN-COVER-C150 specifications": {"01816d82881d2182", "07fa67a6e469c83e", "f69c654ba4742525", "b4c45ccd10c7b153"},
+    "RND-WINDSCREEN-COVER-C150 notes": {"a797e7c551d790f5", "8aa62b38172acd89", "9da92cfe926ef238", "dd5fce4916283586"},
     "RND-COWL-COVER-C150-BD": {"d7689d79e1d82ca4"},
-    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16", "de9cf13c057fec30", "bfd6034c0d1406f7"},
-    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8", "bf21868e525ff187", "9d97d75023f81987"},
-    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c", "32e288fc4cdcb3af", "ea3d0c5e6b1a9372"},
-    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da", "b281bd0a5db7e560", "76738f6a10fff79a", "8885c2f0346ceaca"},
+    "RND-COWL-COVER-C150 specifications": {"4aab86d198f97e16", "de9cf13c057fec30", "bfd6034c0d1406f7", "f58d4f7bb5b60153"},
+    "RND-COWL-COVER-C150 notes": {"5c6149872b990ec8", "bf21868e525ff187", "9d97d75023f81987", "b415d752287f4337"},
+    "RND-WING-COVER-C150 specifications": {"0d67371c3f33218c", "32e288fc4cdcb3af", "ea3d0c5e6b1a9372", "a09e39c73b9e5272"},
+    "RND-WING-COVER-C150 notes": {"5b0c5beb498c24da", "b281bd0a5db7e560", "76738f6a10fff79a", "8885c2f0346ceaca", "db2b8261975c133d"},
     "5-U206F": {"50cd3ee29a264268"},
     "name": {"17603cb3a8802454"},
     "description": {"262f1ba4e7c9e00b", "6a5b7b8f4a62d87f"},
     "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f", "cf0ee1e31671b17f", "6669b955103f564a", "06777c1464cf9c99"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e", "39ee237130221bfb", "8826f3b79e375ff2"},
-    "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0", "043d696adc713e6a"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116", "35ae23d5e2228fbf", "846713e8c4d8b15e", "39ee237130221bfb", "8826f3b79e375ff2", "6264e41d9d6cd2fe"},
+    "summary": {"9d80f4c6d89041e5", "02330a294c8287be", "bb10a7fc37611bd0", "043d696adc713e6a", "eb5c3fa272b62ce7"},
     "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1", "1138f602daf6330b", "840d6dac0538aa5f", "8a9aac1b5d0d9043", "1751262196230b4d"},
     "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6", "c3cf0c8717f9973f", "710a8245431cc52e", "03fb38c9d0c37577", "f553a01a0497cc99"},
     "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1", "e4afda439fd3b479"},
@@ -1171,6 +1174,21 @@ def drop_moved_variants(db, overview) -> None:
         print("  removed empty variant", f"{CODE}-{key}")
 
 
+def drop_empty_color(db, product) -> None:
+    """The empty COLOR placeholder this script used to add. One with choices was filled in by someone, so it stays."""
+    option = db.scalar(select(MfgProductOption).where(MfgProductOption.product_id == product.id, MfgProductOption.code == "COLOR"))
+    if option is None:
+        return
+    if db.scalar(select(MfgProductOptionValue.id).where(MfgProductOptionValue.option_id == option.id).limit(1)):
+        print("  kept COLOR, it has choices")
+        return
+    db.execute(delete(MfgProductOption).where(MfgProductOption.id == option.id))
+    db.add(MfgProductAudit(product_id=product.id, action="option_removed", detail={"code": "COLOR", "reason": "empty, colors come from the Shop Guide"}))
+    db.commit()
+    db.expire(product)
+    print("  removed empty option COLOR")
+
+
 def load_products(db) -> MfgProduct:
     overview = load_row(db, CODE, "Aircraft Covers (project overview)", DESCRIPTION, SPECIFICATIONS, NOTES)
     ids = load_options(db, overview, [("SET", "Set", [(s[0], s[1]) for s in SETS + [CARE_SET]])])
@@ -1187,7 +1205,8 @@ def load_products(db) -> MfgProduct:
             code = cover_code(cover, series)
             product = load_row(db, code, f"{series['name']} {ending}", description.format(a=series["a"]),
                                cover_specs(cover, series), cover_notes(cover, series, overview.id))
-            options = [("MODEL", "Model", [(m[0], m[1]) for m in series["models"]])] + [COLOR] + COVER_OPTIONS[cover]
+            options = [("MODEL", "Model", [(m[0], m[1]) for m in series["models"]])] + COVER_OPTIONS[cover]
+            drop_empty_color(db, product)
             ids = load_options(db, product, options)
             variants = {m[0]: load_variant(db, product, f"{code}-{m[0]}", m[1], ids["MODEL", m[0]]) for m in series["models"]}
             guide_code = f"{code}-CARE-BD" if cover == "WING" else f"{code}-BD"
@@ -1205,7 +1224,8 @@ def load_products(db) -> MfgProduct:
     for extra in EXTRAS:
         code, name, _, description, option, variants, _, kind = extra
         product = load_row(db, code, name, description, extra_specs(extra), extra_notes(extra, overview.id))
-        ids = load_options(db, product, ([("MODEL", option, variants)] if variants else []) + [COLOR])
+        drop_empty_color(db, product)
+        ids = load_options(db, product, [("MODEL", option, variants)] if variants else [])
         for value, label in variants:
             load_variant(db, product, f"{code}-{value}", label, ids["MODEL", value])
         wanted, steps = guide_text(kind, name, overview.id)
