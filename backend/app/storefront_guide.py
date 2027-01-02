@@ -277,7 +277,11 @@ Token = Annotated[str | None, Depends(oauth2_scheme)]
 def guide_script(request: Request, token: Token, db: Session = Depends(get_db), top: int = 0) -> Response:
     data = build(db, _is_staff(request, db, token))
     if top:  # shop.html needs only the first step
+        def asks(n):
+            return bool(n.get("stage")) or any(map(asks, n.get("children") or []))
+
         for n in data["lines"]:
+            n["asks"] = asks(n)
             n.pop("leaf", None)
             n["children"] = []
         data["palettes"] = {}
