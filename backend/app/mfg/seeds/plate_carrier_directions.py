@@ -259,20 +259,21 @@ SAMPLE_CUT = [
 
 BEFORE = "Before cutting"
 SEW = "Sewing order"
+# The page numbers the steps itself (depth 0 = 1, 2, 3; depth 1 = a, b), so the text carries no numbers.
 SAMPLE_STEPS = [
     (BEFORE, None, 0, "Shop sample only. The sizes are made up. Never give it to an officer.", False),
     (BEFORE, None, 0, "Cut sizes include a 1/2 in seam allowance. Shell bottom hem 1 1/4 in. Plate pocket, flap and trauma pocket open-edge hem 1 in.", False),
     (BEFORE, None, 0, "Hook and loop, buckles, elastic, binding, strap pads and ID patches are not drawn as pattern pieces.", False),
     (BEFORE, None, 0, "Closures: hook and loop only, or buckles too. Waiting on Shannon.", True),
-    (SEW, None, 0, "1. Trace and measure the real armor. Sew the pockets in scrap and test them.", False),
-    (SEW, None, 0, "2. Sew the webbing and ID loop to the flat plate pocket faces. MOLLE is 1 in webbing rows with 1 in gaps, stitched every 1.5 in.", False),
-    (SEW, None, 0, "3. Sew the trauma pocket inside the front shell. Do this before the plate pocket, because its stitching crosses the area that pocket covers.", False),
-    (SEW, None, 0, "Follow the insert maker's directions on which side of the soft panel the trauma plate goes.", False),
-    (SEW, None, 0, "4. Build the plate pockets and sew them, with their flaps, to the shells.", False),
-    (SEW, None, 0, "5. Anchor the drag handle, straps and side bands. Drag handle: box-X stitching and bar tacks, through the shell and a webbing backing.", False),
-    (SEW, None, 0, "6. Join each shell to its mesh side, leaving the bottom open. Finish the edges.", False),
-    (SEW, None, 0, "Label inside each pocket: which armor fits and which side faces the body.", False),
-    (SEW, None, 0, "7. In the handoff, the last step is to load the armor and fit it on the officer. Skip that for this sample; it applies only to a carrier cut from real measurements.", False),
+    (SEW, None, 0, "Trace and measure the real armor. Sew the pockets in scrap and test them.", False),
+    (SEW, None, 0, "Sew the webbing and ID loop to the flat plate pocket faces. MOLLE is 1 in webbing rows with 1 in gaps, stitched every 1.5 in.", False),
+    (SEW, None, 0, "Sew the trauma pocket inside the front shell. Do this before the plate pocket, because its stitching crosses the area that pocket covers.", False),
+    (SEW, None, 1, "Follow the insert maker's directions on which side of the soft panel the trauma plate goes.", False),
+    (SEW, None, 0, "Build the plate pockets and sew them, with their flaps, to the shells.", False),
+    (SEW, None, 0, "Anchor the drag handle, straps and side bands. Drag handle: box-X stitching and bar tacks, through the shell and a webbing backing.", False),
+    (SEW, None, 0, "Join each shell to its mesh side, leaving the bottom open. Finish the edges.", False),
+    (SEW, None, 1, "Each pocket needs a label inside: which armor fits and which side faces the body.", False),
+    (SEW, None, 0, "Load the armor and fit it on the officer. Skip this step for the starter sample: it is only for a carrier cut from real measurements.", False),
 ]
 
 FIT = "Fit targets"
@@ -286,11 +287,10 @@ FIT_STEPS = [
     (FIT, None, 0, "The back starts about 2 in below the collar and ends about 1 in above the belt.", False),
     (FIT, None, 0, "The front hard plate's top edge sits level with the throat notch.", False),
     (FIT, None, 0, "Panels must not fold or shift. NIJ's compliance program says an ill-fitting carrier from another maker can fold or shift panels and may void the armor warranty.", False),
-    (APPROVE, None, 0, "All four are required. None has been done.", False),
-    (APPROVE, None, 0, "1. The armor maker says its armor may be used in this carrier.", True),
-    (APPROVE, None, 0, "2. A lab pull-tests the handle, straps, seams and buckles.", True),
-    (APPROVE, None, 0, "3. Plates stay put in drop and jump tests.", True),
-    (APPROVE, None, 0, "4. The officer's department approves it in writing.", True),
+    (APPROVE, None, 0, "The armor maker says its armor may be used in this carrier.", True),
+    (APPROVE, None, 0, "A lab pull-tests the handle, straps, seams and buckles.", True),
+    (APPROVE, None, 0, "Plates stay put in drop and jump tests.", True),
+    (APPROVE, None, 0, "The officer's department approves it in writing.", True),
     (ASK, None, 0, "May a trauma plate stay in with a hard plate? Not known yet.", True),
     (ASK, None, 0, '"In conjunction" plates are only rated with the exact soft panel named on the label.', False),
     (PAPERWORK, None, 0, f"Agreement and fitting form (draft): {AGREEMENT} It has nine fit checks and four approvals. Nobody signs until an Alaska attorney approves it.", False),
@@ -305,7 +305,7 @@ SETS = [
     ("2-SAMPLE", "Starter sample: cut and sew", "Starter sample: cut and sew, never for an officer",
      "SHOP SAMPLE, MADE-UP SIZES. Never for an officer.", SAMPLE_CUT, SAMPLE_STEPS),
     ("3-FIT", "Fit check and approvals", "Fit check and approvals: what must pass before duty use",
-     "Fit checks only until every approval below is in hand.", [], FIT_STEPS),
+     "Fit checks only until all four approvals below are in hand. None has been done.", [], FIT_STEPS),
 ]
 
 DEV_SUMMARY = f"""Made-to-measure, over-the-uniform plate carrier for Alaska state and local police officers. Officers bring their own armor; Shannon makes only the carrier. On hold: pattern drafted, nothing sewn.
