@@ -160,8 +160,7 @@ SPECIFICATIONS = {
         "Fits on the bed": "Tip caps, spoiler tubes, streamers and smooth strips",
         "Longer than the bed": "Main panels, vents and the 206 extensions, about 62 to 90 in long: 2 to 3 bed lengths each",
         "Not tested": "Cutting one piece across feeds",
-        "Machine": "80 W CO2 laser, Chinese made, run with LightBurn",
-        "Not known": "Controller. LightBurn's Feeder Setup is only for Ruida and Trocen controllers",
+        "Machine": "80 W CO2 laser, Chinese made, Ruida controller, run with LightBurn. Auto feed works",
     },
     "Fabric": {
         "First covers": "Standard UV-rated fabric. Nothing has been bought",
@@ -190,7 +189,6 @@ OPEN_LINES = "\n".join(f"- {q}" for q in OPEN_WORK)
 QUESTIONS = [
     "Does the U206F have vortex generators?",
     "Can the laser cut one piece across feeds? Cut one long piece in scrap and check that the joins line up.",
-    "What controller does the laser have: Ruida, Trocen or something else? LightBurn's Feeder Setup is only for Ruida and Trocen.",
 ]
 QUESTION_LINES = "\n".join(f"- {q}" for q in QUESTIONS)
 
@@ -223,10 +221,10 @@ SELLING
 - Before any sale: test on real aircraft, have an aircraft mechanic look them over, and ask an insurer.
 
 LASER
-- 80 W CO2 laser, Chinese made, run with LightBurn. The controller is not known yet. No power or speed settings have been tested.
+- 80 W CO2 laser, Chinese made, Ruida controller, run with LightBurn. Shannon says the auto feed works great. No power or speed settings have been tested.
 - Bed 1600 mm wide x 1000 mm long (63 x 39 3/8 in) with automatic material feed. 60 in fabric fits across it.
 - Tip caps, spoiler tubes, streamers and smooth strips fit on the bed. Main panels, vents and the 206 extensions are about 62 to 90 in long, so 2 to 3 bed lengths each.
-- LightBurn's Feeder Setup is only for Ruida and Trocen controllers, and describes feeding between repeats of a job. It does not say one piece can be cut across feeds: {FEEDER}
+- LightBurn's Feeder Setup supports Ruida controllers, and describes feeding between repeats of a job. It does not say one piece can be cut across feeds: {FEEDER}
 - So cut one long piece in scrap and check the joins before relying on it. Otherwise chalk out from LAYOUT.pdf and cut by hand.
 
 COWL AND WINDSCREEN COVERS
@@ -317,8 +315,7 @@ MEASURE_STEPS = [
     (BED, None, 0, "Bed size is known: 1600 mm wide x 1000 mm long (63 x 39 3/8 in), with automatic material feed.", False),
     (BED, None, 0, "Cut one long piece in scrap across feeds and check that the joins line up. Not done yet.", True),
     (BED, None, 1, f"LightBurn describes feeding between repeats of a job on Ruida and Trocen controllers. It does not say one piece can be cut across feeds: {FEEDER}", False),
-    (BED, None, 0, "The laser is an 80 W CO2, Chinese made, run with LightBurn. No power or speed settings have been tested.", False),
-    (BED, None, 0, "Which controller it has: Ruida, Trocen or something else. LightBurn's Feeder Setup is only for Ruida and Trocen. Waiting on Shannon.", True),
+    (BED, None, 0, "The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Shannon says the auto feed works great. No power or speed settings have been tested.", False),
     (ENTER, None, 0, f"On a computer, open Wing_cover_pattern_maker.html in a browser (in the handoff zip, 2 Pattern maker), or the online copy: {MAKER}", False),
     (ENTER, None, 0, "Pick the model and type in the tail number or a name.", False),
     (ENTER, None, 0, "Switch on what the aircraft has: STOL kit, wing extensions, vortex generators, fuel cap, stall fence, aerial or light, pitot tube, stall warning, fuel vent.", False),
@@ -526,7 +523,7 @@ Safety: covers are for parked aircraft only. Bright fabric, red streamers, a num
 Before any sale: test on real aircraft, have an aircraft mechanic look them over, and ask an insurer."""
 DEV_DONE = f"""Wing patterns for the 150L (practice cover), P206B and U206F (fitting cloths), a pattern maker for 11 models, and measuring sheets.
 CLO3D import check January 2, 2027 (CLO3D 2026.2.234, HOODOO-BASE): the 150L wing cover came in at the right size, all 9 pieces and every joining seam match, and the plain wing shape came in right. Left-wing pieces and extra copies must be made by hand, and side edges arrive as short straight segments.
-Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, run with LightBurn, with a 1600 x 1000 mm bed and automatic feed. The rotary press takes complete rolls. The covers will be sold.
+Answered January 2, 2027: Wipaire extensions are 18 in per side on both 206s. The U206F has a Sportsman STOL kit. The laser is an 80 W CO2, Chinese made, with a Ruida controller, run with LightBurn. Its bed is 1600 x 1000 mm and the auto feed works. The rotary press takes complete rolls. The covers will be sold.
 In Forge: product page with five draft Build Directions sets. Still untested: draping on the wing shape, the P206B and U206F files in CLO3D, LightBurn, sewing, fit, wind, snow, freezing."""
 DEV_NEXT = f"""Still needed:
 {OPEN_LINES}
@@ -535,20 +532,20 @@ Questions for Shannon:
 Then: sew the 150L practice cover in cheap cloth and fit it; enter the measured 206 sizes in the pattern maker and sew their fitting cloths; make cowl and windscreen patterns from the scans.
 Files: {FOLDER}. The U206F pattern and updated pattern maker are in {UPDATE_ZIP}, in Claude's SkyForge project files under aircraft-covers, not in Dropbox yet."""
 UPDATE_REPLY = (
-    "Shannon says the laser is an 80 W CO2, Chinese made, run with LightBurn. Updated the notes, specifications and the "
-    "Measure the aircraft directions. Still open: which controller the laser has (LightBurn's Feeder Setup is only for Ruida "
-    "and Trocen), whether the U206F has vortex generators, the long-piece scrap test, and the measurements."
+    "Shannon says the laser controller is Ruida and the auto feed works great. LightBurn's Feeder Setup supports Ruida, so "
+    "that question is closed. Updated the notes, specifications and the Measure the aircraft directions. Still open: the "
+    "long-piece scrap test before cutting cover fabric, whether the U206F has vortex generators, and the measurements."
 )
 
 # Fingerprints of text this script wrote in an earlier version. Anything else found in Forge was changed by hand.
 WRITTEN_BEFORE = {
     "description": {"262f1ba4e7c9e00b"},
-    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c"},
-    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5"},
+    "specifications": {"c7d8f5e57cd912a6", "7033b9bda5a6387c", "4b2c85c5dda4b03f"},
+    "notes": {"0d0b48a86756b2fb", "686f7b8cbb3175a5", "e58d0c47777c3116"},
     "summary": {"9d80f4c6d89041e5"},
-    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45"},
-    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a"},
-    "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693"},
+    "done_text": {"8ac9575ab72a37fc", "b5901bb781adae45", "5e27806f16e738d1"},
+    "next_text": {"453ee9f9665de86d", "fe1db0981f03202a", "e5f4ac2c744273a6"},
+    "1-MEASURE": {"1b8fe9c1c9e5238b", "165b30f1fd82a693", "b54c6353a94743d1"},
     "2-C150L": {"3ae74954d8a1c340"},
     "3-P206B": {"a6f67a3af5a5bd59"},
     "4-TEST": {"cb17c8c6272d1cdd"},
