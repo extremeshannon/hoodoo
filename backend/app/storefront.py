@@ -93,9 +93,9 @@ def catalog_entry(listing, product, images: list[str]) -> dict[str, Any]:
 
 def storefront_catalog(db: Session) -> dict[str, Any]:
     products = [catalog_entry(listing, product, public_images(db, product.id)) for listing, product in listing_rows(db)]
-    from app.storefront_guide import mark_quotes
+    from app.storefront_guide import add_guide
 
-    mark_quotes(db, products)
+    add_guide(db, products)
     shipping = {k: v for k, v in load_shipping_config().items() if k in ("pickup", "checkout", "zones")}
     from app.mailer import mail_enabled
 

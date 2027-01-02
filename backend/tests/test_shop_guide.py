@@ -171,6 +171,19 @@ def test_product_page_and_staff_preview_flag_the_same_choices_as_checkout(client
         assert flagged(preview_catalog(db, product_by_code(db, WING))) == want - {("VG", "YES")}
 
 
+def test_cover_product_pages_offer_the_guide_colors(client):
+    from app.forge.north_live import product_by_code
+    from app.storefront import storefront_catalog
+    from app.storefront_preview import missing_for_customer
+
+    _product()
+    with SessionLocal() as db:
+        p = next(p for p in storefront_catalog(db)["products"] if p["id"] == WING)
+        assert [(c["zone"], c["default"]) for c in p["colors"]] == [("main", "royal-blue"), ("tips", "orange")]
+        assert p["colors"][0]["colors"] and p["guide"] == "shop-guide.html?p=wing-covers/cessna-150-152"
+        assert any("colors are examples" in m for m in missing_for_customer(db, product_by_code(db, WING)))
+
+
 def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     _product(options={"SET": ["A", "B"]}, in_store=False)
     assert _guide(client)["lines"] == []

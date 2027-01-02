@@ -350,6 +350,12 @@
     function extra(c) { return c.quote ? " (needs a quote)" : c.priceAdjust ? " (" + (c.priceAdjust > 0 ? "+" : "−") + money(Math.abs(c.priceAdjust)) + ")" : ""; }
     var html = '<form novalidate><div class="bigprice"><span id="unit">' + money(fromPrice(p)) + '</span><small id="unit-note">' + (p.groups.some(function (g) { return g.choices.some(function (c) { return c.priceAdjust; }); }) ? "starting price" : "each") + "</small></div>" +
       '<p class="stock ' + (p.mto ? "mto" : "") + '" id="stockline">' + (p.mto ? "Made to order — built after you order" : "Available") + "</p>";
+    var zones = p.colors || [];  // fabric colors from the Shop Guide; they don't change the price
+    zones.forEach(function (z) {
+      html += '<fieldset><legend>' + esc(z.label) + ' color <span class="swname" data-zone="' + esc(z.zone) + '"></span></legend><div class="swrow">' +
+        z.colors.map(function (c, i) { return '<label class="sw" title="' + esc(c[1]) + '"><input type="radio" name="color:' + esc(z.zone) + '" value="' + esc(c[0]) + '" aria-label="' + esc(c[1]) + '"' + (c[0] === z.default || (i === 0 && !z.colors.some(function (x) { return x[0] === z.default; })) ? " checked" : "") + '><span style="background:' + esc(c[2]) + '"></span></label>'; }).join("") + "</div></fieldset>";
+    });
+    if (p.guide) html += '<p style="margin:0 0 16px"><a class="btn btn-ghost" href="' + esc(p.guide) + '">See it in 3D</a></p>';
     p.groups.forEach(function (g) {
       var isColor = /^color/i.test(g.label);
       var nm = "g-" + g.id;
@@ -379,7 +385,9 @@
     root.innerHTML = html;
     var form = $("form", root), qty = $("#qty", root);
 
+    function picked(z) { var v = form.elements["color:" + z.zone].value; return (z.colors.filter(function (c) { return c[0] === v; })[0] || ["", ""])[1]; }
     function calc() {
+      zones.forEach(function (z) { $('[data-zone="' + z.zone + '"]', root).textContent = "— " + picked(z); });
       var unit = p.base, chosenAll = true, quote = false;
       p.groups.forEach(function (g) {
         var v = (form.elements[g.id] || {}).value;
@@ -410,7 +418,13 @@
       }
       var r = calc(), sel = {}; if (r.quote) return;
       p.groups.forEach(function (g) { var v = (form.elements[g.id] || {}).value; if (v) sel[g.id] = v; });
-      var ok = HAKCart.add({ product: p.id, name: p.name, img: p.img, href: p.href, sel: sel, addons: $$("input[name=addon]:checked", form).map(function (c) { return c.value; }), qty: r.n });
+      var line = { product: p.id, name: p.name, img: p.img, href: p.href, sel: sel, addons: $$("input[name=addon]:checked", form).map(function (c) { return c.value; }), qty: r.n };
+      if (zones.length) {  // the colors go on the order the same way as from the Shop Guide
+        var text = zones.map(function (z) { return z.label + ": " + picked(z); }).join(", "), h = 7;
+        for (var i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
+        line.design = { id: "C-" + h.toString(36).toUpperCase(), rev: 1, summary: text };
+      }
+      var ok = HAKCart.add(line);
       toast(ok ? "<b>Added to cart:</b> " + r.n + " × " + esc(p.name) + " — " + money(r.unit * r.n) + '<br><a href="checkout-cart.html" style="color:#43c3ff;text-decoration:underline">View cart &amp; check out</a>' : "<b>Couldn’t add to cart.</b> Browser storage is full or blocked.");
     });
     calc();

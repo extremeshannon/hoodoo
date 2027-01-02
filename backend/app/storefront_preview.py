@@ -81,10 +81,10 @@ def _staff_images(db: Session, product) -> list[str]:
 def preview_catalog(db: Session, product) -> dict[str, Any]:
     data = storefront_catalog(db)
     if not any(p["id"] == product.code for p in data["products"]):
-        from app.storefront_guide import mark_quotes
+        from app.storefront_guide import add_guide
 
         entry = catalog_entry(_listing(db, product), product, _staff_images(db, product))
-        mark_quotes(db, [entry])
+        add_guide(db, [entry])
         data["products"].append(entry)
     return data
 
@@ -110,6 +110,10 @@ def missing_for_customer(db: Session, product) -> list[str]:
         n = sum(1 for v in product.variants if v.active)
         out.append(f"{n} variants in Forge, but no choices a customer can pick." if n > 1
                    else "No size or color choices. That's fine if it only comes one way.")
+    from app.storefront_guide import sample_colors
+
+    if sample_colors(db, product.code):
+        out.append("The colors are examples. Set the real ones in the Shop Guide.")
     if db.get(StoreListing, product.id) is None:
         out.append(f"No store section picked yet, so it shows under {SECTIONS['apparel'][1]}.")
     return out
@@ -159,7 +163,7 @@ GUARD = """<script>
 </script>"""
 
 
-def _bar(product, in_store: bool, missing: list[str], closed: bool) -> str:
+def _bar(product, in_store: bool, missing: list[str], closed: bool, page_3d: str = "") -> str:
     esc = html.escape
     state = "In the store now" if in_store else "Not in the store"
     if in_store and closed:
@@ -169,7 +173,8 @@ def _bar(product, in_store: bool, missing: list[str], closed: bool) -> str:
             '<script>if (window.innerWidth < 700) document.querySelector("#staff-preview details").open = false;</script>') if missing else ""
     return (f'<div id="staff-preview" role="region" aria-label="Staff preview"><div class="r"><span><b>Preview only.</b> '
             f'Links and buttons are turned off.</span><span><b>{esc(state)}</b></span>'
-            f'<a href="/forge/products/{quote(product.code, safe="")}">Back to {esc(product.code)} in Forge</a></div>{todo}</div>'
+            + (f'<a href="/{esc(page_3d)}">See it in 3D</a>' if page_3d else "")
+            + f'<a href="/forge/products/{quote(product.code, safe="")}">Back to {esc(product.code)} in Forge</a></div>{todo}</div>'
             '<div id="staff-preview-note" role="status" hidden>Preview only. This is turned off here.</div>')
 
 
@@ -184,6 +189,7 @@ def product_preview(request: Request, id: str = "", db: Session = Depends(get_db
     product = _product(db, id)
     if id != product.code:  # the store page matches the SKU exactly; the phone app links by record id
         return RedirectResponse(preview_url(product.code), status_code=302, headers=HEADERS)
+    from app.storefront_guide import page_3d
     from app.storefront_mode import cached
 
     listing = _listing(db, product)
@@ -191,7 +197,7 @@ def product_preview(request: Request, id: str = "", db: Session = Depends(get_db
     page = _insert(page, CATALOG_TAG, f'<script src="product-preview.js?id={quote(product.code, safe="")}"></script>')
     page = _insert(page, '<script src="js/api.js"></script>', GUARD + '\n  <script src="js/api.js"></script>')
     page = _insert(page, "</head>", STYLE + ("" if listing.price else NO_PRICE_STYLE) + "\n</head>")
-    page = _insert(page, "<body>", "<body>\n" + _bar(product, _in_store(db, product), missing_for_customer(db, product), bool(cached().get("maintenance"))))
+    page = _insert(page, "<body>", "<body>\n" + _bar(product, _in_store(db, product), missing_for_customer(db, product), bool(cached().get("maintenance")), page_3d(db, product.code)))
     return HTMLResponse(page, headers=PAGE_HEADERS)
 
 

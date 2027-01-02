@@ -10,6 +10,7 @@ Customers only see paths that end at something they can buy. Signed-in staff see
 from __future__ import annotations
 
 import copy
+import os
 import re
 from typing import Annotated, Any
 
@@ -240,11 +241,57 @@ def _guide_items(nodes):
         yield from _guide_items(n.get("children") or [])
 
 
-def mark_quotes(db: Session, entries: list[dict[str, Any]]) -> None:
-    """Flag the choices that need a quote on regular product pages, by the same rules as checkout."""
-    lines = load(db)["lines"]
+# Covers the steps don't list yet, in the same fabric as the rest.
+MORE_COVERS = ("RND-FLOAT-COVERS", "RND-SPINNER-COVER", "RND-PROP-COVERS", "RND-TIRE-COVERS")
+
+
+def _sewn_colors(guide: dict[str, Any]) -> dict[str, tuple[list[dict[str, Any]], str]]:
+    """{product: (color zones, page in the steps)} for covers and carriers. Clothing picks its colors in the steps or the Design Studio."""
+    found: dict[str, tuple[list[dict[str, Any]], str]] = {}
+
+    def walk(nodes, colors, parent):
+        for n in nodes:
+            here = n.get("colors") or colors
+            if is_leaf(n) and here and all(c["palette"] in ("cover", "tactical") for c in here):
+                for i in leaf_items(n):
+                    page = parent or n["slug"]
+                    if i["product"] in found:  # sold under several steps: link to the step they share
+                        page = "/".join(os.path.commonprefix([page.split("/"), found[i["product"]][1].split("/")]))
+                    found[i["product"]] = (found.get(i["product"], (here,))[0], page)
+            walk(n.get("children") or [], here, f"{parent}/{n['slug']}" if parent else n["slug"])
+
+    walk(guide["lines"], [], "")
+    for code in MORE_COVERS:
+        found.setdefault(code, ([{"zone": "main", "label": "Cover fabric", "palette": "cover", "default": "royal-blue"}], ""))
+    return found
+
+
+def page_3d(db: Session, code: str) -> str:
+    """This product's page in the steps, where the 3D view is. Blank when it has none."""
+    path = _sewn_colors(load(db)).get(code, ([], ""))[1]
+    return "shop-guide.html?p=" + path if path else ""
+
+
+def sample_colors(db: Session, code: str) -> bool:
+    """True when this product's color list is still marked as examples."""
+    guide = load(db)
+    return any((guide["palettes"].get(c["palette"]) or {}).get("sample") for c in _sewn_colors(guide).get(code, ([], ""))[0])
+
+
+def add_guide(db: Session, entries: list[dict[str, Any]]) -> None:
+    """What regular product pages take from the guide: color choices, the 3D page, and which choices need a quote (same rules as checkout)."""
+    guide = load(db)
+    lines, sewn = guide["lines"], _sewn_colors(guide)
     listed = {i["product"] for i in _guide_items(lines)}
     for p in entries:
+        zones, path = sewn.get(p["id"], ([], ""))
+        asked = {g["id"].lower() for g in p["groups"]} | {g["label"].lower() for g in p["groups"]}  # a real option in Forge wins
+        colors = [{"zone": c["zone"], "label": c["label"], "default": c["default"], "colors": (guide["palettes"].get(c["palette"]) or {}).get("colors") or []}
+                  for n, c in enumerate(zones) if not {c["zone"].lower(), c["label"].lower()} & asked and not (n == 0 and "color" in asked)]
+        if colors := [c for c in colors if c["colors"]]:
+            p["colors"] = colors
+        if path:
+            p["guide"] = "shop-guide.html?p=" + path
         if p["id"] in listed:
             for g in p["groups"]:
                 for c in g["choices"]:
