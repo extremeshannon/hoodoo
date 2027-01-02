@@ -346,6 +346,8 @@
       });
     }
 
+    /* What a choice adds to the price. Some need a quote first (app/storefront_guide.py), so they never look free. */
+    function extra(c) { return c.quote ? " (needs a quote)" : c.priceAdjust ? " (" + (c.priceAdjust > 0 ? "+" : "−") + money(Math.abs(c.priceAdjust)) + ")" : ""; }
     var html = '<form novalidate><div class="bigprice"><span id="unit">' + money(fromPrice(p)) + '</span><small id="unit-note">' + (p.groups.some(function (g) { return g.choices.some(function (c) { return c.priceAdjust; }); }) ? "starting price" : "each") + "</small></div>" +
       '<p class="stock ' + (p.mto ? "mto" : "") + '" id="stockline">' + (p.mto ? "Made to order — built after you order" : "Available") + "</p>";
     p.groups.forEach(function (g) {
@@ -353,13 +355,13 @@
       var nm = "g-" + g.id;
       if (g.id === "size" && g.choices.length > 4) {
         html += '<div class="lbl-wrap" style="margin-bottom:16px"><label class="lbl" for="' + nm + '">' + esc(g.label) + (g.required ? "" : " <small>(optional)</small>") + '</label><select class="field" id="' + nm + '" name="' + g.id + '"' + (g.required ? " required" : "") + '><option value="">Select ' + esc(g.label.toLowerCase()) + "</option>" +
-          g.choices.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + (c.priceAdjust ? " (" + (c.priceAdjust > 0 ? "+" : "−") + money(Math.abs(c.priceAdjust)) + ")" : "") + "</option>"; }).join("") + "</select></div>";
+          g.choices.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + extra(c) + "</option>"; }).join("") + "</select></div>";
       } else if (isColor) {
         html += '<fieldset><legend>' + esc(g.label) + ' <span class="swname" id="' + nm + '-name"></span></legend><div class="swrow">' +
-          g.choices.map(function (c) { return '<label class="sw" title="' + esc(c.label) + '"><input type="radio" name="' + g.id + '" value="' + c.id + '" aria-label="' + esc(c.label) + (c.priceAdjust ? " (+" + money(c.priceAdjust) + ")" : "") + '"' + (g.required ? " required" : "") + '><span style="background:' + (SWATCH[c.id] || "#555") + '"></span></label>'; }).join("") + "</div></fieldset>";
+          g.choices.map(function (c) { return '<label class="sw" title="' + esc(c.label) + '"><input type="radio" name="' + g.id + '" value="' + c.id + '" aria-label="' + esc(c.label) + extra(c) + '"' + (g.required ? " required" : "") + '><span style="background:' + (SWATCH[c.id] || "#555") + '"></span></label>'; }).join("") + "</div></fieldset>";
       } else {
         html += '<fieldset><legend>' + esc(g.label) + "</legend><div class=\"pills\">" +
-          g.choices.map(function (c, i) { return '<label class="pill"><input type="radio" name="' + g.id + '" value="' + c.id + '"' + (g.choices.length === 1 && i === 0 ? " checked" : "") + (g.required ? " required" : "") + "><span>" + esc(c.label) + (c.priceAdjust ? " (" + (c.priceAdjust > 0 ? "+" : "−") + money(Math.abs(c.priceAdjust)) + ")" : "") + "</span></label>"; }).join("") + "</div></fieldset>";
+          g.choices.map(function (c, i) { return '<label class="pill"><input type="radio" name="' + g.id + '" value="' + c.id + '"' + (g.choices.length === 1 && i === 0 ? " checked" : "") + (g.required ? " required" : "") + "><span>" + esc(c.label) + extra(c) + "</span></label>"; }).join("") + "</div></fieldset>";
       }
     });
     if (p.addons.length) {
@@ -369,7 +371,7 @@
     }
     html += '<div class="qtyrow"><div><span class="lbl" id="qty-l">Quantity</span><div class="qty" role="group" aria-labelledby="qty-l"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><input id="qty" type="number" min="1" max="999" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div></div>' +
       '<div class="total"><small>Item total</small><b id="total" aria-live="polite">' + money(fromPrice(p)) + "</b></div></div>" +
-      '<p class="formerr" id="formerr" role="alert"></p>' +
+      '<p id="quotenote" role="status" style="margin:0 0 12px" hidden>We quote that choice first, so it isn’t in the total above. Request a quote or call 907.202.5634.</p><p class="formerr" id="formerr" role="alert"></p>' +
       '<div class="actions"><button class="btn btn-solid" type="submit"><svg class="i"><use href="#cart"/></svg> Add to cart</button><a class="btn btn-ghost" href="request-quote.html"><svg class="i"><use href="#file"/></svg> Request a quote</a></div>' +
       '<div class="ship-line"><span><svg class="i"><use href="#pin"/></svg>Free pickup in Wasilla</span><span><svg class="i"><use href="#truck"/></svg>Ships from Alaska — rates at checkout</span></div>' +
       (p.customize ? '<p style="margin:12px 0 0;font-size:14px;color:var(--muted)">Want your own colors or art? <a style="color:var(--cyan2);text-decoration:underline" href="' + p.customize + '">Open it in the 3D Design Studio</a>.</p>' : "") +
@@ -378,10 +380,11 @@
     var form = $("form", root), qty = $("#qty", root);
 
     function calc() {
-      var unit = p.base, chosenAll = true;
+      var unit = p.base, chosenAll = true, quote = false;
       p.groups.forEach(function (g) {
         var v = (form.elements[g.id] || {}).value;
         var c = g.choices.filter(function (x) { return x.id === v; })[0];
+        if (c && c.quote) quote = true;
         if (c) unit += c.priceAdjust || 0; else if (g.required) { chosenAll = false; unit += Math.min.apply(null, g.choices.map(function (x) { return x.priceAdjust || 0; })); }
         var nameEl = $("#g-" + g.id + "-name", root); if (nameEl) nameEl.textContent = c ? "— " + c.label : "";
       });
@@ -390,7 +393,8 @@
       $("#unit", root).textContent = money(unit);
       $("#unit-note", root).textContent = chosenAll ? "each" : "starting price";
       $("#total", root).textContent = money(unit * n);
-      return { unit: unit, n: n };
+      $("#quotenote", root).hidden = !quote; $("button[type=submit]", form).hidden = quote;
+      return { unit: unit, n: n, quote: quote };
     }
     form.addEventListener("change", function () { $("#formerr", root).textContent = ""; calc(); });
     qty.addEventListener("input", calc);
@@ -404,7 +408,7 @@
         $("#formerr", root).textContent = "Choose " + missing.map(function (g) { return g.label.toLowerCase(); }).join(" and ") + " first.";
         var first = form.elements[missing[0].id]; (first.length ? first[0] : first).focus(); return;
       }
-      var r = calc(), sel = {};
+      var r = calc(), sel = {}; if (r.quote) return;
       p.groups.forEach(function (g) { var v = (form.elements[g.id] || {}).value; if (v) sel[g.id] = v; });
       var ok = HAKCart.add({ product: p.id, name: p.name, img: p.img, href: p.href, sel: sel, addons: $$("input[name=addon]:checked", form).map(function (c) { return c.value; }), qty: r.n });
       toast(ok ? "<b>Added to cart:</b> " + r.n + " × " + esc(p.name) + " — " + money(r.unit * r.n) + '<br><a href="checkout-cart.html" style="color:#43c3ff;text-decoration:underline">View cart &amp; check out</a>' : "<b>Couldn’t add to cart.</b> Browser storage is full or blocked.");

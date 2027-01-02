@@ -150,6 +150,27 @@ def test_an_extra_without_a_price_is_quote_only_until_forge_has_one(client):
     assert "quote" not in yes()
 
 
+def test_product_page_and_staff_preview_flag_the_same_choices_as_checkout(client):
+    from app.forge.north_live import product_by_code
+    from app.storefront import storefront_catalog
+    from app.storefront_preview import preview_catalog
+
+    def flagged(data):
+        entry = next(p for p in data["products"] if p["id"] == WING)
+        return {(g["id"], c["id"]) for g in entry["groups"] for c in g["choices"] if c.get("quote")}
+
+    want = {("MODEL", "150L"), ("STOL", "ROBERTSON"), ("TIP", "DROOPED"), ("VG", "YES")}
+    _default_guide()  # 150L is still in testing there
+    _product(options={"MODEL": ["150L", "OTHER"], "STOL": ["NONE", "ROBERTSON"], "TIP": ["STANDARD", "DROOPED"], "VG": ["NO", "YES"]}, prices={})
+    with SessionLocal() as db:
+        assert flagged(storefront_catalog(db)) == want
+        listing = db.scalar(select(StoreListing).join(MfgProduct, MfgProduct.id == StoreListing.product_id).where(MfgProduct.code == WING))
+        listing.in_store = False
+        listing.option_prices = {"VG": {"YES": "60.00"}}
+        db.commit()
+        assert flagged(preview_catalog(db, product_by_code(db, WING))) == want - {("VG", "YES")}
+
+
 def test_unlisted_or_unfinished_products_stay_hidden_but_staff_see_why(client):
     _product(options={"SET": ["A", "B"]}, in_store=False)
     assert _guide(client)["lines"] == []

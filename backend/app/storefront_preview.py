@@ -81,7 +81,11 @@ def _staff_images(db: Session, product) -> list[str]:
 def preview_catalog(db: Session, product) -> dict[str, Any]:
     data = storefront_catalog(db)
     if not any(p["id"] == product.code for p in data["products"]):
-        data["products"].append(catalog_entry(_listing(db, product), product, _staff_images(db, product)))
+        from app.storefront_guide import mark_quotes
+
+        entry = catalog_entry(_listing(db, product), product, _staff_images(db, product))
+        mark_quotes(db, [entry])
+        data["products"].append(entry)
     return data
 
 

@@ -240,13 +240,26 @@ def _guide_items(nodes):
         yield from _guide_items(n.get("children") or [])
 
 
-def quote_only(db: Session, code: str, sel: dict[str, str]) -> bool:
+def mark_quotes(db: Session, entries: list[dict[str, Any]]) -> None:
+    """Flag the choices that need a quote on regular product pages, by the same rules as checkout."""
+    lines = load(db)["lines"]
+    listed = {i["product"] for i in _guide_items(lines)}
+    for p in entries:
+        if p["id"] in listed:
+            for g in p["groups"]:
+                for c in g["choices"]:
+                    if quote_only(db, p["id"], {g["id"]: c["id"]}, lines):
+                        c["quote"] = True
+
+
+def quote_only(db: Session, code: str, sel: dict[str, str], lines: list[dict[str, Any]] | None = None) -> bool:
     """True when the guide says this model or these options have no finished pattern, so it can't be ordered online.
     Also true for an extra that has no price in Forge yet."""
     from app.mfg.models import MfgProduct
 
+    lines = load(db)["lines"] if lines is None else lines
     extras = [(o, sel[o]) for o, vals in PRICED_EXTRAS.items() if sel.get(o) in vals]
-    if extras and any(i["product"] == code for i in _guide_items(load(db)["lines"])):
+    if extras and any(i["product"] == code for i in _guide_items(lines)):
         prices = db.scalar(select(StoreListing.option_prices).join(MfgProduct, MfgProduct.id == StoreListing.product_id).where(MfgProduct.code == code)) or {}
         if any(not float((prices.get(o) or {}).get(v) or 0) for o, v in extras):
             return True
@@ -265,7 +278,7 @@ def quote_only(db: Session, code: str, sel: dict[str, str]) -> bool:
                 return True
         return False
 
-    return walk(load(db)["lines"], {})
+    return walk(lines, {})
 
 
 def product_photos(db: Session, guide: dict[str, Any]) -> None:
